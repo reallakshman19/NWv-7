@@ -30,6 +30,9 @@ const MIGRATIONS = [`
     name TEXT NOT NULL, qty REAL, price REAL, charges REAL, note TEXT, batch TEXT);
   CREATE TABLE jobs (id TEXT PRIMARY KEY, started INTEGER, finished INTEGER, ok INTEGER, note TEXT);
   CREATE TABLE health (source TEXT PRIMARY KEY, ok INTEGER, failed INTEGER, error TEXT, day INTEGER, calls INTEGER DEFAULT 0);
+`, `
+  ALTER TABLE instruments ADD COLUMN code TEXT;
+  ALTER TABLE trades ADD COLUMN seq INTEGER NOT NULL DEFAULT 0;
 `];
 export const SCHEMA = MIGRATIONS.length;
 

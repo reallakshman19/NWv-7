@@ -6,13 +6,14 @@ import { API, HOST } from './config.mjs';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json' };
 const SAFE = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cross-Origin-Resource-Policy': 'same-origin' };
-const MAX_BODY = 32 * 1024 * 1024;
+/** A full backup of the old page can hold years of prices. Nothing else needs to be this large. */
+const MAX_BODY = 32 * 1024 * 1024, MAX_FILE = 300 * 1024 * 1024;
 
-async function readBody(request) {
+async function readBody(request, most) {
   const chunks = []; let size = 0;
   for await (const chunk of request) {
     size += chunk.length;
-    if (size > MAX_BODY) throw Object.assign(new Error('That is too large'), { status: 413 });
+    if (size > most) throw Object.assign(new Error('That is too large'), { status: 413 });
     chunks.push(chunk);
   }
   if (!size) return {};
@@ -80,7 +81,7 @@ export function createServer({ app, api, auth, site, log = () => {} }) {
           const id = url.searchParams.get('client') ?? '';
           return /^[\w-]{8,60}$/.test(id) ? stream(request, response, id) : sendJson(response, 400, { error: 'This page has no name' });
         }
-        const body = request.method === 'GET' ? null : await readBody(request);
+        const body = request.method === 'GET' ? null : await readBody(request, route === '/portfolio/open' ? MAX_FILE : MAX_BODY);
         return sendJson(response, 200, await api.answer(request.method, route, url.searchParams, body));
       }
       if (request.method !== 'GET' && request.method !== 'HEAD') return plain(response, 405, 'Not allowed');

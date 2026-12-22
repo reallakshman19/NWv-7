@@ -45,6 +45,13 @@ export const SHAPES = {
 /** Tables that grow period by period, so an older answer adds to a newer one. */
 export const GROWING = new Set(['income', 'quarters', 'balance', 'cash', 'owners']);
 
+/** { period, sales, salesYear, salesBefore, profit, … } with moves in percent against a year ago and the quarter before. */
+export function quarterView(lines) {
+  const [period, before] = periodsOf(lines); if (!period) return null;
+  const line = name => lines?.[name] ?? {}, yearAgo = period - 100, move = (now, then) => (Number.isFinite(now) && then > 0 ? (now / then - 1) * 100 : null), out = { period, before: before ?? null };
+  for (const [name, source] of [['sales', 'revenue'], ['profit', 'net_profit']]) { const own = line(source); Object.assign(out, { [name]: own[period] ?? null, [name + 'Year']: move(own[period], own[yearAgo]), [name + 'Before']: move(own[period], own[before]), [name + 'Was']: own[yearAgo] ?? null }); }
+  return out;
+}
 /** Profit of the last four quarters when all four are there, else of the last year. */
 function profitNow({ quarters, income }) {
   const recent = Object.entries(quarters?.net_profit ?? {}).map(([period, value]) => [Number(period), value]).sort((a, b) => b[0] - a[0]).slice(0, 4);

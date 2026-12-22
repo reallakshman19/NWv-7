@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { call } from '../client.js';
 
-/** Finds shares, indices, futures, commodities, world symbols, currency pairs, metals, coins and funds. `only` keeps it to 'shares' or 'funds'. */
+/** Finds shares, indices, futures, commodities, world symbols, currency pairs, metals, coins and funds. `only` keeps it to 'shares', 'funds' or 'owned', which is both. */
 export function Search({ onPick, placeholder = 'Find a symbol or name', autoFocus, inputRef, commands = [], only, label = 'Find a symbol' }) {
   const [text, setText] = useState('');
   const [found, setFound] = useState({ text: '', rows: [] });

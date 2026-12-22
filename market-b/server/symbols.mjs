@@ -23,11 +23,11 @@ export function rowOf(raw, seen) {
   // The world file also files the crude and currency lines under "indicator".
   return [raw.instrument_key, segment, String(raw.trading_symbol || raw.name), String(raw.name || raw.trading_symbol), raw.isin || null, type || null,
     raw.expiry ? dayNumber(istDate(raw.expiry)) : null, raw.strike_price || null, raw.lot_size ?? null,
-    raw.underlying_key || null, raw.cas_eligible ? 1 : 0, seen];
+    raw.underlying_key || null, raw.cas_eligible ? 1 : 0, seen, raw.exchange_token ? String(raw.exchange_token) : null];
 }
 
 export function createSymbols({ store, upstox, clock, book, fundOf = () => null }) {
-  let shares = [], futures = [], indices = [], searchable = [], byKey = new Map(), bySymbol = new Map(), byIndexName = new Map(), byIsin = new Map(), optionUnders = [];
+  let shares = [], futures = [], indices = [], searchable = [], byKey = new Map(), bySymbol = new Map(), byIndexName = new Map(), byIsin = new Map(), onBse = new Map(), optionUnders = [];
 
   function load() {
     const today = dayNumber(clock.today());
@@ -36,14 +36,16 @@ export function createSymbols({ store, upstox, clock, book, fundOf = () => null 
     shares = rows.filter(row => row.segment === 'NSE_EQ');
     bySymbol = new Map(shares.map(row => [row.symbol, row]));
     const onNse = new Set(shares.map(row => row.isin));
-    byIsin = new Map([...rows.filter(row => row.segment === 'BSE_EQ'), ...shares].map(row => [row.isin, row]));
+    const bse = rows.filter(row => row.segment === 'BSE_EQ');
+    byIsin = new Map([...bse, ...shares].map(row => [row.isin, row]));
+    onBse = new Map(bse.flatMap(row => [[row.symbol.toUpperCase(), row], ...(row.code ? [[row.code, row]] : [])]));
     indices = rows.filter(row => /_INDEX$|^GLOBAL/.test(row.segment));
     byIndexName = new Map(rows.filter(row => row.segment === 'NSE_INDEX').flatMap(row => [row.name, row.symbol, row.key.split('|')[1]].map(name => [name.toUpperCase(), row])));
     futures = rows.filter(row => row.type === 'FUT' && row.expiry >= today).sort((a, b) => a.expiry - b.expiry || a.symbol.localeCompare(b.symbol));
     optionUnders = store.all("SELECT underlying AS key, segment, MIN(name) AS name, MIN(expiry) AS next FROM instruments WHERE type='CE' AND expiry>=? GROUP BY underlying, segment", today);
     searchable = [
       ...indices.map(row => entry(row, 0)), ...own.map(row => ({ ...row, rank: 1 })), ...shares.map(row => entry(row, 2)),
-      ...futures.map(row => entry(row, 4)), ...rows.filter(row => row.segment === 'BSE_EQ').map(row => entry(row, onNse.has(row.isin) ? 6 : 3)),
+      ...futures.map(row => entry(row, 4)), ...bse.map(row => entry(row, onNse.has(row.isin) ? 6 : 3)),
     ];
   }
   const entry = (row, rank) => ({ key: row.key, symbol: row.symbol, name: row.name, kind: EXCHANGE_OF[row.segment] ?? row.segment, isin: row.isin ?? undefined, expiry: row.expiry ?? undefined, rank });
@@ -54,7 +56,7 @@ export function createSymbols({ store, upstox, clock, book, fundOf = () => null 
     for (const exchange of ['NSE', 'BSE', 'MCX', 'GLOBAL']) {
       const rows = (await upstox.instruments(exchange)).map(raw => rowOf(raw, seen)).filter(Boolean);
       if (exchange === 'NSE' && rows.length < 5_000) throw new Error('The NSE symbol list looks incomplete');
-      store.together(() => { for (const row of rows) store.run('INSERT OR REPLACE INTO instruments VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', ...row); });
+      store.together(() => { for (const row of rows) store.run('INSERT OR REPLACE INTO instruments VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', ...row); });
       counts.push(`${exchange} ${rows.length.toLocaleString('en-IN')}`);
     }
     // Contracts that ended are of no use. Shares that vanished stay two weeks, in case the list was short that day.
@@ -86,7 +88,7 @@ export function createSymbols({ store, upstox, clock, book, fundOf = () => null 
     load, refresh, search,
     get: key => (String(key).startsWith('FUND|') ? fundOf(key) : null) ?? byKey.get(key) ?? store.get('SELECT * FROM instruments WHERE key=?', key) ?? own.find(item => item.key === key) ?? null,
     shares: () => shares, indices: () => indices, futures: () => futures,
-    bySymbol: symbol => bySymbol.get(symbol) ?? null, byIsin: isin => byIsin.get(isin) ?? null, indexByName: name => byIndexName.get(String(name).toUpperCase()) ?? null,
+    bySymbol: symbol => bySymbol.get(symbol) ?? null, byIsin: isin => byIsin.get(isin) ?? null, onBse: text => onBse.get(String(text).toUpperCase()) ?? null, indexByName: name => byIndexName.get(String(name).toUpperCase()) ?? null,
     optionUnders: () => optionUnders,
     expiries: key => store.all("SELECT DISTINCT expiry FROM instruments WHERE underlying=? AND type='CE' AND expiry>=? ORDER BY expiry", key, dayNumber(clock.today())).map(row => row.expiry),
     /** Shares that also have futures: the most traded ones, and the first to get their history. */

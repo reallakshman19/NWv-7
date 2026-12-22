@@ -6,6 +6,8 @@ export const MARKET_B_TABS = freeze([
   { id: 'invest', label: 'Invest', subs: freeze([{ id: 'stock', label: 'Stock' }, { id: 'screener', label: 'Screener' }, { id: 'compare', label: 'Compare' }, { id: 'value', label: 'Index value' }]) },
   { id: 'funds', label: 'Funds', subs: freeze([{ id: 'all', label: 'All funds' }, { id: 'fund', label: 'Fund' }, { id: 'compare', label: 'Compare' }, { id: 'sip', label: 'SIP plan' }]) },
   { id: 'currency', label: 'Currency+', subs: freeze([{ id: 'board', label: 'Board' }, { id: 'converter', label: 'Converter' }, { id: 'economy', label: 'Economy' }]) },
+  { id: 'portfolio', label: 'Portfolio', subs: freeze([{ id: 'holdings', label: 'Holdings' }, { id: 'trades', label: 'Trades' }, { id: 'returns', label: 'Returns' }, { id: 'tax', label: 'Tax' }, { id: 'plan', label: 'Plan' }]) },
+  { id: 'news', label: 'News', subs: freeze([{ id: 'feed', label: 'Feed' }, { id: 'ipo', label: 'IPO' }, { id: 'results', label: 'Results' }, { id: 'events', label: 'Company events' }, { id: 'flows', label: 'FII and DII' }]) },
   { id: 'alerts', label: 'Alerts', subs: freeze([{ id: 'rules', label: 'Rules' }, { id: 'history', label: 'History' }, { id: 'channels', label: 'Channels' }]) },
   { id: 'data', label: 'Data', subs: freeze([{ id: 'sources', label: 'Sources' }, { id: 'jobs', label: 'Jobs' }, { id: 'gaps', label: 'Gaps' }, { id: 'backup', label: 'Backup' }, { id: 'settings', label: 'Settings' }]) },
 ]);

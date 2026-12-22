@@ -3,7 +3,7 @@ import { dropDoc, freshId, reloadAll, saveDoc, useData, useDoc, useDocs } from '
 import { useMarketB } from '../context.js';
 import { alertAbout, dayBefore, percent, PERIODS } from '../address.js';
 import { dayText, formatDay, formatMove, formatNumber, NONE } from '../format.js';
-import { pathOfGoal, planGoal } from '../goalMath.js';
+import { pathOfGoal, pathOfNeed, planGoal } from '../goalMath.js';
 import { istDate } from '../../market-s/refresh/nseClock.js';
 import { AddToList } from '../parts/AddToList.jsx';
 import { Compare } from '../parts/Compare.jsx';
@@ -120,7 +120,7 @@ function SipPlan({ item }) {
   const later = `${Number(today.slice(0, 4)) + 10}${today.slice(4)}`.replace('-02-29', '-02-28');
   useEffect(() => { if (linked) setEditing(held => held ?? { ...NEW_GOAL, until: later, key: linked.key, fund: linked.about.short }); }, [linked]); // eslint-disable-line react-hooks/exhaustive-deps, react-hooks/set-state-in-effect
   const rows = goals.map(goal => ({ ...goal, key: goal.id, link: goal.key, plan: planGoal(goal, today) })), shown = goals.find(goal => goal.id === chosen) ?? goals[0];
-  const lines = useMemo(() => (shown ? [{ id: 'plan', name: 'Your plan', colour: 1, points: pathOfGoal(shown, today) }, { id: 'need', name: 'Needed', colour: 2, points: [{ time: today, value: shown.target }, { time: shown.until, value: planGoal(shown, today).needed }].filter((point, index, all) => index === 0 || point.time > all[0].time) }] : []), [shown, today]);
+  const lines = useMemo(() => (shown ? [{ id: 'plan', name: 'Your plan', colour: 1, points: pathOfGoal(shown, today) }, { id: 'need', name: 'Needed', colour: 2, points: pathOfNeed(shown, today) }] : []), [shown, today]);
   const columns = [
     { id: 'name', label: 'Goal', kind: 'text', get: row => row.name }, { id: 'until', label: 'By', kind: 'text', get: row => row.until, render: row => formatDay(row.until) }, { id: 'target', label: 'Needed then, Rs', title: 'Today\'s amount, raised by the price rise you expect', kind: 'count', get: row => row.plan.needed }, { id: 'monthly', label: 'A month, Rs', kind: 'number', digits: 0, get: row => row.monthly },
     { id: 'have', label: 'You would have, Rs', kind: 'count', get: row => row.plan.have }, { id: 'share', label: 'On track?', kind: 'percent', digits: 0, get: row => row.plan.share * 100, render: row => (row.plan.gap >= 0 ? 'Yes' : `Short by ${formatNumber((1 - row.plan.share) * 100, 0)}%`) },

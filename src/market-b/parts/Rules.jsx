@@ -10,7 +10,7 @@ import { RuleEditor } from '../ui/RuleEditor.jsx';
 import { ColumnEditor } from '../ui/ViewEditor.jsx';
 import { AddToList } from './AddToList.jsx';
 
-const GROUP_NAMES = { all: 'All NSE shares', main: 'NSE main board', top500: '500 most traded today', futures: 'Shares with futures' };
+const GROUP_NAMES = { all: 'All NSE shares', main: 'NSE main board', top500: '500 most traded today', futures: 'Shares with futures', holdings: 'What I own' };
 const strip = ({ name, rule, universe, columns, labels, sort, down, screen }) => ({ name, rule, universe, columns, labels: labels ?? {}, sort, down, ...(screen ? { screen } : {}) });
 const FRESH = {
   scan: { name: 'New scan', rule: 'CHANGE > 2', universe: 'all', columns: ['PRICE', 'CHANGE', 'VOLUME_X', 'RSI'], sort: 'CHANGE', down: true },

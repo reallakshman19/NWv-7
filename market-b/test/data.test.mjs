@@ -110,7 +110,7 @@ test('scans: rules over all shares, with a token and without', async t => {
 });
 test('scans: 3,000 shares take well under two seconds', async t => {
   const { app } = await program(t, '2026-12-22 11:00');
-  app.store.together(() => { for (let index = 0; index < 3_000; index += 1) app.store.run('INSERT INTO instruments VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', 'NSE_EQ|T' + index, 'NSE_EQ', 'T' + index, 'Test ' + index, 'T' + index, 'EQ', null, null, 1, null, 0, 20261222); });
+  app.store.together(() => { for (let index = 0; index < 3_000; index += 1) app.store.run('INSERT INTO instruments VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', 'NSE_EQ|T' + index, 'NSE_EQ', 'T' + index, 'Test ' + index, 'T' + index, 'EQ', null, null, 1, null, 0, 20261222, null); });
   app.symbols.load();
   const bars = Array.from({ length: 260 }, (_, index) => [20250101 + index, 100, 102, 99, 100 + index % 7, 1000, 0]);
   for (let index = 0; index < 3_000; index += 1) { app.live.put('NSE_EQ|T' + index, { ltp: 100 + index % 50, prev: 100, v: index, atp: 100, h: 160, l: 90, o: 100, t: at('2026-12-22 10:59') }, 'board'); app.store.putDays('NSE_EQ|T' + index, bars); }

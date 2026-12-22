@@ -117,8 +117,13 @@
 .mb-line[data-tall] > div { height: 340px; } .mb i[data-dash] { height: 3px; margin-bottom: 3px; }
 .mb-own { display: inline-grid; grid-template-columns: 40px 90px auto auto; align-items: center; gap: 8px; } .mb-own .mb-range { margin: 0; } .mb-own small { color: var(--text-secondary); }
 .mb-short { max-height: 420px; overflow: auto; } .ms.mb .mb-short-input { width: 90px; }
-.mb-case textarea { margin-bottom: 8px; } .mb-form-wide label:not(.ms-switch), .mb-form-wide .mb-row { grid-template-columns: 280px minmax(240px, auto); }
+.mb-case textarea { margin-bottom: 8px; } .mb-form.mb-form-wide :is(label:not(.ms-switch), .mb-row) { grid-template-columns: 280px minmax(240px, auto); }
 .mb-thirds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; } .mb-trend { display: block; width: 90px; margin-left: auto; }
 .mb-years td:nth-child(2) { position: relative; width: 60%; } .mb-years i { position: absolute; top: 8px; height: 14px; border-radius: 3px; background: var(--ms-up); } .mb-years i[data-dir=down] { background: var(--ms-down); }
 .mb-bar .mb-symbol { margin-right: auto; } .mb-bar .mb-search { width: 300px; }
 .mb .mb-case + h3, .mb textarea + h3 { margin-top: 10px; } .mb .ms-source + .mb-facts, .mb .ms-note + .mb-tools, .mb .mb-form + * { margin-top: 10px; } .mb .mb-tools + .ms-source, .mb .mb-table + .ms-source, .mb .mb-scroll + .ms-source, .mb .mb-tools + .mb-line { margin-top: 6px; }
+.mb-facts .mb-big { font-size: 18px; }
+.mb-mix td:nth-child(2) { position: relative; width: 60%; } .mb-mix i { position: absolute; left: 8px; top: 9px; max-width: calc(100% - 16px); height: 12px; border-radius: 0 3px 3px 0; background: var(--ms-1); } .mb-mix b { position: absolute; top: 5px; width: 2px; height: 20px; background: var(--text-primary); }
+.mb-map { margin: 10px 0; } .mb-map label { width: 270px; justify-content: space-between; } .mb-map select { width: 150px; }
+.mb-feed { display: grid; } .mb-feed li { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto auto; gap: 12px; align-items: baseline; padding: 7px 0; } .mb-feed li + li { border-top: 1px solid var(--mb-grid); } .ms.mb .mb-feed a { color: var(--text-primary); } .mb-feed .mb-tools { gap: 6px; }
+.mb .mb-tools + .mb-facts, .mb .mb-facts + .mb-tools, .mb .mb-facts + p, .mb form + .mb-facts { margin-top: 10px; } .mb .mb-tools + .mb-scroll, .mb p + .mb-scroll, .mb .mb-short + .mb-tools, .mb dialog p + .mb-tools, .mb dialog .mb-tools + p { margin-top: 8px; }

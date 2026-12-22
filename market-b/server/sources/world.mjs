@@ -5,7 +5,7 @@
 import { createRefreshEngine, createRequestQueue } from '../../../src/market-s/refresh/engine.js';
 import { describeItem, PROVIDER_GAPS } from '../../../src/market-s/refresh/sourcePlan.js';
 import { METALS } from '../../../src/market-s/data/metals.js';
-import { FEEDS, joinStories } from '../../../src/market-s/data/news.js';
+import { FEEDS, joinStories, topicsOf } from '../../../src/market-s/data/news.js';
 import { RATE_CODES } from '../../../src/market-s/data/rates.js';
 import { getJson, isIsoDate } from '../../../src/market-s/data/http.js';
 import { dayNumber } from '../clock.mjs';
@@ -47,7 +47,7 @@ export function createWorld({ store, clock, health, describe = describeItem, onC
     else if (id === 'crypto') for (const [code, coin] of Object.entries(value.coins)) store.putSeries('coin:' + code, [[dayNumber(new Date(value.at).toISOString().slice(0, 10)), coin.usd]]);
     else if (id.startsWith('news:')) {
       store.together(() => {
-        for (const item of value.items) store.run('INSERT INTO news VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING', item.url, item.at, item.title, item.url, item.publisher, item.official ? 'Official' : '', '');
+        for (const item of value.items) store.run('INSERT INTO news VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING', item.url, item.at, item.title, item.url, item.publisher, topicsOf(item).join(','), '');
       });
     }
   }

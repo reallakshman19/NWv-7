@@ -25,6 +25,8 @@ export function pathOfGoal(goal, today) {
   }
   return out.filter((point, index) => index === 0 || point.time > out[index - 1].time);
 }
+/** What the goal costs as prices rise, on the same days as the plan. */
+export const pathOfNeed = (goal, today) => pathOfGoal(goal, today).map(({ time }) => ({ time, value: (goal.target ?? 0) * (1 + (goal.inflation ?? 0) / 100) ** (monthsUntil(today, time) / 12) }));
 /** What a transfer really cost against the day's market rate. */
 export function transferCost({ sent, fee = 0, received }, rate) {
   if (!(sent > 0) || !(received > 0) || !(rate > 0)) return null;

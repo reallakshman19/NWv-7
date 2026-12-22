@@ -1,4 +1,5 @@
 /** What the page can ask for. Everything is under /api/mb/v1 and needs the sign-in cookie. */
+import { mineMatcher } from '../../src/market-s/data/news.js';
 import { pairView } from '../../src/market-s/data/rates.js';
 import { RANKS } from './fundBook.mjs';
 import { fieldList } from './calc/fields.mjs';
@@ -8,16 +9,18 @@ import { compareLines } from './calc/line.mjs';
 import { addDays, dayNumber } from './clock.mjs';
 import { isListed } from './live.mjs';
 
-const DOC_KINDS = new Set(['layout', 'list', 'scan', 'view', 'note', 'settings', 'goal', 'transfer']);
+const DOC_KINDS = new Set(['layout', 'list', 'scan', 'view', 'note', 'settings', 'goal', 'transfer', 'plan']);
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
 const isKey = value => typeof value === 'string' && value.length < 120 && /^[A-Z_]+\|[^<>"\\]+$/.test(value);
 const keysOf = value => { const keys = Array.isArray(value) ? value : fail('Send a list of symbols'); if (keys.length > 2_000 || !keys.every(isKey)) fail('That list has a symbol that can\'t be read'); return [...new Set(keys)]; };
 const idOf = value => (/^[\w-]{1,60}$/.test(value ?? '') ? value : fail('That name can\'t be used'));
 const codeOf = key => { const code = Number(String(key).slice(5)); return Number.isInteger(code) && code > 0 && code < 1e8 ? code : fail('Choose a fund'); };
+const accountOf = query => String(query.get('account') ?? '').slice(0, 40) || null;
+const idsOf = value => { const ids = Array.isArray(value) ? value.slice(0, 5_000).map(String) : []; return ids.length ? ids : fail('Choose at least one row'); };
 const number = (value, least, most, otherwise) => { const parsed = value === null || value === undefined || value === '' ? NaN : Number(value); return Number.isFinite(parsed) ? Math.min(most, Math.max(least, Math.trunc(parsed))) : otherwise; };
 
 export function createApi(app) {
-  const { store, clock, live, symbols, history, board, scans, alerts, options, world, jobs, health, upstox, tokens, companies, funds, fundBook } = app;
+  const { store, clock, live, symbols, history, board, scans, alerts, options, world, jobs, health, upstox, tokens, companies, funds, fundBook, portfolio } = app;
 
   /** Checks what is kept, so a broken file or an old page can't leave something the screens can't open. */
   function checkDoc(kind, body) {
@@ -40,8 +43,9 @@ export function createApi(app) {
     'GET /search': ({ query }) => {
       const text = String(query.get('q') ?? '').slice(0, 60), limit = number(query.get('limit'), 1, 40, 12), only = query.get('only');
       if (only === 'funds') return fundBook.search(text, limit);
-      const found = symbols.search(text, only === 'shares' ? 40 : limit);
+      const found = symbols.search(text, only ? 40 : limit);
       if (only === 'shares') return found.filter(row => /_EQ\|/.test(row.key)).slice(0, limit);
+      if (only === 'owned') return [...found.filter(row => /_EQ\|/.test(row.key)).slice(0, 7), ...fundBook.search(text, limit)].slice(0, limit);
       const some = fundBook.search(text, 5);
       return [...found.slice(0, some.length ? Math.max(limit - some.length, 5) : limit), ...some].slice(0, limit);
     },
@@ -74,6 +78,7 @@ export function createApi(app) {
       if (!DOC_KINDS.has(kind)) fail('That can\'t be kept', 404);
       const saved = store.putDoc(kind, idOf(id), checkDoc(kind, body));
       if (kind === 'list') { app.keepLists(); alerts.load(); }
+      if (kind === 'plan') portfolio.changed();
       live.tell('doc', { kind, id });
       return saved;
     },
@@ -81,6 +86,7 @@ export function createApi(app) {
       if (!DOC_KINDS.has(kind)) fail('There is no such thing', 404);
       const gone = store.dropDoc(kind, idOf(id));
       if (kind === 'list') { app.keepLists(); alerts.load(); }
+      if (kind === 'plan') portfolio.changed();
       live.tell('doc', { kind, id });
       return { gone };
     },
@@ -132,14 +138,38 @@ export function createApi(app) {
       const shares = mine ? app.ownShares() : companies.withActions();
       return { rows: companies.events(shares, from, to), shares: shares.length, waiting: mine ? shares.filter(share => !companies.partsOf(share.isin).actionsAt).length : 0 };
     },
+    'GET /portfolio': ({ query }) => portfolio.overview(accountOf(query)),
+    'GET /portfolio/returns': ({ query }) => portfolio.returns(accountOf(query), isKey(query.get('index')) ? query.get('index') : undefined),
+    'GET /portfolio/tax': ({ query }) => portfolio.tax(accountOf(query)),
+    'POST /portfolio/try': ({ body }) => portfolio.trySale(body),
+    'GET /portfolio/missing': ({ query }) => portfolio.suggested(accountOf(query)),
+    'POST /portfolio/missing': ({ body }) => (body.dismiss ? portfolio.dismiss(idsOf(body.ids)) : portfolio.takeSuggested(idsOf(body.ids))),
+    'POST /portfolio/holding': ({ body }) => (body.is ? portfolio.rename(keysOf([body.key])[0], keysOf([body.is])[0]) : portfolio.setHolding({ ...body, key: keysOf([body.key])[0] })),
+    'POST /portfolio/open': ({ body }) => portfolio.open(String(body.name ?? ''), body.text),
+    'POST /portfolio/preview': ({ body }) => portfolio.preview(body),
+    'POST /portfolio/import': ({ body }) => { const result = portfolio.take(body); app.keepLists(); alerts.load(); return result; },
+    'GET /portfolio/imports': () => portfolio.imports(),
+    'DELETE /portfolio/imports/:id': ({ id }) => { const result = portfolio.undo(idOf(id)); app.keepLists(); alerts.load(); return result; },
+    'GET /trades': ({ query }) => portfolio.trades(accountOf(query)),
+    'POST /trades': ({ body }) => portfolio.save(body),
+    'POST /trades/remove': ({ body }) => portfolio.remove(idsOf(body.ids)),
+
+    'GET /ipos/:id': async ({ id }) => app.ipo(id),
+    'GET /results': ({ query }) => app.results(query.get('who') === 'all'),
     'GET /ipos': () => store.all('SELECT id,status,json,t FROM ipos').map(row => ({ ...JSON.parse(row.json), id: row.id, status: row.status, t: row.t })),
     'GET /coming': () => app.coming(),
     'GET /flows': () => store.all('SELECT kind,day,buy,sell FROM flows ORDER BY day DESC LIMIT 2000'),
     'GET /news': ({ query }) => {
       const words = String(query.get('q') ?? '').slice(0, 80).replace(/[%_]/g, ' ').trim(), key = query.get('key'), topic = query.get('topic'), limit = number(query.get('limit'), 1, 300, 100);
-      if (topic) return store.all('SELECT * FROM news WHERE topics LIKE ? AND title LIKE ? ORDER BY t DESC LIMIT ?', `%${topic.replace(/[^\w ]/g, '')}%`, `%${words}%`, limit);
-      if (key) return store.all("SELECT * FROM news WHERE ','||keys||',' LIKE ? ORDER BY t DESC LIMIT ?", `%,${key},%`, limit);
-      return store.all('SELECT * FROM news WHERE title LIKE ? ORDER BY t DESC LIMIT ?', `%${words}%`, limit);
+      // A story carries the shares it was filed under, so the page can name them.
+      const about = rows => rows.map(row => ({ ...row, shares: row.keys.split(',').filter(Boolean).slice(0, 4).map(each => ({ key: each, symbol: symbols.get(each)?.symbol ?? each.split('|')[1] })) }));
+      if (query.get('who') === 'mine') {
+        const own = app.ownShares(), held = new Set(own.map(share => share.key)), named = mineMatcher(own.map(share => 'NSE:' + share.symbol), portfolio.keys().filter(each => each.startsWith('FUND|')).map(each => symbols.get(each)?.name)), found = text => !words || text.toLowerCase().includes(words.toLowerCase());
+        return about(store.all('SELECT * FROM news ORDER BY t DESC LIMIT 5000').filter(row => (row.keys.split(',').some(each => held.has(each)) || named(row.title)) && found(row.title)).slice(0, limit));
+      }
+      if (topic) return about(store.all('SELECT * FROM news WHERE topics LIKE ? AND title LIKE ? ORDER BY t DESC LIMIT ?', `%${topic.replace(/[^\w ]/g, '')}%`, `%${words}%`, limit));
+      if (key) return about(store.all("SELECT * FROM news WHERE ','||keys||',' LIKE ? ORDER BY t DESC LIMIT ?", `%,${key},%`, limit));
+      return about(store.all('SELECT * FROM news WHERE title LIKE ? ORDER BY t DESC LIMIT ?', `%${words}%`, limit));
     },
     'GET /world': () => {
       const rates = world.value('rates');

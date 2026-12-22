@@ -23,7 +23,7 @@ export const READY_SCREENS = Object.freeze([
 ].map(screen => ({ ...screen, ready: true, screen: true, universe: 'all' })));
 const MAX_ROWS = 500;
 
-export function createScans({ store, clock, live, symbols, board, history, ratios = () => null }) {
+export function createScans({ store, clock, live, symbols, board, history, ratios = () => null, mine = () => [] }) {
   const compiled = new Map();
   const ruleOf = text => {
     if (!compiled.has(text)) { if (compiled.size > 500) compiled.clear(); compiled.set(text, compile(text, FIELDS)); }
@@ -33,6 +33,7 @@ export function createScans({ store, clock, live, symbols, board, history, ratio
 
   /** all | main | futures | top500 | list:ID */
   function sharesIn(universe = 'all') {
+    if (universe === 'holdings') return mine().map(symbols.get).filter(row => row?.segment);
     if (universe.startsWith('list:')) return (store.doc('list', universe.slice(5))?.keys ?? []).map(symbols.get).filter(row => row?.segment);
     const main = symbols.shares().filter(row => ['EQ', 'BE'].includes(row.type));
     if (universe === 'futures') { const keys = symbols.withFutures(); return main.filter(row => keys.has(row.key)); }

@@ -7,16 +7,18 @@ import { istDate } from './clock.mjs';
 const REPEATS = new Set(['once', 'daily', 'every']);
 const EVERY_GAP_MS = 60_000;
 
-export function createAlerts({ store, clock, live, scans, symbols, log = () => {}, onFire = () => {} }) {
+export function createAlerts({ store, clock, live, scans, symbols, mine = () => [], log = () => {}, onFire = () => {} }) {
   let rules = [];
   const memory = new Map();
+  /** The keys of a list, or of what you hold. */
+  const listed = id => (id === 'holdings' ? mine() : store.doc('list', id)?.keys ?? []);
 
   function load() {
     rules = store.docs('alert');
     for (const rule of rules) if (!memory.has(rule.id)) memory.set(rule.id, new Map(Object.entries(rule.was ?? {})));
     live.keep('alerts', keysOf(rules.filter(rule => rule.on)));
   }
-  const keysOf = list => [...new Set(list.flatMap(rule => (rule.on === false ? [] : rule.scope === 'list' ? store.doc('list', rule.target)?.keys ?? [] : rule.scope === 'symbol' ? [rule.target] : [])))];
+  const keysOf = list => [...new Set(list.flatMap(rule => (rule.on === false ? [] : rule.scope === 'list' ? listed(rule.target) : rule.scope === 'symbol' ? [rule.target] : [])))];
 
   function check(rule) {
     const clean = {
@@ -30,7 +32,7 @@ export function createAlerts({ store, clock, live, scans, symbols, log = () => {
     if (clean.scope === 'scan') { if (!scans.list().some(scan => scan.id === clean.target)) refuse('That scan no longer exists'); }
     else if (clean.scope === 'news') { if (clean.target.trim().length < 3) refuse('Write at least three letters of what the headline should hold'); }
     else if (clean.scope !== 'ipo') scans.check(clean.rule);
-    if (clean.scope === 'list' && !store.doc('list', clean.target)) refuse('That list no longer exists');
+    if (clean.scope === 'list' && clean.target !== 'holdings' && !store.doc('list', clean.target)) refuse('That list no longer exists');
     return clean;
   }
   function save(id, input) {
@@ -80,7 +82,7 @@ export function createAlerts({ store, clock, live, scans, symbols, log = () => {
   function onPrices(keys) {
     for (const rule of rules) {
       if (!rule.on || !['symbol', 'list'].includes(rule.scope)) continue;
-      const watched = rule.scope === 'symbol' ? [rule.target] : store.doc('list', rule.target)?.keys ?? [];
+      const watched = rule.scope === 'symbol' ? [rule.target] : listed(rule.target);
       for (const key of watched) {
         if (!keys.has(key)) continue;
         const own = memory.get(rule.id), before = own.get(key), now = isTrue(rule, key);
@@ -104,7 +106,7 @@ export function createAlerts({ store, clock, live, scans, symbols, log = () => {
       if (!rule.on || rule.scope !== 'news') continue;
       const words = rule.target.toLowerCase().split(/\s+/).filter(Boolean);
       for (const row of rows) {
-        if (rule.official && !/Official/.test(row.topics)) continue;
+        if (rule.official && !/official/.test(row.topics)) continue;
         const text = row.title.toLowerCase(), own = store.doc('alert', rule.id) ?? rule;
         if (!words.every(word => text.includes(word)) || !mayFire(own, 'news')) continue;
         send(own, null, rule.name || `News: ${rule.target}`, `${row.title} (${row.source})`);

@@ -13,7 +13,7 @@ export function TimeLine({ lines, digits = 2, intraday, label, baseline, tall })
   useEffect(() => {
     const look = chartTheme(box.current), chart = createChart(box.current, baseOptions(look, { intraday, upright: false }));
     const drawn = lines.map((line, index) => {
-      const series = chart.addSeries(LineSeries, { color: look.series(line.colour ?? index + 1), lineWidth: 2, lineStyle: DASHES[line.dash ?? 0], priceLineVisible: false, priceFormat: { type: 'price', precision: digits, minMove: 10 ** -digits }, lastValueVisible: lines.length <= 6 });
+      const series = chart.addSeries(LineSeries, { color: look.series(line.colour ?? index + 1), lineWidth: 2, lineStyle: DASHES[line.dash ?? 0], priceLineVisible: false, priceFormat: digits ? { type: 'price', precision: digits, minMove: 10 ** -digits } : { type: 'custom', minMove: 1, formatter: value => formatNumber(value, 0) }, lastValueVisible: lines.length <= 6 });
       series.setData(line.points);
       return [line, series];
     });

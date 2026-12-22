@@ -223,7 +223,7 @@ export function madeUpMarket({ token, now }) {
     return {
       start() {
         for (let index = 0; index < 12; index += 1) store.run('INSERT INTO news VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING', 'sample-' + index, START - index * 35 * 60_000, `Sample market headline number ${index + 1}, long enough to need a second line in a narrow panel`, 'https://news.example/' + index, 'Sample News', 'markets', '');
-        store.run('INSERT INTO news VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING', 'official-1', START - 3 * DAY, 'Consumer prices, November', 'https://news.example/prices', 'Statistics', 'Official', '');
+        store.run('INSERT INTO news VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING', 'official-1', START - 3 * DAY, 'Consumer prices, November', 'https://news.example/prices', 'Statistics', 'economy,official', '');
         for (const [code, first] of Object.entries(long)) store.putSeries('usd:' + code, past.map((at, index) => [Number(new Date(at).toISOString().slice(0, 10).replaceAll('-', '')), first * (end[code] / first) ** (index / past.length) * (1 + (['OMR', 'AED'].includes(code) ? 0 : Math.sin(index / 90) * 0.02))]));
         for (const id of ['rates', 'daystart', 'metal:XAU', 'metal:XAG', 'crypto']) onChange(id);
       },

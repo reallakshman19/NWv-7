@@ -1,16 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createApi } from '../server/api.mjs';
-import { createApp } from '../server/app.mjs';
-import { createTokenBox } from '../server/auth.mjs';
 import { dividendsOf, figuresOf, periodOf, readAction, SHAPES, valuedAt } from '../server/calc/company.mjs';
 import { kindOf, planOf, plainName } from '../server/calc/fundKinds.mjs';
 import { compareLines, falls, growth, lineStats, monthsBefore, rolling } from '../server/calc/line.mjs';
 import { addDays, dayNumber } from '../server/clock.mjs';
-import { tempFolder } from './helpers.mjs';
-import { madeUpMarket, START } from './madeUpMarket.mjs';
+import { START } from './madeUpMarket.mjs';
+import { program } from './program.mjs';
 
-const TOKEN = 'made-up-token-for-tests-0123456789', INFY = 'NSE_EQ|INE009A01021', RELIANCE = 'NSE_EQ|INE002A01018';
+const INFY = 'NSE_EQ|INE009A01021', RELIANCE = 'NSE_EQ|INE002A01018';
 /** A line with one price a day, from a rule. */
 const line = (from, count, price) => Array.from({ length: count }, (_, index) => ({ day: dayNumber(addDays(from, index)), c: price(index) }));
 const near = (value, wanted, off = 1e-6) => assert.ok(Math.abs(value - wanted) <= off, `${value} is not ${wanted}`);
@@ -62,18 +59,6 @@ test('events: NSE\'s own words give the amount, and a later bonus halves an earl
   assert.equal(dividendsOf([read('Dividend - Rs 10 Per Share', 'DIVIDEND', 1, '2026-03-01'), read('Bonus 1:1', 'BONUS', 0.5, '2026-05-01'), read('Dividend - Rs 4 Per Share', 'DIVIDEND', 1, '2024-01-01')], 20261222), 5);
 });
 
-async function program(t, { token = TOKEN } = {}) {
-  const places = tempFolder(t); let time = START;
-  const now = () => time, market = madeUpMarket({ token: TOKEN, now }), tokens = createTokenBox({ folder: places.secrets, now });
-  if (token) tokens.save(token);
-  // The clock jumps over every wait inside a rate limit.
-  const app = createApp({ paths: places, tokens, now, fetchImpl: market.fetchImpl, WebSocketImpl: class { constructor() { this.readyState = 0; } close() {} send() {} }, makeWorld: market.makeWorld, wait: (work, ms) => { time += ms; setImmediate(work); }, log: () => {} });
-  t.after(() => app.stop());
-  await app.symbols.refresh(); app.world.start(); await app.board.pull();
-  const api = createApi(app), ask = (route, body, method = body === undefined ? 'GET' : 'POST') => { const url = new URL('http://x' + route); return api.answer(method, url.pathname, url.searchParams, body); };
-  const until = async (check, what) => { for (let turn = 0; turn < 400; turn += 1) { if (await check()) return; await new Promise(resolve => setTimeout(resolve, 10)); } assert.fail('waited too long for ' + what); };
-  return { app, ask, market, until, later: ms => { time += ms; }, calls: part => market.asked.filter(address => address.includes(part)).length };
-}
 
 test('a share\'s page: figures, accounts, owners, events, and nothing asked twice', async t => {
   const { ask, calls, app, later } = await program(t);
@@ -129,7 +114,7 @@ test('alerts on headlines and on an IPO\'s last day fire once', async t => {
   await ask('/alerts/n1', { scope: 'news', target: 'consumer prices', official: true, repeat: 'every' }, 'PUT'); await ask('/alerts/i1', { scope: 'ipo', target: 'all', repeat: 'every' }, 'PUT');
   await assert.rejects(ask('/alerts/n2', { scope: 'news', target: 'a', repeat: 'every' }, 'PUT'), /three letters/);
   const add = (id, title, topics) => app.store.run('INSERT INTO news VALUES (?,?,?,?,?,?,?)', id, START, title, 'https://news.example/' + id, 'Statistics', topics, '');
-  add('n-1', 'Consumer prices, December', 'markets'); add('n-2', 'Consumer prices, December', 'Official'); await app.jobs.runNow('share-news');
+  add('n-1', 'Consumer prices, December', 'markets'); add('n-2', 'Consumer prices, December', 'economy,official'); await app.jobs.runNow('share-news');
   await app.jobs.runNow('ipos'); later(60_000); await app.jobs.runNow('ipos'); await app.jobs.runNow('share-news');
   assert.deepEqual((await ask('/alerts')).log.map(row => row.rule).sort(), ['i1', 'n1']); assert.match((await ask('/alerts')).log.find(row => row.rule === 'i1').detail, /Sample Issue B closes today/);
 });

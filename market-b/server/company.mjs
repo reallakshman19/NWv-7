@@ -1,5 +1,5 @@
 /** What companies report: ratios, accounts, owners and events. Kept for good, and turned into one short set of figures a share. */
-import { figuresOf, GROWING, joinLines, readAction, SHAPES } from './calc/company.mjs';
+import { figuresOf, GROWING, joinLines, periodsOf, quarterView, readAction, SHAPES } from './calc/company.mjs';
 import { addDays, dayNumber, istDate } from './clock.mjs';
 
 const DAY = 86_400_000;
@@ -31,10 +31,13 @@ export function createCompanies({ store, clock, upstox, nse, symbols, live, hasT
       catch (error) { if (![400, 404].includes(error.status)) throw error; fresh = null; }
       if (!isEmpty(fresh)) break;
     }
-    const held = row(isin, part)?.value;
+    const was = row(isin, part), held = was?.value;
     if (isEmpty(fresh)) { put(isin, part, held ?? { data: null }); return; }
     // A year's figures of the group must not be mixed with the company's own.
-    put(isin, part, { data: GROWING.has(part) && held?.data && held.kind === kind ? joinLines(held.data, fresh) : fresh, kind });
+    const next = { data: GROWING.has(part) && held?.data && held.kind === kind ? joinLines(held.data, fresh) : fresh, kind };
+    // The source gives no result dates. The day a new quarter first shows up here is the next best thing.
+    if (part === 'quarters') next.newOn = held?.data && periodsOf(fresh)[0] > (periodsOf(held.data)[0] ?? 0) ? dayNumber(clock.today()) : held?.newOn ?? null;
+    put(isin, part, next);
   }
   /** Dividends, splits, bonuses and the like, from NSE. This part needs no token. */
   async function fetchActions(share) {
@@ -119,6 +122,10 @@ export function createCompanies({ store, clock, upstox, nse, symbols, live, hasT
     events(shares, from, to) {
       return shares.flatMap(share => actionsOf(share.isin).filter(item => item.day >= from && item.day <= to).map(item => ({ ...item, key: share.key, symbol: share.symbol, name: share.name }))).sort((a, b) => a.day - b.day || a.symbol.localeCompare(b.symbol));
     },
+    /** The newest quarter of each share, next to the one before and the same one a year earlier. */
+    results: shares => shares.map(share => { const held = row(share.isin, 'quarters'), view = quarterView(held?.value.data); return view ? { key: share.key, symbol: share.symbol, name: share.name, newOn: held.value.newOn ?? null, group: held.value.kind === 'consolidated', ...view } : null; }).filter(Boolean),
+    isWaiting: share => !row(share.isin, 'quarters'),
+    withQuarters: () => store.all("SELECT isin FROM company WHERE part='quarters'").map(item => symbols.byIsin(item.isin)).filter(Boolean),
     withActions: () => store.all("SELECT isin FROM company WHERE part='actions'").map(item => symbols.byIsin(item.isin)).filter(Boolean),
     reload: readFigures, stop() { stopped = true; },
   };

@@ -1,6 +1,7 @@
 /** Puts the parts together: sources, prices, history, scans, alerts, options and the timetable. */
 import fs from 'node:fs';
 import path from 'node:path';
+import { topicsOf } from '../../src/market-s/data/news.js';
 import { pairView } from '../../src/market-s/data/rates.js';
 import { METALS, metalChange, metalIn } from '../../src/market-s/data/metals.js';
 import { createAlerts } from './alerts.mjs';
@@ -15,6 +16,7 @@ import { createHistory, MINUTE_DAYS } from './history.mjs';
 import { createJobs } from './jobs.mjs';
 import { createLive, isListed } from './live.mjs';
 import { createOptions } from './options.mjs';
+import { createPortfolio } from './portfolio.mjs';
 import { createScans } from './scans.mjs';
 import { createFunds } from './sources/funds.mjs';
 import { createNse } from './sources/nse.mjs';
@@ -48,8 +50,9 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
   const companies = createCompanies({ store, clock, upstox, nse, symbols, live, hasToken, log });
   const history = createHistory({ store, upstox, clock, book: live.book, symbols, log });
   const board = createBoard({ clock, store, live, symbols, upstox, nse, history, tokens, log });
-  const scans = createScans({ store, clock, live, symbols, board, history, ratios: companies.figures });
-  const alerts = createAlerts({ store, clock, live, scans, symbols, log });
+  const portfolio = createPortfolio({ store, clock, symbols, live, history, funds, fundBook, companies, log });
+  const scans = createScans({ store, clock, live, symbols, board, history, ratios: companies.figures, mine: portfolio.keys });
+  const alerts = createAlerts({ store, clock, live, scans, symbols, mine: portfolio.keys, log });
   const options = createOptions({ store, clock, upstox, live, symbols, log });
   const world = makeWorld({ store, clock, health, ...(describe ? { describe } : {}), onChange: showWorld });
 
@@ -76,7 +79,8 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
     if (id.startsWith('news')) freshNews();
   }
   /** Headlines that arrived since the last look go to the alerts. */
-  let newsRow = store.get('SELECT MAX(rowid) AS last FROM news').last ?? 0;
+  const lastNews = () => store.get('SELECT MAX(rowid) AS last FROM news').last ?? 0;
+  let newsRow = lastNews();
   function freshNews() {
     const rows = store.all('SELECT rowid AS row,title,source,topics,t FROM news WHERE rowid>? ORDER BY rowid', newsRow);
     if (rows.length) { newsRow = rows.at(-1).row; alerts.onNews(rows.filter(row => now() - row.t < 2 * 1440 * MINUTE)); }
@@ -91,6 +95,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
   }
   live.keep('always', [NIFTY, 'NSE_INDEX|Nifty Bank', 'NSE_INDEX|India VIX']);
   keepLists();
+  portfolio.changed();
   alerts.load();
   live.onPrices(alerts.onPrices);
 
@@ -148,11 +153,15 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
     return `${rows.length} NSE holidays`;
   }
   async function saveIpos() {
-    let count = 0;
+    const known = new Map(store.all('SELECT id,json FROM ipos').map(row => [row.id, JSON.parse(row.json).listing_price])); let count = 0, listed = [];
     for (const status of ['open', 'upcoming', 'closed', 'listed']) {
-      const rows = await upstox.ipos(status);
-      count += rows.length;
+      const rows = (await upstox.ipos(status)).map(row => ({ ...row, ...(known.get(row.id) ? { listing_price: known.get(row.id) } : {}) }));
+      count += rows.length; if (status === 'listed') listed = rows;
       store.together(() => { for (const row of rows) store.run('INSERT INTO ipos VALUES (?,?,?,?) ON CONFLICT DO UPDATE SET status=excluded.status,json=excluded.json,t=excluded.t', row.id, status, JSON.stringify(row), now()); });
+    }
+    // The list leaves out how an issue opened. That is asked once for each, the newest first.
+    for (const issue of listed.filter(row => !(Number(row.listing_price) > 0)).sort((a, b) => String(b.bidding_end_date).localeCompare(String(a.bidding_end_date))).slice(0, 20)) {
+      try { const more = await upstox.ipo(issue.id); if (Number(more?.listing_price) > 0) store.run('UPDATE ipos SET json=? WHERE id=?', JSON.stringify({ ...issue, listing_price: Number(more.listing_price), cut_off_price: more.cut_off_price ?? null }), issue.id); } catch { break; }
     }
     const today = clock.today();
     alerts.onIpos(store.all("SELECT json FROM ipos WHERE status='open'").map(row => JSON.parse(row.json)).filter(issue => String(issue.bidding_end_date ?? '').slice(0, 10) === today));
@@ -168,7 +177,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
           if (!/^https:\/\//.test(row.article_link ?? '') || !row.published_time || !row.heading) continue;
           const held = store.get('SELECT keys FROM news WHERE id=?', row.article_link);
           const keys = new Set((held?.keys ?? '').split(',').filter(Boolean)).add(key);
-          store.run('INSERT INTO news VALUES (?,?,?,?,?,?,?) ON CONFLICT DO UPDATE SET keys=excluded.keys', row.article_link, row.published_time, String(row.heading).slice(0, 300), row.article_link, 'Upstox', '', [...keys].join(','));
+          store.run('INSERT INTO news VALUES (?,?,?,?,?,?,?) ON CONFLICT DO UPDATE SET keys=excluded.keys', row.article_link, row.published_time, String(row.heading).slice(0, 300), row.article_link, 'Upstox', topicsOf({ title: row.heading, url: row.article_link }).join(','), [...keys].join(','));
           count += 1;
         }
       }
@@ -194,7 +203,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
   const jobs = createJobs({
     store, clock, log, onChange: id => live.tell('job', { id }),
     jobs: [
-      { id: 'symbols', label: 'Symbol lists', at: ['08:30'], days: 'all', run: async () => { const note = await symbols.refresh(); showWorld('rates'); fill(); return note; } },
+      { id: 'symbols', label: 'Symbol lists', at: ['08:30'], days: 'all', run: async () => { const note = await symbols.refresh(); showWorld('rates'); portfolio.changed(); alerts.load(); fill(); return note; } },
       { id: 'holidays', label: 'Exchange holidays', at: ['08:32'], days: 'all', ready: hasToken, run: saveHolidays },
       { id: 'warm', label: 'Averages for the scans', at: ['08:45'], days: 'trading', run: async () => `${(await history.warm(symbols.shares().map(row => row.key))).toLocaleString('en-IN')} shares` },
       { id: 'close', label: 'Closing bars', at: ['15:50'], days: 'trading', ready: () => symbols.count() > 1_000, run: async () => { const note = await board.closeDay(); fill(); return note; } },
@@ -202,7 +211,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
       { id: 'index-day', label: 'Index value and breadth', at: ['18:45', '20:45'], days: 'trading', run: saveIndexDay },
       { id: 'index-past', label: 'Two years of index P/E', at: ['19:00'], days: 'all', long: true, run: backfillIndexValue },
       { id: 'flows', label: 'FII and DII', at: ['18:45', '20:45'], days: 'trading', ready: hasToken, run: saveFlows },
-      { id: 'nav', label: 'Fund NAVs', at: ['05:15', '10:15', '21:15'], days: 'all', run: () => funds.refreshAll() },
+      { id: 'nav', label: 'Fund NAVs', at: ['05:15', '10:15', '21:15'], days: 'all', run: async () => { const note = await funds.refreshAll(); portfolio.changed(); return note; } },
       { id: 'ipos', label: 'IPO list', at: ['09:05', '13:05', '17:05'], days: 'all', ready: hasToken, run: saveIpos },
       { id: 'events', label: 'Dividends, splits and bonuses', at: ['07:40'], days: 'all', long: true, ready: () => symbols.count() > 1_000, run: () => companies.fillActions([...new Set([...listKeys(), ...order().slice(0, 700)])]) },
       { id: 'share-news', label: 'News on your shares', at: ['08:40', '11:00', '13:00', '15:00', '18:00'], days: 'all', ready: hasToken, run: saveShareNews },
@@ -210,6 +219,8 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
       { id: 'backup', label: 'Backup and tidy', at: ['23:45'], days: 'all', run: () => { clean(); return backup(); } },
     ],
   });
+
+  const issues = new Map();
 
   // ---- while the market trades ----
   const timers = new Set();
@@ -229,7 +240,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
   }
 
   const app = {
-    store, clock, health, upstox, nse, live, symbols, history, board, scans, alerts, options, funds, fundBook, companies, world, jobs, tokens, paths, log,
+    store, clock, health, upstox, nse, live, symbols, history, board, scans, alerts, options, funds, fundBook, companies, portfolio, world, jobs, tokens, paths, log,
     keepLists, runBoard, backup, clean, fill,
     start() {
       live.start(); world.start(); jobs.start();
@@ -255,7 +266,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
       };
     },
     /** NSE shares on your lists and in your portfolio. */
-    ownShares: () => listKeys().map(symbols.get).filter(row => row?.segment === 'NSE_EQ'),
+    ownShares: () => [...new Set([...listKeys(), ...portfolio.keys()])].map(symbols.get).filter(row => row?.segment === 'NSE_EQ'),
     /** Index P/E against its own past. */
     indexValue() {
       return VALUE_INDICES.map(name => {
@@ -277,6 +288,19 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
       const valued = figures ? { pe: valuedAt(prices, now_(figures.eps, figures.pe), parts.income?.net_profit, figures.earned), pb: valuedAt(prices, now_(figures.book, figures.pb), book_, Object.entries(book_).sort((a, b) => b[0] - a[0])[0]?.[1]) } : { pe: [], pb: [] };
       return { key, about: { symbol: share.symbol, name: share.name, isin: share.isin }, hasToken: hasToken(), problem: problem?.message ?? null, figures, valued, ...parts, peers: (parts.peers ?? []).filter(peer => symbols.get(peer)) };
     },
+    /** The newest quarterly results of your own shares, or of every share whose figures are held. */
+    results(all = false) {
+      const shares = all ? companies.withQuarters() : app.ownShares(), waiting = all ? [] : shares.filter(companies.isWaiting);
+      if (hasToken()) for (const share of waiting) companies.load(share, { parts: ['quarters'], background: true, actions: false }).catch(error => log('Results: ' + error.message));
+      return { rows: companies.results(shares).sort((a, b) => b.period - a.period || (b.newOn ?? 0) - (a.newOn ?? 0) || a.symbol.localeCompare(b.symbol)), shares: shares.length, waiting: waiting.length, ...(waiting.length && !hasToken() ? { token: false } : {}) };
+    },
+    /** One issue with its lot, dates and, once it trades, its listing price. */
+    async ipo(id) {
+      const row = store.get('SELECT status,json FROM ipos WHERE id=?', id); if (!row) throw Object.assign(new Error('That issue is no longer listed'), { status: 404 });
+      const held = issues.get(id); let more = held?.more ?? null, problem = null;
+      if (!held || now() - held.at > 30 * MINUTE) { try { more = await upstox.ipo(id); issues.set(id, { at: now(), more }); } catch (error) { problem = error.message; } }
+      return { ...JSON.parse(row.json), ...more, id, status: row.status, problem };
+    },
     /** Dates that matter in the next weeks. */
     coming() {
       const today = clock.today(), last = addDays(today, 35), rows = [];
@@ -293,7 +317,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
     restore(name) {
       if (!app.backups().some(item => item.name === name)) throw Object.assign(new Error('That backup no longer exists'), { status: 404 });
       store.restore(path.join(paths.backups, name));
-      loadHolidays(); symbols.load(); history.forgetAll(); companies.reload(); fundBook.forget(); keepLists(); alerts.load();
+      loadHolidays(); symbols.load(); history.forgetAll(); companies.reload(); fundBook.forget(); keepLists(); portfolio.changed(); alerts.load(); newsRow = lastNews();
     },
   };
   return app;

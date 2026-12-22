@@ -13,7 +13,7 @@ import { Search } from './ui/Search.jsx';
 import '../market-s/market-s.css';
 import './market-b.css';
 
-const VIEWS = { desk: lazy(() => import('./tabs/Desk.jsx')), day: lazy(() => import('./tabs/Day.jsx')), invest: lazy(() => import('./tabs/Invest.jsx')), funds: lazy(() => import('./tabs/Funds.jsx')), currency: lazy(() => import('./tabs/Currency.jsx')), alerts: lazy(() => import('./tabs/Alerts.jsx')), data: lazy(() => import('./tabs/Data.jsx')) };
+const VIEWS = { desk: lazy(() => import('./tabs/Desk.jsx')), day: lazy(() => import('./tabs/Day.jsx')), invest: lazy(() => import('./tabs/Invest.jsx')), funds: lazy(() => import('./tabs/Funds.jsx')), currency: lazy(() => import('./tabs/Currency.jsx')), portfolio: lazy(() => import('./tabs/Portfolio.jsx')), news: lazy(() => import('./tabs/News.jsx')), alerts: lazy(() => import('./tabs/Alerts.jsx')), data: lazy(() => import('./tabs/Data.jsx')) };
 const FIRST = { A: 'NSE_INDEX|Nifty 50', B: 'NSE_INDEX|Nifty Bank', C: 'NSE_EQ|INE002A01018' };
 const KEYS = [['/', 'Find a symbol, page or command'], ['1 to 9', 'Open a tab'], ['?', 'Show these keys'], ['Esc', 'Close what is open']];
 

@@ -22,12 +22,22 @@ import { madeUpMarket, START } from '../market-b/test/madeUpMarket.mjs';
 const option = name => { const at = process.argv.indexOf('--' + name); return at > 0 ? process.argv[at + 1] : null; };
 const SHOTS = option('shots'), ONLY = option('only'), SERVE = process.argv.includes('--serve');
 const TOKEN = 'made-up-token-for-the-browser-check-0001', SITE = fileURLToPath(new URL('../market-b/dist', import.meta.url));
-const VIEWS = ['tab=desk', 'tab=desk&item=trading', 'tab=desk&item=expiry-day', 'tab=desk&item=weekend', 'tab=desk&item=long-term', 'tab=day&sub=live', 'tab=day&sub=options', 'tab=day&sub=scanners', 'tab=day&sub=futures', 'tab=invest&sub=stock', 'tab=invest&sub=screener', 'tab=invest&sub=compare', 'tab=invest&sub=value', 'tab=funds&sub=all', 'tab=funds&sub=fund', 'tab=funds&sub=compare', 'tab=funds&sub=sip', 'tab=currency&sub=board', 'tab=currency&sub=converter', 'tab=currency&sub=economy', 'tab=alerts&sub=rules', 'tab=alerts&sub=history', 'tab=alerts&sub=channels', 'tab=data&sub=sources', 'tab=data&sub=jobs', 'tab=data&sub=gaps', 'tab=data&sub=backup', 'tab=data&sub=settings'];
+const VIEWS = ['tab=desk', 'tab=desk&item=trading', 'tab=desk&item=expiry-day', 'tab=desk&item=weekend', 'tab=desk&item=long-term', 'tab=day&sub=live', 'tab=day&sub=options', 'tab=day&sub=scanners', 'tab=day&sub=futures', 'tab=invest&sub=stock', 'tab=invest&sub=screener', 'tab=invest&sub=compare', 'tab=invest&sub=value', 'tab=funds&sub=all', 'tab=funds&sub=fund', 'tab=funds&sub=compare', 'tab=funds&sub=sip', 'tab=currency&sub=board', 'tab=currency&sub=converter', 'tab=currency&sub=economy', 'tab=portfolio&sub=holdings', 'tab=portfolio&sub=trades', 'tab=portfolio&sub=returns', 'tab=portfolio&sub=tax', 'tab=portfolio&sub=plan', 'tab=news&sub=feed', 'tab=news&sub=ipo', 'tab=news&sub=ipo&item=sample-d', 'tab=news&sub=results', 'tab=news&sub=events', 'tab=news&sub=flows', 'tab=alerts&sub=rules', 'tab=alerts&sub=history', 'tab=alerts&sub=channels', 'tab=data&sub=sources', 'tab=data&sub=jobs', 'tab=data&sub=gaps', 'tab=data&sub=backup', 'tab=data&sub=settings'];
 const SIZES = [['small', 1280, 800], ['usual', 1440, 900], ['wide', 1920, 1080]];
 const BROKEN = /undefined|\bNaN\b|\[object|Invalid Date|\bnull\b|Infinity/;
 const failures = [], notes = [];
 const check = async (name, work) => { try { const note = await work(); notes.push(`ok  ${name}${note ? ': ' + note : ''}`); } catch (error) { failures.push(`${name}: ${error.message}`); } };
 const until = async (work, what, ms = 8_000) => { const end = Date.now() + ms; for (;;) { if (await work()) return; if (Date.now() > end) throw new Error('waited too long for ' + what); await new Promise(resolve => setTimeout(resolve, 60)); } };
+
+/** Something of everything a person can own, at made-up prices. */
+function fillPortfolio(app) {
+  const add = (kind, key, day, qty, price, more = {}) => app.portfolio.save({ kind, key, day, qty, price, charges: 0, account: 'Zerodha', ...more });
+  add('buy', 'NSE_EQ|INE009A01021', '2024-06-03', 40, 1_400, { charges: 24 }); add('buy', 'NSE_EQ|INE009A01021', '2026-09-14', 20, 1_720, { account: 'Groww' }); add('sell', 'NSE_EQ|INE009A01021', '2026-06-10', 10, 1_650, { charges: 18 });
+  add('buy', 'NSE_EQ|INE002A01018', '2025-12-29', 60, 1_260, { charges: null }); add('buy', 'NSE_EQ|INE467B01029', '2025-03-10', 5, 3_900);
+  for (let month = 1; month <= 12; month += 1) add('sip', 'FUND|120716', `2026-${String(month).padStart(2, '0')}-05`, 60, 170 + month, { account: 'Funds' });
+  add('buy', 'GOLD|22', '2025-01-15', 50, 7_100, { account: 'Gold' }); add('buy', 'CASH|OMR', '2026-02-02', 650, 233, { account: 'Bank' }); add('buy', 'OWN|Unlisted firm', '2026-05-04', 100, 250);
+  app.store.putDoc('plan', 'targets', { shares: { Stocks: 40, 'Equity funds': 35, Gold: 20, Cash: 5 } }); app.portfolio.changed();
+}
 
 /** One running Market_B with its own empty folder. */
 async function program({ token = true } = {}) {
@@ -202,7 +212,7 @@ async function own(browser, run) {
     await page.getByLabel(/^Why I own it/).fill('Sells samples well'); await page.getByLabel('Buy below').fill('3000'); await page.getByLabel('Look again on').fill('2027-01-15');
     await until(async () => { await page.getByLabel('Look again on').blur(); return app.store.docs('note').some(note => note.text === 'Sells samples well' && note.buyBelow === '3000' && note.review === '2027-01-15'); }, 'the case to be kept');
     await button('Quarters').click(); await until(async () => /Against the quarter before/i.test(await words()), 'the quarters');
-    await button('Alert me at that price').click(); await until(() => dialog.isVisible(), 'the alert form'); assert.match(await dialog.innerText(), /TCS/); await button('Add the alert').click(); await until(() => app.alerts.list().some(rule => rule.rule === 'PRICE < 3000'), 'the alert');
+    await button('Alert me at that price').click(); await until(() => dialog.isVisible(), 'the alert form'); await until(async () => /TCS/.test(await dialog.innerText()), 'the name in it'); await button('Add the alert').click(); await until(() => app.alerts.list().some(rule => rule.rule === 'PRICE < 3000'), 'the alert');
   });
   await step('a comparison keeps what was added, and says how closely things move', async () => {
     await go('tab=invest&sub=stock'); await settled(page); await page.locator('.mb-bar').getByRole('button', { name: 'Compare' }).click(); await until(async () => /How closely they move/.test(await words()), 'the comparison');
@@ -221,6 +231,27 @@ async function own(browser, run) {
     await button('Compare with a NIFTY 50 fund').click(); await until(async () => /Everything starts at 100/.test(await words()), 'the comparison'); await settled(page); await shot(page, 'own-funds-compare'); await page.goBack(); await settled(page);
     await button('Plan a SIP').click(); await until(() => dialog.isVisible(), 'the goal form'); await dialog.getByLabel('Goal', { exact: true }).fill('House'); await shot(page, 'own-goal-form'); await button('Keep the goal').click(); await until(() => app.store.docs('goal').length === 1, 'the goal'); await settled(page); assert.match(await words(), /Short by|Yes/); await shot(page, 'own-goal');
   });
+  await step('a tradebook is looked at first, then taken in, and taken back', async () => {
+    const file = path.join(os.tmpdir(), `tradebook-${process.pid}.csv`); fs.writeFileSync(file, 'symbol,isin,trade_date,exchange,segment,trade_type,quantity,price\nINFY,INE009A01021,2024-06-03,NSE,EQ,buy,40,1400\nINFY,INE009A01021,2026-06-10,NSE,EQ,sell,10,1650\nTCS,INE467B01029,2025-03-10,NSE,EQ,buy,5,3900\nNOTHING,,2025-03-10,NSE,EQ,buy,5,10\nTCS,INE467B01029,someday,NSE,EQ,buy,5,3900\n');
+    await go('tab=portfolio&sub=holdings'); await settled(page); await page.locator('.mb-bar').getByRole('button', { name: 'Import' }).click(); await page.getByLabel('File to import').setInputFiles(file); await until(async () => /a table of trades/.test(await dialog.innerText()), 'the preview'); const seen = await dialog.innerText(); fs.rmSync(file);
+    assert.match(seen, /4 rows/); assert.match(seen, /No source knows NOTHING/); assert.match(seen, /1 line left out/); assert.equal(app.portfolio.trades().length, 0, 'nothing is kept before the button'); await shot(page, 'own-import');
+    await button('Add 4 rows').click(); await until(async () => /Biggest holding/i.test(await words()), 'the holdings'); await settled(page); assert.equal(app.portfolio.trades().length, 4); assert.match(await words(), /INFY/); await shot(page, 'own-holdings');
+    await page.locator('.mb-table .mb-link', { hasText: 'NOTHING' }).click(); await dialog.getByRole('combobox', { name: 'Find what this is' }).fill('reliance'); await until(() => page.locator('dialog [role=option]', { hasText: 'RELIANCE' }).first().isVisible(), 'the share'); await page.keyboard.press('Enter'); await until(() => app.portfolio.trades().some(row => row.symbol === 'RELIANCE'), 'the new name');
+    await go('tab=portfolio&sub=trades'); await settled(page); await button('Take back').click(); await button('Yes').click(); await until(() => app.portfolio.trades().length === 0, 'the rows to go');
+  });
+  await step('trades are added by hand, a sale is tried, and money is spread over a target', async () => {
+    await go('tab=portfolio&sub=trades'); await settled(page); const add = async (find, day, qty, price) => { await button('+ Add a trade').click(); await dialog.getByRole('combobox', { name: 'Find what you traded' }).fill(find); await until(() => page.locator('dialog [role=option]').first().isVisible(), find); await page.keyboard.press('Enter'); await dialog.getByLabel('Date', { exact: true }).fill(day); await dialog.getByLabel('Quantity', { exact: true }).fill(qty); await dialog.getByLabel(/^Price for each/).fill(price); };
+    await add('infy', '2026-02-10', '10', '1500'); await shot(page, 'own-trade-form'); await button('Add', true).click(); await until(() => app.portfolio.trades().length === 1, 'the first trade'); await until(async () => !(await dialog.isVisible()), 'the form to close');
+    await add('nifty 50', '2025-08-04', '100', '150'); await button('Add', true).click(); await until(() => app.portfolio.trades().length === 2, 'the second trade'); await until(async () => !(await dialog.isVisible()), 'the form to close');
+    await button('+ Add a trade').click(); await dialog.getByLabel('What happened').selectOption('sell'); await dialog.getByRole('combobox', { name: 'Find what you traded' }).fill('infy'); await until(() => page.locator('dialog [role=option]').first().isVisible(), 'INFY'); await page.keyboard.press('Enter'); await dialog.getByLabel('Quantity', { exact: true }).fill('99'); await dialog.getByLabel(/^Price for each/).fill('1700'); await button('Add', true).click(); await until(async () => /only 10 were held/.test(await dialog.innerText()), 'the reason'); trouble.splice(0, trouble.length, ...trouble.filter(text => !/\b400\b.*\/trades$/.test(text))); await button('Close').click();
+    await go('tab=portfolio&sub=tax'); await settled(page); await page.getByLabel('Holding to sell').selectOption({ label: 'INFY' }); await button('Work it out').click(); await until(async () => /More tax this year/i.test(await words()), 'the answer'); assert.match(await words(), /If you wait until 11 Feb 2027/); await shot(page, 'own-tax');
+    await go('tab=portfolio&sub=plan'); await settled(page); await page.getByLabel(/^Target for Stocks/).fill('60'); await page.getByLabel(/^Target for Equity funds/).fill('30'); assert.equal(await button('Keep these targets').isDisabled(), true, 'targets have to make 100%'); await page.getByLabel(/^Target for Equity funds/).fill('40'); await button('Keep these targets').click(); await until(() => app.store.doc('plan', 'targets')?.shares?.Stocks === 60, 'the targets');
+    await page.getByLabel(/^New money/).fill('10000'); await until(async () => /Buy [\d,]+/.test(await words()), 'the split'); assert.ok(!/Sell [\d,]+/.test(await words())); await shot(page, 'own-plan');
+  });
+  await step('news is searched, and the words become an alert', async () => {
+    await go('tab=news&sub=feed'); await settled(page); await button('Mine').click(); await until(async () => /INFY/.test(await words()), 'stories on my shares'); await page.getByLabel('Search the news').fill('infosys'); await button('Alert me on these words').click(); await until(() => dialog.isVisible(), 'the form'); await button('Add the alert').click(); await until(() => app.alerts.list().some(rule => rule.scope === 'news' && rule.target === 'infosys'), 'the alert');
+    await go('tab=news&sub=ipo'); await settled(page); await page.locator('.mb-link', { hasText: 'Sample Issue A' }).click(); await until(async () => /One lot/i.test(await dialog.innerText()), 'the issue'); await button('Alert me on the last day').click(); await button('Add the alert').click(); await until(() => app.alerts.list().some(rule => rule.scope === 'ipo' && rule.target === 'sample-a'), 'the alert');
+  });
   await step('a bank transfer is set against the rate of its day', async () => {
     await go('tab=currency&sub=converter'); await settled(page); await page.getByLabel('Amount', { exact: true }).fill('250'); await until(async () => /59,4\d\d/.test(await page.locator('.ms-big').innerText()), 'the sum');
     await page.getByLabel('On', { exact: true }).fill('2015-06-15'); await until(async () => /15 Jun 2015/.test(await words()), 'an old rate');
@@ -234,7 +265,7 @@ async function bare(browser) {
   await check('without a token the page has prices, and says what is missing', async () => {
     await settled(page); assert.match(await mb.innerText(), /No live prices: add your Upstox token/); await until(async () => /BANKNIFTY\s+[\d,.]+/.test(await mb.innerText()), 'prices'); await shot(page, 'bare-desk');
     for (const view of VIEWS) { await go(view); await until(async () => !/\bGetting /.test(await mb.innerText()), view); assert.ok(!BROKEN.test(await mb.innerText()), view); await shot(page, 'bare-' + view.replace(/\w+=/g, '').replace(/&/g, '-')); }
-    assert.deepEqual(trouble.filter(text => !/\/options\//.test(text)), []);
+    assert.deepEqual(trouble.filter(text => !/\/options\/|\/ipos\/sample-d$/.test(text)), []);
   });
   await check('a wrong token is refused, the right one starts live prices, and the page never gets it back', async () => {
     await go('tab=data&sub=settings'); await page.getByLabel('Analytics Token').fill('wrong-token-wrong-token-0000'); await page.getByRole('button', { name: 'Check and keep' }).click(); await until(async () => /refused that token/.test(await mb.innerText()), 'the refusal');
@@ -247,6 +278,7 @@ async function bare(browser) {
 if (!fs.existsSync(path.join(SITE, 'index.html'))) throw new Error('Run `npm run market:b:build` first');
 const browser = SERVE ? null : await chromium.launch({ ...(process.env.MARKET_BROWSER_EXECUTABLE ? { executablePath: process.env.MARKET_BROWSER_EXECUTABLE } : {}) });
 const run = await program();
+if (!ONLY || ONLY === 'views' || SERVE) fillPortfolio(run.app);
 if (SERVE) { console.log(run.link()); await new Promise(() => {}); }
 // The first and the last run on their own programs, so all four can go at once.
 await Promise.all([
