@@ -26,7 +26,8 @@ function getDateWindowBounds(dateWindow, nowMs) {
   }
 
   if (dateWindow === 'next7') {
-    return { min: todayMs, max: todayMs + 7 * dayMs };
+    // Today plus six days is seven days.
+    return { min: todayMs, max: todayMs + 6 * dayMs };
   }
 
   if (dateWindow === 'future') {
@@ -53,7 +54,9 @@ function itemMatchesSearch(item, query) {
     item.description,
     item.category,
     item.type,
-    item.displayDate
+    item.displayDate,
+    item.place,
+    item.note
   ].map(normalizeText).join(' ');
 
   return haystack.includes(q);
@@ -90,6 +93,9 @@ function compareItems(a, b, sortMode) {
 
   const byDate = String(a.dateKey).localeCompare(String(b.dateKey));
   if (byDate !== 0) return byDate;
+  // Timed items first, in time order. "99" keeps untimed items after them.
+  const byTime = String(a.time || '99').localeCompare(String(b.time || '99'));
+  if (byTime !== 0) return byTime;
   return String(a.title).localeCompare(String(b.title));
 }
 

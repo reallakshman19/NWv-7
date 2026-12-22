@@ -59,8 +59,18 @@ export function getPlannerItemInspector(item, fallbackDateKey = 'undated') {
   const source = asText(raw.source || raw.platform || raw.publisher || raw.category || '');
   const category = normalizeCategory(item);
 
+  const time = item.time || raw.plannerTime || '';
+  const place = item.place || raw.plannerPlace || '';
+  const note = asText(raw.note);
+  const eventDay = toDateKey(raw.eventDateKey);
+
   const facts = [
     { key: 'date', label: 'Date', value: formatDisplayDate(dateKey) },
+    ...(raw.plannerDayChosen && eventDay !== 'undated' && eventDay !== dateKey
+      ? [{ key: 'event-date', label: 'Listed event date', value: formatDisplayDate(eventDay) }] : []),
+    ...(time ? [{ key: 'time', label: 'Time', value: time }] : []),
+    ...(place ? [{ key: 'place', label: 'Place', value: place }] : []),
+    ...(note ? [{ key: 'note', label: 'Your note', value: note }] : []),
     { key: 'category', label: 'Category', value: category },
     { key: 'source', label: 'Source', value: source || 'Not specified' },
     { key: 'link', label: 'Link', value: link ? 'Available' : 'Not available' },
@@ -83,6 +93,7 @@ export function getPlannerItemInspector(item, fallbackDateKey = 'undated') {
     link,
     source,
     hasLink: Boolean(link),
+    done: Boolean(raw.plannerDoneAt),
     raw,
     facts,
     actionHints,

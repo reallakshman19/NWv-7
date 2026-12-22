@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import fixture from '../services/fixtures/upAheadRecovery.json';
 import { sanitizeUpAheadData } from '../services/upAheadService.js';
 import UpAheadPage from './UpAheadPage.jsx';
 
-const mocks = vi.hoisted(() => ({ load: vi.fn(), addItem: vi.fn(),
+const mocks = vi.hoisted(() => ({ load: vi.fn(), addItem: vi.fn(), plan: {},
   settings: { upAhead: { locations: ['Chennai', 'Muscat'] } } }));
 vi.mock('../context/SettingsContext', () => ({ useSettings: () => ({ settings: mocks.settings }) }));
 vi.mock('../hooks/useWatchlist', () => ({ useWatchlist: () => ({ toggleWatchlist: vi.fn(), isWatched: () => false }) }));
@@ -18,14 +18,15 @@ vi.mock('../components/Header', () => ({ default: () => <header>Up Ahead</header
 vi.mock('../components/ImageCard', () => ({ ImageCard: ({ article }) => <article>{article.title}</article> }));
 vi.mock('../data/datasets/upAheadDataset', () => ({ load: mocks.load }));
 vi.mock('../utils/plannerStorage', async original => ({ ...await original(), default: {
-  getPlan: () => ({}), getBlacklist: () => new Set(), addItem: mocks.addItem,
+  getPlan: () => mocks.plan, getBlacklist: () => new Set(), addItem: mocks.addItem,
 } }));
 
 beforeEach(() => {
   localStorage.clear();
   vi.spyOn(Date, 'now').mockReturnValue(fixture.fetchedAt);
   vi.spyOn(window, 'alert').mockImplementation(() => {});
-  mocks.addItem.mockReturnValue({ ok: true });
+  mocks.plan = {};
+  mocks.addItem.mockImplementation((date, item) => { mocks.plan = { [date]: [item] }; return { ok: true, item }; });
   mocks.load.mockResolvedValue({ ok: true, freshness: 'fresh', data: {
     raw: sanitizeUpAheadData(fixture), sourceMode: 'snapshot', acquisitionSummary: {
       status: 'success', byCategory: {},
@@ -60,18 +61,18 @@ describe('Actual Up Ahead page recovery wiring', () => {
     expect(screen.getByLabelText('Local source coverage').textContent).toContain('Muscat: coverage unverified');
   });
 
-  it('keeps retained cards with a visible stale warning and safely resets saved-button feedback', async () => {
+  it('keeps retained cards with a visible stale warning and shows a saved item as saved, without a blocking alert', async () => {
     mocks.load.mockResolvedValueOnce({ ok: true, freshness: 'stale', error: 'Showing retained active items only.',
       data: { raw: sanitizeUpAheadData(fixture), sourceMode: 'snapshot' } });
     open();
     await screen.findByText('Showing retained active items only.');
     expect(screen.getByText(/^Limited/)).toBeTruthy();
-    vi.useFakeTimers();
     const button = screen.getAllByRole('button', { name: '+ Plan' })[0];
     fireEvent.click(button);
-    expect(button.textContent).toBe('✅ Saved');
-    act(() => vi.advanceTimersByTime(2000));
-    expect(button.textContent).toBe('+ Plan');
+    await waitFor(() => expect(button.textContent).toBe('✓ Saved'));
+    expect(button.disabled).toBe(true);
+    expect(screen.getByText(/^Planned for /)).toBeTruthy();
+    expect(window.alert).not.toHaveBeenCalled();
     expect(mocks.addItem).toHaveBeenCalled();
     expect(mocks.addItem.mock.calls.at(-1)[1].sourceMode).toBe('snapshot');
   });

@@ -78,7 +78,7 @@ pass(!vm.includes('clearUpAheadCache'), 'Refresh must preserve the retained feed
 pass(page.includes('<UpAheadEvidencePanel evidence={upAheadEvidence} />'), 'UpAheadPage must preserve evidence panel');
 pass(page.includes('<UpAheadBriefingPanel briefing={upAheadBriefing} />'), 'UpAheadPage must preserve briefing panel');
 pass(page.includes('<DataStatePill mode={modeStr} label={modeLabel} />'), 'UpAheadPage must preserve data-state pill');
-pass(page.includes('TimelineCard'), 'UpAheadPage must preserve timeline card rendering');
+pass(page.includes('PlannableCard'), 'UpAheadPage must render plannable cards');
 pass(page.includes('EntertainmentStyleGrid'), 'UpAheadPage must preserve entertainment grid rendering');
 
 ['date-fns', 'lodash', 'zod'].forEach(dep => {

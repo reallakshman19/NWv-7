@@ -260,6 +260,105 @@ async function fetchRemoteBlacklist() {
     return [];
 }
 
+// One row by its durable identity, then by its legacy aliases. An ambiguous
+// match is an error: never guess which user-owned row to change.
+function findPlanRow(parsed, date, itemId) {
+    const itemKey = getItemKey(itemId);
+    const rows = parsed[date];
+    if (!rows) return { error: { ok: false, reason: 'not-found', error: 'Planner item was not found' } };
+    const exact = rows.filter(i => getSavedPlanIdentity(i,date) === itemKey || getItemKey(i) === itemKey);
+    const matches = exact.length ? exact : rows.filter(i => i.hiddenKey === itemKey || i.canonicalId === itemKey);
+    if (matches.length !== 1) return { error: { ok: false, reason: matches.length ? 'ambiguous-id' : 'not-found', error: 'Planner item identity is not unique' } };
+    return { row: matches[0] };
+}
+// The removal markers and the plan are two writes. Markers go first; if the
+// plan write then fails, their exact earlier bytes are put back so a rejected
+// change cannot affect later synchronization.
+function writePlanAndRemoved(parsed, editRemoved) {
+    const storage = getSafeLocalStorage();
+    const beforeBytes = storage?.getItem(REMOVED_KEY) ?? null;
+    const removed = readRemoved();
+    editRemoved(removed);
+    if (!safeSetJson(REMOVED_KEY, removed)) return makeStorageWriteFailure(REMOVED_KEY);
+    const result = writeLocalPlan(parsed);
+    if (isPlannerStorageSuccess(result)) return result;
+    try {
+        if (beforeBytes === null) storage?.removeItem(REMOVED_KEY);
+        else storage?.setItem(REMOVED_KEY, beforeBytes);
+    } catch (rollbackError) {
+        return { ...result, rollbackFailed: true, error: `${result.error}; removal marker restoration failed: ${rollbackError?.message || rollbackError}` };
+    }
+    return result;
+}
+function markRemoved(removed, row, date) {
+    const tombstone = { priorTimestamp: timestamp(row), removedAt: Date.now() };
+    removed[durableKey(row, date)] = tombstone;
+    removed[legacyDurableKey(row, date)] = tombstone;
+}
+function clearRemoved(removed, row, date) {
+    delete removed[durableKey(row, date)];
+    delete removed[legacyDurableKey(row, date)];
+}
+// Replace one row, on the same day or another, as a single plan write.
+function replaceRow(parsed, date, current, nextDate, next) {
+    if (nextDate === date) {
+        parsed[date] = parsed[date].map(row => row === current ? next : row);
+    } else {
+        parsed[date] = parsed[date].filter(row => row !== current);
+        if (hasSimilarPlanItem(parsed[nextDate], next, nextDate)) return { ok: false, reason: 'duplicate', error: 'This item is already planned on that day' };
+        if (!parsed[date].length) delete parsed[date];
+        parsed[nextDate] = [...(parsed[nextDate] || []), next];
+    }
+    const result = writePlanAndRemoved(parsed, removed => {
+        if (nextDate !== date) markRemoved(removed, current, date);
+        clearRemoved(removed, next, nextDate);
+    });
+    if (!isPlannerStorageSuccess(result)) return result;
+    markMutation(current, date);
+    markMutation(next, nextDate);
+    plannerStorage.savePlanToApi(parsed);
+    return { ok: true, date: nextDate, item: next, previous: { date, item: current } };
+}
+const EDITABLE_FIELDS = ['title', 'link', 'note', 'plannerTime', 'plannerPlace', 'plannerDoneAt'];
+const isDay = value => typeof value === 'string' && toLocalDateKey(value) === value;
+
+// Work out what an imported plan would change, without writing. Nothing local
+// is dropped: a row is added, replaced by a newer copy of itself, or skipped.
+function planImport(parsed, incoming) {
+    const next = Object.fromEntries(Object.entries(parsed).map(([date, rows]) => [date, [...rows]]));
+    const seen = new Map();
+    for (const rows of Object.values(incoming)) for (const row of rows) {
+        if (row?.savedPlanId) seen.set(row.savedPlanId, (seen.get(row.savedPlanId) || 0) + 1);
+    }
+    const added = [], updated = [];
+    let same = 0, invalid = 0;
+    for (const [date, rows] of Object.entries(incoming)) for (const row of rows) {
+        const item = (isDay(date) || date === 'undated') && normalizePlanItem({ ...row, planDate: isDay(date) ? date : null,
+            planUpdatedAt: row?.planUpdatedAt || new Date().toISOString() }, isDay(date) ? date : null);
+        if (!item) { invalid += 1; continue; }
+        // The same saved item may have been moved to another day on the other
+        // device. Follow it only when its identity is unique in both plans.
+        const elsewhere = row.savedPlanId && seen.get(row.savedPlanId) === 1
+            ? Object.entries(next).flatMap(([day, list]) => list.filter(x => x.savedPlanId === row.savedPlanId).map(x => ({ date: day, item: x }))) : [];
+        const sameDay = (next[date] || []).filter(x => sameDurableRow(x, item, date)).map(x => ({ date, item: x }));
+        const match = sameDay.length === 1 ? sameDay[0] : !sameDay.length && elsewhere.length === 1 ? elsewhere[0] : null;
+        if (match) {
+            if (rowEqual(match.item, row) || timestamp(row) <= timestamp(match.item)) { same += 1; continue; }
+            next[match.date] = next[match.date].filter(x => x !== match.item);
+            if (!next[match.date].length) delete next[match.date];
+            next[date] = [...(next[date] || []), item];
+            updated.push({ date, item, previous: match });
+        } else if (sameDay.length || hasSimilarPlanItem(next[date], item, date)
+            || Object.values(next).some(list => list.some(x => sameCivicPlanOccurrence(x, item)))) {
+            same += 1;
+        } else {
+            next[date] = [...(next[date] || []), item];
+            added.push({ date, item });
+        }
+    }
+    return { next, added, updated, same, invalid };
+}
+
 const plannerStorage = {
     sync: async () => {
         try {
@@ -344,39 +443,96 @@ const plannerStorage = {
     removeItem: (date, itemId) => {
         try {
             const parsed = readLocalPlan();
-            const itemKey = getItemKey(itemId);
-            if (parsed[date]) {
-                const exact = parsed[date].filter(i => getSavedPlanIdentity(i,date) === itemKey || getItemKey(i) === itemKey);
-                const matches = exact.length ? exact : parsed[date].filter(i => i.hiddenKey === itemKey || i.canonicalId === itemKey);
-                if (matches.length !== 1) return { ok: false, reason: matches.length ? 'ambiguous-id' : 'not-found', error: 'Planner item identity is not unique' };
-                // Capture exact tombstone bytes before the first of two writes.
-                // If the plan write fails, restore the tombstone so a rejected
-                // removal cannot poison future synchronization/reopening.
-                const removedStorage = getSafeLocalStorage();
-                const removedBeforeBytes = removedStorage?.getItem(REMOVED_KEY) ?? null;
-                const removed = readRemoved();
-                const tombstone = { priorTimestamp: timestamp(matches[0]), removedAt: Date.now() };
-                removed[durableKey(matches[0], date)] = tombstone;
-                removed[legacyDurableKey(matches[0],date)] = tombstone;
-                if (!safeSetJson(REMOVED_KEY, removed)) return makeStorageWriteFailure(REMOVED_KEY);
-                parsed[date] = parsed[date].filter(i => i !== matches[0]);
-                if (parsed[date].length === 0) delete parsed[date];
-                const result = writeLocalPlan(parsed);
-                if (!isPlannerStorageSuccess(result)) {
-                    try {
-                        if (removedBeforeBytes === null) removedStorage?.removeItem(REMOVED_KEY);
-                        else removedStorage?.setItem(REMOVED_KEY, removedBeforeBytes);
-                    } catch (rollbackError) {
-                        return { ...result, rollbackFailed: true, error: `${result.error}; removal marker restoration failed: ${rollbackError?.message || rollbackError}` };
-                    }
-                    return result;
-                }
-                markMutation(matches[0],date);
-                plannerStorage.savePlanToApi(parsed);
-                return { ok: true };
-            }
-            return { ok: false, reason: 'not-found', error: 'Planner item was not found' };
+            const { row, error } = findPlanRow(parsed, date, itemId);
+            if (error) return error;
+            parsed[date] = parsed[date].filter(i => i !== row);
+            if (parsed[date].length === 0) delete parsed[date];
+            const result = writePlanAndRemoved(parsed, removed => markRemoved(removed, row, date));
+            if (!isPlannerStorageSuccess(result)) return result;
+            markMutation(row,date);
+            plannerStorage.savePlanToApi(parsed);
+            return { ok: true };
         } catch (e) { console.error('Failed to remove item', e); return { ok: false, reason: 'planner-remove-failed', error: e?.message || String(e) }; }
+    },
+    // Edit the user's own fields and/or move the item to another day. The
+    // publisher's eventDateKey never changes. A null field is cleared.
+    updateItem: (date, itemId, changes = {}, toDate = date) => {
+        try {
+            if (toDate !== date && !isDay(toDate)) return { ok: false, reason: 'invalid-date', error: 'Choose a valid day' };
+            const parsed = readLocalPlan();
+            const { row, error } = findPlanRow(parsed, date, itemId);
+            if (error) return error;
+            const next = { ...row, savedPlanId: row.savedPlanId || getSavedPlanIdentity(row, date), planUpdatedAt: new Date().toISOString() };
+            for (const field of EDITABLE_FIELDS) {
+                if (!Object.hasOwn(changes, field)) continue;
+                if (changes[field] === null || changes[field] === '') delete next[field];
+                else next[field] = changes[field];
+            }
+            if (!String(next.title || '').trim()) return { ok: false, reason: 'invalid-item', error: 'Enter a title' };
+            if (toDate !== date) Object.assign(next, { planDate: toDate, plannerDayChosen: true, plannerFirstDate: row.plannerFirstDate || date });
+            return replaceRow(parsed, date, row, toDate, next);
+        } catch (e) { console.error('Failed to update planner item', e); return { ok: false, reason: 'planner-update-failed', error: e?.message || String(e) }; }
+    },
+    // Undo for updateItem: put the earlier row back on its earlier day.
+    revertItem: (date, itemId, previous) => {
+        try {
+            const parsed = readLocalPlan();
+            const { row, error } = findPlanRow(parsed, date, itemId);
+            if (error) return error;
+            return replaceRow(parsed, date, row, previous.date, { ...previous.item, planUpdatedAt: new Date().toISOString() });
+        } catch (e) { console.error('Failed to undo planner change', e); return { ok: false, reason: 'planner-update-failed', error: e?.message || String(e) }; }
+    },
+    previewImport: (incoming) => {
+        try {
+            const { added, updated, same, invalid } = planImport(readLocalPlan(), incoming);
+            return { ok: true, added, updated, same, invalid };
+        } catch (e) { return { ok: false, reason: 'planner-import-failed', error: e?.message || String(e) }; }
+    },
+    importPlan: (incoming) => {
+        try {
+            const { next, added, updated, same, invalid } = planImport(readLocalPlan(), incoming);
+            if (!added.length && !updated.length) return { ok: true, added, updated, same, invalid };
+            const result = writePlanAndRemoved(next, removed => {
+                for (const { date, item, previous } of updated) {
+                    if (previous.date !== date) markRemoved(removed, previous.item, previous.date);
+                    clearRemoved(removed, item, date);
+                }
+                for (const { date, item } of added) clearRemoved(removed, item, date);
+            });
+            if (!isPlannerStorageSuccess(result)) return result;
+            for (const { date, item } of [...added, ...updated]) markMutation(item, date);
+            plannerStorage.savePlanToApi(next);
+            return { ok: true, added, updated, same, invalid };
+        } catch (e) { console.error('Planner import failed', e); return { ok: false, reason: 'planner-import-failed', error: e?.message || String(e) }; }
+    },
+    // Reverse one import. A row the user has changed since is left alone.
+    undoImport: ({ added = [], updated = [] } = {}) => {
+        try {
+            const parsed = readLocalPlan();
+            const undone = [], restored = [];
+            let kept = 0;
+            const take = ({ date, item }) => {
+                const row = (parsed[date] || []).find(x => rowEqual(x, item));
+                if (!row) { kept += 1; return false; }
+                parsed[date] = parsed[date].filter(x => x !== row);
+                if (!parsed[date].length) delete parsed[date];
+                return true;
+            };
+            for (const entry of added) if (take(entry)) undone.push(entry);
+            for (const entry of updated) if (take(entry)) {
+                const { date, item } = entry.previous;
+                parsed[date] = [...(parsed[date] || []), item];
+                undone.push(entry); restored.push(entry.previous);
+            }
+            const result = writePlanAndRemoved(parsed, removed => {
+                for (const { date, item } of undone) markRemoved(removed, item, date);
+                for (const { date, item } of restored) clearRemoved(removed, item, date);
+            });
+            if (!isPlannerStorageSuccess(result)) return result;
+            for (const { date, item } of [...undone, ...restored]) markMutation(item, date);
+            plannerStorage.savePlanToApi(parsed);
+            return { ok: true, kept };
+        } catch (e) { console.error('Planner import undo failed', e); return { ok: false, reason: 'planner-import-failed', error: e?.message || String(e) }; }
     },
     merge: (dates, newItems) => {
         try {
@@ -426,20 +582,33 @@ const plannerStorage = {
             return await operation;
         } catch (e) { console.warn('API save plan error:', e); return false; }
     },
-    addToBlacklist: (id) => {
+    // Both accept one ID or a list, and write once.
+    addToBlacklist: (ids) => {
         try {
-            const key = normalizeBlacklistData([id])[0];
-            if (!key) return;
             const list = readLocalBlacklist();
-            if (!list.includes(key)) {
-                list.push(key);
-                const blacklistWrite = writeLocalBlacklist(list);
-                if (!isPlannerStorageSuccess(blacklistWrite)) return blacklistWrite;
-                plannerStorage.saveBlacklistToApi(list);
-                return { ok: true };
-            }
-            return { ok: true, skipped: true };
+            const known = new Set(list);
+            const keys = normalizeBlacklistData([ids].flat());
+            if (!keys.length) return;
+            const added = keys.filter(key => !known.has(key));
+            if (!added.length) return { ok: true, skipped: true };
+            const next = [...list, ...added];
+            const blacklistWrite = writeLocalBlacklist(next);
+            if (!isPlannerStorageSuccess(blacklistWrite)) return blacklistWrite;
+            plannerStorage.saveBlacklistToApi(next);
+            return { ok: true };
         } catch (e) { console.error('Failed to blacklist', e); return { ok: false, reason: 'blacklist-failed', error: e?.message || String(e) }; }
+    },
+    removeFromBlacklist: (ids) => {
+        try {
+            const keys = new Set(normalizeBlacklistData([ids].flat()));
+            const list = readLocalBlacklist();
+            const next = list.filter(entry => !keys.has(entry));
+            if (next.length === list.length) return { ok: true, skipped: true };
+            const result = writeLocalBlacklist(next);
+            if (!isPlannerStorageSuccess(result)) return result;
+            plannerStorage.saveBlacklistToApi(next);
+            return { ok: true };
+        } catch (e) { console.error('Failed to restore suggestion', e); return { ok: false, reason: 'blacklist-failed', error: e?.message || String(e) }; }
     },
     getBlacklist: () => { try { return new Set(readLocalBlacklist()); } catch { return new Set(); } },
     saveBlacklistToApi: async (list) => {

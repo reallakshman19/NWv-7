@@ -68,6 +68,14 @@ export function upAheadEventDayKey(value, item) {
   return offset == null ? toLocalDateKey(ms) : toUtcCalendarDateKey(ms + offset);
 }
 
+// Wall-clock start at the event's own city, only when the source gave a time.
+export function upAheadEventClock(item) {
+  const ms = item?.datePrecision === 'time' ? upAheadTimeMs(item.eventStartAt) : 0;
+  if (!ms) return null;
+  const offset = eventOffset(item) ?? -new Date(ms).getTimezoneOffset() * 60_000;
+  return new Date(ms + offset).toISOString().slice(11, 16);
+}
+
 function isUtcDaySentinel(value, item) {
   const numeric = typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value));
   const ms = upAheadTimeMs(value);

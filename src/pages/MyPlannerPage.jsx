@@ -1,8 +1,17 @@
 import {useManagedHealth,usePageHealthAction} from '../components/observability/pageHealthActions.js';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Header from '../components/Header';
-import { useLongPress } from '../hooks/useLongPress';
-import { formatPlannerDateLabel } from '../utils/dateDisplay';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useSwipeAction } from '../hooks/useSwipeAction.js';
+import { getPlannerWeek, plannerDayName } from '../services/plannerWeek.js';
+import ActionToast from '../components/planner/ActionToast.jsx';
+import DayPicker from '../components/planner/DayPicker.jsx';
+import PlanChoiceSheet from '../components/planner/PlanChoiceSheet.jsx';
+import PlannerIdeas from '../components/planner/PlannerIdeas.jsx';
+import PlannerItemForm from '../components/planner/PlannerItemForm.jsx';
+import { PlannerImportPreview, PlannerTransferSheet } from '../components/planner/PlannerTransfer.jsx';
+import { PlannerBoard, PlannerDayAgenda, PlannerGroups, PlannerWeekNav, PlannerWeekStrip } from '../components/planner/PlannerWeek.jsx';
+import { PlanActionsContext } from '../components/planner/planActions.js';
 import { useMyPlannerPageViewModel } from '../viewModels/useMyPlannerPageViewModel';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
 import './MyPlanner.css';
@@ -25,29 +34,6 @@ export function PlannerRecoveryNotice({recovery,error,onRestore,onDownload,onRet
     </section>;
 }
 
-function PlannerSuggestions({ items = [], error, onSave }) {
-    if (!items.length && !error) return null;
-    return (
-        <section className="planner-controls planner-suggestions" aria-labelledby="planner-suggestions-title">
-            <h2 id="planner-suggestions-title">Suggested from Up Ahead</h2>
-            {error && <p role="alert">{error}</p>}
-            <ul>
-                {items.map(item => (
-                    <li key={item.occurrenceKey || item.hiddenKey || item.id}>
-                        <div>
-                            <strong>{item.title}</strong>
-                            <p>{formatPlannerDateLabel(item.planDate)}{item.locationCanonical ? ` · ${item.locationCanonical}` : ''}</p>
-                        </div>
-                        <button type="button" className="btn btn--secondary" onClick={() => onSave(item)} aria-label={`Add ${item.title} to plan`}>
-                            + Plan
-                        </button>
-                    </li>
-                ))}
-            </ul>
-        </section>
-    );
-}
-
 function PlannerControlsPanel({ viewModel, controls, onControlsChange }) {
     const updateControl = (key, value) => {
         onControlsChange(prev => ({
@@ -60,10 +46,9 @@ function PlannerControlsPanel({ viewModel, controls, onControlsChange }) {
         <section className="planner-controls" data-planner-controls="filter-search-sort">
             <div className="planner-controls__header">
                 <div>
-                    <div className="planner-controls__eyebrow">Planner controls</div>
-                    <h2>Find and organize saved items</h2>
+                    <h2>Search and select</h2>
                     <p>
-                        Showing {viewModel.filteredCount} of {viewModel.totalCount} saved item(s).
+                        Showing {viewModel.filteredCount} of {viewModel.totalCount} saved items.
                     </p>
                 </div>
             </div>
@@ -74,7 +59,7 @@ function PlannerControlsPanel({ viewModel, controls, onControlsChange }) {
                     <input
                         type="search"
                         value={controls.query}
-                        placeholder="Search title, category, date..."
+                        placeholder="Title, place, note or category"
                         onChange={event => updateControl('query', event.target.value)}
                     />
                 </label>
@@ -94,7 +79,7 @@ function PlannerControlsPanel({ viewModel, controls, onControlsChange }) {
                 </label>
 
                 <label className="planner-controls__field">
-                    <span>Date window</span>
+                    <span>Dates</span>
                     <select
                         value={controls.dateWindow}
                         onChange={event => updateControl('dateWindow', event.target.value)}
@@ -103,8 +88,8 @@ function PlannerControlsPanel({ viewModel, controls, onControlsChange }) {
                         <option value="today">Today</option>
                         <option value="next7">Next 7 days</option>
                         <option value="future">Future</option>
-                        <option value="overdue">Overdue</option>
-                        <option value="undated">Undated</option>
+                        <option value="overdue">Past</option>
+                        <option value="undated">No date</option>
                     </select>
                 </label>
 
@@ -147,14 +132,13 @@ function PlannerBulkActionBar({
     return (
         <section className={`planner-bulk planner-bulk--${summary.hasSelection ? 'active' : 'idle'}`} data-planner-bulk-actions="select-export-remove">
             <div className="planner-bulk__copy">
-                <div className="planner-bulk__eyebrow">Bulk actions</div>
                 <strong>{summary.title}</strong>
-                <span>{summary.filteredCount} filtered item(s) available.</span>
+                <span>{summary.filteredCount} shown</span>
             </div>
 
             <div className="planner-bulk__actions">
                 <button type="button" onClick={onSelectAll} disabled={summary.filteredCount === 0 || summary.allFilteredSelected}>
-                    Select filtered
+                    Select all shown
                 </button>
                 <button type="button" onClick={onClearSelection} disabled={!summary.hasSelection}>
                     Clear
@@ -175,10 +159,9 @@ function PlannerStateHygienePanel({ hygiene }) {
         <section className={`planner-state-hygiene planner-state-hygiene--${hygiene.status}`} data-planner-state-hygiene="selection-inspector-sync">
             <div className="planner-state-hygiene__header">
                 <div>
-                    <div className="planner-state-hygiene__eyebrow">State hygiene</div>
-                    <h2>{hygiene.status === 'clean' ? 'Planner state is clean' : 'Planner state is being cleaned'}</h2>
+                    <h2>{hygiene.status === 'clean' ? 'Selection is up to date' : 'Updating selection'}</h2>
                     <p>
-                        {hygiene.cleanSelectedCount} active selection(s) · {hygiene.filteredCount} filtered item(s) · inspector {hygiene.inspectorValid ? 'valid' : 'stale'}.
+                        {hygiene.cleanSelectedCount} selected · {hygiene.filteredCount} shown.
                     </p>
                 </div>
             </div>
@@ -197,10 +180,9 @@ function PlannerInteractionQualityPanel({ quality }) {
         <section className={`planner-interaction-quality planner-interaction-quality--${quality.status}`} data-planner-interaction-quality="accessibility-readiness">
             <div className="planner-interaction-quality__header">
                 <div>
-                    <div className="planner-interaction-quality__eyebrow">Interaction quality</div>
                     <h2>{quality.statusLabel}</h2>
                     <p>
-                        {quality.filteredCount} visible · {quality.selectedCount} selected · inspector {quality.inspectorOpen ? 'open' : 'closed'}.
+                        {quality.filteredCount} shown · {quality.selectedCount} selected.
                     </p>
                 </div>
             </div>
@@ -235,19 +217,11 @@ function PlannerAgendaExportPanel({
         <section className={`planner-agenda-export planner-agenda-export--${agenda.empty ? 'empty' : 'ready'}`} data-planner-agenda-export="copy-download-print" role="status" aria-live="polite">
             <div className="planner-agenda-export__header">
                 <div>
-                    <div className="planner-agenda-export__eyebrow">Agenda export</div>
-                    <h2>Share the current planner view</h2>
+                    <h3>Copy or print as text</h3>
                     <p>
-                        {agenda.filteredCount} filtered item(s), {agenda.groupCount} date group(s), {agenda.categoryCount} category bucket(s).
+                        {agenda.filteredCount} items on {agenda.groupCount} days. For reading only; use the plan file to move your plan.
                     </p>
                 </div>
-            </div>
-
-            <div className="planner-agenda-export__meta">
-                <span>Search: {agenda.controls.query || 'none'}</span>
-                <span>Category: {agenda.controls.category}</span>
-                <span>Window: {agenda.controls.dateWindow}</span>
-                <span>Sort: {agenda.controls.sortMode}</span>
             </div>
 
             <div className="planner-agenda-export__actions">
@@ -302,7 +276,7 @@ function CivicPlanUpdate({ update, detail = false }) {
     </div>;
 }
 
-function PlannerItemInspectorPanel({ detail, civicUpdate, onClose, onExportCalendar, onRemove, inspectorRef }) {
+function PlannerItemInspectorPanel({ detail, civicUpdate, onClose, onExportCalendar, onRemove, onDone, onEdit, onMove, inspectorRef }) {
     if (!detail) return null;
 
     return (
@@ -322,33 +296,19 @@ function PlannerItemInspectorPanel({ detail, civicUpdate, onClose, onExportCalen
             <section className="planner-inspector__sheet">
                 <div className="planner-inspector__header">
                     <div>
-                        <div className="planner-inspector__eyebrow">Saved item inspector</div>
                         <h2>{detail.title}</h2>
-                        <p>{detail.description || 'No description available.'}</p>
+                        <p>{[plannerDayName(detail.storageDateKey), detail.facts.find(fact => fact.key === 'time')?.value, detail.facts.find(fact => fact.key === 'place')?.value].filter(Boolean).join(' · ')}</p>
                     </div>
                     <button type="button" className="planner-inspector__close" onClick={onClose} aria-label="Close inspector">
                         ✕
                     </button>
                 </div>
 
-                <div className="planner-inspector__facts">
-                    {detail.facts.map(fact => (
-                        <div key={fact.key} className="planner-inspector__fact">
-                            <span>{fact.label}</span>
-                            <strong>{fact.value}</strong>
-                        </div>
-                    ))}
-                </div>
-
                 <CivicPlanUpdate update={civicUpdate} detail />
 
-                {detail.hasLink && (
-                    <a className="planner-inspector__link" href={detail.link} target="_blank" rel="noopener noreferrer">
-                        Open source link
-                    </a>
-                )}
-
                 <div className="planner-inspector__actions">
+                    <button type="button" onClick={() => onDone(detail)}>{detail.done ? 'Mark as not done' : 'Mark as done'}</button>
+                    <button type="button" onClick={() => onEdit(detail)}>Edit</button>
                     <button type="button" onClick={() => onExportCalendar(detail)}>
                         {civicUpdate ? 'Export saved calendar entry' : 'Export calendar'}
                     </button>
@@ -357,14 +317,21 @@ function PlannerItemInspectorPanel({ detail, civicUpdate, onClose, onExportCalen
                     </button>
                 </div>
 
-                <details className="planner-inspector__details">
-                    <summary>Action notes</summary>
-                    <ul>
-                        {detail.actionHints.map((hint, index) => (
-                            <li key={`planner-inspector-hint-${index}`}>{hint}</li>
-                        ))}
-                    </ul>
-                </details>
+                <h3>Move to another day</h3>
+                <DayPicker label="Move to another day" current={detail.storageDateKey} onPick={day => onMove(detail, day)} />
+
+                <h3>Details</h3>
+                {detail.description && <p>{detail.description}</p>}
+                <dl className="planner-inspector__facts">
+                    {detail.facts.filter(fact => fact.key !== 'link').map(fact => (
+                        <React.Fragment key={fact.key}><dt>{fact.label}</dt><dd>{fact.value}</dd></React.Fragment>
+                    ))}
+                </dl>
+                {detail.hasLink && (
+                    <a className="planner-inspector__link" href={detail.link} target="_blank" rel="noopener noreferrer">
+                        Open source link
+                    </a>
+                )}
             </section>
         </aside>
     );
@@ -377,10 +344,9 @@ function PlannerEvidencePanel({ evidence }) {
         <section className={`planner-evidence planner-evidence--${evidence.status}`} data-planner-evidence="planner-readiness">
             <div className="planner-evidence__header">
                 <div>
-                    <div className="planner-evidence__eyebrow">Planner command center</div>
                     <h2>{evidence.title}</h2>
                     <p>
-                        {evidence.totalItems} saved item(s) · {evidence.dateGroupCount} date group(s) · {evidence.categoryCount} category bucket(s).
+                        {evidence.totalItems} saved items on {evidence.dateGroupCount} days.
                     </p>
                 </div>
                 <div className="planner-evidence__score">
@@ -391,10 +357,10 @@ function PlannerEvidencePanel({ evidence }) {
 
             <div className="planner-evidence__grid">
                 <div className="planner-evidence__tile"><span>Today</span><strong>{evidence.todayCount}</strong></div>
-                <div className="planner-evidence__tile"><span>Next 7d</span><strong>{evidence.next7DaysCount}</strong></div>
-                <div className="planner-evidence__tile"><span>Overdue</span><strong>{evidence.overdueCount}</strong></div>
-                <div className="planner-evidence__tile"><span>Undated</span><strong>{evidence.undatedCount}</strong></div>
-                <div className="planner-evidence__tile"><span>Dates</span><strong>{evidence.dateGroupCount}</strong></div>
+                <div className="planner-evidence__tile"><span>Next 7 days</span><strong>{evidence.next7DaysCount}</strong></div>
+                <div className="planner-evidence__tile"><span>Past</span><strong>{evidence.overdueCount}</strong></div>
+                <div className="planner-evidence__tile"><span>No date</span><strong>{evidence.undatedCount}</strong></div>
+                <div className="planner-evidence__tile"><span>Days used</span><strong>{evidence.dateGroupCount}</strong></div>
                 <div className="planner-evidence__tile"><span>Categories</span><strong>{evidence.categoryCount}</strong></div>
             </div>
 
@@ -431,114 +397,52 @@ function PlannerEvidencePanel({ evidence }) {
     );
 }
 
-function SwipeableItem({ item, dateKey, onRemove, onLongPressAction, selected = false, onSelectionToggle, onInspect, onExportCalendar }) {
-    const [offset, setOffset] = useState(0);
-    const [startX, setStartX] = useState(0);
-
-    const handleTouchStart = (e) => {
-        setStartX(e.touches[0].clientX);
+// One planned item. Swipe right marks it done and swipe left opens move and
+// remove. The same actions are buttons, and Delete removes a focused item.
+function SwipeableItem({ item, dateKey, onRemove, onDone, selectable, selected, onSelectionToggle, onInspect, onExportCalendar, draggable, onDragStart, onDragEnd }) {
+    const inspect = () => onInspect?.(item, dateKey);
+    const handlers = useSwipeAction({ onSwipeRight: () => onDone?.(item), onSwipeLeft: inspect, onLongPress: inspect });
+    const details = [item.time, item.place, item.category?.replace(/_/g, ' ')].filter(Boolean).join(' · ');
+    const onKeyDown = event => {
+        if (event.key === 'Delete' && !event.target.matches('input')) onRemove(item, dateKey);
     };
-
-    const handleTouchMove = (e) => {
-        if (startX === 0) return;
-        const currentX = e.touches[0].clientX;
-        const diff = currentX - startX;
-        if (diff < 0) {
-            setOffset(diff);
-        }
-    };
-
-    const handleTouchEnd = () => {
-        if (offset < -80) {
-            onRemove(item, dateKey);
-        } else {
-            setOffset(0);
-        }
-        setStartX(0);
-    };
-
-    const longPressHandlers = useLongPress(() => onLongPressAction(item, dateKey));
 
     return (
-        <div style={{ position: 'relative', overflow: 'hidden', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-            <div style={{
-                position: 'absolute',
-                top: 0, right: 0, bottom: 0,
-                width: '80px',
-                background: 'var(--accent-danger, #ef4444)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'white',
-                fontWeight: 'bold',
-                zIndex: 0
-            }}>
-                Delete
-            </div>
-            <div
-                className="ua-plan-event-item"
-                {...longPressHandlers}
-                onTouchStart={(e) => {
-                    handleTouchStart(e);
-                    longPressHandlers.onTouchStart(e);
-                }}
-                onTouchMove={(e) => {
-                    handleTouchMove(e);
-                    if (Math.abs(e.touches[0].clientX - startX) > 10) {
-                        longPressHandlers.onTouchEnd(e);
-                    }
-                }}
-                onTouchEnd={(e) => {
-                    handleTouchEnd(e);
-                    longPressHandlers.onTouchEnd(e);
-                }}
-                style={{
-                    transform: `translateX(${offset}px)`,
-                    transition: startX === 0 ? 'transform 0.2s ease-out' : 'none',
-                    position: 'relative',
-                    zIndex: 1,
-                    background: 'var(--bg-secondary, #1a1a1a)',
-                    display: 'flex', alignItems: 'center', padding: '12px 0'
-                }}
-            >
-                <button className="ua-plan-delete-btn" onClick={() => onRemove(item, dateKey)} aria-label="Remove event" style={{background:'none', border:'none', cursor:'pointer', color:'var(--text-muted)', fontSize:'0.9rem', padding: '0 8px 0 0'}}>✕</button>
-                <input
+        <div className="nw-swipe" draggable={draggable} onDragStart={event => onDragStart?.(event, { kind: 'item', item })} onDragEnd={onDragEnd} onKeyDown={onKeyDown}>
+            <span className="nw-swipe__hint nw-swipe__hint--right" aria-hidden="true">{item.done ? 'Not done' : '✓ Done'}</span>
+            <span className="nw-swipe__hint nw-swipe__hint--left" aria-hidden="true">Move or remove</span>
+            <article className={`nw-swipe-card nw-plan-item${item.done ? ' nw-plan-item--done' : ''}`} {...handlers}>
+                {selectable ? <input
                     className="planner-item-select"
                     type="checkbox"
                     checked={selected}
                     onChange={() => onSelectionToggle?.(item)}
-                    onClick={event => event.stopPropagation()}
                     aria-label={`Select ${item.title}`}
-                />
-                <button
-                    type="button"
-                    className="planner-item-inspect-btn"
-                    onClick={() => onInspect?.(item, dateKey)}
-                    aria-label={`Inspect ${item.title}`}
-                    title="Inspect item"
-                >
-                    ⓘ
-                </button>
-                <a href={item.link} target="_blank" draggable="false" rel="noopener noreferrer" style={{flex:1, display:'flex', alignItems:'center', gap:'10px', textDecoration:'none', color:'inherit'}}>
-                    <span className="ua-event-icon">{item.icon || '📌'}</span>
-                    <div style={{display:'flex', flexDirection:'column'}}>
-                        <span className="ua-event-title" style={{ fontWeight: 600 }}>{item.title}</span>
-                        <CivicPlanUpdate update={item.civicUpdate} />
-                        {item.category && <span className="ua-event-subtitle" style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'capitalize' }}>{item.category}</span>}
-                    </div>
-                </a>
-                <div style={{display:'flex', gap:'8px'}}>
-                    <button className="ua-plan-action-btn" onClick={() => onExportCalendar?.(item)} title={item.civicUpdate ? 'Add saved date to Calendar' : 'Add to Calendar'} style={{background:'none', border:'none', cursor:'pointer', fontSize:'1.1rem'}}>📅</button>
+                /> : <button type="button" className="nw-icon-btn nw-plan-item__done" aria-pressed={Boolean(item.done)} aria-label={`Mark ${item.title} as done`} title={item.done ? 'Mark as not done' : 'Mark as done'} onClick={() => onDone?.(item)}><span aria-hidden="true">✓</span></button>}
+                <div className="nw-plan-item__body">
+                    {item.link
+                        ? <a href={item.link} target="_blank" draggable="false" rel="noopener noreferrer">{item.title}</a>
+                        : <strong>{item.title}</strong>}
+                    {details && <p>{details}</p>}
+                    {item.note && <p className="nw-plan-item__note">{item.note}</p>}
+                    <CivicPlanUpdate update={item.civicUpdate} />
                 </div>
-            </div>
+                <div className="nw-plan-item__actions">
+                    <button type="button" className="nw-icon-btn ua-plan-action-btn" onClick={() => onExportCalendar?.(item)} title={item.civicUpdate ? 'Add saved date to Calendar' : 'Add to Calendar'}>📅</button>
+                    <button type="button" className="nw-icon-btn planner-item-inspect-btn" onClick={inspect} aria-label={`Inspect ${item.title}`} title="Details, edit, move or remove">⋯</button>
+                </div>
+            </article>
         </div>
     );
 }
+
+const DEFAULT_CONTROLS = { query: '', category: 'all', dateWindow: 'all', sortMode: 'date' };
 
 function MyPlannerPage() {
     const shellRuntimeProps = useShellRuntimeProps();
     const {
         undoItem,
+        closeUndo,
         plannerControls,
         setPlannerControls,
         inspectedPlannerDetail,
@@ -554,10 +458,11 @@ function MyPlannerPage() {
         plannerAgendaExport,
         plannerInteractionQuality,
         plannerStateHygiene,
-        sortedDates,
         removeWithUndo,
         undoLastRemove,
-        handleLongPress,
+        savePlannerItem,
+        movePlannerItem,
+        togglePlannerDone,
         copyPlannerAgendaText,
         downloadPlannerAgendaTextFile,
         downloadPlannerAgendaJsonFile,
@@ -572,9 +477,16 @@ function MyPlannerPage() {
         clearPlannerSelection,
         exportSelectedPlannerItems,
         removeSelectedPlannerItems,
-        upAheadSuggestions,
-        suggestionError,
+        upAheadSuggestions = [],
         saveUpAheadSuggestion,
+        dismissUpAheadSuggestion,
+        plannerItemCount,
+        plannerImport,
+        exportPlannerFile,
+        createPlannerShareLink,
+        previewPlannerFile,
+        applyPlannerImport,
+        cancelPlannerImport,
         plannerRecovery,
         plannerRecoveryError,
         recoverOldPlannerEntries,
@@ -582,40 +494,140 @@ function MyPlannerPage() {
         downloadPlannerRecovery,
     } = useMyPlannerPageViewModel();
 
+    const { isDesktop } = useMediaQuery();
+    // Browser drag and drop needs a mouse; on a touch screen it would fight the long press.
+    const canDrag = isDesktop && !window.matchMedia?.('(pointer: coarse)')?.matches;
+    const [weekStart, setWeekStart] = useState(undefined);
+    const [pickedDay, setPickedDay] = useState('');
+    const [searching, setSearching] = useState(false);
+    const [form, setForm] = useState(null);
+    const [transferOpen, setTransferOpen] = useState(false);
+    const [ideaMenu, setIdeaMenu] = useState(null);
+    const [dragged, setDragged] = useState(null);
+
+    const week = useMemo(() => getPlannerWeek(plannerGroups, { weekStart }), [plannerGroups, weekStart]);
+    const selectedDay = week.days.find(day => day.dateKey === pickedDay) || week.days.find(day => day.dateKey === week.firstDay);
+    const isEmpty = plannerViewModel.totalCount === 0;
+    const planActions = useMemo(() => ({ isPlanned: () => false, openMenu: setIdeaMenu }), []);
+    const planIdea = item => saveUpAheadSuggestion(item);
+
+    const goToDay = dateKey => {
+        if (dateKey < week.weekStart || dateKey > week.weekEnd) setWeekStart(dateKey);
+        setPickedDay(dateKey);
+    };
+    const closeSearch = () => {
+        setSearching(false);
+        clearPlannerSelection();
+        setPlannerControls(DEFAULT_CONTROLS);
+    };
+    const startDrag = (event, payload) => {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', payload.item.title);
+        setDragged(payload);
+    };
+    const endDrag = () => setDragged(null);
+    const dropOnDay = dateKey => {
+        if (dragged?.kind === 'idea') saveUpAheadSuggestion(dragged.item, dateKey);
+        else if (dragged && dragged.item.storageDateKey !== dateKey) movePlannerItem(dragged.item, dateKey);
+        setDragged(null);
+    };
+    const inspectorAction = action => (detail, ...rest) => {
+        closePlannerInspector();
+        action(detail, ...rest);
+    };
+
+    const renderItem = (item, dateKey) => (
+        <SwipeableItem
+            key={item.plannerSelectionKey}
+            item={item}
+            dateKey={dateKey}
+            onRemove={removeWithUndo}
+            onDone={togglePlannerDone}
+            selectable={searching}
+            selected={item.plannerSelected}
+            onSelectionToggle={togglePlannerSelection}
+            onInspect={inspectPlannerItem}
+            onExportCalendar={exportPlannerItem}
+            draggable={canDrag && !searching}
+            onDragStart={startDrag}
+            onDragEnd={endDrag}
+        />
+    );
+
     const managedHealth=useManagedHealth();
-    usePageHealthAction('planner-detail','Open planner readiness and interaction details',()=>setShowDiagnostics(true));
+    usePageHealthAction('planner-detail','Open planner details',()=>setShowDiagnostics(true));
     const plannerHeaderActions = !managedHealth && (
         <button
             type="button"
             className="planner-diagnostics-trigger"
             onClick={() => setShowDiagnostics(true)}
-            title="Diagnostics"
-            aria-label="Open planner diagnostics"
+            title="Planner details"
+            aria-label="Open planner details"
         >
             🩺
         </button>
     );
 
+    const ideas = <PlannerIdeas items={upAheadSuggestions} onPlan={planIdea} day={isDesktop ? undefined : selectedDay.dateKey}
+        draggable={canDrag} onDragStart={startDrag} onDragEnd={endDrag} />;
+    const otherItems = <>
+        <PlannerGroups title="Later" groups={week.later} renderItem={renderItem} today={week.today} />
+        <PlannerGroups title="No date" groups={week.undated} renderItem={renderItem} today={week.today} open />
+        <PlannerGroups title="History" groups={week.history} renderItem={renderItem} today={week.today}
+            open={!isEmpty && week.history.length === plannerGroups.length} />
+    </>;
+
     return (
-        <div className="page-container">
+        <PlanActionsContext.Provider value={planActions}>
+        <div className="page-container nw-themed">
             <Header title="My Planner" actions={plannerHeaderActions} shellRuntimeProps={shellRuntimeProps} />
 
-            <main className="main-content" style={{ padding: '16px', margin: '0 auto', maxWidth: '800px' }}>
+            {/* DataStateBoundary treatEmptyAsReady={true} — an empty planner is valid content */}
+            <main className={`main-content nw-planner${isDesktop ? ' nw-planner--desktop' : ''}`}>
                 <PlannerRecoveryNotice recovery={plannerRecovery} error={plannerRecoveryError}
                     onRestore={restoreRecoveredPlannerEntries} onDownload={downloadPlannerRecovery} onRetry={recoverOldPlannerEntries}/>
-                <PlannerSuggestions items={upAheadSuggestions} error={suggestionError} onSave={saveUpAheadSuggestion} />
-                <PlannerControlsPanel
-                    viewModel={plannerViewModel}
-                    controls={plannerControls}
-                    onControlsChange={setPlannerControls}
-                />
-                <PlannerBulkActionBar
-                    summary={plannerBulkSummary}
-                    onSelectAll={selectAllFilteredPlannerItems}
-                    onClearSelection={clearPlannerSelection}
-                    onExportCalendar={exportSelectedPlannerItems}
-                    onRemoveSelected={removeSelectedPlannerItems}
-                />
+
+                <div className="nw-toolbar">
+                    <button type="button" className="nw-btn nw-btn--primary" onClick={() => setForm({ date: selectedDay.dateKey })}>+ Add item</button>
+                    {!isEmpty && <button type="button" className="nw-btn" aria-expanded={searching} onClick={() => (searching ? closeSearch() : setSearching(true))}>{searching ? 'Back to week' : 'Search'}</button>}
+                    <button type="button" className="nw-btn" onClick={() => setTransferOpen(true)}>Transfer</button>
+                </div>
+
+                {searching ? <>
+                    <PlannerControlsPanel
+                        viewModel={plannerViewModel}
+                        controls={plannerControls}
+                        onControlsChange={setPlannerControls}
+                    />
+                    <PlannerBulkActionBar
+                        summary={plannerBulkSummary}
+                        onSelectAll={selectAllFilteredPlannerItems}
+                        onClearSelection={clearPlannerSelection}
+                        onExportCalendar={exportSelectedPlannerItems}
+                        onRemoveSelected={removeSelectedPlannerItems}
+                    />
+                    {plannerViewModel.filteredCount === 0 && <div className="nw-empty">
+                        <p>No planner items match your filters. Clear the search or change the category or dates.</p>
+                    </div>}
+                    {plannerGroups.map(group => <section key={group.dateKey} className="nw-day">
+                        <header className="nw-day__header"><h3>{plannerDayName(group.dateKey)}</h3></header>
+                        {group.items.map(item => renderItem(item, group.dateKey))}
+                    </section>)}
+                </> : isDesktop ? <div className="nw-planner__columns">
+                    <div className="nw-planner__plan">
+                        <PlannerWeekNav week={week} onWeekStart={setWeekStart} />
+                        {isEmpty && <div className="nw-empty"><p>Your planner is empty. Add your own item, or drag an idea onto a day.</p></div>}
+                        <PlannerBoard week={week} renderItem={renderItem} onAdd={date => setForm({ date })} onDropDay={dropOnDay} dragging={Boolean(dragged)} />
+                        {otherItems}
+                    </div>
+                    {ideas}
+                </div> : <>
+                    <PlannerWeekNav week={week} onWeekStart={setWeekStart} />
+                    <PlannerWeekStrip week={week} selectedDay={selectedDay.dateKey} onSelect={setPickedDay} />
+                    <PlannerDayAgenda day={selectedDay} week={week} renderItem={renderItem} onAdd={date => setForm({ date })} onSelect={goToDay} isEmpty={isEmpty} />
+                    {ideas}
+                    {otherItems}
+                </>}
 
                 <PlannerItemInspectorPanel
                     detail={inspectedPlannerDetail}
@@ -623,123 +635,46 @@ function MyPlannerPage() {
                     onClose={closePlannerInspector}
                     onExportCalendar={exportInspectedPlannerItem}
                     onRemove={removeInspectedPlannerItem}
+                    onDone={inspectorAction(togglePlannerDone)}
+                    onEdit={inspectorAction(detail => setForm({ item: detail, date: detail.storageDateKey }))}
+                    onMove={inspectorAction(movePlannerItem)}
                     inspectorRef={plannerInspectorRef}
                 />
 
                 {showDiagnostics && (
-                    <aside className="planner-inspector" role="dialog" aria-modal="true" aria-label="Planner diagnostics">
+                    <aside className="planner-inspector" role="dialog" aria-modal="true" aria-label="Planner details">
                         <div className="planner-inspector__backdrop" onClick={() => setShowDiagnostics(false)} />
                         <section className="planner-inspector__sheet">
                             <div className="planner-inspector__header">
-                                <div>
-                                    <div className="planner-inspector__eyebrow">Planner diagnostics</div>
-                                    <h2>Quality, state and export details</h2>
-                                </div>
-                                <button type="button" className="planner-inspector__close" onClick={() => setShowDiagnostics(false)} aria-label="Close diagnostics">✕</button>
+                                <h2>Planner details</h2>
+                                <button type="button" className="planner-inspector__close" onClick={() => setShowDiagnostics(false)} aria-label="Close details">✕</button>
                             </div>
                             <PlannerEvidencePanel evidence={plannerEvidence} />
-                            <PlannerAgendaExportPanel
-                                agenda={plannerAgendaExport}
-                                copyStatus={plannerAgendaCopyStatus}
-                                onCopyText={copyPlannerAgendaText}
-                                onDownloadText={downloadPlannerAgendaTextFile}
-                                onDownloadJson={downloadPlannerAgendaJsonFile}
-                                onPrint={printPlannerAgenda}
-                            />
                             <PlannerInteractionQualityPanel quality={plannerInteractionQuality} />
                             <PlannerStateHygienePanel hygiene={plannerStateHygiene} />
                         </section>
                     </aside>
                 )}
 
-                <div className="ua-weekly-plan">
-                    {plannerViewModel.totalCount > 0 && plannerViewModel.filteredCount === 0 ? (
-                        <div className="modern-card empty-state" style={{borderStyle: 'dashed'}}>
-                            <span style={{ fontSize: '3rem', marginBottom: '16px', display: 'block' }}>🔎</span>
-                            <h3 style={{marginBottom: '8px', color: 'var(--text-primary)'}}>No planner items match your filters</h3>
-                            <p style={{color: 'var(--text-secondary)'}}>Try clearing search or changing category/date filters.</p>
-                        </div>
-                    ) : sortedDates.length === 0 ? (
-                        /* DataStateBoundary treatEmptyAsReady={true} — planner empty state is valid content */
-                        <div className="modern-card empty-state" style={{borderStyle: 'dashed'}}>
-                            <span style={{ fontSize: '3rem', marginBottom: '16px', display: 'block' }}>📭</span>
-                            <h3 style={{marginBottom: '8px', color: 'var(--text-primary)'}}>Your planner is empty</h3>
-                            <p style={{color: 'var(--text-secondary)'}}>Find events and releases in 'Up Ahead' and add them to your planner.</p>
-                        </div>
-                    ) : (
-                        plannerGroups.map((group) => {
-                            const dateKey = group.dateKey;
-                            const items = group?.items || [];
-                            if (!items || items.length === 0) return null;
+                {form && <PlannerItemForm item={form.item} date={form.date} onSave={savePlannerItem} onClose={() => setForm(null)} />}
+                {ideaMenu && <PlanChoiceSheet item={ideaMenu} onPickDay={saveUpAheadSuggestion} onDismiss={dismissUpAheadSuggestion} onClose={() => setIdeaMenu(null)} />}
+                {transferOpen && !plannerImport && <PlannerTransferSheet itemCount={plannerItemCount} onExportFile={exportPlannerFile}
+                    onCreateLink={createPlannerShareLink} onImportFile={previewPlannerFile} onClose={() => setTransferOpen(false)}>
+                    <PlannerAgendaExportPanel
+                        agenda={plannerAgendaExport}
+                        copyStatus={plannerAgendaCopyStatus}
+                        onCopyText={copyPlannerAgendaText}
+                        onDownloadText={downloadPlannerAgendaTextFile}
+                        onDownloadJson={downloadPlannerAgendaJsonFile}
+                        onPrint={printPlannerAgenda}
+                    />
+                </PlannerTransferSheet>}
+                {plannerImport && <PlannerImportPreview preview={plannerImport} onApply={() => { applyPlannerImport(); setTransferOpen(false); }} onCancel={cancelPlannerImport} />}
 
-                            const displayDate = formatPlannerDateLabel(dateKey);
-
-                            return (
-                                <div key={dateKey} className="modern-card" style={{ marginBottom: '16px' }}>
-                                    <div className="modern-card__header" style={{ paddingBottom: '0', borderBottom: 'none' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                            <div className="ua-plan-ribbon" style={{ borderRadius: '8px', background: 'var(--accent-primary)', padding: '4px 12px', color: '#fff' }}>
-                                                <div style={{fontSize: '0.95rem', fontWeight: 800, whiteSpace: 'nowrap'}}>
-                                                    {displayDate}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div className="ua-plan-day-content" style={{ border: 'none', padding: '8px 0 0 0', background: 'transparent' }}>
-                                        {items.map((item) => (
-                                            <SwipeableItem
-                                                key={item.plannerSelectionKey}
-                                                item={item}
-                                                dateKey={dateKey}
-                                                onRemove={removeWithUndo}
-                                                onLongPressAction={handleLongPress}
-                                                selected={item.plannerSelected}
-                                                onSelectionToggle={togglePlannerSelection}
-                                                onInspect={inspectPlannerItem}
-                                                onExportCalendar={exportPlannerItem}
-                                            />
-                                        ))}
-                                    </div>
-                                </div>
-                            );
-                        })
-                    )}
-                </div>
-
-                {undoItem && (
-                    <div
-                    role="status"
-                    aria-live="polite"
-                    style={{
-                        position: 'fixed',
-                        bottom: '80px',
-                        left: '50%',
-                        transform: 'translateX(-50%)',
-                        background: 'var(--bg-primary)',
-                        color: 'var(--text-primary)',
-                        padding: '12px 24px',
-                        borderRadius: '24px',
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '16px',
-                        zIndex: 1000
-                    }}>
-                        <span style={{ fontSize: '0.9rem' }}>{undoItem.bulk ? `${undoItem.items.length} events removed` : 'Event removed'}</span>
-                        <button onClick={undoLastRemove} style={{
-                            background: 'none',
-                            border: 'none',
-                            color: 'var(--accent-primary)',
-                            fontWeight: 'bold',
-                            cursor: 'pointer',
-                            fontSize: '0.9rem'
-                        }}>
-                            UNDO
-                        </button>
-                    </div>
-                )}
+                <ActionToast toast={undoItem && { ...undoItem, canUndo: Boolean(undoItem.undo) }} onUndo={undoLastRemove} onClose={closeUndo} />
             </main>
         </div>
+        </PlanActionsContext.Provider>
     );
 }
 

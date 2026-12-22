@@ -20,7 +20,8 @@ export function formatPlannerDateLabel(dateKey, fallback = 'Date TBD') {
   return parsed.toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'short',
-    day: 'numeric'
+    day: 'numeric',
+    timeZone: 'UTC'
   });
 }
 
@@ -31,6 +32,7 @@ export function formatPlannerCompactDateLabel(dateKey, fallback = 'Date TBD') {
   return parsed.toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',
-    day: 'numeric'
+    day: 'numeric',
+    timeZone: 'UTC'
   });
 }
