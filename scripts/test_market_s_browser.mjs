@@ -135,10 +135,15 @@ async function open(browser, size, wanted = replies()) {
   return { context, page, errors, state: wanted };
 }
 const go = (page, search) => page.evaluate(hash => { location.hash = hash; }, '#/market-s' + search);
+/** Ready means: opened, nothing being fetched, and still so 20 frames later. */
 const settled = page => page.waitForFunction(() => {
-  const page_ = document.querySelector('.ms'), line = page_?.querySelector('.ms-bottom p')?.textContent ?? '';
-  return page_ && !/Opening|Getting the first/.test(page_.textContent) && line && page_.querySelector('.ms-head button').textContent === 'Refresh';
-}, null, { timeout: 30_000 });
+  const root = document.querySelector('.ms'), line = root?.querySelector('.ms-bottom p')?.textContent ?? '';
+  const ready = root && line && !/Opening|Getting the first/.test(root.textContent) && root.querySelector('.ms-head button').textContent === 'Refresh';
+  const place = location.hash;
+  if (!ready || window.readyPlace !== place) { window.readyPlace = place; window.readyTurns = 0; }
+  else window.readyTurns += 1;
+  return ready && window.readyTurns >= 20;
+}, null, { timeout: 30_000, polling: 'raf' });
 /** Moves the page's clock and the replies' clock together. */
 async function jump(page, state, ms) { state.base += ms; await page.clock.fastForward(ms); }
 
@@ -167,7 +172,6 @@ async function checkViews(browser, size) {
     try {
       await go(page, search);
       await settled(page);
-      await page.waitForTimeout(150);
       const seen = await page.evaluate(look, size);
       if (BROKEN.test(seen.text)) say('shows ' + seen.text.match(new RegExp('.{0,30}(?:' + BROKEN.source + ').{0,20}'))[0]);
       if (seen.files || seen.controls.length) say('has a file control: ' + seen.controls.join(', '));
@@ -178,7 +182,7 @@ async function checkViews(browser, size) {
       const most = name === 'today' ? 3 : 4;
       if (size.name === 'phone' && seen.screens > most) say(`${seen.screens.toFixed(2)} screens long, limit ${most}`);
       if (name === 'today' && size.name === 'phone') {
-        if (seen.firstScreen.length !== 3 || seen.firstScreen.some(text => !/\d/.test(text))) say('first screen lacks its 3 rates');
+        if (seen.firstScreen.length !== 3 || seen.firstScreen.some(text => !/\d/.test(text))) say('first screen lacks its 3 rates, it shows: ' + JSON.stringify(seen.firstScreen));
         if (seen.firstBox > size.height * 0.6) say('the NIFTY box starts below the first screen');
       }
       if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: `${SHOTS}/${size.name}-${name}.png`, fullPage: true }); }

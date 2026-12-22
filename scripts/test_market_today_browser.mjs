@@ -255,7 +255,7 @@ try {
       assert.equal(await page.locator('iframe').count(), 0);
       await page.goto(previewUrl, { waitUntil: 'domcontentloaded' });
       await page.getByRole('heading', { name: 'Market Today', exact: true }).waitFor();
-      await page.waitForURL(/#\/markets\?view=overview$/);
+      await page.waitForURL(/#\/market-classic\?view=overview$/);
       assert.equal(await page.getByRole('button', { name: /Classic Market|Try Market Today/ }).count(), 0);
       await page.goto(new URL('#/market-classic?view=funds', base).href, { waitUntil: 'domcontentloaded' });
       await page.getByText('Quick NAV lookup', { exact: true }).click();
