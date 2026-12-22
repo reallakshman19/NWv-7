@@ -22,6 +22,8 @@ import PlannableCard from '../components/planner/PlannableCard.jsx';
 import PlanChoiceSheet from '../components/planner/PlanChoiceSheet.jsx';
 import ActionToast from '../components/planner/ActionToast.jsx';
 import { PlanActionsContext } from '../components/planner/planActions.js';
+import OfferFilters,{OfferDirectory} from '../components/up-ahead/OfferFilters.jsx';
+import { ALL_OFFERS, UNPRICED_TYPES, matchesOfferFilters } from '../services/offerFilters.js';
 import PlaceBar from '../components/up-ahead/PlaceBar.jsx';
 import { tabPlaces } from '../services/upAheadTabPlaces.js';
 import HorizonSection from '../components/up-ahead/HorizonSection.jsx';
@@ -207,9 +209,10 @@ function GridSection({
           <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '8px 0', flex: 1 }}>
             {sanitizeHtmlText(item.description || 'No description available.', { maxLength: 200 })}
           </p>
+          {isOffer && !item.eventStartAt && <p className="ua-source-context">End date not given. Check with the {item.retailerId ? 'store' : 'airline'}.</p>}
           {(item.source || item.alertProvenance || item.retailerId) && <p className="ua-source-context">
             {item.alertProvenance || (item.retailerId ? `${item.offerMarket === 'oman' ? 'Oman' : 'India'} retailer offer`
-              : item.sourceAuthority === 'official' ? 'Official calendar' : 'Event listing')}
+              : isOffer ? 'News report' : item.sourceAuthority === 'official' ? 'Official calendar' : 'Event listing')}
             {item.source && ` · ${item.source}`}
             {item.city && ` · ${item.city}`}
           </p>}
@@ -315,6 +318,8 @@ function UpAheadPage() {
 
   const placesFor=tab=>tabPlaces(upAheadSettings,tab);
   const offerPlaces=useMemo(()=>tabPlaces(upAheadSettings,'offers'),[upAheadSettings]);
+  const offerFilters=useMemo(()=>({...ALL_OFFERS,...upAheadSettings?.offers}),[upAheadSettings]);
+  const shownOffers=items=>(items||[]).filter(item=>matchesOfferFilters(item,offerFilters));
   const placeBar=(tab,children)=><PlaceBar key={tab||'main'} tab={tab} upAhead={upAheadSettings} onChange={updateUpAhead}>{children}</PlaceBar>;
   // Alerts and Civics may use different cities; load both and split by city.
   const civicState=useCivicNotices({locations:[...new Set([...placesFor('alerts'),...placesFor('civics')])],enabled:view==='feed'||view==='alerts'});
@@ -511,15 +516,17 @@ function UpAheadPage() {
                 📍 Offline{offlineOfferCount > 0 && <span className="ua-tab-count">{offlineOfferCount}</span>}
               </button>
             </div>
-            <RetailOffersPanel enabled={shoppingEnabled} locations={offerPlaces} channel={offerMode} state={retailState} onAddToPlan={handleAddToPlan} />
-            {(offerMode === 'online' ? onlineOffers : offlineOffers).length > 0 && <>
+            <OfferFilters filters={offerFilters} locations={offerPlaces} onChange={offers=>updateUpAhead({...upAheadSettings,offers})} />
+            {!UNPRICED_TYPES.includes(offerFilters.type) && <RetailOffersPanel filters={offerFilters} enabled={shoppingEnabled} locations={offerPlaces} channel={offerMode} state={retailState} onAddToPlan={handleAddToPlan} />}
+            {shownOffers(offerMode === 'online' ? onlineOffers : offlineOffers).length > 0 && <>
               <h3>Reported sale events</h3>
-              <GridSection items={offerMode === 'online' ? onlineOffers : offlineOffers} colorClass="type-shopping" isOffer={true} onAddToPlan={handleAddToPlan} />
+              <GridSection items={shownOffers(offerMode === 'online' ? onlineOffers : offlineOffers)} colorClass="type-shopping" isOffer={true} onAddToPlan={handleAddToPlan} />
             </>}
-            {laterItems?.[`${offerMode}Offers`]?.length > 0 && <>
+            {shownOffers(laterItems?.[`${offerMode}Offers`]).length > 0 && <>
               <h3>Announced for later</h3>
-              <GridSection items={laterItems[`${offerMode}Offers`]} colorClass="type-shopping" isOffer={true} onAddToPlan={handleAddToPlan} />
+              <GridSection items={shownOffers(laterItems[`${offerMode}Offers`])} colorClass="type-shopping" isOffer={true} onAddToPlan={handleAddToPlan} />
             </>}
+            <OfferDirectory filters={offerFilters} locations={offerPlaces} />
           </div>
         )}
         {view === 'events' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />

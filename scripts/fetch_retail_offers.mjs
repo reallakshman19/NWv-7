@@ -3,7 +3,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { parseRetailOffers, mergeRetailOffers } from './retail-offers/parseRetailOffers.mjs';
+import { capOffers, parseRetailOffers, mergeRetailOffers, withoutFailedSources } from './retail-offers/parseRetailOffers.mjs';
 import { collectRetailFlyers } from './retail-offers/collectRetailFlyers.mjs';
 
 const config=JSON.parse(fs.readFileSync(new URL('../src/config/retailOfferSources.json',import.meta.url),'utf8'));
@@ -71,7 +71,7 @@ async function readHtml(source){
   }finally{reader.releaseLock();}
   return Buffer.concat(parts).toString('utf8');
 }
-const items=[];const retailers={...previous.retailers};const successful=[];
+const items=[];const retailers={...previous.retailers};const successful=[],failed=[];
 function publicError(error){
   const message=String(error.message||error);
   if(/^(HTTP_\d{3}|ACCESS_BLOCKED|BROWSER_UNAVAILABLE|NO_READABLE_DISCOUNTED_PRODUCTS|BODY_LIMIT|FOREIGN_MARKET_REDIRECT)$/.test(message))return message;
@@ -84,13 +84,14 @@ try{
     try{
       const html=await readHtml(source);
       const checkedAt=Date.now();
-      const found=parseRetailOffers(html,source,checkedAt).slice(0,limit);
+      const found=capOffers(parseRetailOffers(html,source,checkedAt),source,limit);
       if(captureDir){fs.mkdirSync(captureDir,{recursive:true});fs.writeFileSync(path.join(captureDir,source.id+'.html'),html);}
       if(!found.length)throw Error(/verify you are human|robot check|sorry, you have been blocked/i.test(html)?'ACCESS_BLOCKED':'NO_READABLE_DISCOUNTED_PRODUCTS');
       items.push(...found);successful.push(source.id);
       retailers[source.id]={status:'ok',checkedAt,lastSuccessAt:checkedAt,offers:found.length};
       console.log(`${source.id}: ${found.length} priced offers`);
     }catch(error){
+      failed.push(source.id);
       retailers[source.id]={status:'unavailable',checkedAt:Date.now(),lastSuccessAt:previous.retailers?.[source.id]?.lastSuccessAt||null,
         offers:0,error:publicError(error)};
       console.log(`${source.id}: ${retailers[source.id].error}`);
@@ -108,7 +109,7 @@ for(const [id,health] of Object.entries(offline.health)){
   if(health.offers&&!successful.includes(id))successful.push(id);
   console.log(`${id}: ${health.offers} in-store flyers (${health.status})`);
 }
-const snapshot={...mergeRetailOffers(previous,items,Date.now(),successful,config,offline.flyers),retailers};
+const snapshot={...mergeRetailOffers(withoutFailedSources(previous,failed,config),items,Date.now(),successful,config,offline.flyers),retailers};
 fs.mkdirSync(path.dirname(output),{recursive:true});
 fs.writeFileSync(output,JSON.stringify(snapshot,null,2)+'\n');
 console.log(JSON.stringify({output,offers:snapshot.items.length,flyers:snapshot.flyers.length,flyerRequests:offline.requests,successful,bytes:fs.statSync(output).size}));

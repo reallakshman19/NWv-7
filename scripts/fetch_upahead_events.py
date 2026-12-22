@@ -39,7 +39,7 @@ from fetch_tmdb_releases import fetch_tmdb_releases
 from enrich_upahead_contract import RETENTION_POLICY, merge_upahead_snapshot
 from upahead_place_files import HOME_CITIES, in_main_file, publish_place_files
 from upahead_places import CITIES, STATE_CODES, find_place, places_named_in, region_code
-from upahead_local_policy import classify_retail_offer, explicit_city, source_authority
+from upahead_local_policy import announces_fare_sale, classify_retail_offer, explicit_city, source_authority
 from upahead_local_collectors import SOURCES as LOCAL_SOURCES, collect_local_source
 from prefetch_common import (
     H_MS, DAY_MS, now_ms, read_json, write_json,
@@ -140,12 +140,15 @@ CATEGORY_FEEDS = {
         google_feed('(Hindi movie OR Hindi OTT) (release OR releasing OR premiere)', 'Google News Hindi Releases'),
     ]},
     'shopping': {
-        'online-india': [google_feed('(Amazon India OR Flipkart) (sale OR discount OR offer) (India OR Indian)', 'India online retailer discovery')],
+        'online-india': [google_feed('(Amazon India OR Flipkart) (sale OR discount OR offer) (India OR Indian)', 'India online retailer discovery'),
+                         google_feed('(intitle:Croma OR intitle:"Reliance Digital" OR intitle:"Vijay Sales" OR intitle:Myntra) (intitle:sale OR intitle:discount OR intitle:"% off")',
+                                     'India store chain sales')],
         'online-oman': [google_feed('(Lulu OR Hypermax) Oman (online OR app OR delivery) (sale OR discount OR offer)', 'Oman online retailer discovery', 'Oman')],
         'Chennai': [google_feed('Chennai Lulu (sale OR discount OR offer)', 'Chennai LuLu discovery', 'Chennai')],
         'Muscat': [google_feed('(Muscat OR Seeb OR Ghubrah OR Mawaleh OR "across Oman") (Lulu OR Hypermax OR "Sharaf DG" OR "eXtra Oman") (sale OR discount OR offer)', 'Muscat retailer discovery', 'Muscat')],
     },
-    'airlines': {'global': [google_feed('(IndiGo OR "Air India" OR "Oman Air" OR SalamAir) ("fare sale" OR "booking discount" OR "flight offer")',
+    'airlines': {'global': [google_feed('(intitle:IndiGo OR intitle:"Air India" OR intitle:Akasa OR intitle:SpiceJet OR intitle:"Oman Air" OR intitle:SalamAir) '
+                                        '(intitle:sale OR intitle:fares OR intitle:discount OR intitle:"% off")',
                                         'Google News Airline Offers')]},
     **{category: {city: [city_feed(category, city, shared_notices=city not in HOME_CITIES)] for city in FULL_CITIES
                   if category != 'sports' or city in HOME_CITIES} for category in CITY_QUERIES},
@@ -277,7 +280,6 @@ INTENT = {
     'weather_alerts': r'\b(weather|rain|cyclone|storm|flood|heatwave|imd|met)\b.*\b(warn\w*|alert|heavy|severe|red|orange)\b|\b(warn\w*|alert|heavy|severe)\b.*\b(rain|cyclone|storm|flood|heatwave)\b',
     'civic': r'\b(notice|advisory|deadline|apply|registration|power cut|shutdown|water supply|interruption|traffic diversion|road closure|road work|closed|closure|service disruption)\b',
     'shopping': r'\b(sale|discount|coupon|offer|deal|off)\b',
-    'airlines': r'\b(fare sale|sale|discount|offer|coupon|deal|special fare)\b',
     'events': r'\b(event|concert|workshop|exhibition|expo|festival|conference|marathon|performance|fair|show|meet|opening)\b',
     'sports': r'\b(match|fixture|tournament|championship|race|kick.off|schedule)\b',
 }
@@ -329,8 +331,10 @@ def has_category_intent(category, text):
                               r'deadline.{0,35}(?:apply|application|registration|payment))\b', text, re.I))
     if category in ('shopping', 'airlines') and re.search(r'\b(sold out|unavailable|vanished|sale ended|offer expired)\b', text, re.IGNORECASE):
         return False
+    if category == 'airlines':
+        return announces_fare_sale(text)
     if category == 'shopping' and not re.search(
-        r'\b(amazon|flipkart|lulu|hypermax|sharaf dg|extra|discount|coupon|offer|deal)\b|%\s*off',
+        r'\b(croma|reliance digital|vijay sales|myntra|amazon|flipkart|lulu|hypermax|sharaf dg|extra|discount|coupon|offer|deal)\b|%\s*off',
         text, re.IGNORECASE
     ):
         return False
