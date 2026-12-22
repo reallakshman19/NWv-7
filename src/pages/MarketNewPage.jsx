@@ -8,7 +8,7 @@ import {MarketNewDesk} from '../market/features/overview/MarketNewDesk.jsx';
 import MarketNewWorkbench from '../market/features/overview/MarketNewWorkbench.jsx';
 import {HostedMarketActivity} from '../market/features/overview/HostedMarketActivity.jsx';
 import {MarketReferenceDesk} from '../market/features/overview/MarketReferenceDesk.jsx';
-import {NseDashboardFeed,NseRefreshControl} from '../market/features/overview/NseDashboardFeed.jsx';
+import {IndexCloseSummary,NseDashboardFeed,NseRefreshControl} from '../market/features/overview/NseDashboardFeed.jsx';
 import {useNseDashboardFeed} from '../market/features/overview/useNseDashboardFeed.js';
 import {useWatchlist} from '../market/features/equity/watchlistStore.js';
 import {fromCanonicalKey} from '../market/features/equity/equityModel.js';
@@ -99,7 +99,7 @@ export default function MarketNewPage(){
     ? <OfficialIndexClosePanel state={officialClose} showRows={view==='reports'||!closingReport}/> : null;
   const hosted=useHostedMarketRefresh(showHostedMarket&&showQuoteBoard,sessionState.withinContinuousHours,tradingHolidays);
   const hostedActions=publicDashboard&&<button type="button" className="market-board-button market-overview-provider"
-    aria-label="Refresh market" disabled={!showHostedMarket} onClick={hosted.reload}><FiRefreshCw aria-hidden="true"/> Refresh</button>;
+    disabled={!showHostedMarket} onClick={hosted.reload}><FiRefreshCw aria-hidden="true"/> Reload widgets</button>;
   function setMarketDisplay(enabled){
     setMarketDataPreference(enabled);
     safeSetJson(MARKET_DISPLAY_PREFERENCE,enabled);
@@ -200,10 +200,11 @@ export default function MarketNewPage(){
         </header>
         <div className="market-overview-grid">
           <div className="market-overview-main">
+            {publicDashboard&&<IndexCloseSummary report={officialClose.report}/>}
             {publicDashboard&&activity}
             {publicDashboard&&!closingReport&&benchmarks}
             {publicDashboard&&nseActions}
-            {showNsePanel&&<NseDashboardFeed {...nseFeedProps}/>}
+            {showNsePanel&&(!publicDashboard||transport)&&<NseDashboardFeed {...nseFeedProps}/>}
             {closePanel}
             {publicDashboard&&closingReport&&benchmarks}
           </div>

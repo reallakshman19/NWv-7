@@ -30,6 +30,26 @@ function QuoteChange({value}){
   return <span className="market-nse-quote-change" data-direction={value>0?'up':value<0?'down':undefined}>{CHANGE.format(value)}%</span>;
 }
 
+export function IndexCloseSummary({report}){
+  if(!report)return null;
+  const rows=NSE_DASHBOARD_INDICES.slice(0,2)
+    .map(index=>report.rows.find(row=>row.id===index.id)).filter(Boolean);
+  if(!rows.length)return null;
+  return <section className="market-board" aria-label="NSE closing summary">
+    <header className="market-board-heading"><h2>NSE closing summary</h2>
+      <small>Imported CSV · <time dateTime={report.day}>{report.day}</time></small>
+    </header>
+    <div className="market-board-table"><table>
+      <thead><tr><th>Index</th><th>Close</th><th>Day change</th></tr></thead>
+      <tbody>{rows.map(row=><tr key={row.id}>
+        <th scope="row"><a href={`#/market-new?${new URLSearchParams({view:'indices',key:row.id})}`}>{row.name}</a></th>
+        <td>{row.publishedClose}</td>
+        <td>{Number.isFinite(row.changePercent)?<QuoteChange value={row.changePercent}/>:'Unavailable'}</td>
+      </tr>)}</tbody>
+    </table></div>
+  </section>;
+}
+
 function QuoteCard({name,quote,session,now,indexId}){
   const time=Date.parse(quote?.asOf);
   const recent=quote?.kind==='delayed'&&session?.isOpen!==false&&now>=time&&now-time<=5*60_000;

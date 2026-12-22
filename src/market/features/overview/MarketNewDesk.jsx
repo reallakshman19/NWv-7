@@ -1,5 +1,6 @@
 import React,{useId} from 'react';
 import {parseInstrumentKey} from '../../contracts/instrumentIdentity.js';
+import {getNseQuoteUrl} from '../equity/equityMetadata.js';
 import {useWatchlist} from '../equity/watchlistStore.js';
 import {useFundStore} from '../funds/fundStore.js';
 import {isDemoSamplePortfolio} from '../portfolio/demoSamplePortfolio.js';
@@ -57,7 +58,8 @@ export function MarketNewDesk({onNavigate,stockQuotes=[]}){
                   <strong>{INR.format(quote.value)}</strong>
                   {Number.isFinite(quote.changePercent)&&<small> {CHANGE.format(quote.changePercent)}%</small>}
                   <NseSourceTime asOf={quote.asOf} date={quote.date}/>
-                </>:<small>No verified quote</small>}</td>
+                </>:<small>No verified quote · <a href={getNseQuoteUrl(symbol)} target="_blank" rel="noreferrer"
+                    aria-label={'View '+symbol+' on NSE'}>View on NSE ↗</a></small>}</td>
               </tr>;
             })}</tbody>
           </table>
