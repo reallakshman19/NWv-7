@@ -20,6 +20,7 @@ function toReport(raw, from, seenAt, lane = '') {
   const revision = followingRevision(row);
   return {
     url: row.url, title: row.title, source: row.source, publishedAt: row.publishedAt, seenAt, from: raw.from || from,
+    ...(row.sport ? { sport: row.sport } : {}),
     ...(summary && !repeatsTitle ? { summary: summary.slice(0, 220) } : {}),
     ...(/^https:\/\//.test(image) && image.length < 600 ? { image } : {}),
     ...(revision ? { civicRevision: revision, followingFeed: 'civic' } : row.followingFeed ? { followingFeed: row.followingFeed } : {}),
@@ -40,6 +41,7 @@ function combine(topic, rows, now) {
     if (same) {
       if (!same.image && row.image) same.image = row.image;
       if (!same.summary && row.summary) same.summary = row.summary;
+      if (!same.sport && row.sport) same.sport = row.sport;
       keys.forEach(key => known.set(key, same));
       continue;
     }
@@ -56,7 +58,7 @@ function passes(row, topic) {
   return !(topic.options?.excludeTerms || []).some(term => { const key = followingText(term); return key && text.includes(` ${key} `); });
 }
 
-const fingerprint = rows => rows.map(row => `${row.civicRevision || row.url}|${row.image ? 1 : 0}${row.summary ? 1 : 0}`).join('\n');
+const fingerprint = rows => rows.map(row => `${row.civicRevision || row.url}|${row.image ? 1 : 0}${row.summary ? 1 : 0}${row.sport || ''}`).join('\n');
 
 /** Returns the same object when nothing changed, so grouping is not repeated. */
 export function mergeArchive(archive, topics, additions, now = Date.now()) {
