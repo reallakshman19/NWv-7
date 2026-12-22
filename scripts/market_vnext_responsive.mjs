@@ -48,10 +48,11 @@ async function checkStaticMarketRefresh(browser){
     });
 
     const page=await context.newPage();
+    await page.addInitScript(()=>localStorage.setItem('newsapp.market-watchlist.v2',JSON.stringify({schemaVersion:2,keys:['NSE:M&M']})));
     await page.clock.setFixedTime(new Date('2026-12-21T18:00:00+05:30'));
     const benchmark=page.frameLocator('.market-hosted-quote-frame');
     const marketActivity=page.frameLocator('.market-activity-frame');
-    const refresh=page.getByRole('button',{name:'Refresh market',exact:true});
+    const refresh=page.getByRole('button',{name:'Reload widgets',exact:true});
     const refreshNse=page.getByRole('button',{name:'Refresh NSE',exact:true});
     await page.goto(origin+prefix+'#/market-new?view=overview',{waitUntil:'domcontentloaded'});
     await benchmark.getByText('BSE fixture 1',{exact:true}).waitFor();
@@ -110,6 +111,17 @@ async function checkStaticMarketRefresh(browser){
       await marketActivity.getByText('Heatmap fixture '+number,{exact:true}).waitFor();
     }
     await page.getByRole('button',{name:'Hide provider widgets',exact:true}).click();
+    const nseLink=page.getByRole('link',{name:'View M&M on NSE'});
+    requireProof(await nseLink.getAttribute('href')==='https://www.nseindia.com/get-quotes/equity?symbol=M%26M','WATCHLIST_NSE_FALLBACK');
+    const csv='Index Name,Index Date,Open Index Value,High Index Value,Low Index Value,Closing Index Value,Points Change,Change(%),Volume,Turnover (Rs. Cr.),P/E,P/B,Div Yield\nNIFTY 50,21-12-2026,100,110,90,101.50,1.5,1.5,1,1,1,1,1\nNIFTY BANK,21-12-2026,200,220,180,199.00,-1,-0.5,1,1,1,1,1';
+    await page.locator('section').filter({has:page.getByRole('heading',{name:'Official NSE closing CSV'})}).locator('input[type=file]').last().setInputFiles({
+      name:'ind_close_all_21122026.csv',mimeType:'text/csv',buffer:Buffer.from(csv),
+    });
+    const summary=page.getByRole('region',{name:'NSE closing summary',exact:true});
+    await summary.getByText('101.50',{exact:true}).waitFor();
+    await summary.getByText('-0.50%',{exact:true}).waitFor();
+    await summary.getByText('2026-12-21',{exact:true}).waitFor();
+    requireProof(await summary.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('.market-activity-board'))&Node.DOCUMENT_POSITION_FOLLOWING)),'CLOSE_SUMMARY_ORDER');
     const countsBeforeReload=[quotes,activity,bseQuotes];
     await page.reload({waitUntil:'domcontentloaded'});
     await page.getByRole('button',{name:'Show provider widgets',exact:true}).waitFor();
