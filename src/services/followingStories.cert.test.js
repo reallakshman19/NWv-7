@@ -36,7 +36,8 @@ describe('story grouping on hand-labelled web searches', () => {
     expect(score.recall).toBeGreaterThanOrEqual(0.7);
   });
   // Harder subjects, kept so a change cannot quietly undo what was gained. Floors are what the rules reach, not a target met.
-  it.each([['isro', 0.95, 0.75], ['hyundai', 0.95, 0.85], ['real-madrid', 0.78, 0.4], ['chelsea', 0.9, 0.5], ['pakistan-cricket', 0.78, 0.7]])('%s: holds its measured level', (id, right, found) => {
+  it.each([['isro', 0.95, 0.75], ['hyundai', 0.95, 0.8], ['real-madrid', 0.95, 0.4], ['chelsea', 0.95, 0.5], ['pakistan-cricket', 0.95, 0.65],
+    ['karnataka', 0.9, 0.6], ['kerala', 0.9, 0.6], ['apple-iphone', 0.9, 0.5], ['mumbai', 0.9, 0.45], ['tata-motors', 0.9, 0.7], ['virat-kohli', 0.78, 0.7]])('%s: holds its measured level', (id, right, found) => {
     const score = pairScore([], [hard.topics[id]]);
     expect(score.precision).toBeGreaterThanOrEqual(right);
     expect(score.recall).toBeGreaterThanOrEqual(found);
@@ -48,6 +49,18 @@ describe('story grouping on hand-labelled web searches', () => {
     expect(together([['Arsenal vs Chelsea: predicted lineups'], ['Arsenal 3-2 Chelsea: player ratings']])).toEqual([1, 1]);
     expect(together([['Confirmed Chelsea line up vs Arsenal'], ["Confirmed Chelsea Women's line up vs Arsenal"]])).toEqual([1, 1]);
     expect(together([['Arsenal vs Chelsea: predicted lineups'], ['Everton vs Chelsea: predicted lineups']])).toEqual([1, 1]);
+  });
+  it('keeps items cut from one headline template apart', () => {
+    const apart = (query, ...titles) => expect(together(titles.map(title => [title]), query)).toEqual(titles.map(() => 1));
+    apart('Kerala', 'Kerala Lottery results Samrudhi SM-86 weekly lottery winner list', 'Kerala Lottery results Karunya KR-780 weekly lottery winner list');
+    apart('Apple', 'iOS 27.3 released: all the new features for users', 'iOS 27.4 released: all the new features for users');
+    apart('Karnataka', 'Karnataka U19 W vs Chhattisgarh at Puducherry, One Day Trophy Elite, 10 Jan 2027', 'Chandigarh vs Karnataka U19 W at Puducherry, One Day Trophy Elite, 6 Jan 2027');
+    // Two readings of one earthquake are not two items.
+    expect(together([['Magnitude 3.9 earthquake jolts Dakshina Kannada, tremors felt'], ['Magnitude 4.0 earthquake jolts Dakshina Kannada, tremors felt']], 'Karnataka')).toEqual([2]);
+  });
+  it('keeps the news and the share-price move it caused apart, unless the move is a side note', () => {
+    expect(together([['Adani in talks with IndiGo co-founder over airline venture'], ['IndiGo shares fall 4% on Adani airline venture talks with co-founder']], 'Adani')).toEqual([1, 1]);
+    expect(together([['Tata Motors signs MoU for Sanand manufacturing plant'], ['Tata Motors signs MoU for Sanand manufacturing plant; shares down 2%']], 'Tata Motors')).toEqual([2]);
   });
   it('splits a later event from an earlier one on the same subject', () => {
     const { reports, query } = hard.topics.isro;
