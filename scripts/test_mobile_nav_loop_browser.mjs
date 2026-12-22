@@ -3,8 +3,8 @@ import {spawn} from 'node:child_process';
 import {chromium,devices} from 'playwright';
 
 const base='http://127.0.0.1:4293/';
-const tabPaths=['/','/insight','/up-ahead','/my-planner','/market-new','/weather','/newspaper',
-  '/tech-social','/settings','/following','/refresh','/more','/markets'];
+const tabPaths=['/','/insight','/up-ahead','/my-planner','/market-s','/weather','/newspaper',
+  '/tech-social','/settings','/following','/refresh','/more'];
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4293','--strictPort','--outDir',process.env.NAV_LOOP_DIST||'dist'],{stdio:'inherit'});
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 let browser;
@@ -60,8 +60,8 @@ try {
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('data-nav-path')),path);
     }
-    const classic=primary.getByRole('link',{name:'Market',exact:true});
-    const visible=await classic.evaluate(n=>{const a=n.getBoundingClientRect(),b=n.closest('.bottom-nav__items').getBoundingClientRect();return a.right>b.left&&a.left<b.right;});
+    const last=primary.getByRole('link',{name:'More',exact:true});
+    const visible=await last.evaluate(n=>{const a=n.getBoundingClientRect(),b=n.closest('.bottom-nav__items').getBoundingClientRect();return a.right>b.left&&a.left<b.right;});
     assert.ok(visible);
     // Tap Main on the duplicated side of the real seam.
     await rail.evaluate((n,w)=>{document.activeElement.blur();n.scrollLeft=2*w-60;},length);

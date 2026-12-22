@@ -21,6 +21,21 @@ The agreed look of every tab and sub-tab. All figures are made-up samples.
 
 Reports and Instrument catalogue are file tools, so they move to Market_B. Addresses look like `#/market-s?tab=funds&sub=find&key=122639`. Every sub-tab is drawn below.
 
+## Old Market addresses
+
+Market and Market_New are no longer in the menu. Their links and bookmarks open the matching Market_S tab, and a link to one stock or fund keeps it.
+
+| Old view (`#/markets` or `#/market-new`) | Opens |
+|---|---|
+| overview, indices, equity, funds, portfolio | Today, Indices, Stocks, Funds, Portfolio |
+| currency-macro, currency | Currency |
+| ipo-events | News > IPO |
+| lab | Portfolio > Calculators |
+| health | Status |
+| reports, catalog | Settings > Market records |
+
+Both old pages stay at `#/market-old` and `#/market-classic` until Market_B replaces their report tools.
+
 ## Market_S layout rules
 
 - **Numbers first.** The first phone screen shows three rates from the page itself and NIFTY, Bank NIFTY and VIX in the widget.

@@ -18,7 +18,7 @@ assert.ok(repetitions.every(rep=>Number.isInteger(rep)&&rep>=0&&rep<3),'Invalid 
 const expected=viewports.length*5*repetitions.length;
 const runs=[{mode:'baseline',cwd:baseline,dist:'dist',port:4210},...['off','summary','detailed','full'].map((mode,i)=>({mode,cwd:process.cwd(),dist:'dist-obs-'+mode,port:4211+i}))];
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
-const routes=['/','/weather','/up-ahead','/markets','/insight','/newspaper','/following','/my-planner','/settings','/refresh','/tech-social','/more'];
+const routes=['/','/weather','/up-ahead','/market-s','/insight','/newspaper','/following','/my-planner','/settings','/refresh','/tech-social','/more'];
 const servers=[];
 let browser;
 const results=[];
@@ -99,7 +99,9 @@ try{
     const startupMs=performance.now()-startAt,nav=[];
     const startupMetrics=Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
     const startupNavigation=await page.evaluate(()=>performance.getEntriesByType('navigation').map(x=>({responseEnd:x.responseEnd,domInteractive:x.domInteractive,domContentLoaded:x.domContentLoadedEventEnd,load:x.loadEventEnd})));
-    for(const route of routes.slice(1)){
+    // Each build is measured on the Market page in its own menu. A baseline from before Market_S has /markets there.
+    const marketRoute=await page.locator('nav.bottom-nav a[href="#/market-s"]').count()?'/market-s':'/markets';
+    for(const route of routes.slice(1).map(path=>path==='/market-s'?marketRoute:path)){
      const routeStart=await page.evaluate(()=>performance.now()).catch(()=>null);
      const beforeRoute=Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x=>[x.name,x.value]));
      const t=performance.now();
@@ -112,8 +114,8 @@ try{
       const shellMs=performance.now()-t;
       const shellAt=await page.evaluate(()=>performance.now());
        let mountMs=null,readyMs=null,terminalMs=null,readiness=null,content=null;
-       if(route==='/newspaper'||route==='/insight'||route==='/more'||route==='/markets'){
-         const selector=route==='/newspaper'?'.mode-newspaper':route==='/insight'?'.modern-container':route==='/markets'?'#market-workspace':'.page-container .dashboard-grid';
+       if(route==='/newspaper'||route==='/insight'||route==='/more'||route===marketRoute){
+         const selector=route==='/newspaper'?'.mode-newspaper':route==='/insight'?'.modern-container':route==='/market-s'?'.ms':route==='/markets'?'#market-workspace':'.page-container .dashboard-grid';
          await page.locator(selector).first().waitFor({state:'visible',timeout:90000});
          mountMs=performance.now()-t;
          if(route==='/newspaper'||route==='/insight'){

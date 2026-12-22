@@ -4,6 +4,8 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'src/App.jsx'
+      - 'src/config/navigation.js'
       - 'src/market/**'
       - 'src/market-s/**'
       - 'src/pages/MarketSPage.jsx'

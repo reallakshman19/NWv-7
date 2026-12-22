@@ -14,7 +14,7 @@ const routes=[
  ['/','main.main-content',null],
  ['/weather','.weather-page',null],
  ['/up-ahead','.up-ahead-page',null],
- ['/markets','#market-workspace',null],
+ ['/market-s','.ms','Market_S'],
  ['/insight','.modern-container',null],
  ['/newspaper','.mode-newspaper',null],
  ['/following','.following-page__content','Following'],
@@ -154,7 +154,7 @@ try{
   };
  });
  const page=await context.newPage();
- for(const [route,selector] of routes.filter(row=>['/','/markets','/following','/settings'].includes(row[0]))){
+ for(const [route,selector] of routes.filter(row=>['/','/market-s','/following','/settings'].includes(row[0]))){
   await record({width:390,route,diagnosticWorkerDenied:true},async()=>{
    await page.goto(base+'/#'+route,{waitUntil:'domcontentloaded'});
    await page.locator(selector).first().waitFor({state:'visible',timeout:90000});

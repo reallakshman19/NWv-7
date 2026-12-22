@@ -49,7 +49,7 @@ try {
     const links = page.getByRole('main').getByRole('link');
     await links.first().waitFor();
     assert.deepEqual(await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href').split('#').at(-1))),
-      ['/newspaper', '/markets', '/tech-social', '/weather', '/settings']);
+      ['/newspaper', '/market-s', '/tech-social', '/weather', '/settings']);
     await page.getByRole('main').getByRole('link', { name: /Settings/ }).click();
     await page.getByRole('button', { name: /Advanced/ }).click();
     const backup = page.getByRole('region', { name: 'Settings backup' });
