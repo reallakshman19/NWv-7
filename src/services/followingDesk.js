@@ -59,8 +59,30 @@ function groups(query) {
   ).filter(group => group.length);
 }
 
+// Sports desks rarely name the sport: "Pooran named LSG captain" is cricket
+// because it came from a cricket feed or section, not because it says so.
+const SPORT_SECTIONS = [
+  ['cricket', /\/cricket(?:\/|$)|cricinfo\.com\//i, 'cricket'],
+  ['football', /\/(?:football|soccer)(?:\/|$)/i, 'football'],
+  ['tennis', /\/tennis(?:\/|$)/i, 'tennis'],
+  ['f1', /\/(?:f1|formula-?(?:1|one))(?:\/|$)/i, 'f1 formula 1 formula one motorsport'],
+  ['badminton', /\/badminton(?:\/|$)/i, 'badminton'],
+  ['chess', /\/chess(?:\/|$)|chessbase\.com\//i, 'chess'],
+  ['motorsport', /\/motorsports?(?:\/|$)/i, 'motorsport'],
+];
+const sportWords = sport => SPORT_SECTIONS.find(([id]) => id === sport)?.[2] || '';
+
+/** The sport of a Hub story: its publisher's own section, else the feed's. */
+function sportOf(article) {
+  if (!article?.hubGroup) return sportWords(article?.sport) ? article.sport : '';
+  const url = String(article.url || article.link || '');
+  const section = SPORT_SECTIONS.find(([, path]) => path.test(url))?.[0];
+  return section || (sportWords(article.hubGroup) ? article.hubGroup : '');
+}
+
 export function articleMatchesTopic(article, topic) {
-  const haystack = ` ${followingText([article.title, article.summary || article.description].filter(Boolean).join(' ').slice(0, 2600))} `;
+  const text = followingText([article.title, article.summary || article.description].filter(Boolean).join(' ').slice(0, 2600));
+  const haystack = ` ${text} ${sportWords(article.sport)} `;
   const contains = term => haystack.includes(` ${term} `);
   if ((Array.isArray(topic?.options?.excludeTerms) ? topic.options.excludeTerms : []).some(term => {
     const key = followingText(term);
@@ -128,12 +150,14 @@ export function toFollowingArticle(article, from = 'local', cached = false, trus
     && article.storyStartedAt > 0 && article.storyStartedAt <= publishedAt
     ? article.storyStartedAt : publishedAt;
   const parsed = new URL(url);
+  const sport = sportOf(article);
   return {
     id: String(article.id || url).slice(0, 512),
     title, url, link: url, publishedAt,
     source: String(article.source || article.publisher || parsed.hostname).slice(0, 120),
     summary: String(article.summary || article.description || '').replace(/<[^>]*>/g, ' ').slice(0, 450),
     provenance: from,
+    ...(sport ? { sport } : {}),
     ...(feedLabel?{followingFeed:feedLabel}:{}),
     ...(revision?{civicRevision:revision}:{}),
     ...(article.eventDate || article.eventStartAt || article.eventStartDate

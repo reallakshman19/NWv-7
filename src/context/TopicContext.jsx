@@ -110,6 +110,7 @@ export function TopicProvider({ children }) {
     const [retained, setRetained] = useState(() => readFollowingCache(localStore(), currentTopics()));
     const [remoteState, setRemoteState] = useState({});
     const [localBuzz, setLocalBuzz] = useState([]);
+    const [localHub, setLocalHub] = useState([]);
     const [publishedLocalCivic, setPublishedLocalCivic] = useState([]);
     const [publishedLoading, setPublishedLoading] = useState(false);
     const [lastPublishedCheck, setLastPublishedCheck] = useState(0);
@@ -134,13 +135,13 @@ export function TopicProvider({ children }) {
     const requestLifetime = useRef(null);
 
     const localNews = useMemo(() => ({
-        ...(news?.newsData || EMPTY_NEWS), retainedBuzz: localBuzz, publishedLocalCivic,
-    }), [news?.newsData, localBuzz, publishedLocalCivic]);
+        ...(news?.newsData || EMPTY_NEWS), retainedBuzz: localBuzz, retainedHub: localHub, publishedLocalCivic,
+    }), [news?.newsData, localBuzz, localHub, publishedLocalCivic]);
     const projection = useMemo(() => projectFollowing(
         followedTopics, localNews, retained, Math.max(clock, news?.lastFetch || 0)
     ), [followedTopics, localNews, news?.lastFetch, retained, clock]);
 
-    // Buzz is another existing same-origin publication, not a wider search.
+    // Buzz and the Hub file are existing same-origin publications, not a wider search.
     // Keep it current for active follows on every app route; the request is
     // shared and does not send topic text anywhere.
     const loadExistingBuzz = useCallback((force = false) => {
@@ -149,11 +150,14 @@ export function TopicProvider({ children }) {
         if (!force && Date.now() - read.checkedAt < BUZZ_REUSE_MS) return Promise.resolve();
         setLocalBuzzLoading(true);
         read.request = import('../adapters/buzzRetentionFetcher.js')
-            .then(({ loadBuzzRetainedSnapshot }) => loadBuzzRetainedSnapshot())
-            .then(result => {
-                if (!result.ok) return;
+            .then(({ loadBuzzRetainedSnapshot, loadHubRetainedSnapshot }) => Promise.allSettled([loadBuzzRetainedSnapshot(), loadHubRetainedSnapshot()]))
+            .then(results => {
+                // Either file can fail alone; the other still counts.
+                const [buzz, hub] = results.map(result => (result.value?.ok ? result.value.items || [] : null));
+                if (!buzz && !hub) return;
                 read.checkedAt = Date.now();
-                setLocalBuzz(result.items || []);
+                if (buzz) setLocalBuzz(buzz);
+                if (hub) setLocalHub(hub);
                 setLastBuzzCheck(read.checkedAt);
                 setClock(read.checkedAt);
             })

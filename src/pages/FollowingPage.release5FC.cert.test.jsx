@@ -10,14 +10,14 @@ import { FOLLOWING_CACHE_KEY } from '../services/followingDesk.js';
 import { FOLLOWING_ALERTS_KEY } from '../services/followingWatch.js';
 
 const fixtures = vi.hoisted(() => ({
-  topics: [], articles: {}, fetch: vi.fn(), buzz: vi.fn(), refresh: vi.fn(), notify: vi.fn(), history: new Set(),
+  topics: [], articles: {}, fetch: vi.fn(), buzz: vi.fn(), hub: vi.fn(), refresh: vi.fn(), notify: vi.fn(), history: new Set(),
 }));
 
 vi.mock('../context/NewsContext.jsx', () => ({
   useNews: () => ({ newsData: fixtures.articles, loading: false, refreshNews: fixtures.refresh }),
 }));
 vi.mock('../services/topicService.js', () => ({ fetchTopicNews: fixtures.fetch }));
-vi.mock('../adapters/buzzRetentionFetcher.js', () => ({ loadBuzzRetainedSnapshot: fixtures.buzz }));
+vi.mock('../adapters/buzzRetentionFetcher.js', () => ({ loadBuzzRetainedSnapshot: fixtures.buzz, loadHubRetainedSnapshot: fixtures.hub }));
 vi.mock('../utils/storage.js', () => ({
   getSettings: () => ({ followedTopics: fixtures.topics, topicNotifications: false }),
   addFollowedTopic: topic => {
@@ -64,6 +64,7 @@ beforeEach(() => {
   fixtures.articles = {};
   fixtures.fetch.mockReset();
   fixtures.buzz.mockReset().mockResolvedValue({ ok: false });
+  fixtures.hub.mockReset().mockResolvedValue({ ok: false });
   fixtures.refresh.mockReset();
   fixtures.notify.mockReset();
   fixtures.history.clear();
@@ -113,6 +114,25 @@ describe('Following desk', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Rajini', exact: true }));
     expect(screen.getByRole('link', { name: 'Rajinikanth film archive' })).toBeTruthy();
     expect(fixtures.buzz).toHaveBeenCalledTimes(1);
+  });
+
+  it('finds Hub stories by their sport even when the headline never names it, and keeps them after reload', async () => {
+    fixtures.topics = [{ id: 'cricket', name: 'Cricket', query: 'cricket', options: { timeRange: '7d' } }];
+    fixtures.buzz.mockRejectedValue(new Error('offline'));
+    fixtures.hub.mockResolvedValue({ ok: true, items: [
+      { ...makeStory('Nicholas Pooran named LSG captain', 'pooran'), hubGroup: 'cricket' },
+      { ...makeStory('Arsenal sign new goalkeeper', 'arsenal'), hubGroup: 'football' },
+      { ...makeStory('Unlabelled squad news', 'squad') },
+    ] });
+    open();
+    expect(await screen.findByRole('link', { name: 'Nicholas Pooran named LSG captain' })).toBeTruthy();
+    expect(screen.queryByText('Arsenal sign new goalkeeper')).toBeNull();
+    expect(screen.queryByText('Unlabelled squad news')).toBeNull();
+    expect(fixtures.fetch).not.toHaveBeenCalled();
+    cleanup();
+    fixtures.hub.mockResolvedValue({ ok: false });
+    open();
+    expect(screen.getByRole('link', { name: 'Nicholas Pooran named LSG captain' })).toBeTruthy();
   });
 
   it('keeps watching on another app route and stops polling when the last topic is unfollowed', async () => {
