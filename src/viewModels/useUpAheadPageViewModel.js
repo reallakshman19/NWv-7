@@ -21,6 +21,7 @@ import { DEFAULT_UPAHEAD_SETTINGS, getVisibleUpAheadProjection, buildSuggestedIt
 import { toLocalDateKey } from '../utils/dateKey';
 import { upAheadOccurrenceKey } from '../services/upAheadLifecycle.js';
 import { buildExplicitPlannerSave } from '../utils/plannerIntelligenceBridge.js';
+import { plannerDayInText } from '../services/plannerWeek.js';
 
 function normalizePlanDate(dateStr) {
   // Local-calendar keys, consistent with dateAware/plannerStorage; UTC
@@ -234,6 +235,16 @@ function getCategoryEmptyMessage(acquisition, categories, label, fresh) {
   return `No matching ${label.toLowerCase()} found for your locations right now.`;
 }
 
+const TOAST_VISIBLE_MS = 6000;
+
+function readPlanState() {
+  const plan = plannerStorage.getPlan?.() || {};
+  return {
+    saved: new Set(Object.values(plan).flat().map(item => item?.occurrenceKey).filter(Boolean)),
+    dismissed: plannerStorage.getBlacklist?.() || new Set(),
+  };
+}
+
 export function useUpAheadPageViewModel() {
   const { settings, updateSettings } = useSettings();
   const { toggleWatchlist, isWatched, watchlistError } = useWatchlist();
@@ -247,6 +258,9 @@ export function useUpAheadPageViewModel() {
   const [view, setView] = useState('plan');
   const [showDiagnostics, setShowDiagnostics] = useState(false);
   const [liveAcquisition, setLiveAcquisition] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [planState, setPlanState] = useState(readPlanState);
+  const toastTimer = useRef(null);
   const latestLoad = useRef(0);
   const lastData = useRef(null);
 
@@ -257,7 +271,11 @@ export function useUpAheadPageViewModel() {
   const upAheadSettings = settings?.upAhead || DEFAULT_UPAHEAD_SETTINGS;
 
   const showRetained = useCallback(() => {
-    const retained = loadFromCache(upAheadSettings) || sanitizeUpAheadData(lastData.current);
+    const cached = loadFromCache(upAheadSettings);
+    // With no stored copy the cache answers with the bundled holiday calendar.
+    // That must not replace the real cards already on screen.
+    const calendarOnly = cached?.auditSummary?.fallback === 'festival_calendar';
+    const retained = (calendarOnly && sanitizeUpAheadData(lastData.current)) || cached || sanitizeUpAheadData(lastData.current);
     lastData.current = retained;
     setData(retained);
     return retained;
@@ -323,6 +341,30 @@ export function useUpAheadPageViewModel() {
   }, [loadData, showRetained]);
   useUpAheadExpiry(data, showRetained);
 
+  const showToast = useCallback(next => {
+    clearTimeout(toastTimer.current);
+    setToast(next);
+    if (next) toastTimer.current = setTimeout(() => setToast(null), TOAST_VISIBLE_MS);
+  }, []);
+  const closeToast = useCallback(() => showToast(null), [showToast]);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  // Saved and dismissed items are read from storage, also after a change in
+  // another tab, so every card shows its true state.
+  const refreshPlanState = useCallback(() => setPlanState(readPlanState()), []);
+  useEffect(() => {
+    window.addEventListener('focus', refreshPlanState);
+    window.addEventListener('storage', refreshPlanState);
+    return () => {
+      window.removeEventListener('focus', refreshPlanState);
+      window.removeEventListener('storage', refreshPlanState);
+    };
+  }, [refreshPlanState]);
+
+  const isPlanned = useCallback(item => (
+    planState.saved.has(buildExplicitPlannerSave(item)?.occurrenceKey)
+  ), [planState]);
+
   const handleRemoveFromPlan = useCallback((item) => {
     const id = item && upAheadOccurrenceKey(item);
 
@@ -331,36 +373,50 @@ export function useUpAheadPageViewModel() {
     if (plannerStorage.addToBlacklist) {
       const result = plannerStorage.addToBlacklist(id);
       if (!isPlannerStorageSuccess(result)) {
-        if (typeof window !== 'undefined' && typeof window.alert === 'function') {
-          window.alert(getPlannerStorageError(result, 'Suggestion was not dismissed'));
-        }
+        showToast({ error: true, message: getPlannerStorageError(result, 'Suggestion was not dismissed') });
         return result;
       }
 
-      showRetained();
+      refreshPlanState();
+      showToast({ message: 'Hidden from suggestions', undo: () => plannerStorage.removeFromBlacklist(id) });
+      return result;
     }
-  }, [showRetained]);
+  }, [refreshPlanState, showToast]);
 
-  const handleAddToPlan = useCallback((item, dateStr) => {
-    const payload = buildExplicitPlannerSave(item, dateStr);
-    if (!payload) return { ok: false, error: 'Planner item is invalid' };
+  // "chosenDay" is a day the user picked; it wins over the publisher's date
+  // for planning but never changes the advertised event date.
+  const handleAddToPlan = useCallback((item, dateStr, { chosenDay = null } = {}) => {
+    const built = buildExplicitPlannerSave(item, dateStr);
+    if (!built) return { ok: false, error: 'Planner item is invalid' };
+    const payload = chosenDay
+      ? { ...built, planDate: chosenDay, ...(chosenDay !== built.eventDateKey && { plannerDayChosen: true }) } : built;
     const result = plannerStorage.addItem(payload.planDate, payload);
 
     if (!isPlannerStorageSuccess(result)) {
-      if (typeof window !== 'undefined' && typeof window.alert === 'function') {
-        window.alert(getPlannerStorageError(result, 'Planner item was not saved'));
-      }
+      showToast({ error: true, message: getPlannerStorageError(result, 'Planner item was not saved') });
       return result;
     }
 
-    showRetained();
-
-    if (typeof window !== 'undefined' && typeof window.alert === 'function') {
-      window.alert('Added to Plan!');
-    }
+    refreshPlanState();
+    showToast({
+      message: `Planned for ${plannerDayInText(payload.planDate)}`,
+      undo: () => plannerStorage.removeItem(payload.planDate, result.item?.savedPlanId || payload.occurrenceKey),
+    });
 
     return { ok: true };
-  }, [showRetained]);
+  }, [refreshPlanState, showToast]);
+
+  const planOnDay = useCallback((item, day) => handleAddToPlan(item, day, { chosenDay: day }), [handleAddToPlan]);
+
+  const undoToast = useCallback(() => {
+    const result = toast?.undo?.();
+    if (!isPlannerStorageSuccess(result)) {
+      showToast({ error: true, message: getPlannerStorageError(result, 'Could not undo') });
+      return;
+    }
+    refreshPlanState();
+    showToast(null);
+  }, [refreshPlanState, showToast, toast]);
 
   const removeUpAheadLocation = useCallback((location) => {
     const current = upAheadSettings.locations || ['Chennai', 'Muscat'];
@@ -395,19 +451,16 @@ export function useUpAheadPageViewModel() {
     }
   }, [settings, upAheadSettings.locations, updateSettings]);
 
-  const promptAddUpAheadLocation = useCallback(() => {
-    if (typeof window === 'undefined' || typeof window.prompt !== 'function') return;
-
-    const location = window.prompt('Add location (e.g. Trichy, Dubai):');
-    addUpAheadLocation(location);
-  }, [addUpAheadLocation]);
-
   const visibleProjection = useMemo(() => (
     getVisibleUpAheadProjection({
       data,
       settings,
     })
   ), [data, settings]);
+
+  const suggestedItems = useMemo(() => (
+    visibleProjection.suggestedItems.filter(item => !planState.dismissed.has(upAheadOccurrenceKey(item)))
+  ), [visibleProjection.suggestedItems, planState]);
 
   const sourceModeState = useMemo(() => (
     getSourceModeState({
@@ -493,6 +546,13 @@ export function useUpAheadPageViewModel() {
     offlineOffersEmptyMessage: getOfferCapabilityMessage(offlineOffersCapability, 'offline', locationLabel),
 
     ...visibleProjection,
+    suggestedItems,
+
+    toast,
+    closeToast,
+    undoToast,
+    isPlanned,
+    planOnDay,
 
     setView,
     setShowDiagnostics,
@@ -501,7 +561,6 @@ export function useUpAheadPageViewModel() {
     handleRemoveFromPlan,
     removeUpAheadLocation,
     addUpAheadLocation,
-    promptAddUpAheadLocation,
     toggleWatchlist,
     watchlistError,
     isWatched,

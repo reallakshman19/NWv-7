@@ -4,8 +4,8 @@
    ========================================================================== */
 
 .planner-diagnostics-trigger {
-    border: 1px solid rgba(148, 163, 184, 0.3);
-    background: rgba(15, 23, 42, 0.5);
+    border: 1px solid var(--border-default);
+    background: var(--bg-secondary);
     color: var(--text-secondary);
     border-radius: 10px;
     padding: 6px 10px;
@@ -15,7 +15,7 @@
 
 .planner-diagnostics-trigger:hover,
 .planner-diagnostics-trigger:focus-visible {
-    color: var(--accent-primary);
+    color: var(--nw-accent-text);
     border-color: rgba(56, 189, 248, 0.5);
     outline: none;
 }
@@ -24,11 +24,8 @@
     margin: 0 0 16px;
     padding: 16px;
     border-radius: 18px;
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    background:
-        radial-gradient(420px 180px at 100% 0%, rgba(168, 85, 247, 0.10), transparent 62%),
-        rgba(15, 23, 42, 0.74);
-    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.16);
+    border: 1px solid var(--border-default);
+    background: var(--bg-secondary);
 }
 
 .planner-evidence--active {
@@ -41,7 +38,7 @@
 
 .planner-evidence--empty,
 .planner-evidence--quiet {
-    border-color: rgba(148, 163, 184, 0.22);
+    border-color: var(--border-default);
 }
 
 .planner-evidence__header {
@@ -49,14 +46,6 @@
     grid-template-columns: minmax(0, 1fr) 74px;
     gap: 14px;
     align-items: center;
-}
-
-.planner-evidence__eyebrow {
-    color: #c084fc;
-    font-size: 0.68rem;
-    font-weight: 850;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
 }
 
 .planner-evidence h2 {
@@ -94,7 +83,7 @@
 
 .planner-evidence__score strong {
     display: block;
-    color: #d8b4fe;
+    color: var(--nw-accent-text);
     font-size: 1.45rem;
     font-weight: 950;
     line-height: 1;
@@ -111,8 +100,8 @@
     min-height: 58px;
     padding: 10px;
     border-radius: 14px;
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid var(--border-default);
+    background: var(--bg-primary);
 }
 
 .planner-evidence__tile span {
@@ -142,7 +131,7 @@
 .planner-evidence__chips span {
     padding: 4px 8px;
     border-radius: 999px;
-    color: #ede9fe;
+    color: var(--text-secondary);
     background: rgba(168, 85, 247, 0.10);
     border: 1px solid rgba(168, 85, 247, 0.18);
     font-size: 0.68rem;
@@ -156,7 +145,7 @@
 }
 
 .planner-evidence__section-title {
-    color: #c084fc;
+    color: var(--text-secondary);
     font-size: 0.7rem;
     font-weight: 900;
     letter-spacing: 0.08em;
@@ -170,8 +159,8 @@
     align-items: center;
     padding: 10px;
     border-radius: 12px;
-    border: 1px solid rgba(148, 163, 184, 0.14);
-    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--border-default);
+    background: var(--bg-primary);
 }
 
 .planner-evidence__upcoming-item span,
@@ -190,12 +179,12 @@
 .planner-evidence__details {
     margin-top: 12px;
     padding-top: 10px;
-    border-top: 1px solid rgba(148, 163, 184, 0.16);
+    border-top: 1px solid var(--border-default);
 }
 
 .planner-evidence__details summary {
     cursor: pointer;
-    color: #c084fc;
+    color: var(--text-secondary);
     font-size: 0.78rem;
     font-weight: 850;
 }
@@ -203,7 +192,7 @@
 .planner-evidence__details ul {
     margin: 10px 0 0;
     padding-left: 18px;
-    color: #cbd5e1;
+    color: var(--text-secondary);
     font-size: 0.8rem;
     line-height: 1.45;
 }
@@ -234,37 +223,8 @@
     margin: 0 0 16px;
     padding: 16px;
     border-radius: 18px;
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    background:
-        radial-gradient(420px 180px at 100% 0%, rgba(88, 166, 255, 0.10), transparent 62%),
-        rgba(15, 23, 42, 0.74);
-    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.16);
-}
-
-.planner-controls__eyebrow {
-    color: #93c5fd;
-    font-size: 0.68rem;
-    font-weight: 850;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-}
-
-.planner-suggestions ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.planner-suggestions li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding-block: 8px;
-}
-
-.planner-suggestions .btn {
-    flex-shrink: 0;
+    border: 1px solid var(--border-default);
+    background: var(--bg-secondary);
 }
 
 .planner-controls h2 {
@@ -305,10 +265,10 @@
 .planner-controls__field input,
 .planner-controls__field select {
     width: 100%;
-    min-height: 38px;
+    min-height: 44px;
     border-radius: 12px;
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid var(--border-default);
+    background: var(--bg-primary);
     color: var(--text-primary, #FFFFFF);
     padding: 8px 10px;
     font: inherit;
@@ -322,11 +282,11 @@
 }
 
 .planner-controls__reset {
-    min-height: 38px;
+    min-height: 44px;
     border-radius: 12px;
     border: 1px solid rgba(88, 166, 255, 0.24);
     background: rgba(88, 166, 255, 0.10);
-    color: #bfdbfe;
+    color: var(--nw-accent-text);
     font-weight: 850;
     cursor: pointer;
     padding: 0 14px;
@@ -357,7 +317,6 @@
     }
 }
 
-
 /* ==========================================================================
    My Planner bulk actions
    Slice 27
@@ -367,27 +326,16 @@
     margin: 0 0 16px;
     padding: 14px 16px;
     border-radius: 18px;
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    background:
-        radial-gradient(360px 150px at 100% 0%, rgba(34, 197, 94, 0.10), transparent 62%),
-        rgba(15, 23, 42, 0.72);
+    border: 1px solid var(--border-default);
+    background: var(--bg-secondary);
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 14px;
     align-items: center;
-    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.14);
 }
 
 .planner-bulk--active {
     border-color: rgba(34, 197, 94, 0.34);
-}
-
-.planner-bulk__eyebrow {
-    color: #86efac;
-    font-size: 0.62rem;
-    font-weight: 900;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
 }
 
 .planner-bulk__copy strong {
@@ -412,11 +360,11 @@
 }
 
 .planner-bulk__actions button {
-    min-height: 36px;
+    min-height: 44px;
     border-radius: 11px;
     border: 1px solid rgba(34, 197, 94, 0.22);
     background: rgba(34, 197, 94, 0.10);
-    color: #bbf7d0;
+    color: var(--nw-accent-text);
     font-weight: 850;
     cursor: pointer;
     padding: 0 12px;
@@ -430,7 +378,7 @@
 .planner-bulk__actions .planner-bulk__danger {
     border-color: rgba(239, 68, 68, 0.28);
     background: rgba(239, 68, 68, 0.10);
-    color: #fecaca;
+    color: var(--nw-danger-text);
 }
 
 .planner-item-select {
@@ -455,28 +403,13 @@
     }
 }
 
-
 /* ==========================================================================
    My Planner item inspector
    Slice 29
    ========================================================================== */
 
 .planner-item-inspect-btn {
-    width: 28px;
-    height: 28px;
-    margin-right: 8px;
-    border-radius: 999px;
-    border: 1px solid rgba(148, 163, 184, 0.24);
-    background: rgba(255, 255, 255, 0.055);
-    color: var(--text-secondary, #9CA5B0);
-    cursor: pointer;
     font-weight: 900;
-}
-
-.planner-item-inspect-btn:hover {
-    border-color: rgba(88, 166, 255, 0.44);
-    color: #bfdbfe;
-    background: rgba(88, 166, 255, 0.10);
 }
 
 .planner-inspector {
@@ -502,26 +435,16 @@
     padding: 18px;
     overflow: auto;
     border-radius: 22px;
-    border: 1px solid rgba(148, 163, 184, 0.24);
-    background:
-        radial-gradient(420px 180px at 100% 0%, rgba(88, 166, 255, 0.12), transparent 62%),
-        rgba(15, 23, 42, 0.96);
+    border: 1px solid var(--border-default);
+    background: var(--bg-secondary);
     box-shadow: 0 30px 80px rgba(0, 0, 0, 0.42);
 }
 
 .planner-inspector__header {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 36px;
+    grid-template-columns: minmax(0, 1fr) 44px;
     gap: 12px;
     align-items: start;
-}
-
-.planner-inspector__eyebrow {
-    color: #93c5fd;
-    font-size: 0.66rem;
-    font-weight: 900;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
 }
 
 .planner-inspector h2 {
@@ -539,49 +462,36 @@
 }
 
 .planner-inspector__close {
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
     border-radius: 999px;
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border-default);
+    background: var(--bg-primary);
     color: var(--text-primary, #FFFFFF);
     cursor: pointer;
 }
 
 .planner-inspector__facts {
     display: grid;
-    gap: 8px;
-    margin-top: 16px;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 14px;
+    margin: 8px 0 0;
+    font-size: 0.82rem;
 }
 
-.planner-inspector__fact {
-    padding: 10px;
-    border-radius: 14px;
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    background: rgba(255, 255, 255, 0.045);
+.planner-inspector__facts dt {
+    color: var(--text-secondary);
 }
 
-.planner-inspector__fact span {
-    display: block;
-    color: var(--text-secondary, #9CA5B0);
-    font-size: 0.62rem;
-    font-weight: 900;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
-.planner-inspector__fact strong {
-    display: block;
-    margin-top: 4px;
-    color: var(--text-primary, #FFFFFF);
-    font-size: 0.86rem;
-    line-height: 1.35;
+.planner-inspector__facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
 }
 
 .planner-inspector__link {
     display: inline-flex;
     margin-top: 14px;
-    color: #bfdbfe;
+    color: var(--nw-accent-text);
     text-decoration: none;
     font-weight: 850;
     font-size: 0.84rem;
@@ -595,40 +505,20 @@
 }
 
 .planner-inspector__actions button {
-    min-height: 38px;
+    min-height: 44px;
     border-radius: 12px;
-    border: 1px solid rgba(88, 166, 255, 0.24);
-    background: rgba(88, 166, 255, 0.10);
-    color: #bfdbfe;
-    font-weight: 850;
+    border: 1px solid var(--border-default);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: var(--nw-control);
+    font-weight: 600;
+    line-height: 1.2;
     cursor: pointer;
 }
 
 .planner-inspector__actions .planner-inspector__danger {
-    border-color: rgba(239, 68, 68, 0.28);
-    background: rgba(239, 68, 68, 0.10);
-    color: #fecaca;
-}
-
-.planner-inspector__details {
-    margin-top: 14px;
-    padding-top: 10px;
-    border-top: 1px solid rgba(148, 163, 184, 0.16);
-}
-
-.planner-inspector__details summary {
-    cursor: pointer;
-    color: #93c5fd;
-    font-size: 0.78rem;
-    font-weight: 850;
-}
-
-.planner-inspector__details ul {
-    margin: 10px 0 0;
-    padding-left: 18px;
-    color: #cbd5e1;
-    font-size: 0.8rem;
-    line-height: 1.45;
+    color: var(--nw-danger-text);
 }
 
 @media (max-width: 640px) {
@@ -641,11 +531,7 @@
         max-height: 86vh;
     }
 
-    .planner-inspector__actions {
-        grid-template-columns: 1fr;
-    }
 }
-
 
 /* ==========================================================================
    My Planner agenda export
@@ -656,11 +542,8 @@
     margin: 0 0 16px;
     padding: 16px;
     border-radius: 18px;
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    background:
-        radial-gradient(420px 180px at 100% 0%, rgba(14, 165, 233, 0.10), transparent 62%),
-        rgba(15, 23, 42, 0.74);
-    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.16);
+    border: 1px solid var(--border-default);
+    background: var(--bg-secondary);
 }
 
 .planner-agenda-export--ready {
@@ -668,15 +551,7 @@
 }
 
 .planner-agenda-export--empty {
-    border-color: rgba(148, 163, 184, 0.22);
-}
-
-.planner-agenda-export__eyebrow {
-    color: #7dd3fc;
-    font-size: 0.68rem;
-    font-weight: 850;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    border-color: var(--border-default);
 }
 
 .planner-agenda-export h2 {
@@ -703,7 +578,7 @@
 .planner-agenda-export__meta span {
     padding: 4px 8px;
     border-radius: 999px;
-    color: #e0f2fe;
+    color: var(--text-secondary);
     background: rgba(14, 165, 233, 0.10);
     border: 1px solid rgba(14, 165, 233, 0.18);
     font-size: 0.68rem;
@@ -718,11 +593,11 @@
 }
 
 .planner-agenda-export__actions button {
-    min-height: 36px;
+    min-height: 44px;
     border-radius: 11px;
     border: 1px solid rgba(14, 165, 233, 0.24);
     background: rgba(14, 165, 233, 0.10);
-    color: #bae6fd;
+    color: var(--nw-accent-text);
     font-weight: 850;
     cursor: pointer;
     padding: 0 12px;
@@ -762,7 +637,6 @@
     }
 }
 
-
 /* ==========================================================================
    My Planner interaction quality
    Slice 31
@@ -772,11 +646,8 @@
     margin: 0 0 16px;
     padding: 16px;
     border-radius: 18px;
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    background:
-        radial-gradient(420px 180px at 100% 0%, rgba(45, 212, 191, 0.10), transparent 62%),
-        rgba(15, 23, 42, 0.74);
-    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.16);
+    border: 1px solid var(--border-default);
+    background: var(--bg-secondary);
 }
 
 .planner-interaction-quality--ready,
@@ -786,15 +657,7 @@
 }
 
 .planner-interaction-quality--empty {
-    border-color: rgba(148, 163, 184, 0.22);
-}
-
-.planner-interaction-quality__eyebrow {
-    color: #5eead4;
-    font-size: 0.68rem;
-    font-weight: 850;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    border-color: var(--border-default);
 }
 
 .planner-interaction-quality h2 {
@@ -821,8 +684,8 @@
 .planner-interaction-quality__check {
     padding: 10px;
     border-radius: 14px;
-    border: 1px solid rgba(148, 163, 184, 0.16);
-    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid var(--border-default);
+    background: var(--bg-primary);
 }
 
 .planner-interaction-quality__check span {
@@ -852,7 +715,7 @@
 .planner-interaction-quality__notes {
     margin: 12px 0 0;
     padding-left: 18px;
-    color: #cbd5e1;
+    color: var(--text-secondary);
     font-size: 0.8rem;
     line-height: 1.45;
 }
@@ -863,7 +726,6 @@
     }
 }
 
-
 /* ==========================================================================
    My Planner state hygiene
    Slice 32
@@ -873,11 +735,8 @@
     margin: 0 0 16px;
     padding: 16px;
     border-radius: 18px;
-    border: 1px solid rgba(148, 163, 184, 0.22);
-    background:
-        radial-gradient(420px 180px at 100% 0%, rgba(132, 204, 22, 0.10), transparent 62%),
-        rgba(15, 23, 42, 0.74);
-    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.16);
+    border: 1px solid var(--border-default);
+    background: var(--bg-secondary);
 }
 
 .planner-state-hygiene--clean {
@@ -886,14 +745,6 @@
 
 .planner-state-hygiene--needs-cleanup {
     border-color: rgba(245, 158, 11, 0.38);
-}
-
-.planner-state-hygiene__eyebrow {
-    color: #bef264;
-    font-size: 0.68rem;
-    font-weight: 850;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
 }
 
 .planner-state-hygiene h2 {
@@ -913,7 +764,7 @@
 .planner-state-hygiene__notes {
     margin: 12px 0 0;
     padding-left: 18px;
-    color: #cbd5e1;
+    color: var(--text-secondary);
     font-size: 0.8rem;
     line-height: 1.45;
 }

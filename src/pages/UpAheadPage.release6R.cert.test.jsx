@@ -61,7 +61,7 @@ describe('Release 6R UpAheadPage ViewModel binding', () => {
     expect(page).toContain('<UpAheadEvidencePanel evidence={upAheadEvidence} />');
     expect(page).toContain('<UpAheadBriefingPanel briefing={upAheadBriefing} />');
     expect(page).toContain('<DataStatePill mode={modeStr} label={modeLabel} />');
-    expect(page).toContain('TimelineCard');
+    expect(page).toContain('PlannableCard');
     expect(page).toContain('EntertainmentStyleGrid');
   });
 

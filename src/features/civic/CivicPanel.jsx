@@ -1,6 +1,8 @@
 import React,{useState} from 'react';
 import {civicPlannerItem} from './civicService.js';
 import {civicStatus} from './civicProjection.js';
+import PlanButton from '../../components/planner/PlanButton.jsx';
+import PlannableCard,{PlanMenuButton} from '../../components/planner/PlannableCard.jsx';
 import './CivicPanel.css';
 const LABELS={road:'Traffic',power:'Electricity',water:'Water',transport:'Transport',weather:'Weather',education:'Education',health:'Public health',safety:'Public safety',municipal:'Public services'};
 function formatWindow(w,timezone){
@@ -22,13 +24,13 @@ function Coverage({cities}){
  </div>;
 }
 function NoticeCard({row,now,onAddToPlan}){
- const [saved,setSaved]=useState('');
  const native=Boolean(row.kind&&row.cityId);
+ const planItem=onAddToPlan&&(!native||!['resolved','postponed'].includes(row.status))?(native?civicPlannerItem(row):row):null;
  const timezone=row.timezone||(row.city==='Chennai'?'Asia/Kolkata':'Asia/Muscat');
  const windows=native?row.impactWindows||[]:[];
  const source= row.url||row.link;
  let href=null;try{const u=new URL(source);if(['https:','http:'].includes(u.protocol)&&!u.username&&!u.password)href=u.href;}catch{/* Keep the source link hidden if it is not a usable URL. */}
- return <article className="modern-card civic-v2-card">
+ return <PlannableCard item={planItem} onAddToPlan={onAddToPlan} footer={false}><article className="modern-card civic-v2-card">
   <div className="civic-v2-meta"><span className="ua-badge type-civic">{LABELS[row.kind]|| (row.category==='weather_alerts'?'Weather':'Civic notice')}</span><span>{row.city||row.locationCanonical||row.location||''}</span>{native&&<span>{civicStatus(row,now)}</span>}</div>
   {native&&row.updatedAt&&<p className="ua-source-context">{row.updateKind==='reinstated'?'Reinstated':row.updateKind==='revised'?'Notice updated':row.status==='postponed'?'Postponement reported':'Cancellation or lifting reported'} · {localTime(row.updatedAt,timezone)}</p>}
   <h3 className="modern-card__title">{row.title}</h3>
@@ -39,8 +41,8 @@ function NoticeCard({row,now,onAddToPlan}){
   {native&&row.scheduleSource?.source&&<p className="ua-source-context">Schedule: {row.scheduleSource.source}</p>}
   {native&&!windows.length&&row.relatedEventStartAt&&<p className="ua-source-context">Related event: {new Intl.DateTimeFormat('en-GB',{timeZone:timezone,day:'numeric',month:'short'}).format(row.relatedEventStartAt)}. Restriction timing not stated.</p>}
   {!native&&(row.eventDateKey||row.date)&&<p className="ua-source-context">{row.eventDateKey||row.date}</p>}
-  <div className="civic-v2-footer"><span className="ua-source-context">{row.source||'Public notice'}</span>{native&&row.sources?.length>1&&<details className="ua-source-context"><summary>{row.sources.length} reports</summary>{row.sources.map((source,i)=>{let url;try{const u=new URL(source.url);if(['https:','http:'].includes(u.protocol)&&!u.username&&!u.password)url=u.href;}catch{/* Ignore malformed optional links. */}return url&&<div key={i}><a href={url} target="_blank" rel="noopener noreferrer">{source.source||'Report'}</a></div>;})}</details>}{href&&<a href={href} target="_blank" rel="noopener noreferrer" className="ua-source-link">Details ↗</a>}{onAddToPlan&&(!native||!['resolved','postponed'].includes(row.status))&&<button type="button" className="ua-cal-btn" onClick={()=>{const item=native?civicPlannerItem(row):row;const result=onAddToPlan(item,item.eventDateKey||item.date);setSaved(result?.ok===true?'Saved':result?.reason==='duplicate'?'Already saved':'Save failed');}}>{saved||'+ Plan'}</button>}</div>
- </article>;
+  <div className="civic-v2-footer"><span className="ua-source-context">{row.source||'Public notice'}</span>{native&&row.sources?.length>1&&<details className="ua-source-context"><summary>{row.sources.length} reports</summary>{row.sources.map((source,i)=>{let url;try{const u=new URL(source.url);if(['https:','http:'].includes(u.protocol)&&!u.username&&!u.password)url=u.href;}catch{/* Ignore malformed optional links. */}return url&&<div key={i}><a href={url} target="_blank" rel="noopener noreferrer">{source.source||'Report'}</a></div>;})}</details>}{href&&<a href={href} target="_blank" rel="noopener noreferrer" className="ua-source-link">Details ↗</a>}{planItem&&<><PlanButton item={planItem} onAddToPlan={onAddToPlan}/><PlanMenuButton item={planItem}/></>}</div>
+ </article></PlannableCard>;
 }
 export function CivicPanel({items,state,channel,onAddToPlan,emptyMessage}){
  const [filter,setFilter]=useState('all');
@@ -50,7 +52,7 @@ export function CivicPanel({items,state,channel,onAddToPlan,emptyMessage}){
  const empty=state.loading?'Loading city notices…':coverage.length&&coverage.every(c=>!c.recent)?'Current notices could not be confirmed from the city sources.':coverage.some(c=>c.recent)?'No current notices found in the sources checked.':emptyMessage||'No current notices found. This does not mean all services are unaffected.';
  const visible=selected==='all'?items:items.filter(r=>(r.kind||'legacy')===selected);
  return <section className="civic-v2-panel" aria-label={channel==='alerts'?'City alerts':'Civic notices'}>
-  <div className="civic-v2-toolbar"><span>{items.length} notices</span><label>Type <select aria-label="Notice type" value={selected} onChange={e=>setFilter(e.target.value)}><option value="all">All</option>{types.map(t=><option key={t} value={t}>{LABELS[t]||'Other notices'}</option>)}</select></label><button className="btn btn--secondary" type="button" onClick={state.refresh}>{state.loading?'Refreshing…':'Refresh notices'}</button></div>
+  <div className="civic-v2-toolbar"><span>{items.length} notices</span><label>Type <select aria-label="Notice type" value={selected} onChange={e=>setFilter(e.target.value)}><option value="all">All</option>{types.map(t=><option key={t} value={t}>{LABELS[t]||'Other notices'}</option>)}</select></label><button className="nw-btn nw-btn--compact" type="button" onClick={state.refresh}>{state.loading?'Refreshing…':'Refresh notices'}</button></div>
   {coverage.length>0&&<Coverage cities={coverage}/>}
   {state.errors.length>0&&<p className="ua-source-context" role="status">Some updates are unavailable. Showing available notices.</p>}
   {visible.length?<div className="civic-v2-grid">{visible.map((row,i)=><NoticeCard key={row.id||row.link||i} row={row} now={state.now} onAddToPlan={onAddToPlan}/>)}</div>:<div className="modern-card empty-state"><p>{empty}</p></div>}

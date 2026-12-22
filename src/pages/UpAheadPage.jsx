@@ -1,8 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import Header, { DataStatePill } from '../components/Header';
 import { ImageCard } from '../components/ImageCard';
-import { downloadCalendarEvent } from '../utils/calendar';
-import { useLongPress } from '../hooks/useLongPress';
 import ProgressBar from '../components/ProgressBar';
 import RetailOffersPanel from '../components/up-ahead/RetailOffersPanel.jsx';
 import { useRetailOffers } from '../hooks/useRetailOffers.js';
@@ -20,6 +18,11 @@ import {
   __upAheadPageViewModelInternalsForTest,
 } from '../viewModels/useUpAheadPageViewModel';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
+import PlannableCard from '../components/planner/PlannableCard.jsx';
+import PlanChoiceSheet from '../components/planner/PlanChoiceSheet.jsx';
+import ActionToast from '../components/planner/ActionToast.jsx';
+import { PlanActionsContext } from '../components/planner/planActions.js';
+import LocationChips from '../components/up-ahead/LocationChips.jsx';
 import './UpAhead.css';
 import {useCivicNotices} from '../features/civic/useCivicNotices.js';
 import {civicViews} from '../features/civic/civicProjection.js';
@@ -185,8 +188,10 @@ function GridSection({
 
   return (
     <div className="dashboard-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}>
-      {items.map((item, i) => (
-        <div key={item.occurrenceKey || item.id || i} className="modern-card">
+      {items.map((item, i) => {
+        const key = item.occurrenceKey || item.id || i;
+        const details = <a href={item.link} target="_blank" rel="noopener noreferrer" className="ua-source-link">Details ↗</a>;
+        const body = <>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div className={`ua-badge ${colorClass}`}>{formatUpAheadItemDate(item)}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -207,33 +212,13 @@ function GridSection({
             {item.city && ` · ${item.city}`}
           </p>}
           <UpAheadRelatedListings item={item} matches={related?.get(item)} onAddToPlan={onAddToPlan} />
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-            <a href={item.link} target="_blank" rel="noopener noreferrer" className="ua-source-link">Details ↗</a>
-            {item.reviewGroupStatus !== 'POSSIBLE_DUPLICATE_UNCONFIRMED' && <button
-              className="ua-cal-btn"
-              onClick={(event) => {
-                const button = event.currentTarget;
-                const result = onAddToPlan(item, item.eventDateKey || item.date || item.releaseDate);
-                if (result?.ok !== true) {
-                  button.textContent = 'Save failed';
-                  return;
-                }
-                button.textContent = '✅ Saved';
-                button.style.backgroundColor = 'var(--accent-primary)';
-                button.style.color = 'white';
-
-                setTimeout(() => {
-                  button.textContent = '+ Plan';
-                  button.style.backgroundColor = '';
-                  button.style.color = '';
-                }, 2000);
-              }}
-            >
-              + Plan
-            </button>}
-          </div>
-        </div>
-      ))}
+        </>;
+        // Unconfirmed duplicates are planned from their own listings above.
+        if (item.reviewGroupStatus === 'POSSIBLE_DUPLICATE_UNCONFIRMED') {
+          return <div key={key} className="modern-card">{body}<div className="nw-card-actions">{details}</div></div>;
+        }
+        return <PlannableCard key={key} item={item} onAddToPlan={onAddToPlan} className="modern-card" footerStart={details}>{body}</PlannableCard>;
+      })}
     </div>
   );
 }
@@ -246,6 +231,7 @@ export function UpAheadSourceDirectory({ locations = ['Chennai', 'Muscat'], chan
 function EntertainmentStyleGrid({
   items,
   emptyMessage,
+  onAddToPlan,
 }) {
   if (!items || items.length === 0) {
     return (
@@ -258,161 +244,16 @@ function EntertainmentStyleGrid({
   return (
     <div className="masonry-grid">
       {items.map((item, idx) => (
-        <ImageCard
-          key={item.occurrenceKey || item.id || idx}
-          article={item}
-          href={item.link}
-          badge={shortenSourceLabel(item.source || item.platform || 'Up Ahead')}
-          size="medium"
-        />
+        <PlannableCard key={item.occurrenceKey || item.id || idx} item={item} onAddToPlan={onAddToPlan} className="nw-image-plan">
+          <ImageCard
+            article={item}
+            href={item.link}
+            badge={shortenSourceLabel(item.source || item.platform || 'Up Ahead')}
+            size="medium"
+          />
+        </PlannableCard>
       ))}
     </div>
-  );
-}
-
-function TimelineCard({
-  item,
-  dayDate,
-  handleAddToPlan,
-  isWatched,
-  toggleWatchlist,
-}) {
-  const [actionSheetItem, setActionSheetItem] = useState(null);
-
-  const handleLongPress = () => {
-    setActionSheetItem({ item, dateKey: dayDate });
-  };
-  const longPressHandlers = useLongPress(handleLongPress);
-
-  const handleActionSheetClose = () => setActionSheetItem(null);
-
-  return (
-    <>
-      <div className="timeline-card" style={{ marginBottom: '16px' }} {...longPressHandlers}>
-        <div className="ua-media-content" style={{ padding: 0 }}>
-          <div className="ua-media-header">
-            <span className={`ua-badge type-${item.type}`}>{String(item.type || 'event').toUpperCase()}</span>
-            <button className={`ua-watch-btn ${isWatched(item.id) ? 'active' : ''}`} onClick={() => toggleWatchlist(item.id)}>
-              {isWatched(item.id) ? '★' : '☆'}
-            </button>
-          </div>
-          <h3 className="ua-media-title">{sanitizeHtmlText(item.title)}</h3>
-          <p className="ua-media-desc">{item.description ? sanitizeHtmlText(item.description, { maxLength: 100 }) : ''}</p>
-          <div className="ua-media-footer">
-            {item.link && <a href={item.link} target="_blank" rel="noopener noreferrer" className="ua-source-link">Read Source ↗</a>}
-            <button
-              className="ua-cal-btn"
-              onClick={(event) => {
-                const button = event.currentTarget;
-                const result = handleAddToPlan(item, dayDate);
-                if (result?.ok !== true) {
-                  button.textContent = 'Save failed';
-                  return;
-                }
-                button.textContent = '✅ Saved';
-                button.style.backgroundColor = 'var(--accent-primary)';
-                button.style.color = 'white';
-
-                setTimeout(() => {
-                  button.textContent = '📌 Plan';
-                  button.style.backgroundColor = '';
-                  button.style.color = '';
-                }, 2000);
-              }}
-              title="Save to My Planner"
-            >
-              📌 Plan
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {actionSheetItem && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0, left: 0, right: 0, bottom: 0,
-            backgroundColor: 'rgba(0,0,0,0.5)',
-            zIndex: 2000,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'flex-end',
-          }}
-          onClick={handleActionSheetClose}
-        >
-          <div
-            style={{
-              backgroundColor: 'var(--bg-primary)',
-              borderTopLeftRadius: '16px',
-              borderTopRightRadius: '16px',
-              padding: '24px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-              animation: 'slideUp 0.2s ease-out',
-            }}
-            onClick={event => event.stopPropagation()}
-          >
-            <h3 style={{ margin: '0 0 12px 0', fontSize: '1.1rem', color: 'var(--text-primary)' }}>
-              {actionSheetItem.item.title}
-            </h3>
-
-            {actionSheetItem.item.link && (
-              <button className="btn btn--secondary" style={{ textAlign: 'left', padding: '12px' }} onClick={() => {
-                window.open(actionSheetItem.item.link, '_blank');
-                handleActionSheetClose();
-              }}>
-                🌐 Open Source
-              </button>
-            )}
-
-            <button className="btn btn--secondary" style={{ textAlign: 'left', padding: '12px' }} onClick={() => {
-              downloadCalendarEvent(actionSheetItem.item.title, actionSheetItem.item.description || actionSheetItem.item.title);
-              handleActionSheetClose();
-            }}>
-              📅 Add to Calendar
-            </button>
-
-            <button className="btn btn--secondary" style={{ textAlign: 'left', padding: '12px' }} onClick={() => {
-              if (navigator.share) {
-                navigator.share({
-                  title: actionSheetItem.item.title,
-                  url: actionSheetItem.item.link || window.location.href,
-                }).catch(() => {});
-              }
-              handleActionSheetClose();
-            }}>
-              🔗 Share
-            </button>
-
-            <button className="btn btn--secondary" style={{ textAlign: 'left', padding: '12px' }} onClick={() => {
-              const result = handleAddToPlan(actionSheetItem.item, actionSheetItem.dateKey);
-              handleActionSheetClose();
-              alert(result?.ok === true ? 'Saved to Planner' : 'Save failed');
-            }}>
-              📌 Save to Planner
-            </button>
-
-            {(import.meta.env.DEV) ? (
-              <button className="btn btn--secondary" style={{ textAlign: 'left', padding: '12px' }} onClick={() => {
-                alert(JSON.stringify({
-                  id: actionSheetItem.item.id,
-                  canonicalId: actionSheetItem.item.canonicalId,
-                  decisionTrace: actionSheetItem.item.decisionTrace,
-                  classificationBreakdown: actionSheetItem.item.classificationBreakdown,
-                }, null, 2));
-              }}>
-                🐛 Debug Details
-              </button>
-            ) : null}
-
-            <button className="btn" style={{ textAlign: 'center', padding: '12px', marginTop: '12px', backgroundColor: 'transparent', color: 'var(--text-muted)' }} onClick={handleActionSheetClose}>
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
-    </>
   );
 }
 
@@ -455,10 +296,18 @@ function UpAheadPage() {
     setShowDiagnostics,
     loadData,
     handleAddToPlan,
+    handleRemoveFromPlan,
     removeUpAheadLocation,
-    promptAddUpAheadLocation,
+    addUpAheadLocation,
     watchlistError,
+    toast,
+    closeToast,
+    undoToast,
+    isPlanned,
+    planOnDay,
   } = useUpAheadPageViewModel();
+  const [menuItem, setMenuItem] = useState(null);
+  const planActions = useMemo(() => ({ isPlanned, openMenu: setMenuItem }), [isPlanned]);
 
   const civicState=useCivicNotices({locations:upAheadSettings?.locations,enabled:view==='feed'||view==='alerts'});
   const civicView=civicViews(civicState.items,civicItems,combinedAlerts,upAheadSettings?.categories);
@@ -489,7 +338,8 @@ function UpAheadPage() {
   );
 
   return (
-    <div className="page-container up-ahead-page">
+    <PlanActionsContext.Provider value={planActions}>
+    <div className="page-container up-ahead-page nw-themed">
       <div style={{
         height: `${pullDistance}px`,
         display: 'flex',
@@ -522,8 +372,8 @@ function UpAheadPage() {
           <>
             <span>{modeLabel || (isStaticHost ? 'Snapshot' : 'Live Feed')} • {locationLabel}</span>
             {upAheadTimeMs(data?.fetchedAt)>0&&<span>Feed checked <time className="ua-publication-clock" dateTime={new Date(upAheadTimeMs(data.fetchedAt)).toISOString()}>{new Date(upAheadTimeMs(data.fetchedAt)).toLocaleString()}</time></span>}
-            <button onClick={handleRefresh} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.8rem' }} title="Refresh Up Ahead">🔄</button>
-            <button onClick={handleForceRefresh} className="btn btn--secondary" style={{ padding: '4px 8px', fontSize: '0.7rem' }} title="Check for new items and keep your active list">Force Refresh</button>
+            <button onClick={handleRefresh} className="nw-icon-btn nw-btn--compact" title="Refresh Up Ahead" aria-label="Refresh Up Ahead">🔄</button>
+            <button onClick={handleForceRefresh} className="nw-btn nw-btn--compact" title="Check for new items and keep your active list">Force Refresh</button>
           </>
         )}
       </div>
@@ -583,7 +433,7 @@ function UpAheadPage() {
               onClick={async () => {
                 const { runPlannerBenchmark } = await import('../benchmarks/runPlannerBenchmark.js');
                 const results = await runPlannerBenchmark();
-                alert(`Planner Benchmark: ${results.summary}`);
+                console.info(`Planner Benchmark: ${results.summary}`);
               }}
               style={{ fontSize: '0.7rem', padding: '4px 8px', marginLeft: '8px' }}
             >
@@ -624,7 +474,7 @@ function UpAheadPage() {
           </div>
         )}
 
-        {view === 'movies' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} /><EntertainmentStyleGrid items={movieCards} emptyMessage={emptyMessages.movies} /></div>}
+        {view === 'movies' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} /><EntertainmentStyleGrid items={movieCards} emptyMessage={emptyMessages.movies} onAddToPlan={handleAddToPlan} /></div>}
         {view === 'offers' && (
           <div className="ua-tab-view">
             <ProgressBar active={loading || isRefreshing} />
@@ -662,69 +512,26 @@ function UpAheadPage() {
           <div className="ua-tab-view">
             <ProgressBar active={loading || isRefreshing} />
             <p className="ua-source-context">Bundled 2026–2027 calendar for Chennai and Muscat. Oman 2027 dates are provisional until announced; check the source before booking.</p>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px', alignItems: 'center', padding: '8px' }}>
-              {(upAheadSettings?.locations || ['Chennai', 'Muscat']).map(location => (
-                <span key={location} className="ua-badge type-festival" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                  {location}
-                  <span
-                    title={`Remove ${location}`}
-                    style={{ opacity: 0.7, cursor: 'pointer', fontSize: '0.75rem' }}
-                    onClick={() => removeUpAheadLocation(location)}
-                  >
-                    ✕
-                  </span>
-                </span>
-              ))}
-              <button
-                className="btn btn--secondary"
-                style={{ padding: '4px 12px', fontSize: '0.75rem' }}
-                onClick={promptAddUpAheadLocation}
-              >
-                + Add
-              </button>
-              <button
-                className="btn btn--primary"
-                style={{ padding: '4px 12px', fontSize: '0.75rem' }}
-                onClick={() => loadData({ forceRefresh: true })}
-              >
-                🔄 Refresh Holidays
-              </button>
-            </div>
-            <EntertainmentStyleGrid items={festivalCards} emptyMessage={emptyMessages.festivals} />
+            <LocationChips label="Holidays for" locations={upAheadSettings?.locations || ['Chennai', 'Muscat']} onRemove={removeUpAheadLocation} onAdd={addUpAheadLocation}>
+              <button type="button" className="nw-btn" onClick={() => loadData({ forceRefresh: true })}>Refresh holidays</button>
+            </LocationChips>
+            <EntertainmentStyleGrid items={festivalCards} emptyMessage={emptyMessages.festivals} onAddToPlan={handleAddToPlan} />
           </div>
         )}
 
         {view === 'feed' && (
           <div className="ua-tab-view">
             <ProgressBar active={loading || isRefreshing} />
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px', alignItems: 'center', padding: '8px' }}>
-              <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginRight: '4px' }}>Civic notices for:</span>
-              {(upAheadSettings?.locations || ['Chennai', 'Muscat']).map(location => (
-                <span key={location} className="ua-badge type-civic" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                  {location}
-                  <span
-                    title={`Remove ${location}`}
-                    style={{ opacity: 0.7, cursor: 'pointer', fontSize: '0.75rem' }}
-                    onClick={() => removeUpAheadLocation(location)}
-                  >
-                    ✕
-                  </span>
-                </span>
-              ))}
-              <button
-                className="btn btn--secondary"
-                style={{ padding: '4px 12px', fontSize: '0.75rem' }}
-                onClick={promptAddUpAheadLocation}
-              >
-                + Add
-              </button>
-            </div>
+            <LocationChips label="Civic notices for" locations={upAheadSettings?.locations || ['Chennai', 'Muscat']} onRemove={removeUpAheadLocation} onAdd={addUpAheadLocation} />
             <LocalCoverage data={data} settings={upAheadSettings} locations={upAheadSettings?.locations} categories={['civic']} />
             <CivicPanel items={civicView.civics} state={civicState} channel="civics" emptyMessage={emptyMessages.civic} onAddToPlan={handleAddToPlan} />
           </div>
         )}
       </main>
+      {menuItem && <PlanChoiceSheet item={menuItem} onPickDay={planOnDay} onDismiss={handleRemoveFromPlan} onClose={() => setMenuItem(null)} />}
+      <ActionToast toast={toast} onUndo={undoToast} onClose={closeToast} />
     </div>
+    </PlanActionsContext.Provider>
   );
 }
 
