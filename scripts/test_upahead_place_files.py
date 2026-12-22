@@ -1,4 +1,4 @@
-"""Per-city files, gentle requests and the rotation of state searches."""
+"""Per-city files, gentle requests and the turns that searches take."""
 import json
 import time
 from types import SimpleNamespace
@@ -76,26 +76,51 @@ def test_validation_reports_a_misplaced_item_and_a_missing_file(tmp_path):
     assert 'Place manifest is stale or future-dated' in validate_place_files(NOW + 13 * HOUR, tmp_path)
 
 
-def test_every_state_is_searched_once_in_three_runs():
-    turns = [{job[1] for job in collector.state_jobs(NOW + turn * 3 * HOUR)} for turn in range(3)]
-    assert set.union(*turns) == set(collector.STATE_GROUPS) and sum(map(len, turns)) == len(collector.STATE_GROUPS)
+def google(jobs):
+    return {feed[0] for _, _, feeds in jobs for feed in feeds if 'news.google.com' in feed[0]}
+
+
+def run(previous, ts, refused_after=99):
+    """One collection in which Google answers only the first searches."""
+    rows, answered = {}, []
+    jobs = collector.jobs_for_run(previous)
+    for category, location, [(url, _, group)] in jobs:
+        if group == 'google_news' and url not in answered and len(answered) < refused_after:
+            answered.append(url)
+        ok = group != 'google_news' or url in answered
+        rows[f'{category}:{location}:{url}'] = dict(category=category, city=location, url=url, ok=ok, items=0, checkedAt=ts,
+                                                     **({} if ok else dict(error=collector.SKIPPED)))
+    return collector.with_last_checks(rows, previous, ts), google(jobs), set(answered)
+
+
+def test_every_city_and_state_gets_its_turn():
+    everything = google((category, place, [feed]) for category, place, feed in collector.all_searches())
+    for refused_after, runs in ((99, 5), (12, 9)):
+        health, seen = {}, set()
+        for turn in range(runs):
+            health, _, answered = run(health, NOW + turn * 3 * HOUR, refused_after)
+            seen |= answered
+        assert seen == everything
     searched = {city for cities in collector.STATE_GROUPS.values() for city in cities}
     assert searched | set(collector.FULL_CITIES) == set(collector.CITIES)
 
 
 def test_a_run_sends_a_bounded_number_of_google_searches():
-    for turn in range(3):
-        jobs = [feeds for places in collector.CATEGORY_FEEDS.values() for feeds in places.values()]
-        jobs += [job[2] for job in collector.state_jobs(NOW + turn * 3 * HOUR)]
-        assert len({feed[0] for feeds in jobs for feed in feeds if 'news.google.com' in feed[0]}) <= 50
+    health = {}
+    for turn in range(6):
+        health, sent, _ = run(health, NOW + turn * 3 * HOUR)
+        assert len(sent) == 20
 
 
 def test_a_state_search_counts_for_each_of_its_cities_and_is_remembered():
-    row = dict(category='events', city='Rajasthan', ok=True, items=2)
-    summary = collector.acquisition_summary({'a': row}, NOW)
+    category, state, feed = next(job for job in collector.all_searches() if job[:2] == ('events', 'Rajasthan'))
+    key = f'{category}:{state}:{feed[0]}'
+    row = dict(category=category, city=state, url=feed[0], ok=True, items=2, checkedAt=NOW)
+    summary = collector.acquisition_summary({key: row}, NOW)
     assert set(summary['byCategory']['events']['byLocation']) == {'Jaipur', 'Jodhpur', 'Kota'}
-    later = collector.acquisition_summary({'b': dict(row, city='Mumbai')}, NOW + 3 * HOUR)
-    kept = collector.carry_city_checks(later, dict(acquisitionSummary=summary), NOW + 3 * HOUR)['byCategory']['events']['byLocation']
+    skipped = dict(row, ok=False, items=0, error=collector.SKIPPED, checkedAt=NOW + 3 * HOUR)
+    rows = collector.with_last_checks({key: skipped, 'b': dict(row, city='Mumbai')}, {key: row}, NOW + 3 * HOUR)
+    kept = collector.acquisition_summary(rows, NOW + 3 * HOUR)['byCategory']['events']['byLocation']
     assert kept['Jaipur']['checkedAt'] == NOW and 'Mumbai' in kept
 
 

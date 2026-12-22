@@ -163,9 +163,12 @@ def parse_chennai_calendar(value, ts):
     return sorted(items, key=lambda row: (row['eventStartAt'] < ts, abs(row['eventStartAt']-ts)))[:MAX_EVENTS_PER_CITY]
 
 
-def parse_oman_calendar(value, ts):
+def parse_oman_calendar(value, ts, muscat_only=False):
+    """`muscat_only`: the page was requested with the site's own Muscat filter."""
     cards = [node for node in Document(value).root.walk() if 'event-card' in node.attrs.get('class', '').split()]
     if not cards:
+        if 'No events found matching your criteria' in value:
+            return []
         raise ValueError('Oman event listing structure unavailable')
     items = []
     for card in cards[:40]:
@@ -177,13 +180,13 @@ def parse_oman_calendar(value, ts):
         params = parse_qs(urlparse(calendar).query)
         venue = params.get('location', [''])[0]
         # A country-wide calendar does not prove Muscat applicability.
-        if not re.search(r'\b(muscat|seeb|qurum)\b|Oman Convention\s*(?:&|and)\s*Exhibition Centre', venue, re.I):
+        if not muscat_only and not re.search(r'\b(muscat|seeb|qurum)\b|Oman Convention\s*(?:&|and)\s*Exhibition Centre', venue, re.I):
             continue
         try:
             start_value, end_value = params['dates'][0].split('/')
             start, end = [instant(datetime.strptime(value, '%Y%m%dT%H%M%SZ').replace(tzinfo=timezone.utc))
                           for value in (start_value, end_value)]
-            if end <= ts or start > ts + 7 * DAY or end <= start:
+            if end <= ts or start > ts + 90 * DAY or end <= start:
                 continue
             link = next(node.attrs['href'] for node in nodes if node.tag == 'a'
                         and urlparse(node.attrs.get('href', '')).path.startswith('/events/'))
@@ -411,11 +414,11 @@ def collect_local_source(source_id, ts):
             option = next((node for node in select.walk() if node.tag == 'option' and clean(node.text()) == 'Muscat'), None) if select else None
             if option and str(option.attrs.get('value', '')).isdigit():
                 today = datetime.fromtimestamp(ts/1000, event_zone('Muscat')).date()
-                query = urlencode(dict(governorate=option.attrs['value'], startDate=today.isoformat(), endDate=(today+timedelta(days=7)).isoformat()))
+                query = urlencode(dict(governorate=option.attrs['value'], startDate=today.isoformat(), endDate=(today+timedelta(days=90)).isoformat()))
                 body = read_public(url+'?'+query)
                 health.update(url=url+'?'+query, bodySha256=sha256(body).hexdigest())
                 value = body.decode('utf-8', errors='replace')
-            items = parse_oman_calendar(value, ts)
+            items = parse_oman_calendar(value, ts, muscat_only='?governorate=' in health['url'])
         elif source_id == 'imd-nowcast':
             from pypdf import PdfReader
             items, details = parse_imd_nowcast('\n'.join(page.extract_text() for page in PdfReader(BytesIO(body)).pages[:2]), ts)

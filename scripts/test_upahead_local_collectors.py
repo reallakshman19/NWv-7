@@ -65,6 +65,14 @@ class LocalCollectors(TestCase):
         self.assertEqual(row['expiryAt'], row['eventEndAt'])
         self.assertIsNone(row['publishedAt'])
 
+    def test_oman_calendar_filtered_for_muscat_keeps_every_venue_and_later_events(self):
+        january = oman_row(venue='Royal Opera House, The Garden', dates='20270106T180000Z/20270106T220000Z')
+        self.assertEqual(local.parse_oman_calendar(january, NOW), [])
+        self.assertEqual(len(local.parse_oman_calendar(january, NOW, muscat_only=True)), 1)
+        self.assertEqual(local.parse_oman_calendar('<p>No events found matching your criteria.</p>', NOW, muscat_only=True), [])
+        with self.assertRaises(ValueError):
+            local.parse_oman_calendar('<p>New design</p>', NOW, muscat_only=True)
+
     def test_oman_expired_or_reversed_schedule_is_not_visible(self):
         for dates in ('20261115T150000Z/20261117T220000Z', '20261121T220000Z/20261119T150000Z'):
             self.assertEqual(local.parse_oman_calendar(oman_row(dates=dates), NOW), [])
