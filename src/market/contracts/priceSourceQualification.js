@@ -13,6 +13,16 @@ import {
  * grant permissions, certify external licensing or prove a provider response.
  * Link-only recovery and non-price datasets continue using existing services.
  */
+const HEATMAP_SLUGS=Object.freeze({
+  'INDEX:NSE:NIFTY50':'nifty-50',
+  'INDEX:NSE:BANKNIFTY':'bank-nifty',
+  'INDEX:NSE:SECTORS':'sectors',
+});
+export function niftyHeatmapUrl(instrumentId,theme){
+  if(!Object.hasOwn(HEATMAP_SLUGS,instrumentId)||!['light','dark'].includes(theme))return null;
+  return 'https://alphatradeai.in/embed/heatmap/'+HEATMAP_SLUGS[instrumentId]+'/'+theme;
+}
+
 const CAPABILITIES = Object.freeze([
   Object.freeze({ sourceId:'mfapi', action:'BROWSER_FETCH', type:'FUND', kind:'NAV' }),
   Object.freeze({ sourceId:'frankfurter', action:'BROWSER_FETCH', type:'FX', kind:'FX_REFERENCE' }),
@@ -24,6 +34,9 @@ const CAPABILITIES = Object.freeze([
   Object.freeze({ sourceId:CURRENCY_API_PAGES_SOURCE_ID, action:'BROWSER_FETCH', type:'FX', kind:'FX_REFERENCE' }),
   Object.freeze({ sourceId:CURRENCY_API_JSDELIVR_SOURCE_ID, action:'BROWSER_FETCH', type:'FX', kind:'FX_REFERENCE' }),
   Object.freeze({ sourceId:GOLD_API_SOURCE_ID, action:'BROWSER_FETCH', type:'COMMODITY', kind:'SPOT_QUOTE' }),
+  ...Object.keys(HEATMAP_SLUGS).map(instrumentId=>Object.freeze({
+    sourceId:'alpha-nifty-heatmap', action:'EMBED', type:'INDEX', kind:'HOSTED_VIEW', instrumentId
+  })),
   Object.freeze({ sourceId:GOLDPRICE_DEV_SOURCE_ID, action:'EMBED', type:'COMMODITY', kind:'HOSTED_VIEW' }),
   Object.freeze({ sourceId:TRADINGVIEW_COMMODITIES_SOURCE_ID, action:'EMBED', type:'COMMODITY', kind:'HOSTED_VIEW' }),
   ...TRADINGVIEW_FX_INR_BASES.map(base => Object.freeze({
@@ -71,6 +84,7 @@ export function checkPriceSourceRequest(request) {
   if (action === 'LOCAL_CALCULATE') {
     if (url != null) return denied('LOCAL_REQUEST_HAS_NETWORK_URL');
   } else if (!isAllowedMarketSourceUrl(sourceId, url) ||
+    (sourceId === 'alpha-nifty-heatmap' && !['dark','light'].some(theme=>url===niftyHeatmapUrl(instrument.instrumentId,theme))) ||
     (sourceId === 'plenitude-nse-indices' && !isValidPlenitudeEmbedUrl(url)) ||
     (sourceId === TRADINGVIEW_FX_SOURCE_ID && url !== 'https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js') ||
     ([CURRENCY_API_PAGES_SOURCE_ID, CURRENCY_API_JSDELIVR_SOURCE_ID].includes(sourceId) &&

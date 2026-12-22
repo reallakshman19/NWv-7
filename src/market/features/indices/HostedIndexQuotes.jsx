@@ -71,7 +71,7 @@ export function HostedIndexQuotes({instrumentId,instrumentIds,onlyProvider,enabl
   }
   if(active&&provider.id==='tradingview'){
     embedSrc=createTradingViewFrameUrl(HEADLINE_INDEX_WIDGET_URL,{
-      width:'100%',height:220,locale:'en',colorTheme:theme,showSymbolLogo:false,
+      width:'100%',height:selected?220:142,locale:'en',colorTheme:theme,showSymbolLogo:false,
       symbolsGroups:[{name:'BSE indices',symbols:bse.map(index=>({name:index.providerSymbol,displayName:index.displayName}))}],
     },{reportScriptError:true});
   }

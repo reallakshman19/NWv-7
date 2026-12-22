@@ -37,6 +37,9 @@ async function checkStaticMarketRefresh(browser){
         return route.fulfill({contentType:'application/javascript',
           body:`document.querySelector('.tradingview-widget-container__widget').textContent='BSE fixture ${++bseQuotes}';`});
       }
+      if(url.origin==='https://alphatradeai.in'&&/^\/embed\/heatmap\/(nifty-50|bank-nifty|sectors)\/(dark|light)$/.test(url.pathname)){
+        return route.fulfill({contentType:'text/html',body:`<p>Heatmap fixture ${++activity}</p>`});
+      }
       if(url.hostname==='www.plenitude.co.in'){
         if(url.pathname==='/embed/market') return route.fulfill({contentType:'text/html',body:`<p>Activity fixture ${++activity}</p>`});
         if(url.pathname==='/embed/indices') return route.fulfill({contentType:'text/html',body:`<p>Benchmarks fixture ${++quotes}</p>`});
@@ -52,13 +55,13 @@ async function checkStaticMarketRefresh(browser){
     const refreshNse=page.getByRole('button',{name:'Refresh NSE',exact:true});
     await page.goto(origin+prefix+'#/market-new?view=overview',{waitUntil:'domcontentloaded'});
     await benchmark.getByText('BSE fixture 1',{exact:true}).waitFor();
-    await marketActivity.getByText('Activity fixture 1',{exact:true}).waitFor();
+    await marketActivity.getByText('Heatmap fixture 1',{exact:true}).waitFor();
     requireProof(await refreshNse.count()===0,'PUBLIC_REFRESH_EXPOSED_COMPANION_BY_DEFAULT');
     requireProof(await page.getByRole('link',{name:'Download official CSV',exact:true}).isVisible(),'OFFICIAL_CLOSING_LINK_MISSING');
 
     await refresh.click();
     await benchmark.getByText('BSE fixture 2',{exact:true}).waitFor();
-    await marketActivity.getByText('Activity fixture 2',{exact:true}).waitFor();
+    await marketActivity.getByText('Heatmap fixture 2',{exact:true}).waitFor();
     await page.getByRole('button',{name:'Show Plenitude Connect quotes',exact:true}).click();
     await benchmark.getByText('Benchmarks fixture 1',{exact:true}).waitFor();
 
@@ -67,8 +70,10 @@ async function checkStaticMarketRefresh(browser){
     await refreshNse.waitFor();
     await page.reload({waitUntil:'domcontentloaded'});
     await benchmark.getByText('Benchmarks fixture 2',{exact:true}).waitFor();
-    await marketActivity.getByText('Activity fixture 3',{exact:true}).waitFor();
+    await marketActivity.getByText('Heatmap fixture 3',{exact:true}).waitFor();
     requireProof(await refreshNse.count()===0,'RELOAD_KEPT_COMPANION_ENABLED');
+    await page.getByRole('button',{name:'Breadth & movers'}).click();
+    await marketActivity.getByText('Activity fixture 4',{exact:true}).waitFor();
     requireProof(companion===0,'PUBLIC_REFRESH_REQUESTED_LOOPBACK');
 
     await page.getByRole('link',{name:'Indices',exact:true}).click();
@@ -99,7 +104,11 @@ async function checkStaticMarketRefresh(browser){
 
     await page.getByRole('link',{name:'Dashboard',exact:true}).click();
     await benchmark.getByText(/^Benchmarks fixture \d+$/).waitFor();
-    await marketActivity.getByText('Activity fixture 4',{exact:true}).waitFor();
+    await marketActivity.getByText('Heatmap fixture 5',{exact:true}).waitFor();
+    for(const [label,number] of [['Bank NIFTY',6],['Sectors',7]]){
+      await page.getByRole('button',{name:label,exact:true}).click();
+      await marketActivity.getByText('Heatmap fixture '+number,{exact:true}).waitFor();
+    }
     await page.getByRole('button',{name:'Hide provider widgets',exact:true}).click();
     const countsBeforeReload=[quotes,activity,bseQuotes];
     await page.reload({waitUntil:'domcontentloaded'});
