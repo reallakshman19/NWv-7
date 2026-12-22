@@ -2,14 +2,15 @@ import React, { useMemo, useState } from 'react';
 import policy from '../../config/retailOfferSources.json';
 import { useRetailOffers } from '../../hooks/useRetailOffers.js';
 import { formatRetailPrice, retailOfferPlannerItem, selectRetailOffers } from '../../services/retailOffers.js';
+import PlanButton from '../planner/PlanButton.jsx';
+import PlannableCard,{PlanMenuButton} from '../planner/PlannableCard.jsx';
 import './RetailOffersPanel.css';
 
 export function RetailOfferCards({items=[],onAddToPlan}){
-  const [saved,setSaved]=useState(new Set());
   const [saveError,setSaveError]=useState(null);
   return <>
     {saveError&&<p role="alert">{saveError}</p>}
-    <div className="ua-retail-grid">{items.map(row=><article className="modern-card ua-retail-card" key={row.id}>
+    <div className="ua-retail-grid">{items.map(row=>{const planItem=retailOfferPlannerItem(row);return <PlannableCard key={row.id} item={planItem} onAddToPlan={onAddToPlan} footer={false}><article className="modern-card ua-retail-card">
       <div className="ua-retail-meta"><strong>{row.retailer}</strong><span>{row.market==='oman'?'Oman':'India'} · {row.channel==='offline'?'In store':'Online'}</span></div>
       {row.imageUrl&&<img className="ua-retail-image" src={row.imageUrl} alt={row.title} loading="lazy" referrerPolicy="no-referrer"
         onError={event=>{event.currentTarget.style.display='none';}} onLoad={event=>{event.currentTarget.style.display='';}}/>}
@@ -21,28 +22,23 @@ export function RetailOfferCards({items=[],onAddToPlan}){
       <p className="ua-retail-validity">{row.validUntil?`Offer ends ${new Date(row.validUntil).toLocaleString()}`:'End date not advertised'}</p>
       <small>Price checked <time dateTime={new Date(row.checkedAt).toISOString()}>{new Date(row.checkedAt).toLocaleString()}</time></small>
       <div className="ua-retail-actions"><a href={row.url} target="_blank" rel="noopener noreferrer">View offer ↗</a>
-        {onAddToPlan&&<button className="ua-cal-btn" disabled={saved.has(row.id)} onClick={async()=>{
-          if(row.expiresAt<=Date.now()){setSaveError('This price has expired. Refresh offers before saving.');return;}
-          try{
-            const result=await onAddToPlan(retailOfferPlannerItem(row));
-            if(result?.ok!==true)throw Error('Save failed');
-            setSaveError(null);setSaved(previous=>new Set([...previous,row.id]));
-          }catch{setSaveError('The offer could not be saved. Please try again.');}
-        }}>{saved.has(row.id)?'✓ Saved':'+ Plan today'}</button>}
+        {onAddToPlan&&<PlanButton item={planItem} onAddToPlan={onAddToPlan} label="+ Plan today" anyDay onError={setSaveError}
+          guard={()=>row.expiresAt<=Date.now()?'This price has expired. Refresh offers before saving.':null}/>}
+        {onAddToPlan&&<PlanMenuButton item={planItem}/>}
       </div>
-    </article>)}</div>
+    </article></PlannableCard>;})}</div>
   </>;
 }
 
 export function RetailFlyerCards({items=[],onAddToPlan}){
-  const [saved,setSaved]=useState(new Set());
   const [saveError,setSaveError]=useState(null);
   const [pageById,setPageById]=useState({});
   return <>
     {saveError&&<p role="alert">{saveError}</p>}
     <div className="ua-retail-grid">{items.map(row=>{
       const page=pageById[row.id]||0;
-      return <article className="modern-card ua-retail-card ua-retail-flyer" key={row.id}>
+      const planItem=retailOfferPlannerItem(row);
+      return <PlannableCard key={row.id} item={planItem} onAddToPlan={onAddToPlan} footer={false}><article className="modern-card ua-retail-card ua-retail-flyer">
         <div className="ua-retail-meta"><strong>{row.retailer}</strong><span>{row.city} · In store</span></div>
         <h3>{row.title}</h3>
         <img className="ua-flyer-image" src={row.pages[Math.min(page,row.pages.length-1)]} alt={`${row.retailer} flyer, page ${page+1}`} loading="lazy" referrerPolicy="no-referrer"/>
@@ -56,14 +52,11 @@ export function RetailFlyerCards({items=[],onAddToPlan}){
         <p className="ua-retail-note">Listed stores: {row.storeScope}. Check the flyer for branch and stock terms.</p>
         <small>Flyer via ClicOffer · Published <time dateTime={row.publishedDateKey}>{row.publishedDateKey}</time><br/>Checked {new Date(row.checkedAt).toLocaleString()}</small>
         <div className="ua-retail-actions"><a href={row.url} target="_blank" rel="noopener noreferrer">View full flyer ↗</a>
-          {onAddToPlan&&<button type="button" className="ua-cal-btn" disabled={saved.has(row.id)} onClick={async()=>{
-            if(row.expiresAt<=Date.now()){setSaveError('This flyer update has expired. Refresh offers before saving.');return;}
-            try{const result=await onAddToPlan(retailOfferPlannerItem(row));if(result?.ok!==true)throw Error('Save failed');
-              setSaveError(null);setSaved(previous=>new Set([...previous,row.id]));}
-            catch{setSaveError('The offer could not be saved. Please try again.');}
-          }}>{saved.has(row.id)?'✓ Saved':'+ Plan today'}</button>}
+          {onAddToPlan&&<PlanButton item={planItem} onAddToPlan={onAddToPlan} label="+ Plan today" anyDay onError={setSaveError}
+            guard={()=>row.expiresAt<=Date.now()?'This flyer update has expired. Refresh offers before saving.':null}/>}
+          {onAddToPlan&&<PlanMenuButton item={planItem}/>}
         </div>
-      </article>;
+      </article></PlannableCard>;
     })}</div>
   </>;
 }

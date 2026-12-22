@@ -66,6 +66,7 @@ try {
     assert.equal(uid(first), uid(fromInspector));
     await page.keyboard.press('Escape');
     await inspector.waitFor({ state: 'hidden' });
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
     await page.getByRole('checkbox', { name: 'Select ' + sample.title, exact: true }).check();
     const bulk = page.locator('[data-planner-bulk-actions]');
     const batch = await download(() => bulk.getByRole('button', { name: 'Export calendar', exact: true }).click());

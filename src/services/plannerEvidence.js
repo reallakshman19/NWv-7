@@ -1,5 +1,6 @@
 import { getSavedPlanIdentity } from '../utils/plannerStorage.js';
 import { toDateKey, formatPlannerCompactDateLabel } from '../utils/dateDisplay';
+import { upAheadDateKey, upAheadEventClock } from './upAheadLifecycle.js';
 
 function safeArray(value) {
   return Array.isArray(value) ? value : [];
@@ -52,6 +53,12 @@ function normalizePlannerItem(item, dateKey, index) {
     displayDate: formatDisplayDate(resolvedDateKey),
     link: item?.link || item?.url || '',
     icon: item?.icon || '📌',
+    // The publisher's start time applies only on the publisher's day. After a
+    // move to another day, show only a time the user entered.
+    time: item?.plannerTime || (upAheadDateKey(item) === resolvedDateKey && upAheadEventClock(item)) || '',
+    place: item?.plannerPlace || item?.venue || item?.venueName || item?.locationCanonical || item?.city || '',
+    note: typeof item?.note === 'string' ? item.note : '',
+    done: Boolean(item?.plannerDoneAt),
     raw: item
   };
 }
@@ -77,7 +84,7 @@ function countBy(items, mapper) {
 
 function getDateGroups(items, nowMs) {
   const todayMs = startOfDayMs(nowMs);
-  const next7Ms = todayMs + 7 * 24 * 60 * 60 * 1000;
+  const next7Ms = todayMs + 6 * 24 * 60 * 60 * 1000;
 
   return countBy(items, item => item.dateKey).map(group => {
     const dayMs = startOfDayMs(group.key);
@@ -115,7 +122,7 @@ function getTitle(status) {
 export function getPlannerEvidence(planData, options = {}) {
   const nowMs = Number.isFinite(Number(options.now)) ? Number(options.now) : Date.now();
   const todayMs = startOfDayMs(nowMs);
-  const next7Ms = todayMs + 7 * 24 * 60 * 60 * 1000;
+  const next7Ms = todayMs + 6 * 24 * 60 * 60 * 1000;
 
   const items = flattenPlannerData(planData);
   const dateGroups = getDateGroups(items, nowMs);
