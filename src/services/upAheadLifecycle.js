@@ -1,12 +1,11 @@
 import noticePolicy from '../../config/upahead_retention_policy.json' with { type: 'json' };
 import { addCalendarDays, isCalendarDateKey, parsePublicationDate, toLocalDateKey, toUtcCalendarDateKey } from '../utils/dateKey.js';
-import { upAheadCityLocation } from './upAheadLocation.js';
+import { upAheadCityLocation, upAheadRegionPlace } from './upAheadLocation.js';
+import { findPlace, placeOffsetMinutes } from './upAheadPlaces.js';
 import { OFFER_FALLBACK_HOURS, UPAHEAD_MAX_ACTIVE_HOURS } from '../config/horizonPolicy.js';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
-// India and Oman keep fixed offsets all year. The collector reads the same table.
-const { venueUtcOffsetMinutes: VENUE_OFFSETS, regionUtcOffsetMinutes: REGION_OFFSETS } = noticePolicy;
 export const UP_AHEAD_SOURCE_LOOKBACK_MS = 7 * 24 * HOUR_MS;
 
 export function upAheadTimeMs(value) {
@@ -48,11 +47,10 @@ export function upAheadDateKey(item) {
 
 function eventOffset(item) {
   const city = upAheadCityLocation(item);
-  if (Object.hasOwn(VENUE_OFFSETS, city)) return VENUE_OFFSETS[city] * 60_000;
-  // No city: national items keep their country's calendar day.
-  const region = !city && [item?.region, item?.locationCanonical]
-    .map(value => String(value || '').toLowerCase().trim()).find(value => Object.hasOwn(REGION_OFFSETS, value));
-  if (region) return REGION_OFFSETS[region] * 60_000;
+  // India and Oman keep fixed offsets all year, so a state or national item
+  // keeps its country's calendar day too.
+  const minutes = placeOffsetMinutes(city ? findPlace(city) : upAheadRegionPlace(item));
+  if (minutes !== undefined) return minutes * 60_000;
   // The collector's calendar keys share a UTC clock when a venue is unknown.
   // Legacy timed rows without a recognized venue retain their local date keys.
   return !item?.eventStartAt || item.datePrecision === 'day' ? 0 : null;

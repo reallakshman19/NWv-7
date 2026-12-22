@@ -21,6 +21,8 @@ from typing import Any
 from urllib.parse import urlsplit
 from prefetch_common import compute_content_hash, title_fingerprint
 
+from upahead_places import find_place, offset_minutes
+
 UP_AHEAD_PATH = Path("public/data/up_ahead.json")
 _POLICY_PATH = Path(__file__).resolve().parents[1] / "config" / "upahead_retention_policy.json"
 RETENTION_POLICY = json.loads(_POLICY_PATH.read_text(encoding="utf-8"))
@@ -40,8 +42,6 @@ DEFAULT_HOURS = RETENTION_POLICY["categoryDefaultRetentionHours"]
 ALERT_FALLBACK_HOURS = int(DEFAULT_HOURS["alerts"])
 WINDOW_HOURS_BY_CATEGORY = RETENTION_POLICY["maximumActiveWindowHoursByCategory"]
 DISPLAY_AFTER_START_DAYS = RETENTION_POLICY["displayAfterStartDays"]
-VENUE_OFFSETS = RETENTION_POLICY["venueUtcOffsetMinutes"]
-REGION_OFFSETS = RETENTION_POLICY["regionUtcOffsetMinutes"]
 OFFER_FALLBACK_HOURS = int(RETENTION_POLICY["categoryDefaultRetentionHours"]["shopping"])
 # The public snapshot carries a separate future pool. Limits apply to admission,
 # never to the independent holiday calendar or user-saved Planner reminders.
@@ -89,24 +89,14 @@ def content_class_for_item(item: dict[str, Any]) -> str:
 
 
 def _venue_day_offset_ms(item: dict[str, Any]) -> int:
-    aliases = {
-        "madras": "chennai", "tiruchirappalli": "trichy",
-        "tiruchirapalli": "trichy", "seeb": "muscat", "al seeb": "muscat",
-        "ghubrah": "muscat", "al ghubrah": "muscat",
-        "mawaleh": "muscat",
-    }
-    regions = {"in", "india", "tn", "tamil nadu", "om", "oman", "global", "online", "national", "worldwide"}
-    for candidate in (item.get("city"), item.get("locationCanonical"), item.get("region")):
-        key = str(candidate or "").strip().lower()
-        key = aliases.get(key, key)
-        if key and key not in regions:
-            return VENUE_OFFSETS.get(key, 0) * 60_000
-    # No city: national items keep their country's calendar day.
-    for candidate in (item.get("region"), item.get("locationCanonical")):
-        key = str(candidate or "").strip().lower()
-        if key in REGION_OFFSETS:
-            return REGION_OFFSETS[key] * 60_000
-    return 0
+    scopes = {"global", "online", "national", "worldwide"}
+    names = [str(item.get(key) or "").strip().lower() for key in ("city", "locationCanonical", "region")]
+    names = [name for name in names if name and name not in scopes]
+    # The city decides. Without one, state and national items keep their
+    # country's calendar day.
+    city = next((name for name in names if (find_place(name) or {"kind": "city"})["kind"] == "city"), None)
+    minutes = offset_minutes(city if city else names[0] if names else None)
+    return (minutes or 0) * 60_000
 
 
 def _calendar_boundary_ms(key: str, item: dict[str, Any], *, next_day: bool = False) -> int | None:

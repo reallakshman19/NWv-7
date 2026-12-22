@@ -248,3 +248,17 @@
 @media print {
   .nw-toolbar, .nw-week-nav, .nw-week-strip, .nw-ideas, .nw-plan-item__actions, .nw-toast-region, .nw-board__day > header button, .nw-day__header button { display: none !important; }
 }
+
+/* City picker */
+.nw-chips__note { flex: 1 1 100%; color: var(--text-secondary); font-size: var(--nw-small); }
+.nw-place-mode { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.nw-place-mode .nw-btn[aria-pressed='true'] { border-color: var(--nw-accent-text); color: var(--nw-accent-text); font-weight: 700; }
+.nw-place-search { display: block; font-size: var(--nw-control); }
+.nw-place-search input { display: block; width: 100%; min-height: 44px; margin: 6px 0 8px; padding: 0 12px; border: 1px solid var(--border-default); border-radius: 10px; background: var(--bg-secondary); color: var(--text-primary); font: inherit; font-size: 16px; }
+.nw-place-list { margin: 0; padding: 0; list-style: none; }
+.nw-place-list label { font-size: var(--nw-control); display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--border-default); cursor: pointer; }
+.nw-place-list input { width: 20px; height: 20px; accent-color: var(--accent-primary); }
+.nw-place-list label > span { flex: 1; }
+.nw-place-list small { color: var(--text-secondary); font-size: var(--nw-small); }
+.nw-place-list span small { margin-left: 8px; }
+.nw-place-note { color: var(--text-secondary); font-size: var(--nw-small); }

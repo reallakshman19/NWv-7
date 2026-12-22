@@ -37,6 +37,11 @@ describe('portable Settings backup', () => {
     expect(imported.ignored).toBeGreaterThanOrEqual(8);
   });
 
+  it('carries the main cities and the cities of a single tab', () => {
+    const upAhead = { locations: ['Mumbai', 'Pune'], tabs: { events: ['Kochi'] } };
+    expect(createSettingsBackup({ upAhead: { ...upAhead, tabs: { ...upAhead.tabs, other: ['x'] } } }).settings).toEqual({ upAhead });
+  });
+
   it('reads raw older settings files without resetting omitted siblings', () => {
     const imported = parseSettingsBackup('{"theme":"light","weather":{"showHumidity":false}}');
     const current = { theme: 'dark', weather: { showHumidity: true, activeCity: 'muscat' }, dev: { min: 1 } };

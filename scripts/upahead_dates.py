@@ -9,8 +9,9 @@ from datetime import datetime, timezone, timedelta
 from html import unescape
 from pathlib import Path
 
+from upahead_places import offset_minutes
+
 _CONFIG = Path(__file__).resolve().parents[1] / 'config'
-_POLICY = json.loads((_CONFIG / 'upahead_retention_policy.json').read_text(encoding='utf-8'))
 _CONTENT_RULES = json.loads((_CONFIG / 'upahead_content_rules.json').read_text(encoding='utf-8'))
 
 MONTHS = ('january', 'february', 'march', 'april', 'may', 'june',
@@ -28,8 +29,6 @@ ISO = r'\d{4}-\d{1,2}-\d{1,2}'
 NUM = r'\d{1,2}(?:/\d{1,2}(?:/(?:\d{4}|\d{2}))?|-\d{1,2}-(?:\d{4}|\d{2})|\.\d{1,2}\.20\d{2})'
 TOKEN = rf'(?:{ISO}|{MDY}|{DMY}|{NUM})'
 WEEKDAYS = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
-# Fixed offsets: neither India nor Oman changes its clocks.
-_OFFSET_MINUTES = {**_POLICY['regionUtcOffsetMinutes'], **_POLICY['venueUtcOffsetMinutes']}
 _RELEASE_HEADLINE = re.compile(_CONTENT_RULES['releaseHeadline'], re.IGNORECASE)
 _PROMOTIONAL = re.compile(_CONTENT_RULES['promotionalMaterial'], re.IGNORECASE)
 PUBLISHER_DATE_LABEL = re.compile(
@@ -39,8 +38,8 @@ PUBLISHER_DATE_LABEL = re.compile(
 
 
 def event_zone(location):
-    """Clock of a city, or of the country when no city is known."""
-    minutes = _OFFSET_MINUTES.get(str(location or '').strip().lower())
+    """Clock of a city, state or country. Neither India nor Oman changes its clocks."""
+    minutes = offset_minutes(location)
     return None if minutes is None else timezone(timedelta(minutes=minutes))
 
 

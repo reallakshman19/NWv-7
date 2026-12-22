@@ -18,6 +18,8 @@ from enrich_upahead_contract import (
     active_published_bytes, lifecycle_for_item,
 )
 
+from upahead_place_files import validate_place_files
+
 UP_AHEAD_PATH = Path("public/data/up_ahead.json")
 REPORT_PATH = Path("public/data/up_ahead_quality_report.json")
 SUMMARY_PATH = Path("public/data/up_ahead_quality_summary.md")
@@ -235,6 +237,9 @@ def main() -> int:
     args = parser.parse_args()
     snapshot = read_json(UP_AHEAD_PATH, {})
     report = validate_snapshot(snapshot, require_acquisition=args.require_acquisition)
+    if args.require_acquisition:
+        report["errors"] += validate_place_files(report["generatedAt"])
+        report["status"] = "FAIL" if report["errors"] else report["status"]
     write_json(REPORT_PATH, report)
     write_summary(report)
     print(json.dumps({

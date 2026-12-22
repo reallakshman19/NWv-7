@@ -23,6 +23,7 @@ Eligibility gate (is_planner_eligible):
 import os
 import re
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from calendar import timegm
@@ -33,9 +34,11 @@ sys.path.insert(0, os.path.dirname(__file__))
 import feedparser
 import requests
 from html import unescape
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from fetch_tmdb_releases import fetch_tmdb_releases
 from enrich_upahead_contract import RETENTION_POLICY, merge_upahead_snapshot
+from upahead_place_files import HOME_CITIES, in_main_file, publish_place_files
+from upahead_places import CITIES, STATE_CODES, find_place, places_named_in, region_code
 from upahead_local_policy import classify_retail_offer, explicit_city, source_authority
 from upahead_local_collectors import SOURCES as LOCAL_SOURCES, collect_local_source
 from prefetch_common import (
@@ -46,23 +49,52 @@ from prefetch_common import (
 THIS_YEAR = datetime.now().year
 
 
+# Public feeds are asked gently: one request at a time per host with a pause, each
+# address once per run, and nothing more from a host that asks us to stop.
+HOST_PAUSE_SECONDS = 1.2
+_feeds, _hosts, _hosts_lock = {}, {}, threading.Lock()
+
+
+def _host_state(url):
+    with _hosts_lock:
+        return _hosts.setdefault(urlsplit(url).netloc, dict(lock=threading.Lock(), last=0.0, refused=False))
+
+
 def _safe_feed_parse(url, timeout=8):
-    # Per-request timeout; do not mutate the process-wide socket timeout.
+    host = _host_state(url)
+    with host['lock']:
+        if url not in _feeds:
+            _feeds[url] = _request_feed(url, timeout, host)
+    if isinstance(_feeds[url], Exception):
+        raise _feeds[url]
+    return _feeds[url]
+
+
+def _request_feed(url, timeout, host):
+    """The parsed feed, or the error that every user of this address should report."""
+    error = RuntimeError('Skipped: this source asked for fewer requests')
     for attempt in range(2):
+        if host['refused']:
+            return error
+        time.sleep(max(0, host['last'] + HOST_PAUSE_SECONDS - time.monotonic()))
         try:
+            # Per-request timeout; do not mutate the process-wide socket timeout.
             response = requests.get(url, timeout=timeout, headers={
                 'User-Agent': 'NewsWeather-UpAhead/1.0 (public RSS planner)',
                 'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml',
             })
+            host['refused'] = getattr(response, 'status_code', 200) == 429
             response.raise_for_status()
             feed = feedparser.parse(response.content)
             if not feed.entries and (feed.get('bozo') or not feed.get('version')):
                 raise RuntimeError('Response is not a usable RSS/Atom feed')
             return feed
-        except (requests.RequestException, RuntimeError):
-            if attempt == 1:
-                raise
-            time.sleep(1)
+        except (requests.RequestException, RuntimeError) as caught:
+            error = caught
+        finally:
+            host['last'] = time.monotonic()
+    return error
+
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 UP_AHEAD_PATH      = 'public/data/up_ahead.json'
@@ -72,10 +104,30 @@ SOURCE_HEALTH_PATH = 'public/data/up_ahead_source_health.json'
 # Disjunctions are grouped: joining every event keyword with AND returned zero
 # matches; ungrouped shopping OR terms returned unrelated international sales.
 def google_feed(query, source, location='India'):
-    india = location not in ('Muscat', 'Oman')
+    place = find_place(location)
+    india = not place or place['country'] == 'India'
     params = dict(q=query + ' when:7d', hl='en-IN' if india else 'en-US',
                   gl='IN' if india else 'US', ceid='IN:en' if india else 'US:en')
     return ('https://news.google.com/rss/search?' + urlencode(params), source, 'google_news')
+
+
+FULL_CITIES = [row['name'] for row in CITIES.values() if row['coverage'] == 'full']
+CITY_QUERIES = {
+    'events': ('Events', '(event OR concert OR exhibition OR workshop OR expo OR fair)'),
+    'alerts': ('Alerts', '("power cut" OR "power shutdown" OR "water supply" OR "road closure" OR advisory)'),
+    'weather_alerts': ('Weather', '("weather warning" OR "rain alert" OR cyclone OR "heavy rain")'),
+    'sports': ('Sports', '(fixture OR tournament OR "match schedule")'),
+    'civic': ('Civic', '(shutdown OR "traffic diversion" OR "traffic restriction" OR "truck traffic" OR "traffic ban" OR "water interruption" OR "public notice" OR deadline)'),
+}
+# Other places use one search for every kind of notice. Each category then
+# applies its own rules to the same result.
+NOTICE_QUERY = ('Notices', '("power cut" OR "power shutdown" OR "water supply" OR "road closure" OR "traffic diversion" '
+                           'OR "traffic restriction" OR "weather warning" OR "heavy rain" OR cyclone OR "public notice")')
+
+
+def city_feed(category, name, terms=None, *, shared_notices=False):
+    label, words = NOTICE_QUERY if shared_notices and category != 'events' else CITY_QUERIES[category]
+    return google_feed(f'{terms or name} {words}', f'Google News {name} {label}', name)
 
 
 CATEGORY_FEEDS = {
@@ -87,15 +139,6 @@ CATEGORY_FEEDS = {
         google_feed('(Tamil movie OR Tamil OTT) (release OR releasing OR premiere)', 'Google News Tamil Releases'),
         google_feed('(Hindi movie OR Hindi OTT) (release OR releasing OR premiere)', 'Google News Hindi Releases'),
     ]},
-    'events': {city: [google_feed(f'{city} (event OR concert OR exhibition OR workshop OR expo OR fair)',
-                                 f'Google News {city} Events', city)]
-               for city in ('Chennai', 'Muscat', 'Trichy')},
-    'alerts': {city: [google_feed(f'{city} ("power cut" OR "power shutdown" OR "water supply" OR "road closure" OR advisory)',
-                                 f'Google News {city} Alerts', city)]
-               for city in ('Chennai', 'Muscat', 'Trichy')},
-    'weather_alerts': {city: [google_feed(f'{city} ("weather warning" OR "rain alert" OR cyclone OR "heavy rain")',
-                                         f'Google News {city} Weather', city)]
-                       for city in ('Chennai', 'Muscat', 'Trichy')},
     'shopping': {
         'online-india': [google_feed('(Amazon India OR Flipkart) (sale OR discount OR offer) (India OR Indian)', 'India online retailer discovery')],
         'online-oman': [google_feed('(Lulu OR Hypermax) Oman (online OR app OR delivery) (sale OR discount OR offer)', 'Oman online retailer discovery', 'Oman')],
@@ -104,10 +147,8 @@ CATEGORY_FEEDS = {
     },
     'airlines': {'global': [google_feed('(IndiGo OR "Air India" OR "Oman Air" OR SalamAir) ("fare sale" OR "booking discount" OR "flight offer")',
                                         'Google News Airline Offers')]},
-    'sports': {city: [google_feed(f'{city} (fixture OR tournament OR "match schedule")',
-                                 f'Google News {city} Sports', city)] for city in ('Chennai', 'Muscat')},
-    'civic': {city: [google_feed(f'{city} (shutdown OR "traffic diversion" OR "traffic restriction" OR "truck traffic" OR "traffic ban" OR "water interruption" OR "public notice" OR deadline)',
-                                f'Google News {city} Civic', city)] for city in ('Chennai', 'Muscat', 'Trichy')},
+    **{category: {city: [city_feed(category, city, shared_notices=city not in HOME_CITIES)] for city in FULL_CITIES
+                  if category != 'sports' or city in HOME_CITIES} for category in CITY_QUERIES},
 }
 
 # Direct city publishers remain usable when search discovery fails. Their city
@@ -121,11 +162,27 @@ for _category in ('alerts', 'weather_alerts', 'civic'):
 CATEGORY_FEEDS['civic']['Muscat'].append((
     'https://www.omanobserver.om/rssFeed/1/47', 'Oman Observer ROP', 'oman_observer'))
 
+# The other cities share one search per state. A third of the states is searched
+# in each three-hourly run, so each is checked at least every nine hours.
+STATE_ROTATION = 3
+STATE_GROUPS = {}
+for _row in CITIES.values():
+    if _row['coverage'] == 'basic':
+        STATE_GROUPS.setdefault(_row['state'], []).append(_row['name'])
+
+
+def state_jobs(ts):
+    turn = ts // (3 * H_MS) % STATE_ROTATION
+    return [(category, state, [city_feed(category, state, '(' + ' OR '.join(f'"{city}"' for city in cities) + ')', shared_notices=True)])
+            for index, (state, cities) in enumerate(STATE_GROUPS.items()) if index % STATE_ROTATION == turn
+            for category in CITY_QUERIES if category != 'sports']
+
+
 # ── Locality config ───────────────────────────────────────────────────────────
 LOCATION_LOCALITY = {
-    'Chennai': {'city': 'Chennai', 'region': 'tn',    'localityScore': 1.0},
-    'Trichy':  {'city': 'Trichy',  'region': 'tn',    'localityScore': 0.9},
-    'Muscat':  {'city': 'Muscat',  'region': 'oman',  'localityScore': 1.0},
+    **{city: {'city': city, 'region': region_code(find_place(city)), 'localityScore': 0.9 if city == 'Trichy' else 1.0}
+       for city in FULL_CITIES},
+    **{state: {'city': None, 'region': STATE_CODES[state], 'localityScore': 0.7} for state in STATE_GROUPS},
     'India':   {'city': None,      'region': 'india', 'localityScore': 0.5},
     'Oman':    {'city': None,      'region': 'oman',  'localityScore': 0.5},
     'online':  {'city': None,      'region': None,    'localityScore': 0.3},
@@ -283,14 +340,13 @@ def has_category_intent(category, text):
 def item_locality(text, acquisition_location):
     metadata = dict(LOCATION_LOCALITY.get(acquisition_location, {'city': None, 'region': None, 'localityScore': 0.3}))
     # A search location is acquisition scope, not proof of the event venue.
-    aliases = [('Chennai', r'\b(chennai|madras)\b'), ('Trichy', r'\b(trichy|tiruchira?pp?alli)\b'),
-               ('Muscat', r'\bmuscat\b')]
-    foreign = ('New Delhi', 'Delhi', 'Mumbai', 'Bengaluru', 'Bangalore', 'Hyderabad',
-               'Kolkata', 'London', 'New York', 'Punjab', 'Kerala')
-    for city, pattern in aliases + [(city, r'\b' + re.escape(city) + r'\b') for city in foreign]:
-        if re.search(pattern, text, re.IGNORECASE):
-            return {**metadata, 'city': city}
-    return {**metadata, 'city': None}
+    named = places_named_in(text)
+    cities = [place for place in named if place['kind'] in ('city', 'elsewhere')]
+    city = next((place for place in cities if place['name'] == acquisition_location), cities[0] if cities else None)
+    if city:
+        return {**metadata, 'city': city['name'], 'region': region_code(city)}
+    state = next(iter(named), None)
+    return {**metadata, 'city': None, **({'region': region_code(state)} if state else {})}
 
 
 def acquisition_summary(health, ts):
@@ -304,8 +360,8 @@ def acquisition_summary(health, ts):
         totals['failedSources'] += int(not row['ok'])
         totals['returnedItems'] += row.get('items', 0)
         totals['checkedAt'] = ts
-        city = row.get('city')
-        if city:
+        # A state search checks each of its cities.
+        for city in STATE_GROUPS.get(row.get('city'), [row['city']] if row.get('city') else []):
             local = totals.setdefault('byLocation', {}).setdefault(city, dict(
                 attemptedSources=0, successfulSources=0, failedSources=0, returnedItems=0, checkedAt=ts))
             local['attemptedSources'] += 1
@@ -316,6 +372,16 @@ def acquisition_summary(health, ts):
               for key in ('attemptedSources', 'successfulSources', 'failedSources', 'returnedItems')}
     return dict(**totals, byCategory=by_category, checkedAt=ts,
                 status='failed' if not totals['successfulSources'] else 'partial' if totals['failedSources'] else 'success')
+
+
+def carry_city_checks(summary, previous, ts):
+    """Keep the last check of cities whose state was not searched in this run."""
+    for category, row in (previous.get('acquisitionSummary') or {}).get('byCategory', {}).items():
+        current = summary['byCategory'].get(category)
+        for city, counts in row.get('byLocation', {}).items():
+            if current and ts - counts.get('checkedAt', 0) <= 12 * H_MS:
+                current.setdefault('byLocation', {}).setdefault(city, counts)
+    return summary
 
 
 def fetch_category_items(category: str, location: str, feeds: list, ts: int) -> tuple[list, dict]:
@@ -446,10 +512,12 @@ def main():
     new_items = []
 
     jobs = [(category, location, feeds) for category, location_map in CATEGORY_FEEDS.items()
-            for location, feeds in location_map.items()]
-    # Fixed public-source set, at most four concurrent requests and no browser
+            for location, feeds in location_map.items()] + state_jobs(ts)
+    # Home cities and national searches first, in case a source limits us midway.
+    jobs.sort(key=lambda job: job[1] in FULL_CITIES and job[1] not in HOME_CITIES or job[1] in STATE_GROUPS)
+    # Fixed public-source set, at most six concurrent requests and no browser
     # service. One slow city/category cannot starve the other categories.
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         for items, health in pool.map(lambda args: fetch_category_items(*args, ts), jobs):
             all_health.update(health)
             new_items.extend(items)
@@ -464,9 +532,18 @@ def main():
         print(f'  [tmdb] added {len(tmdb_items)} releases to movies section')
         all_health['tmdb'] = {'category': 'movies', 'ok': True, 'items': len(tmdb_items), 'lastSuccess': ts}
 
-    snapshot = merge_upahead_snapshot(existing, new_items, ts, fetched=any(row['ok'] for row in all_health.values()))
-    snapshot['acquisitionSummary'] = acquisition_summary(all_health, ts)
+    # The combined file serves the home cities; their evidence must not be
+    # weakened by a failed search for a city it does not carry.
+    main_health = {key: row for key, row in all_health.items()
+                   if row.get('city') in HOME_CITIES or not (row.get('city') in FULL_CITIES or row.get('city') in STATE_GROUPS)}
+    snapshot = merge_upahead_snapshot(existing, [item for item in new_items if in_main_file(item)], ts,
+                                      fetched=any(row['ok'] for row in main_health.values()))
+    snapshot['acquisitionSummary'] = acquisition_summary(main_health, ts)
     snapshot['sourceStatuses'] = {key: value for key, value in all_health.items() if key in LOCAL_SOURCES}
+    places = publish_place_files(
+        new_items, ts, statuses=snapshot['sourceStatuses'], admitted=still_admitted, seed=existing,
+        acquisition=carry_city_checks(acquisition_summary(all_health, ts), read_json('public/data/up_ahead/manifest.json', {}), ts))
+    print(f"Place files: {sum(row['itemCount'] > 0 for row in places['places'])} of {len(places['places'])} have items")
     for category, row in snapshot['acquisitionSummary']['byCategory'].items():
         row['activeItems'] = snapshot['lifecycleSummary']['categoryCounts'].get(category, 0)
     deduped = snapshot['items']

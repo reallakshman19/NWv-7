@@ -1,3 +1,4 @@
+import {findPlace} from '../../services/upAheadPlaces.js';
 import React,{useState} from 'react';
 import {civicPlannerItem} from './civicService.js';
 import {civicStatus} from './civicProjection.js';
@@ -27,7 +28,7 @@ function Coverage({cities}){
 function NoticeCard({row,now,onAddToPlan}){
  const native=Boolean(row.kind&&row.cityId);
  const planItem=onAddToPlan&&(!native||!['resolved','postponed'].includes(row.status))?(native?civicPlannerItem(row):row):null;
- const timezone=row.timezone||(row.city==='Chennai'?'Asia/Kolkata':'Asia/Muscat');
+ const timezone=row.timezone||(findPlace(row.city)?.country==='Oman'?'Asia/Muscat':'Asia/Kolkata');
  const windows=native?row.impactWindows||[]:[];
  const source= row.url||row.link;
  let href=null;try{const u=new URL(source);if(['https:','http:'].includes(u.protocol)&&!u.username&&!u.password)href=u.href;}catch{/* Keep the source link hidden if it is not a usable URL. */}

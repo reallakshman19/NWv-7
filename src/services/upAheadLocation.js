@@ -1,38 +1,71 @@
-// Acquisition countries/regions are not physical venue cities.
-const REGIONS = new Set(['in', 'india', 'tn', 'tamil nadu', 'om', 'oman', 'global', 'online', 'national', 'worldwide']);
-const ALIASES = { tiruchirappalli: 'trichy', tiruchirapalli: 'trichy', madras: 'chennai',
-  seeb: 'muscat', 'al seeb': 'muscat', ghubrah: 'muscat', 'al ghubrah': 'muscat', mawaleh: 'muscat' };
-const normalize = value => {
-  const key = String(value || '').toLowerCase().trim();
-  return ALIASES[key] || key;
-};
-const REGION_CITIES = {
-  in: ['chennai', 'trichy'], india: ['chennai', 'trichy'],
-  tn: ['chennai', 'trichy'], 'tamil nadu': ['chennai', 'trichy'],
-  om: ['muscat'], oman: ['muscat'],
-};
+import { findPlace, placesNamedIn } from './upAheadPlaces.js';
 
+// Acquisition scopes, not physical places.
+const SCOPES = new Set(['global', 'online', 'national', 'worldwide']);
+const clean = value => String(value || '').toLowerCase().trim();
+
+/** The city an item is explicitly filed under: a known key, or the raw name. */
 export function upAheadCityLocation(item) {
-  const candidates = [item?.city, item?.locationCanonical, item?.region];
-  return candidates.map(normalize).find(value => value && !REGIONS.has(value)) || '';
+  for (const value of [item?.city, item?.locationCanonical, item?.region]) {
+    const name = clean(value);
+    if (!name || SCOPES.has(name)) continue;
+    const place = findPlace(name);
+    if (!place) return name;
+    if (place.kind === 'city') return place.key;
+  }
+  return '';
+}
+
+/** The state or country an item is filed under when it has no city. */
+export function upAheadRegionPlace(item) {
+  return [item?.city, item?.region, item?.locationCanonical].map(findPlace).find(place => place && place.kind !== 'city') || null;
+}
+
+// Publishers such as "Kerala TV" or "Deccan Herald Bengaluru" say nothing about
+// where an event is.
+function itemText(item) {
+  const text = `${item?.title || ''} ${item?.description || item?.summary || ''}`;
+  return item?.source ? text.replaceAll(item.source, ' ') : text;
+}
+
+// A state covers its cities and a country covers its states.
+function covers(area, place) {
+  if (!place) return false;
+  if (area.kind === 'city') return place.key === area.key && place.kind === 'city';
+  if (area.kind === 'state') return place.state === area.name;
+  return place.country === area.name;
+}
+const touches = (area, chosen) => chosen.some(place => covers(area, place) || covers(place, area));
+
+function chosenPlaces(locations) {
+  return locations.filter(value => clean(value)).map(value => findPlace(value) || { kind: 'city', key: clean(value) });
 }
 
 export function matchesUpAheadLocationText(item, locations) {
-  const text = `${item?.title || ''} ${item?.description || item?.summary || ''}`.toLowerCase();
-  return locations.some(location => {
-    const city = normalize(location);
-    return [city, ...Object.keys(ALIASES).filter(alias => ALIASES[alias] === city)]
-      .some(name => name.length >= 4 && text.includes(name));
-  });
+  const chosen = chosenPlaces(locations);
+  return placesNamedIn(itemText(item)).some(place => place.kind === 'city' && touches(place, chosen));
 }
 
-export function matchesUpAheadLocation(item, locations = [], { allowUnknown = true } = {}) {
-  const configured = locations.map(normalize).filter(Boolean);
-  if (!configured.length) return true;
+/**
+ * City items show for that city, state items for cities in the state, and
+ * national items for the whole country.
+ */
+export function matchesUpAheadLocation(item, locations = [], { allowUnknown = true, readText = true } = {}) {
+  const chosen = chosenPlaces(locations);
+  if (!chosen.length) return true;
   const city = upAheadCityLocation(item);
-  if (city) return configured.some(location => city === location);
-  if (matchesUpAheadLocationText(item, configured)) return true;
-  const region = normalize(item?.region || item?.locationCanonical);
-  if (REGION_CITIES[region]) return configured.some(location => REGION_CITIES[region].includes(location));
-  return allowUnknown;
+  if (city) return touches(findPlace(city) || { kind: 'city', key: city }, chosen);
+  const named = readText ? placesNamedIn(itemText(item)) : [];
+  const cities = named.filter(place => place.kind === 'city');
+  if (cities.length) return cities.some(place => touches(place, chosen));
+  const states = named.filter(place => place.kind === 'state');
+  if (states.length) return states.some(place => touches(place, chosen));
+  const region = upAheadRegionPlace(item);
+  return region ? touches(region, chosen) : allowUnknown;
+}
+
+/** Films open nationwide. A place in the headline is a title or a publisher. */
+export function isReleaseNearby(item, locations) {
+  const country = findPlace(item?.region)?.country || null;
+  return matchesUpAheadLocation({ region: country }, locations, { readText: false });
 }

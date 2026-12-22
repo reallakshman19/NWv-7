@@ -1,3 +1,4 @@
+import PlaceBar from '../components/up-ahead/PlaceBar.jsx';
 import {healthVisibility} from '../data/observability/visibilityPreference.js';
 import {useSyncExternalStore} from 'react';
 import {captureMode,setCaptureMode,subscribeCaptureMode} from '../data/observability/runtime.js';
@@ -1054,23 +1055,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                 <div style={{ flex: 1, overflowY: 'auto' }}>
                     <SectionTitle icon="🌍" title="Global Config" />
                     <SettingCard>
-                        <div className="settings-item__label" style={{marginBottom:'5px'}}>Locations</div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom:'15px' }}>
-                            {['Chennai', 'Muscat', 'Trichy'].map(loc => (
-                                <label key={loc} className={`chip-checkbox ${settings.upAhead?.locations?.includes(loc) ? 'active' : ''}`}>
-                                    <input
-                                        type="checkbox" style={{ display: 'none' }}
-                                        checked={settings.upAhead?.locations?.includes(loc) || false}
-                                        onChange={(e) => {
-                                            const current = settings.upAhead?.locations || [];
-                                            const next = e.target.checked ? [...current, loc] : current.filter(l => l !== loc);
-                                            updateNested('upAhead.locations', next);
-                                        }}
-                                    />
-                                    {loc}
-                                </label>
-                            ))}
-                        </div>
+                        <div className="nw-themed"><PlaceBar upAhead={settings.upAhead} onChange={next => updateNested('upAhead.locations', next.locations)} /></div>
                     </SettingCard>
 
                     <SettingCard>

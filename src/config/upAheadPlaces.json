@@ -1,0 +1,692 @@
+{
+ "generatedBy": "scripts/generate_upahead_places.mjs",
+ "countries": [
+  {
+   "name": "India",
+   "code": "india",
+   "aliases": [
+    "in",
+    "bharat"
+   ],
+   "offsetMinutes": 330
+  },
+  {
+   "name": "Oman",
+   "code": "oman",
+   "aliases": [
+    "om"
+   ],
+   "offsetMinutes": 240
+  }
+ ],
+ "states": [
+  {
+   "name": "Tamil Nadu",
+   "country": "India",
+   "code": "tn",
+   "aliases": [
+    "tamilnadu"
+   ]
+  },
+  {
+   "name": "Maharashtra",
+   "country": "India",
+   "code": "maharashtra",
+   "aliases": []
+  },
+  {
+   "name": "Delhi NCR",
+   "country": "India",
+   "code": "delhi ncr",
+   "aliases": []
+  },
+  {
+   "name": "Karnataka",
+   "country": "India",
+   "code": "karnataka",
+   "aliases": []
+  },
+  {
+   "name": "Telangana",
+   "country": "India",
+   "code": "telangana",
+   "aliases": []
+  },
+  {
+   "name": "West Bengal",
+   "country": "India",
+   "code": "west bengal",
+   "aliases": []
+  },
+  {
+   "name": "Gujarat",
+   "country": "India",
+   "code": "gujarat",
+   "aliases": []
+  },
+  {
+   "name": "Rajasthan",
+   "country": "India",
+   "code": "rajasthan",
+   "aliases": []
+  },
+  {
+   "name": "Uttar Pradesh",
+   "country": "India",
+   "code": "uttar pradesh",
+   "aliases": []
+  },
+  {
+   "name": "Madhya Pradesh",
+   "country": "India",
+   "code": "madhya pradesh",
+   "aliases": []
+  },
+  {
+   "name": "Andhra Pradesh",
+   "country": "India",
+   "code": "andhra pradesh",
+   "aliases": []
+  },
+  {
+   "name": "Bihar",
+   "country": "India",
+   "code": "bihar",
+   "aliases": []
+  },
+  {
+   "name": "Punjab",
+   "country": "India",
+   "code": "punjab",
+   "aliases": []
+  },
+  {
+   "name": "Haryana",
+   "country": "India",
+   "code": "haryana",
+   "aliases": []
+  },
+  {
+   "name": "Jammu and Kashmir",
+   "country": "India",
+   "code": "jammu and kashmir",
+   "aliases": []
+  },
+  {
+   "name": "Jharkhand",
+   "country": "India",
+   "code": "jharkhand",
+   "aliases": []
+  },
+  {
+   "name": "Chhattisgarh",
+   "country": "India",
+   "code": "chhattisgarh",
+   "aliases": []
+  },
+  {
+   "name": "Assam",
+   "country": "India",
+   "code": "assam",
+   "aliases": []
+  },
+  {
+   "name": "Chandigarh",
+   "country": "India",
+   "code": "chandigarh",
+   "aliases": []
+  },
+  {
+   "name": "Kerala",
+   "country": "India",
+   "code": "kerala",
+   "aliases": []
+  },
+  {
+   "name": "Muscat Governorate",
+   "country": "Oman",
+   "code": "muscat governorate",
+   "aliases": []
+  },
+  {
+   "name": "Goa",
+   "country": "India",
+   "code": "goa",
+   "aliases": []
+  },
+  {
+   "name": "Odisha",
+   "country": "India",
+   "code": "odisha",
+   "aliases": []
+  },
+  {
+   "name": "Himachal Pradesh",
+   "country": "India",
+   "code": "himachal pradesh",
+   "aliases": []
+  },
+  {
+   "name": "Uttarakhand",
+   "country": "India",
+   "code": "uttarakhand",
+   "aliases": []
+  },
+  {
+   "name": "Puducherry",
+   "country": "India",
+   "code": "puducherry",
+   "aliases": []
+  },
+  {
+   "name": "Sikkim",
+   "country": "India",
+   "code": "sikkim",
+   "aliases": []
+  },
+  {
+   "name": "Meghalaya",
+   "country": "India",
+   "code": "meghalaya",
+   "aliases": []
+  },
+  {
+   "name": "Manipur",
+   "country": "India",
+   "code": "manipur",
+   "aliases": []
+  },
+  {
+   "name": "Mizoram",
+   "country": "India",
+   "code": "mizoram",
+   "aliases": []
+  },
+  {
+   "name": "Nagaland",
+   "country": "India",
+   "code": "nagaland",
+   "aliases": []
+  },
+  {
+   "name": "Tripura",
+   "country": "India",
+   "code": "tripura",
+   "aliases": []
+  },
+  {
+   "name": "Arunachal Pradesh",
+   "country": "India",
+   "code": "arunachal pradesh",
+   "aliases": []
+  }
+ ],
+ "cities": [
+  {
+   "key": "chennai",
+   "name": "Chennai",
+   "state": "Tamil Nadu",
+   "country": "India",
+   "aliases": [
+    "madras"
+   ],
+   "coverage": "full",
+   "home": true
+  },
+  {
+   "key": "trichy",
+   "name": "Trichy",
+   "state": "Tamil Nadu",
+   "country": "India",
+   "aliases": [
+    "tiruchirappalli",
+    "tiruchirapalli",
+    "tiruchi",
+    "tiruchirapali",
+    "tiruchirrappalli"
+   ],
+   "coverage": "full",
+   "home": true
+  },
+  {
+   "key": "mumbai",
+   "name": "Mumbai",
+   "state": "Maharashtra",
+   "country": "India",
+   "aliases": [
+    "bombay"
+   ],
+   "coverage": "full"
+  },
+  {
+   "key": "delhi",
+   "name": "Delhi",
+   "state": "Delhi NCR",
+   "country": "India",
+   "aliases": [
+    "new delhi"
+   ],
+   "coverage": "full"
+  },
+  {
+   "key": "bangalore",
+   "name": "Bangalore",
+   "state": "Karnataka",
+   "country": "India",
+   "aliases": [
+    "bengaluru",
+    "blr"
+   ],
+   "coverage": "full"
+  },
+  {
+   "key": "hyderabad",
+   "name": "Hyderabad",
+   "state": "Telangana",
+   "country": "India",
+   "aliases": [],
+   "coverage": "full"
+  },
+  {
+   "key": "kolkata",
+   "name": "Kolkata",
+   "state": "West Bengal",
+   "country": "India",
+   "aliases": [
+    "calcutta"
+   ],
+   "coverage": "full"
+  },
+  {
+   "key": "pune",
+   "name": "Pune",
+   "state": "Maharashtra",
+   "country": "India",
+   "aliases": [],
+   "coverage": "full"
+  },
+  {
+   "key": "ahmedabad",
+   "name": "Ahmedabad",
+   "state": "Gujarat",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "surat",
+   "name": "Surat",
+   "state": "Gujarat",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "jaipur",
+   "name": "Jaipur",
+   "state": "Rajasthan",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "lucknow",
+   "name": "Lucknow",
+   "state": "Uttar Pradesh",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "kanpur",
+   "name": "Kanpur",
+   "state": "Uttar Pradesh",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "nagpur",
+   "name": "Nagpur",
+   "state": "Maharashtra",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "indore",
+   "name": "Indore",
+   "state": "Madhya Pradesh",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "thane",
+   "name": "Thane",
+   "state": "Maharashtra",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "bhopal",
+   "name": "Bhopal",
+   "state": "Madhya Pradesh",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "visakhapatnam",
+   "name": "Visakhapatnam",
+   "state": "Andhra Pradesh",
+   "country": "India",
+   "aliases": [
+    "vizag"
+   ],
+   "coverage": "basic"
+  },
+  {
+   "key": "patna",
+   "name": "Patna",
+   "state": "Bihar",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "vadodara",
+   "name": "Vadodara",
+   "state": "Gujarat",
+   "country": "India",
+   "aliases": [
+    "baroda"
+   ],
+   "coverage": "basic"
+  },
+  {
+   "key": "ghaziabad",
+   "name": "Ghaziabad",
+   "state": "Uttar Pradesh",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "ludhiana",
+   "name": "Ludhiana",
+   "state": "Punjab",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "agra",
+   "name": "Agra",
+   "state": "Uttar Pradesh",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "nashik",
+   "name": "Nashik",
+   "state": "Maharashtra",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "faridabad",
+   "name": "Faridabad",
+   "state": "Haryana",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "meerut",
+   "name": "Meerut",
+   "state": "Uttar Pradesh",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "rajkot",
+   "name": "Rajkot",
+   "state": "Gujarat",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "varanasi",
+   "name": "Varanasi",
+   "state": "Uttar Pradesh",
+   "country": "India",
+   "aliases": [
+    "banaras",
+    "kashi"
+   ],
+   "coverage": "basic"
+  },
+  {
+   "key": "srinagar",
+   "name": "Srinagar",
+   "state": "Jammu and Kashmir",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "aurangabad",
+   "name": "Aurangabad",
+   "state": "Maharashtra",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "dhanbad",
+   "name": "Dhanbad",
+   "state": "Jharkhand",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "amritsar",
+   "name": "Amritsar",
+   "state": "Punjab",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "navi_mumbai",
+   "name": "Navi Mumbai",
+   "state": "Maharashtra",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "allahabad",
+   "name": "Prayagraj",
+   "state": "Uttar Pradesh",
+   "country": "India",
+   "aliases": [
+    "allahabad"
+   ],
+   "coverage": "basic"
+  },
+  {
+   "key": "ranchi",
+   "name": "Ranchi",
+   "state": "Jharkhand",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "haora",
+   "name": "Howrah",
+   "state": "West Bengal",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "coimbatore",
+   "name": "Coimbatore",
+   "state": "Tamil Nadu",
+   "country": "India",
+   "aliases": [
+    "kovai"
+   ],
+   "coverage": "basic"
+  },
+  {
+   "key": "jabalpur",
+   "name": "Jabalpur",
+   "state": "Madhya Pradesh",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "gwalior",
+   "name": "Gwalior",
+   "state": "Madhya Pradesh",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "vijayawada",
+   "name": "Vijayawada",
+   "state": "Andhra Pradesh",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "jodhpur",
+   "name": "Jodhpur",
+   "state": "Rajasthan",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "madurai",
+   "name": "Madurai",
+   "state": "Tamil Nadu",
+   "country": "India",
+   "aliases": [
+    "madura"
+   ],
+   "coverage": "basic"
+  },
+  {
+   "key": "raipur",
+   "name": "Raipur",
+   "state": "Chhattisgarh",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "kota",
+   "name": "Kota",
+   "state": "Rajasthan",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "guwahati",
+   "name": "Guwahati",
+   "state": "Assam",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "chandigarh",
+   "name": "Chandigarh",
+   "state": "Chandigarh",
+   "country": "India",
+   "aliases": [],
+   "coverage": "basic"
+  },
+  {
+   "key": "mysore",
+   "name": "Mysore",
+   "state": "Karnataka",
+   "country": "India",
+   "aliases": [
+    "mysuru"
+   ],
+   "coverage": "basic"
+  },
+  {
+   "key": "mangalore",
+   "name": "Mangalore",
+   "state": "Karnataka",
+   "country": "India",
+   "aliases": [
+    "mangaluru"
+   ],
+   "coverage": "basic"
+  },
+  {
+   "key": "thiruvananthapuram",
+   "name": "Thiruvananthapuram",
+   "state": "Kerala",
+   "country": "India",
+   "aliases": [
+    "trivandrum"
+   ],
+   "coverage": "basic"
+  },
+  {
+   "key": "kochi",
+   "name": "Kochi",
+   "state": "Kerala",
+   "country": "India",
+   "aliases": [
+    "cochin"
+   ],
+   "coverage": "full"
+  },
+  {
+   "key": "muscat",
+   "name": "Muscat",
+   "state": "Muscat Governorate",
+   "country": "Oman",
+   "aliases": [
+    "maskad",
+    "masqat",
+    "seeb",
+    "al seeb",
+    "ghubrah",
+    "al ghubrah",
+    "mawaleh"
+   ],
+   "coverage": "full",
+   "home": true
+  }
+ ],
+ "elsewhere": [
+  "London",
+  "New York",
+  "Dubai",
+  "Abu Dhabi",
+  "Doha",
+  "Singapore",
+  "Riyadh"
+ ]
+}

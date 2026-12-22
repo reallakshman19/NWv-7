@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
+import { tabPlaces } from '../services/upAheadTabPlaces.js';
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { getSettings, saveSettings, fetchSettingsFromApi, acceptRemoteSettings } from '../utils/storage';
 import { FOLLOWED_TOPICS_CHANGED } from '../utils/settingsEvents.js';
@@ -47,7 +48,7 @@ export function SettingsProvider({ children }) {
         settingsVersion: 0,
     }));
     const [settingsError, setSettingsError] = useState(null);
-    useHealthRoster('civic',civicScopeIds(settings?.upAhead?.locations));
+    useHealthRoster('civic',civicScopeIds([...tabPlaces(settings?.upAhead,'alerts'),...tabPlaces(settings?.upAhead,'civics')]));
 
     const updateSettings = useCallback((newSettings) => {
         if (!saveSettings(newSettings)) {
