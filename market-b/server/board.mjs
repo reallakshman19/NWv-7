@@ -1,0 +1,105 @@
+/**
+ * The latest figures for every NSE share, index and future, once a minute while NSE trades.
+ * With a token they come from Upstox. Without one, shares and indices come from NSE's own feed, a few minutes late.
+ */
+import { clockTime, dayNumber, HOURS, istDate } from './clock.mjs';
+
+const FIRST_QUARTER = clockTime('09:30');
+
+export function createBoard({ clock, store, live, symbols, upstox, nse, history, tokens, log = () => {} }) {
+  let firstRange = { day: 0, rows: new Map() };
+  let pulling = null, pulledAt = null, source = null;
+
+  function loadRange() {
+    const day = dayNumber(clock.latestSession());
+    if (firstRange.day !== day) firstRange = { day, rows: new Map(store.snaps('first15', 'all', day, day).flatMap(row => row.rows ?? [])) };
+    return firstRange.rows;
+  }
+  /** At 09:30 the day's high and low so far are the opening range. */
+  function noteRange(quotes) {
+    const session = clock.session(), at = clock.minutes(), rows = loadRange();
+    if (session.phase !== 'open' || at < FIRST_QUARTER || at > FIRST_QUARTER + 2 || rows.size > 100) return;
+    for (const quote of quotes) if (quote.h > 0 && quote.l > 0) rows.set(quote.key, { h: quote.h, l: quote.l });
+    store.snap('first15', 'all', firstRange.day, { rows: [...rows] });
+  }
+  /** Started after 09:30: ask for the first 15-minute bar of the most traded shares. */
+  async function fillRange() {
+    const rows = loadRange();
+    if (rows.size > 100 || clock.latestSession() !== clock.today() || clock.minutes() < FIRST_QUARTER + 3) return 0;
+    for (const key of symbols.withFutures()) {
+      try { const [first] = await upstox.todayMinutes(key, 15, true); if (first) rows.set(key, { h: first[2], l: first[3] }); } catch { /* that share simply has no opening range today */ }
+    }
+    if (rows.size) store.snap('first15', 'all', firstRange.day, { rows: [...rows] });
+    return rows.size;
+  }
+
+  async function fromUpstox() {
+    const keys = [...symbols.shares(), ...symbols.indices(), ...symbols.futures().filter(row => row.segment !== 'BSE_FO')].map(row => row.key);
+    const quotes = await upstox.quotes(keys, true);
+    for (const quote of quotes) live.put(quote.key, live.followed(quote.key) ? quote : { ...quote, depth: undefined }, 'board');
+    return quotes;
+  }
+  const nseTime = text => { const time = Date.parse(String(text).replace(' ', 'T') + '+05:30'); return Number.isFinite(time) ? time : null; };
+  async function fromNse() {
+    const quotes = [];
+    for (const row of await nse.board()) {
+      const share = symbols.bySymbol(row.symbol);
+      if (!share || !(row.lastTradedPrice > 0)) continue;
+      quotes.push({
+        key: share.key, ltp: row.lastTradedPrice, prev: row.preClosePrice || null, o: row.openPrice || null, h: row.highPrice || null, l: row.lowPrice || null, v: row.volume,
+        atp: row.volume > 0 && row.value > 0 ? row.value * 1e7 / row.volume : null, yh: row.fiftyTwoWeekHigh || null, yl: row.fiftyTwoWeekLow || null, t: nseTime(row.latestTimestamp),
+      });
+    }
+    const indices = await nse.liveIndices();
+    for (const row of indices.rows) {
+      const index = symbols.indexByName(row.indexName);
+      const time = /^(\d{2})-(\w{3})-(\d{4}) (\d{2}:\d{2})/.exec(row.timeVal ?? '');
+      if (index && row.last > 0) quotes.push({ key: index.key, ltp: row.last, prev: row.previousClose || null, o: row.open || null, h: row.high || null, l: row.low || null, t: time ? Date.parse(`${time[1]} ${time[2]} ${time[3]} ${time[4]} GMT+0530`) : null });
+    }
+    for (const quote of quotes) live.put(quote.key, quote, 'nse');
+    return quotes;
+  }
+  function pull() {
+    pulling ??= (async () => {
+      const withToken = Boolean(tokens.read());
+      const quotes = await (withToken ? fromUpstox() : fromNse());
+      source = withToken ? 'Upstox' : 'NSE feed, a few minutes late';
+      pulledAt = clock.now();
+      noteRange(quotes);
+      return quotes;
+    })().finally(() => { pulling = null; });
+    return pulling;
+  }
+
+  return {
+    pull, fillRange,
+    range: key => loadRange().get(key) ?? null,
+    info: () => ({ at: pulledAt, source }),
+    /** How many minutes of today's trading are behind us, for the volume pace. */
+    elapsed() { const session = clock.session(); return session.phase === 'open' ? clock.minutes() - HOURS.open : HOURS.close - HOURS.open; },
+    breadth() {
+      const day = dayNumber(clock.latestSession());
+      let up = 0, down = 0, same = 0, highs = 0, lows = 0;
+      for (const share of symbols.shares()) {
+        const quote = live.get(share.key);
+        if (!quote?.prev || !quote.ltp || !quote.t || dayNumber(istDate(quote.t)) !== day) continue;
+        if (quote.ltp > quote.prev) up += 1; else if (quote.ltp < quote.prev) down += 1; else same += 1;
+        const past = history.statsOf(share.key);
+        const top = past?.high52 ?? quote.yh, bottom = past?.low52 ?? quote.yl;
+        if (top && quote.h >= top) highs += 1;
+        if (bottom && quote.l <= bottom) lows += 1;
+      }
+      return { day, up, down, same, highs, lows, at: pulledAt, source };
+    },
+    /** After 15:45: the day's bar for every share, index and future. */
+    async closeDay() {
+      const date = clock.latestClose(), quotes = await pull();
+      const session = dayNumber(date);
+      const fresh = quotes.filter(quote => quote.t && dayNumber(istDate(quote.t)) === session);
+      const written = history.closeDay(date, fresh);
+      live.saveBook();
+      log(`Closing bars for ${date}: ${written}`);
+      return `${written.toLocaleString('en-IN')} closing bars`;
+    },
+  };
+}

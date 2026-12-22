@@ -1,0 +1,104 @@
+/**
+ * Alerts. A rule fires when it becomes true, not for as long as it stays true. A rule that is
+ * already true when you add it waits until it has been false once.
+ */
+import { istDate } from './clock.mjs';
+
+const REPEATS = new Set(['once', 'daily', 'every']);
+const EVERY_GAP_MS = 60_000;
+
+export function createAlerts({ store, clock, live, scans, symbols, log = () => {}, onFire = () => {} }) {
+  let rules = [];
+  const memory = new Map();
+
+  function load() {
+    rules = store.docs('alert');
+    for (const rule of rules) if (!memory.has(rule.id)) memory.set(rule.id, new Map(Object.entries(rule.was ?? {})));
+    live.keep('alerts', keysOf(rules.filter(rule => rule.on)));
+  }
+  const keysOf = list => [...new Set(list.flatMap(rule => (rule.on === false ? [] : rule.scope === 'list' ? store.doc('list', rule.target)?.keys ?? [] : rule.scope === 'symbol' ? [rule.target] : [])))];
+
+  function check(rule) {
+    const clean = {
+      name: String(rule.name ?? '').trim().slice(0, 120), on: rule.on !== false, scope: rule.scope, target: String(rule.target ?? '').slice(0, 200),
+      rule: rule.scope === 'scan' ? '' : String(rule.rule ?? ''), repeat: rule.repeat, sound: rule.sound !== false,
+    };
+    const refuse = message => { throw Object.assign(new Error(message), { status: 400 }); };
+    if (!['symbol', 'list', 'scan'].includes(clean.scope)) refuse('Choose what the alert watches');
+    if (!clean.target) refuse('Choose what the alert watches');
+    if (!REPEATS.has(clean.repeat)) refuse('Choose how often it may fire');
+    if (clean.scope === 'scan') { if (!scans.list().some(scan => scan.id === clean.target)) refuse('That scan no longer exists'); }
+    else scans.check(clean.rule);
+    if (clean.scope === 'list' && !store.doc('list', clean.target)) refuse('That list no longer exists');
+    return clean;
+  }
+  function save(id, input) {
+    const saved = store.putDoc('alert', id, { ...check(input), fired: store.doc('alert', id)?.fired ?? null, count: store.doc('alert', id)?.count ?? 0, was: {} });
+    memory.delete(id); load();
+    // Look once now, so a rule that is already true does not fire at the next price.
+    if (saved.scope !== 'scan') for (const key of keysOf([saved])) memory.get(id).set(key, isTrue(saved, key));
+    remember(id);
+    return store.doc('alert', id);
+  }
+  const isTrue = (rule, key) => { try { return scans.valueFor(rule.rule, key) === true; } catch { return false; } };
+  /** Kept on disk, so a restart does not fire the same alert again. */
+  function remember(id, patch = {}) {
+    const rule = store.doc('alert', id);
+    if (!rule) return;
+    store.putDoc('alert', id, { ...rule, ...patch, was: Object.fromEntries(memory.get(id) ?? []) });
+    rules = store.docs('alert');
+  }
+
+  function mayFire(rule, key) {
+    if (!rule.fired) return true;
+    if (rule.repeat === 'once') return false;
+    if (rule.repeat === 'daily') return istDate(rule.fired) !== clock.today();
+    return clock.now() - (lastFor.get(rule.id + '|' + key) ?? 0) >= EVERY_GAP_MS;
+  }
+  const lastFor = new Map();
+  const figure = (value, digits = 2) => Number(value).toLocaleString('en-IN', { minimumFractionDigits: digits, maximumFractionDigits: Math.max(digits, Math.abs(value) < 10 ? 4 : digits) });
+  function fire(rule, key, extra = '') {
+    const quote = live.get(key), item = symbols.get(key), now = clock.now();
+    lastFor.set(rule.id + '|' + key, now);
+    const change = quote?.prev ? (quote.ltp / quote.prev - 1) * 100 : null;
+    const title = rule.name || `${item?.symbol ?? key}: ${rule.rule}`;
+    const detail = `${item?.symbol ?? key.split('|')[1]}${quote?.ltp ? ` ${figure(quote.ltp)}` : ''}${change === null ? '' : ` (${change >= 0 ? '+' : ''}${change.toFixed(1)}%)`}${extra}`;
+    const { lastInsertRowid } = store.run('INSERT INTO alert_log (rule,t,title,detail) VALUES (?,?,?,?)', rule.id, now, title, detail);
+    remember(rule.id, { fired: now, count: (rule.count ?? 0) + 1, ...(rule.repeat === 'once' ? { on: false } : {}) });
+    const event = { id: Number(lastInsertRowid), rule: rule.id, t: now, title, detail, key, sound: rule.sound };
+    live.tell('alert', event);
+    onFire(event);
+    if (rule.repeat === 'once') load();
+  }
+
+  /** Called with the keys whose price just changed. */
+  function onPrices(keys) {
+    for (const rule of rules) {
+      if (!rule.on || rule.scope === 'scan') continue;
+      const watched = rule.scope === 'symbol' ? [rule.target] : store.doc('list', rule.target)?.keys ?? [];
+      for (const key of watched) {
+        if (!keys.has(key)) continue;
+        const own = memory.get(rule.id), before = own.get(key), now = isTrue(rule, key);
+        if (before === now) continue;
+        own.set(key, now);
+        if (now && before === false && mayFire(rule, key)) { fire(rule, key); if (rule.repeat === 'once') break; } else remember(rule.id);
+      }
+    }
+  }
+  /** Called after the saved scans ran, with the shares that are new in each. */
+  function onScans(results) {
+    for (const rule of rules) {
+      if (!rule.on || rule.scope !== 'scan') continue;
+      const result = results.find(item => item.scan.id === rule.target);
+      for (const row of result?.fresh ?? []) { if (!mayFire(store.doc('alert', rule.id) ?? rule, row.key)) break; fire(store.doc('alert', rule.id) ?? rule, row.key, `, new in "${result.scan.name}"`); if (rule.repeat !== 'every') break; }
+    }
+  }
+  return {
+    load, save, onPrices: keys => { try { onPrices(keys); } catch (error) { log('Alerts failed: ' + error.message); } }, onScans,
+    list: () => rules,
+    remove(id) { memory.delete(id); const gone = store.dropDoc('alert', id); load(); return gone; },
+    turn(id, on) { const rule = store.doc('alert', id); if (!rule) throw Object.assign(new Error('That alert no longer exists'), { status: 404 }); return save(id, { ...rule, on }); },
+    log: (limit = 200) => store.all('SELECT * FROM alert_log ORDER BY t DESC, id DESC LIMIT ?', limit),
+    clearLog: () => store.run('DELETE FROM alert_log').changes,
+  };
+}

@@ -1,0 +1,241 @@
+/** Puts the parts together: sources, prices, history, scans, alerts, options and the timetable. */
+import fs from 'node:fs';
+import path from 'node:path';
+import { pairView } from '../../src/market-s/data/rates.js';
+import { METALS, metalChange, metalIn } from '../../src/market-s/data/metals.js';
+import { createAlerts } from './alerts.mjs';
+import { createBoard } from './board.mjs';
+import { addDays, createClock, dayNumber, dayText, istDate } from './clock.mjs';
+import { pivots } from './calc/indicators.mjs';
+import { createHealth } from './health.mjs';
+import { createHistory, MINUTE_DAYS } from './history.mjs';
+import { createJobs } from './jobs.mjs';
+import { createLive, isListed } from './live.mjs';
+import { createOptions } from './options.mjs';
+import { createScans } from './scans.mjs';
+import { createFunds } from './sources/funds.mjs';
+import { createNse } from './sources/nse.mjs';
+import { createUpstox } from './sources/upstox.mjs';
+import { createWorld } from './sources/world.mjs';
+import { createStore } from './store.mjs';
+import { createSymbols, NIFTY, pairKey } from './symbols.mjs';
+
+export const FIRST_LIST = Object.freeze({
+  name: 'My list',
+  keys: [NIFTY, 'NSE_INDEX|Nifty Bank', 'NSE_INDEX|India VIX', 'BSE_INDEX|SENSEX', 'NSE_EQ|INE002A01018', 'NSE_EQ|INE040A01034', 'NSE_EQ|INE009A01021', pairKey('USD', 'INR'), pairKey('OMR', 'INR'), 'METAL|XAU'],
+});
+const VALUE_INDICES = ['Nifty 50', 'Nifty Next 50', 'Nifty 500', 'Nifty Midcap 150', 'Nifty Smallcap 250', 'Nifty Bank', 'Nifty IT', 'Nifty FMCG', 'Nifty Auto', 'Nifty Pharma', 'Nifty Metal', 'Nifty Financial Services', 'Nifty Realty', 'Nifty Energy', 'Nifty PSU Bank'];
+const MINUTE = 60_000;
+
+export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, WebSocketImpl, wait, describe, makeWorld = createWorld, log = () => {} }) {
+  const store = createStore(paths.database, { now });
+  let holidays = new Map();
+  const loadHolidays = () => { holidays = new Map(store.all('SELECT day,name FROM holidays').map(row => [dayText(row.day), row.name])); };
+  loadHolidays();
+  const clock = createClock({ now, holidays: () => holidays });
+  const health = createHealth({ store, clock });
+  const upstox = createUpstox({ tokens, fetchImpl, health, now, wait });
+  const nse = createNse({ fetchImpl, health, now, wait });
+  const live = createLive({ clock, store, upstox, tokens, health, log, ...(WebSocketImpl ? { WebSocketImpl } : {}) });
+  const symbols = createSymbols({ store, upstox, clock, book: live.book });
+  symbols.load();
+  const history = createHistory({ store, upstox, clock, book: live.book, symbols, log });
+  const board = createBoard({ clock, store, live, symbols, upstox, nse, history, tokens, log });
+  const scans = createScans({ store, clock, live, symbols, board, history });
+  const alerts = createAlerts({ store, clock, live, scans, symbols, log });
+  const options = createOptions({ store, clock, upstox, live, symbols, log });
+  const funds = createFunds({ store, clock, health, live, fetchImpl, now, wait });
+  const world = makeWorld({ store, clock, health, ...(describe ? { describe } : {}), onChange: showWorld });
+
+  /** Currency, metals and coins become prices like any other. */
+  function showWorld(id) {
+    const rates = world.value('rates');
+    if (id === 'rates' && rates) {
+      for (const item of symbols.search('inr', 60).concat(symbols.search('omr', 60))) {
+        if (!item.key.startsWith('FX|')) continue;
+        const view = pairView(rates, item.symbol);
+        if (view) live.put(item.key, { ltp: view.rate, prev: view.change === null ? null : view.rate / (1 + view.change), t: Date.parse(view.date + 'T00:00:00Z') }, 'rates');
+      }
+    }
+    for (const symbol of Object.keys(METALS)) {
+      const value = world.value('metal:' + symbol), rupees = value && metalIn(value, rates, 'INR');
+      if ((id === 'rates' || id === 'daystart' || id === 'metal:' + symbol) && rupees) {
+        const change = metalChange(value, world.value('daystart'));
+        live.put('METAL|' + symbol, { ltp: rupees, prev: change === null ? null : rupees / (1 + change), usd: value.usd, t: value.at }, 'metals');
+      }
+    }
+    const crypto = world.value('crypto');
+    if (id === 'crypto' && crypto) for (const [code, coin] of Object.entries(crypto.coins)) live.put('COIN|' + code, { ltp: coin.usd, prev: coin.change === null ? null : coin.usd / (1 + coin.change), t: crypto.at }, 'crypto');
+    live.tell('world', { id });
+  }
+
+  if (!store.docs('list').length) store.putDoc('list', 'my-list', FIRST_LIST);
+  function keepLists() { live.keep('lists', [...new Set(store.docs('list').flatMap(list => list.keys ?? []))]); }
+  live.keep('always', [NIFTY, 'NSE_INDEX|Nifty Bank', 'NSE_INDEX|India VIX']);
+  keepLists();
+  alerts.load();
+  live.onPrices(alerts.onPrices);
+
+  // ---- timetable ----
+  const hasToken = () => Boolean(tokens.read());
+  const order = () => {
+    const first = new Set([...live.keptKeys()].filter(isListed)), futures = symbols.withFutures();
+    const traded = symbols.shares().map(row => { const quote = live.get(row.key); return [quote?.v ? quote.v * quote.ltp : 0, row.key]; }).sort((a, b) => b[0] - a[0]).map(([, key]) => key);
+    return [...new Set([...first, ...symbols.indices().map(row => row.key), ...traded.filter(key => futures.has(key)), ...traded])];
+  };
+  const fill = () => { history.fillInBackground(order).catch(error => log('History stopped: ' + error.message)); };
+
+  async function saveFlows() {
+    let days = 0;
+    for (const [who, kinds] of [['fii', ['NSE_EQ|CASH', 'NSE_FO|INDEX_FUTURES', 'NSE_FO|INDEX_OPTIONS', 'NSE_FO|STOCK_FUTURES', 'NSE_FO|STOCK_OPTIONS']], ['dii', ['NSE_EQ|CASH']]]) {
+      for (const kind of kinds) {
+        const rows = await upstox.flows(who, kind);
+        store.together(() => { for (const row of rows) store.run('INSERT OR REPLACE INTO flows VALUES (?,?,?,?,?)', `${who}|${kind}`, dayNumber(istDate(row.t)), row.buy, row.sell, JSON.stringify(row.raw)); });
+        days = Math.max(days, rows.length);
+      }
+    }
+    return `${days} days`;
+  }
+  const putIndexDay = rows => store.together(() => {
+    for (const row of rows) if (row.indexName && row.date) store.run('INSERT OR REPLACE INTO index_value VALUES (?,?,?,?,?,?)', row.indexName, dayNumber(row.date), row.close ?? null, row.pe || null, row.pb || null, row.divYield || null);
+  });
+  async function saveIndexDay() {
+    const date = clock.latestClose(), day = await nse.indexDay(date);
+    if (day.date !== date) throw new Error(`NSE has not published ${date} yet`);
+    putIndexDay(day.indices);
+    const breadth = await nse.breadth(date);
+    store.run('INSERT OR REPLACE INTO breadth VALUES (?,?,?,?)', dayNumber(breadth.date), breadth.advances, breadth.declines, breadth.unchanged);
+    return `${day.indices.length} indices for ${date}`;
+  }
+  /** Two years of index P/E, which is all NSE keeps here. From then on this program keeps its own. */
+  async function backfillIndexValue() {
+    const done = new Set(store.doc('progress', 'index-value')?.done ?? []);
+    for (const name of VALUE_INDICES) {
+      if (done.has(name)) continue;
+      try {
+        const year = await nse.indexHistory(name);
+        putIndexDay(year.data);
+        try { putIndexDay((await nse.indexHistory(name, addDays(year.from_date, -1))).data); } catch (error) { if (error.code !== 'empty') throw error; }
+      } catch (error) { if (error.code !== 'empty') throw error; }
+      done.add(name); store.putDoc('progress', 'index-value', { done: [...done] });
+    }
+    return `${done.size} indices`;
+  }
+  async function saveHolidays() {
+    const rows = (await upstox.holidays()).filter(row => row.closed_exchanges?.includes('NSE'));
+    store.together(() => { for (const row of rows) store.run('INSERT OR REPLACE INTO holidays VALUES (?,?,?)', dayNumber(row.date), row.description, row.closed_exchanges.join(',')); });
+    loadHolidays();
+    return `${rows.length} NSE holidays`;
+  }
+  async function saveIpos() {
+    let count = 0;
+    for (const status of ['open', 'upcoming', 'closed', 'listed']) {
+      const rows = await upstox.ipos(status);
+      count += rows.length;
+      store.together(() => { for (const row of rows) store.run('INSERT INTO ipos VALUES (?,?,?,?) ON CONFLICT DO UPDATE SET status=excluded.status,json=excluded.json,t=excluded.t', row.id, status, JSON.stringify(row), now()); });
+    }
+    return `${count} issues`;
+  }
+  async function saveShareNews() {
+    const shares = [...live.keptKeys()].filter(key => key.startsWith('NSE_EQ|')).slice(0, 60);
+    if (!shares.length) return 'No shares on your lists';
+    let count = 0;
+    for (let at = 0; at < shares.length; at += 20) {
+      for (const [key, rows] of await upstox.news(shares.slice(at, at + 20))) {
+        for (const row of Array.isArray(rows) ? rows : []) {
+          if (!/^https:\/\//.test(row.article_link ?? '') || !row.published_time || !row.heading) continue;
+          const held = store.get('SELECT keys FROM news WHERE id=?', row.article_link);
+          const keys = new Set((held?.keys ?? '').split(',').filter(Boolean)).add(key);
+          store.run('INSERT INTO news VALUES (?,?,?,?,?,?,?) ON CONFLICT DO UPDATE SET keys=excluded.keys', row.article_link, row.published_time, String(row.heading).slice(0, 300), row.article_link, 'Upstox', '', [...keys].join(','));
+          count += 1;
+        }
+      }
+    }
+    return `${count} stories`;
+  }
+  function clean() {
+    const days = store.doc('settings', 'keep') ?? {}, before = count => dayNumber(addDays(clock.today(), -count));
+    store.run('DELETE FROM candles_min WHERE t<?', Math.floor(now() / MINUTE) - (days.minutes ?? MINUTE_DAYS) * 1440);
+    store.run("UPDATE coverage SET first=MAX(first,?) WHERE kind='min'", before(days.minutes ?? MINUTE_DAYS));
+    store.run("DELETE FROM snaps WHERE kind='chain' AND t<?", now() - (days.options ?? 60) * 1440 * MINUTE);
+    store.run("DELETE FROM snaps WHERE kind='first15' AND t<?", before(30));
+    store.run('DELETE FROM news WHERE t<?', now() - (days.news ?? 90) * 1440 * MINUTE);
+    store.run('DELETE FROM alert_log WHERE t<?', now() - 365 * 1440 * MINUTE);
+  }
+  function backup(name = clock.today()) {
+    live.saveBook();
+    const { bytes } = store.backup(paths.backups, name);
+    return `${(bytes / 1048576).toFixed(0)} MB`;
+  }
+
+  const jobs = createJobs({
+    store, clock, log, onChange: id => live.tell('job', { id }),
+    jobs: [
+      { id: 'symbols', label: 'Symbol lists', at: ['08:30'], days: 'all', run: async () => { const note = await symbols.refresh(); showWorld('rates'); fill(); return note; } },
+      { id: 'holidays', label: 'Exchange holidays', at: ['08:32'], days: 'all', ready: hasToken, run: saveHolidays },
+      { id: 'warm', label: 'Averages for the scans', at: ['08:45'], days: 'trading', run: async () => `${(await history.warm(symbols.shares().map(row => row.key))).toLocaleString('en-IN')} shares` },
+      { id: 'close', label: 'Closing bars', at: ['15:50'], days: 'trading', ready: () => symbols.count() > 1_000, run: async () => { const note = await board.closeDay(); fill(); return note; } },
+      { id: 'minutes', label: 'One-minute bars of your lists', at: ['16:00'], days: 'trading', run: async () => { const keys = [...live.keptKeys()].filter(isListed); for (const key of keys) await history.fillMinutes(key, 5, { background: true }); return `${keys.length} symbols`; } },
+      { id: 'index-day', label: 'Index value and breadth', at: ['18:45', '20:45'], days: 'trading', run: saveIndexDay },
+      { id: 'index-past', label: 'Two years of index P/E', at: ['19:00'], days: 'all', run: backfillIndexValue },
+      { id: 'flows', label: 'FII and DII', at: ['18:45', '20:45'], days: 'trading', ready: hasToken, run: saveFlows },
+      { id: 'nav', label: 'Fund NAVs', at: ['05:15', '10:15', '21:15'], days: 'all', run: () => funds.refreshAll() },
+      { id: 'ipos', label: 'IPO list', at: ['09:05', '13:05', '17:05'], days: 'all', ready: hasToken, run: saveIpos },
+      { id: 'share-news', label: 'News on your shares', at: ['08:40', '11:00', '13:00', '15:00', '18:00'], days: 'all', ready: hasToken, run: saveShareNews },
+      { id: 'rates-past', label: 'Currency rates since 1999', at: ['03:30'], days: 'all', run: () => world.loadLongHistory() },
+      { id: 'backup', label: 'Backup and tidy', at: ['23:45'], days: 'all', run: () => { clean(); return backup(); } },
+    ],
+  });
+
+  // ---- while the market trades ----
+  const timers = new Set();
+  const every = (ms, work, label) => {
+    let busy = false;
+    const timer = setInterval(async () => { if (busy) return; busy = true; try { await work(); } catch (error) { log(`${label}: ${error.message}`); } finally { busy = false; } }, ms);
+    timers.add(timer);
+  };
+  let boardAt = 0;
+  async function runBoard(force = false) {
+    const session = clock.session(), gap = hasToken() ? MINUTE : 3 * MINUTE;
+    if (!symbols.count() || (!force && (session.phase === 'closed' || now() - boardAt < gap - 2_000))) return;
+    boardAt = now();
+    await board.pull();
+    alerts.onScans(scans.runSaved());
+    live.tell('board', board.info());
+  }
+
+  const app = {
+    store, clock, health, upstox, nse, live, symbols, history, board, scans, alerts, options, funds, world, jobs, tokens, paths, log,
+    keepLists, runBoard, backup, clean, fill,
+    start() {
+      live.start(); world.start(); jobs.start();
+      every(5_000, () => runBoard(), 'Prices');
+      every(20_000, async () => { if (hasToken() && ['open', 'auction', 'late'].includes(clock.session().phase)) await options.snapKept(); }, 'Options');
+      every(5 * MINUTE, () => { health.save(); if (clock.moving()) live.saveBook(); }, 'Saving');
+      every(60 * MINUTE, () => fill(), 'History');
+      // Once at the start, so the screens show the newest close even on a holiday.
+      const first = setTimeout(() => { runBoard(true).then(() => board.fillRange()).catch(error => log('First prices: ' + error.message)); fill(); }, 4_000);
+      timers.add(first);
+    },
+    async stop() {
+      for (const timer of timers) { clearInterval(timer); clearTimeout(timer); }
+      timers.clear(); jobs.stop(); history.stopBackground(); world.stop(); live.stop();
+      health.save(); live.saveBook(); store.close();
+    },
+    /** Day figures and price levels for one symbol. */
+    async levels(key) {
+      const quote = live.get(key), stats = isListed(key) ? (await history.days(key, { count: 300 }), history.statsOf(key)) : null;
+      return {
+        key, quote, range: board.range(key), pivots: stats?.ph ? pivots({ h: stats.ph, l: stats.pl, c: stats.pc }) : null,
+        previous: stats ? { high: stats.ph, low: stats.pl, close: stats.pc, day: stats.day } : null, atr: stats?.atr ?? null, usualVolume: stats?.vol20 ?? null, high52: stats?.high52 ?? null, low52: stats?.low52 ?? null,
+      };
+    },
+    backups: () => (fs.existsSync(paths.backups) ? fs.readdirSync(paths.backups).filter(name => /^market-b-[\w-]+\.sqlite$/.test(name)).map(name => ({ name, bytes: fs.statSync(path.join(paths.backups, name)).size, t: fs.statSync(path.join(paths.backups, name)).mtimeMs })).sort((a, b) => b.t - a.t) : []),
+    restore(name) {
+      if (!app.backups().some(item => item.name === name)) throw Object.assign(new Error('That backup no longer exists'), { status: 404 });
+      store.restore(path.join(paths.backups, name));
+      loadHolidays(); symbols.load(); history.forgetAll(); keepLists(); alerts.load();
+    },
+  };
+  return app;
+}
