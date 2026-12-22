@@ -1,0 +1,37 @@
+{
+  "version": "hub-retention-v1",
+  "kind": "hub_rolling_retention",
+  "freshHours": 36,
+  "renewalHours": 36,
+  "maximumDisplayHours": 168,
+  "socialMaximumDisplayHours": 72,
+  "maxSnapshotAgeHours": 12,
+  "futureSkewMinutes": 5,
+  "maxItems": 400,
+  "maxSnapshotBytes": 3000000,
+  "maxReportBytes": 150000,
+  "sourceSections": {
+    "sports": "sports",
+    "science": "science",
+    "health": "health",
+    "gaming": "gaming",
+    "technology": "technology",
+    "entertainment": "entertainment",
+    "business": "business"
+  },
+  "reservedPerGroup": 12,
+  "categorySoftCaps": {
+    "sports": 130,
+    "science": 50,
+    "health": 50,
+    "gaming": 60,
+    "technology": 30,
+    "entertainment": 40,
+    "business": 40
+  },
+  "inputs": {
+    "githubSections": "artifacts/hub/hub_feeds.json",
+    "rolling": "public/newsdata/hub_retained_latest.json",
+    "report": "public/newsdata/hub_retention_report.json"
+  }
+}

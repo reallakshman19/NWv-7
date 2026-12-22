@@ -216,7 +216,7 @@ DESTINATION_REGISTRY: list[dict] = [
     {
         "destination": "Buzz",
         "route": "/tech-social",
-        "navLabel": "Buzz",
+        "navLabel": "Hub",
         "destinationType": "feed_trend",
         "migrationStatus": "DERIVED",
         "expectedStaticJson": ["public/newsdata/sections_latest.json"],

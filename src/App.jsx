@@ -266,7 +266,7 @@ function App() {
                         <Route
                           path="/tech-social"
                           element={
-                            <ErrorBoundary label="Buzz Hub">
+                            <ErrorBoundary label="Hub">
                               <TechSocialPage />
                             </ErrorBoundary>
                           }

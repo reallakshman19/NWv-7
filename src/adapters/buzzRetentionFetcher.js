@@ -11,7 +11,12 @@ const MAX_STORY_AGE_MS = 7 * 24 * H;
 const MAX_SOCIAL_AGE_MS = 72 * H;
 const MAX_BYTES = 3_000_000;
 const MAX_ITEMS = 400;
-const SECTIONS = new Set(['entertainment', 'social', 'technology']);
+// Two published files share this contract: the original Buzz lanes, and the
+// Hub's extra categories, which have their own policy and publisher list.
+const BUZZ = Object.freeze({ kind: 'buzz_rolling_retention', policy: 'buzz-retention-v1',
+  sections: ['entertainment', 'social', 'technology'], path: 'newsdata/buzz_retained_latest.json', origin: 'github_rss_rolling' });
+const HUB = Object.freeze({ kind: 'hub_rolling_retention', policy: 'hub-retention-v1',
+  sections: ['sports', 'science', 'health', 'gaming', 'technology', 'entertainment', 'business'], path: 'newsdata/hub_retained_latest.json', origin: 'github_rss_hub' });
 const LOW = new Set(['low', 'unknown', 'fallback']);
 const SOURCE_BAD = new Set(['missing', 'invalid', 'fetch_time_fallback', 'fetchedat', 'unknown']);
 const BLOCKED = new Set(['withdrawn', 'retracted', 'removed', 'cancelled', 'canceled']);
@@ -32,8 +37,8 @@ function validHttp(value) {
   }
 }
 
-function storyEligible(item, now, generated) {
-  if (!item || !SECTIONS.has(item.buzzSection) || !validHttp(item.url || item.link)) return false;
+function storyEligible(item, now, generated, sections) {
+  if (!item || !sections.includes(item.buzzSection) || !validHttp(item.url || item.link)) return false;
   if (!String(item.title || '').trim() || item.suppressionReason || item.withdrawnAt || BLOCKED.has(String(item.status || '').toLowerCase())) return false;
   const published = ms(item.publishedAt);
   const deadline = ms(item.retention?.displayUntil);
@@ -52,9 +57,9 @@ function storyEligible(item, now, generated) {
   return deadline === expected && ms(item.retention?.freshUntil) === published + 36 * H;
 }
 
-export function qualifyBuzzRetainedSnapshot(snapshot, now = Date.now()) {
-  if (!snapshot || snapshot.schemaVersion !== 1 || snapshot.kind !== 'buzz_rolling_retention'
-    || snapshot.policyVersion !== 'buzz-retention-v1' || !Array.isArray(snapshot.items)
+export function qualifyBuzzRetainedSnapshot(snapshot, now = Date.now(), spec = BUZZ) {
+  if (!snapshot || snapshot.schemaVersion !== 1 || snapshot.kind !== spec.kind
+    || snapshot.policyVersion !== spec.policy || !Array.isArray(snapshot.items)
     || snapshot.items.length > MAX_ITEMS || snapshot.maxItems !== MAX_ITEMS || snapshot.maxBytes !== MAX_BYTES) {
     return { ok: false, reason: 'unsupported_buzz_retention', sections: {}, items: [] };
   }
@@ -65,17 +70,17 @@ export function qualifyBuzzRetainedSnapshot(snapshot, now = Date.now()) {
   // The publishing snapshot may become stale during an outage, but its
   // independently verified stories stay eligible until their own deadlines.
   const stale = now - generated > RETAINED_MAX_AGE_MS;
-  const counts = { entertainment: [], social: [], technology: [] };
+  const counts = Object.fromEntries(spec.sections.map(section => [section, []]));
   let invalid = 0;
   for (const item of snapshot.items) {
-    if (!storyEligible(item, now, generated)) {
+    if (!storyEligible(item, now, generated, spec.sections)) {
       invalid += 1;
       continue;
     }
     counts[item.buzzSection].push({
       ...item,
       _buzzRetained: true,
-      _buzzRetentionSource: 'github_rss_rolling',
+      _buzzRetentionSource: spec.origin,
     });
   }
   return { ok: Object.values(counts).some(rows => rows.length > 0),
@@ -85,16 +90,16 @@ export function qualifyBuzzRetainedSnapshot(snapshot, now = Date.now()) {
     source: snapshot.source || null, generatedAt: generated };
 }
 
-export function buzzRetentionUrl() {
+export function buzzRetentionUrl(path = BUZZ.path) {
   // Consume only the reviewed Pages release, not an unpinned main-branch blob.
   // The rolling publication workflow alone does not authorize a Pages deploy.
   const base = import.meta.env.BASE_URL || '/';
-  return `${base.endsWith('/') ? base.slice(0, -1) : base}/newsdata/buzz_retained_latest.json`;
+  return `${base.endsWith('/') ? base.slice(0, -1) : base}/${path}`;
 }
 
 async function readBuzzRetainedSnapshot({
   now = Date.now(), timeoutMs = BUZZ_RETAINED_TIMEOUT_MS,
-  fetcher = globalThis.fetch, url = buzzRetentionUrl(),
+  fetcher = globalThis.fetch, spec = BUZZ, url = buzzRetentionUrl(spec.path),
 } = {}) {
   const controller = new AbortController();
   let timer;
@@ -112,7 +117,7 @@ async function readBuzzRetainedSnapshot({
     if (contentLength > MAX_BYTES) throw new Error('buzz_retention_oversize');
     const body = await response.text();
     if (new TextEncoder().encode(body).length > MAX_BYTES) throw new Error('buzz_retention_oversize');
-    const qualified = qualifyBuzzRetainedSnapshot(JSON.parse(body), now);
+    const qualified = qualifyBuzzRetainedSnapshot(JSON.parse(body), now, spec);
     return { ...qualified, failed: !qualified.ok };
   };
 
@@ -129,17 +134,25 @@ async function readBuzzRetainedSnapshot({
 
 // Buzz and Following are consumers of the same published file. Join an active
 // default request without extending eligibility or reusing completed failures.
-let sharedBuzzRetention = null,sharedBuzzVersion='';
-export function loadBuzzRetainedSnapshot(options) {
-  if (options !== undefined) return readBuzzRetainedSnapshot(options);
-  const version=publicationFingerprint(['newsdata/buzz_retained_latest.json']);
-  if (sharedBuzzRetention&&sharedBuzzVersion===version) return sharedBuzzRetention;
-  const remote=sharedPublicationUrl('newsdata/buzz_retained_latest.json');
-  const read=remote?newestPublication([remote,buzzRetentionUrl()],async url=>{
-    const value=await readBuzzRetainedSnapshot({url});
-    return value.ok?value:null;
-  },value=>value.generatedAt).then(result=>result?.value??{ok:false,failed:true,reason:'buzz_retention_unavailable',sections:{},items:[]}):readBuzzRetainedSnapshot();
-  const task=read.finally(() => { if(sharedBuzzRetention===task)sharedBuzzRetention=null; });
-  sharedBuzzVersion=version;sharedBuzzRetention=task;
+const shared = new Map();
+function loadShared(spec) {
+  const version = publicationFingerprint([spec.path]);
+  const active = shared.get(spec);
+  if (active && active.version === version) return active.task;
+  const remote = sharedPublicationUrl(spec.path);
+  const read = remote ? newestPublication([remote, buzzRetentionUrl(spec.path)], async url => {
+    const value = await readBuzzRetainedSnapshot({ url, spec });
+    return value.ok ? value : null;
+  }, value => value.generatedAt).then(result => result?.value ?? { ok: false, failed: true, reason: 'buzz_retention_unavailable', sections: {}, items: [] })
+    : readBuzzRetainedSnapshot({ spec });
+  const task = read.finally(() => { if (shared.get(spec)?.task === task) shared.delete(spec); });
+  shared.set(spec, { version, task });
   return task;
+}
+export function loadBuzzRetainedSnapshot(options) {
+  return options !== undefined ? readBuzzRetainedSnapshot(options) : loadShared(BUZZ);
+}
+/** Sports, science, health, gaming and extra publishers for the Hub. */
+export function loadHubRetainedSnapshot(options) {
+  return options !== undefined ? readBuzzRetainedSnapshot({ ...options, spec: HUB }) : loadShared(HUB);
 }

@@ -6,6 +6,7 @@ import { normalizeHomeMode, normalizeHomeExecution, DEFAULT_TIMELINE_SETTINGS, n
 import { DEFAULT_NEWS_SETTINGS, DEFAULT_NEWSPAPER_SETTINGS, resolveNewsAgeLimit } from '../config/settings_news.js';
 import { DEFAULT_WEATHER_SETTINGS } from '../config/settings_weather.js';
 import { DEFAULT_MARKET_SETTINGS, normalizeMarketSettings } from '../config/settings_market.js';
+import { DEFAULT_HUB_SETTINGS, normalizeHubSettings } from '../config/hubCategories.js';
 import { DEFAULT_UPAHEAD_SETTINGS } from '../config/settings_upahead.js';
 import {
     makeStorageWriteFailure,
@@ -88,48 +89,49 @@ export const DEFAULT_SETTINGS = {
     },
     // User additions to built-in section keywords. An empty list clears the additions.
     sectionKeywords: {},
-    // Buzz Hub entertainment region classification keywords (configurable)
+    // Hub entertainment words the reader can edit. The full built-in list, and the
+    // ambiguous words retired from it, live in config/hubCategories.js.
     buzzRegionKeywords: {
         tamil: [
-            'vijay', 'ajith', 'rajini', 'kamal', 'dhanush', 'suriya', 'vikram', 'simbu',
+            'vijay', 'ajith', 'rajini', 'dhanush', 'suriya', 'vikram', 'simbu',
             'siva karthikeyan', 'trisha', 'nayanthara', 'anirudh', 'ar rahman', 'kollywood',
             'thalapathy', 'thala', 'udhayanidhi', 'vetri maaran', 'lokesh', 'nelson',
             'jailer 2', 'leo movie', 'kanguva', 'indian 2', 'vettaiyan', 'viduthalai',
             'karthi', 'sethupathi', 'rajinikanth', 'kamal haasan', 'lokesh kanagaraj',
             'tamil cinema', 'tamil film', 'tamil movie', 'tamil actor', 'tamil actress',
-            'kollywood news', 'kollywood update', 'vadivelu', 'yogi babu',
-            'atlee', 'shankar director', 'karthik subbaraj',
+            'vadivelu', 'yogi babu',
+            'atlee', 'karthik subbaraj',
         ],
         hindi: [
             'shah rukh', 'srk', 'salman', 'aamir', 'ranbir', 'alia', 'deepika', 'ranveer',
             'kareena', 'akshay', 'bachchan', 'bollywood', 'hrithik', 'katrina', 'vicky kaushal',
-            'karan johar', 'yrf', 'dharma', 'pathaan', 'jawan', 'tiger 3', 'dunki',
+            'karan johar', 'yrf', 'pathaan', 'jawan', 'tiger 3', 'dunki',
             'war 2', 'singham', 'amitabh', 'salman khan', 'aamir khan', 'akshay kumar',
             'kajol', 'mukerji', 'mukherjee', 'hindi cinema', 'hindi film', 'hindi movie',
-            'hindi actor', 'hindi actress', 'bollywood news', 'bollywood update',
+            'hindi actor', 'hindi actress',
             'hombale films', 'dharma productions', 'excel entertainment',
-            'marathi', 'bhojpuri', 'punjabi film', 'tollywood',
+            'bhojpuri', 'punjabi film',
         ],
         hollywood: [
-            'oscar', 'grammy', 'emmy', 'golden globe', 'marvel', 'dc', 'disney', 'warner bros',
-            'universal', 'tom cruise', 'dicaprio', 'nolan', 'avengers', 'spider-man', 'batman',
+            'oscar', 'grammy', 'emmy', 'golden globe', 'marvel', 'disney', 'warner bros',
+            'tom cruise', 'dicaprio', 'nolan', 'avengers', 'spider-man', 'batman',
             'superman', 'taylor swift', 'beyonce', 'kim kardashian', 'kanye', 'justin bieber',
-            'selena gomez', 'zendaya', 'hollywood', 'bad bunny', 'rihanna', 'drake',
-            'variety', 'deadline', 'hollywood reporter', 'indiewire', 'screen rant',
+            'selena gomez', 'zendaya', 'hollywood', 'bad bunny', 'rihanna',
+            'hollywood reporter', 'indiewire',
             'bruce willis', 'baywatch', 'lionsgate', 'game of thrones', 'house of the dragon',
-            'got', 'hotd', 'emilia clarke', 'florence pugh', 'margot robbie', 'ryan reynolds',
+            'emilia clarke', 'florence pugh', 'margot robbie', 'ryan reynolds',
             'chris hemsworth', 'chris evans', 'robert downey', 'scarlett johansson',
             'jennifer lawrence', 'anne hathaway', 'cate blanchett', 'meryl streep',
             'brad pitt', 'angelina jolie', 'johnny depp', 'keanu reeves',
-            'euphoria', 'stranger things', 'succession', 'last of us', 'yellowstone',
-            'paramount', 'sony pictures', 'a24', 'mgm', 'columbia pictures',
+            'euphoria', 'stranger things', 'last of us', 'yellowstone',
+            'sony pictures', 'a24', 'columbia pictures',
         ],
         ott: [
             'netflix', 'prime video', 'amazon prime', 'hotstar', 'disney+', 'sonyliv',
-            'zee5', 'aha', 'hulu', 'max', 'apple tv', 'streaming', 'web series',
-            'limited series', 'ott release', 'ott platform', 'ott', 'ott exclusive',
-            'original series', 'season 2', 'season 3', 'season 4', 'binge',
-            'jiocinema', 'mxplayer', 'voot', 'altbalaji',
+            'zee5', 'hulu', 'apple tv', 'streaming', 'web series',
+            'limited series', 'ott',
+            'original series',
+            'jiocinema', 'mxplayer', 'altbalaji',
         ],
     },
     weather: { ...DEFAULT_WEATHER_SETTINGS, models: { ecmwf: true, gfs: true, icon: true }, cities: ['chennai', 'trichy', 'muscat'], showHumidity: true, showWind: false },
@@ -151,6 +153,7 @@ export const DEFAULT_SETTINGS = {
     highImpactKeywords: ['Budget', 'Election', 'Summit', 'Treaty', 'War', 'Crash', 'Landfall', 'Verdict', 'Resigns', 'Assassination'],
     upAhead: DEFAULT_UPAHEAD_SETTINGS,
     sectionOverrides: {},
+    hub: DEFAULT_HUB_SETTINGS,
     timeline: DEFAULT_TIMELINE_SETTINGS,
     newspaper: DEFAULT_NEWSPAPER_SETTINGS,
     enableNewScoring: DEFAULT_NEWS_SETTINGS.enableNewScoring,
@@ -181,6 +184,7 @@ function normalizeSettings(stored) {
     const merged = deepMerge(defaults, migrateSettings(stored));
     merged.market = normalizeMarketSettings(merged.market);
     merged.insight = insightReaderSettings(merged.insight);
+    merged.hub = normalizeHubSettings(merged.hub);
     merged.uiMode = normalizeHomeMode(merged.uiMode);
     merged.homeExecution = normalizeHomeExecution(merged.homeExecution);
     merged.timeline = normalizeTimelineSettings(merged.timeline);
@@ -408,6 +412,16 @@ export function removeFollowedTopic(topicId) {
     if (!saveSettings(nextSettings)) {
         return makeStorageWriteFailure(STORAGE_KEYS.SETTINGS);
     }
+    notifyFollowedTopicsChanged();
+    return { ok: true };
+}
+
+export function updateFollowedTopic(topicId, change) {
+    const settings = getSettings();
+    const followedTopics = Array.isArray(settings.followedTopics) ? settings.followedTopics : [];
+    if (!followedTopics.some(topic => topic.id === topicId)) return { ok: false, reason: 'not-found', error: 'Topic was not found' };
+    const nextSettings = { ...settings, followedTopics: followedTopics.map(topic => (topic.id === topicId ? { ...topic, ...change, id: topic.id } : topic)) };
+    if (!saveSettings(nextSettings)) return makeStorageWriteFailure(STORAGE_KEYS.SETTINGS);
     notifyFollowedTopicsChanged();
     return { ok: true };
 }

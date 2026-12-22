@@ -4,7 +4,10 @@ import { load as loadSectionsDataset } from './sectionsDataset.js';
 import { loadBuzzRetainedSnapshot } from '../../adapters/buzzRetentionFetcher.js';
 
 vi.mock('./sectionsDataset.js', () => ({ load: vi.fn() }));
-vi.mock('../../adapters/buzzRetentionFetcher.js', () => ({ loadBuzzRetainedSnapshot: vi.fn() }));
+vi.mock('../../adapters/buzzRetentionFetcher.js', () => ({
+  loadBuzzRetainedSnapshot: vi.fn(),
+  loadHubRetainedSnapshot: vi.fn().mockResolvedValue({ ok: false, sections: {}, items: [] }),
+}));
 vi.mock('../../services/rssAggregator.js', () => ({ fetchSectionNews: vi.fn().mockResolvedValue([]) }));
 
 const { classifyEntertainment, classifyEntertainmentItem, splitTechnologyCards } = __buzzDatasetInternalsForTest;

@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useState, useEffect, useContext, useRef, useMemo, useCallback } from 'react';
-import { getSettings, addFollowedTopic, removeFollowedTopic, addReadArticle, isArticleRead } from '../utils/storage.js';
+import { getSettings, addFollowedTopic, removeFollowedTopic, updateFollowedTopic, addReadArticle, isArticleRead } from '../utils/storage.js';
 import { fetchTopicNews } from '../services/topicService.js';
 import {beginOperation} from '../data/diagnosticsStore.js';
 import {topicScopes} from '../data/observability/topicScopes.js';
@@ -20,6 +20,13 @@ import {
     mergeFollowingLedger, readFollowingNotices,
 } from '../services/followingWatch.js';
 
+import { useFollowingStories } from './useFollowingStories.js';
+import { searchedReports } from '../services/followingArchive.js';
+import { catchUp, groupTopicStories, arrangeStories } from '../services/followingStories.js';
+import { DEFAULT_QUIET, forgetTopics, isQuiet, planStoryAlerts } from '../services/followingStoryBook.js';
+import { FOLLOWING_SEARCH_KEY, canSearchPrivately, dueTopics, readSearchState, recordSearch, writeSearchState } from '../services/followingSchedule.js';
+
+const QUIET_KEY = 'newsapp.following.quiet.v1';
 const TopicContext = createContext(null);
 const EMPTY_NEWS = Object.freeze({});
 const BUZZ_REUSE_MS = 5 * 60 * 1000;
@@ -35,12 +42,18 @@ function getTopicKey(topic) {
 function isDuplicateTopic(existing, topic) {
     return existing.some(item => getTopicKey(item) === getTopicKey(topic));
 }
+const listOf = value => [...new Set((Array.isArray(value) ? value : []).map(item => String(item).replace(/["()]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60)).filter(Boolean))].slice(0, 8);
+function readQuiet() {
+    try { return { ...DEFAULT_QUIET, ...JSON.parse(localStore()?.getItem(QUIET_KEY) || '{}') }; } catch { return DEFAULT_QUIET; }
+}
 function normalizeTopic(topic) {
     const query = String(topic?.query || topic?.name || '').trim().slice(0, 140);
     const name = String(topic?.name || query).trim().slice(0, 100);
     return {
         name, query, icon: topic?.icon || '📰',
-        options: { ...inferTopicCountryEdition(query), timeRange: '7d', ...(topic?.options || {}) },
+        options: { ...inferTopicCountryEdition(query), timeRange: '7d', ...(topic?.options || {}),
+            ...(topic?.options?.includeTerms ? { includeTerms: listOf(topic.options.includeTerms) } : {}),
+            ...(topic?.options?.excludeTerms ? { excludeTerms: listOf(topic.options.excludeTerms) } : {}) },
     };
 }
 function localStore() {
@@ -113,6 +126,9 @@ export function TopicProvider({ children }) {
     const [clock, setClock] = useState(Date.now);
     const [readSettings, setReadSettings] = useState(getSettings);
     const topicsRef = useRef(followedTopics);
+    const [search, setSearch] = useState(() => readSearchState(localStore()));
+    const searchRef = useRef(search);
+    const [quiet, setQuiet] = useState(readQuiet);
     const requests = useRef(new Map());
     const buzzRead = useRef({ checkedAt: 0, request: null });
     const requestLifetime = useRef(null);
@@ -166,6 +182,8 @@ export function TopicProvider({ children }) {
                 const saved = readFollowingCache(localStore(), topicsRef.current, now);
                 setRetained(prior => mergeFollowingLedger(topicsRef.current, prior, saved, now));
             }
+            if (event.key === FOLLOWING_SEARCH_KEY) { searchRef.current = readSearchState(localStore()); setSearch(searchRef.current); }
+            if (event.key === QUIET_KEY) setQuiet(readQuiet());
             if (event.key === FOLLOWING_ALERTS_KEY) setAlertsOn(event.newValue === '1');
         };
         const onFocus = () => {
@@ -185,6 +203,25 @@ export function TopicProvider({ children }) {
             window.removeEventListener('focus', onFocus);
         };
     }, [syncTopics]);
+
+    const isFollowingRead = useCallback(article => {
+        const revision=followingRevision(article);
+        if(revision)return isArticleRead('civic-updated:'+revision,readSettings);
+        return isArticleRead(article, readSettings) ||
+        (article.storyAliases || []).some(key => {
+            const url = key.startsWith('url:') ? key.slice(4) : '';
+            return /^https?:\/\//.test(url) && isArticleRead({ ...article, url }, readSettings);
+        });
+    }, [readSettings]);
+    const { desks, stories, changeBook, addReports, visit, mark } = useFollowingStories({
+        topics: followedTopics, newsData: localNews, retained, now: Math.max(clock, news?.lastFetch || 0), isRead: isFollowingRead, store: localStore,
+    });
+    const changeSearch = useCallback(change => {
+        const next = change(readSearchState(localStore()));
+        writeSearchState(localStore(), next);
+        searchRef.current = next;
+        setSearch(next);
+    }, []);
 
     const hasSubscriptions = followedTopics.length > 0;
     useEffect(() => {
@@ -259,13 +296,24 @@ export function TopicProvider({ children }) {
         let canceled = false;
         const claim = () => {
             if (canceled || !requestLifetime.current) return;
-            const { book, fresh } = claimFollowingNotices(localStore(), noticeMemory.current,
+            const { book } = claimFollowingNotices(localStore(), noticeMemory.current,
                 topicsRef.current, projection.updates, Date.now(), sameFollowingStory);
             noticeMemory.current = book;
-            if (fresh.length && alertsOn &&
+            // Claimed whether or not it rings, so turning alerts on later or
+            // leaving quiet hours never releases a backlog.
+            const since = Object.fromEntries(Object.entries(book.topics).map(([id, row]) => [id, row.since]));
+            let alerts = [];
+            changeBook(saved => {
+                const plan = planStoryAlerts(topicsRef.current, stories, saved, since, Date.now());
+                alerts = plan.alerts;
+                return plan.book;
+            });
+            if (alerts.length && alertsOn && !isQuiet(quiet) &&
                 typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-                sendNotification(fresh.length === 1 ? 'New story in Following' : `${fresh.length} new stories in Following`, {
-                    body: 'Open NewsnWeather to see your updates.', tag: 'newsapp-following', data: { newsnweatherFollowing: true },
+                const [{ topic, story, developing }] = alerts;
+                sendNotification(alerts.length > 1 ? `${alerts.length} new stories in Following` : developing ? 'Developing story in Following' : 'New story in Following', {
+                    body: alerts.length > 1 ? [...new Set(alerts.map(row => row.topic.name))].slice(0, 4).join(', ') : `${topic.name}: ${story.title}`,
+                    tag: 'newsapp-following', data: { newsnweatherFollowing: true },
                     requireInteraction: false,
                 });
             }
@@ -274,7 +322,7 @@ export function TopicProvider({ children }) {
         if (navigator.locks?.request) navigator.locks.request('newsapp-following-notices', claim).catch(() => {});
         else claim();
         return () => { canceled = true; };
-    }, [projection.updates, followedTopics, alertsOn]);
+    }, [projection.updates, stories, followedTopics, alertsOn, quiet, changeBook]);
 
     const setBrowserAlerts = async () => {
         if (alertsBusy) return;
@@ -311,14 +359,14 @@ export function TopicProvider({ children }) {
         }
     };
 
-    const refreshTopic = id => {
+    const refreshTopic = (id, { auto = false } = {}) => {
         const topic = topicsRef.current.find(t => t.id === id);
         if (!topic || !requestLifetime.current) return Promise.resolve();
         const signature = topicSignature(topic);
         const existing = requests.current.get(id);
         if (existing?.signature === signature) return existing.promise;
         if (requests.current.size >= 3) {
-            setTopicMessage('Wait for the current topic checks before starting another.');
+            if (!auto) setTopicMessage('Wait for the current topic checks before starting another.');
             return Promise.resolve();
         }
         const lifetime = requestLifetime.current;
@@ -341,12 +389,15 @@ export function TopicProvider({ children }) {
                         { [id]: { signature, articles, checkedAt } }, checkedAt));
                 }
                 finish({outcome:articles.length?'success':'empty',usable:true,reasonCodes:articles.length?[]:['DATA-14']});
+                addReports(id, result.data, topicsRef.current);
+                changeSearch(state => recordSearch(state, id, true, checkedAt));
                 setRemoteState(state => ({ ...state, [id]: { status: articles.length ? 'ready' : 'empty', checkedAt } }));
                 setClock(checkedAt);
             })
             .catch(() => {
                 if (isCurrent()) {
                     finish({outcome:'failed',usable:false,reasonCodes:[controller.signal.aborted?'FEED-10':'FEED-09']});
+                    changeSearch(state => recordSearch(state, id, false, Date.now()));
                     setRemoteState(state => ({ ...state, [id]: { status: 'failed', checkedAt: Date.now() } }));
                 }else{finish({outcome:'superseded',reasonCodes:['APP-10']});
                 }
@@ -357,6 +408,34 @@ export function TopicProvider({ children }) {
         requests.current.set(id, request);
         return request.promise;
     };
+
+    const autoSearch = canSearchPrivately();
+    const runSearch = useRef(null);
+    useEffect(() => { runSearch.current = refreshTopic; });
+    const [searching, setSearching] = useState(0);
+    useEffect(() => {
+        if (!autoSearch || !hasSubscriptions) return undefined;
+        let stopped = false;
+        const run = returning => {
+            if (stopped || navigator.onLine === false || document.visibilityState === 'hidden') return;
+            const running = requests.current.size;
+            const due = dueTopics(searchRef.current, topicsRef.current, Date.now(), { returning, running }).filter(topic => !requests.current.has(topic.id));
+            for (const topic of due) void Promise.resolve(runSearch.current?.(topic.id, { auto: true })).finally(() => { if (!stopped) setSearching(value => value + 1); });
+        };
+        const back = () => run(true);
+        // Start a moment after the event so the page itself loads first.
+        const first = setTimeout(back, 400);
+        const timer = setInterval(() => run(false), 60_000);
+        document.addEventListener('visibilitychange', back);
+        window.addEventListener('online', back);
+        return () => {
+            stopped = true;
+            clearTimeout(first);
+            clearInterval(timer);
+            document.removeEventListener('visibilitychange', back);
+            window.removeEventListener('online', back);
+        };
+    }, [autoSearch, hasSubscriptions, followedTopics, search.informed, search.manual, searching]);
 
     const addTopic = topic => {
         const normalizedTopic = normalizeTopic(topic);
@@ -379,6 +458,27 @@ export function TopicProvider({ children }) {
         return result;
     };
 
+    const updateTopic = (id, change) => {
+        const prior = topicsRef.current.find(topic => topic.id === id);
+        if (!prior) return { ok: false, reason: 'not-found' };
+        const next = normalizeTopic({ ...prior, ...change, options: { ...prior.options, ...change.options } });
+        if (!getTopicKey(next)) return { ok: false, reason: 'invalid-topic' };
+        if (isDuplicateTopic(currentTopics().filter(topic => topic.id !== id), next)) {
+            setTopicMessage(`Already following “${next.name}”.`);
+            return { ok: false, reason: 'duplicate-topic' };
+        }
+        const result = updateFollowedTopic(id, next);
+        if (!result.ok) { setTopicMessage(result.error || 'This device could not save the topic.'); return result; }
+        if (topicSignature({ ...next, id }) !== topicSignature(prior)) {
+            requests.current.get(id)?.controller.abort();
+            requests.current.delete(id);
+            setRemoteState(state => Object.fromEntries(Object.entries(state).filter(([key]) => key !== id)));
+            changeSearch(state => ({ ...state, topics: Object.fromEntries(Object.entries(state.topics).filter(([key]) => key !== id)) }));
+        }
+        syncTopics();
+        return result;
+    };
+
     const removeTopic = id => {
         const result = removeFollowedTopic(id);
         if (!result.ok) {
@@ -388,6 +488,8 @@ export function TopicProvider({ children }) {
         requests.current.get(id)?.controller.abort();
         requests.current.delete(id);
         syncTopics();
+        changeBook(saved => forgetTopics(saved, topicsRef.current));
+        changeSearch(state => ({ ...state, topics: Object.fromEntries(Object.entries(state.topics).filter(([key]) => key !== id)) }));
         setRetained(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== id)));
         setRemoteState(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => key !== id)));
         setTopicMessage('Topic unfollowed.');
@@ -406,27 +508,35 @@ export function TopicProvider({ children }) {
         return result;
     };
 
-    const isFollowingRead = article => {
-        const revision=followingRevision(article);
-        if(revision)return isArticleRead('civic-updated:'+revision,readSettings);
-        return isArticleRead(article, readSettings) ||
-        (article.storyAliases || []).some(key => {
-            const url = key.startsWith('url:') ? key.slice(4) : '';
-            return /^https?:\/\//.test(url) && isArticleRead({ ...article, url }, readSettings);
-        });
+    /** Grouped results for a topic that is not followed yet. */
+    const previewStories = (draft, found = []) => {
+        const topic = { ...normalizeTopic(draft), id: 'preview' };
+        const local = projectFollowing([topic], localNews, {}, clock).topicNews.preview;
+        const reports = searchedReports([...found, ...local]);
+        return { stories: arrangeStories(groupTopicStories(reports, topic)).all, reportCount: reports.length };
     };
-    const unreadCount = projection.updates.filter(article => !isFollowingRead(article)).length;
+    const searchDraft = async (draft, signal) => {
+        const result = await fetchTopicNews({ ...normalizeTopic(draft), id: 'preview' }, { recordCheck: false, signal });
+        return result?.ok ? result.data : null;
+    };
+    const changeQuiet = change => {
+        const next = { ...quiet, ...change };
+        try { localStore()?.setItem(QUIET_KEY, JSON.stringify(next)); } catch { /* session only */ }
+        setQuiet(next);
+    };
+    const unreadCount = followedTopics.reduce((sum, topic) => sum + (topic.options?.paused ? 0 : desks[topic.id]?.unread || 0), 0);
     return (
         <TopicContext.Provider value={{
             followedTopics, ...projection, remoteState, topicMessage, unreadCount, alertsOn, alertsBusy, setBrowserAlerts,
+            now: clock,
             lastCheckedAt: Math.max(news?.lastFetch || 0, lastBuzzCheck, lastPublishedCheck),
             newsLoading: Boolean(news?.loading || localBuzzLoading || hasSubscriptions&&publishedLoading), newsError: news?.errors?.authority || null,
             suggestions: FOLLOWING_STARTERS.filter(suggestion => !isDuplicateTopic(followedTopics, suggestion)),
-            addTopic, removeTopic, refreshTopics, refreshTopic, addToHistory, loadExistingBuzz,
-            isRead: isFollowingRead, clearTopicMessage: () => setTopicMessage(''),
-            previewTopic: (query, timeRange) => projectFollowing(
-                [{ ...normalizeTopic({ query, options: { timeRange } }), id: 'preview' }], localNews, {}, clock
-            ).updates
+            desks, visit, mark, quiet, changeQuiet, previewStories, searchDraft, autoSearch, searchState: search,
+            confirmSearch: useManual => changeSearch(state => ({ ...state, informed: true, manual: useManual === true })),
+            catchUp: span => catchUp(followedTopics, desks, { span, now: clock }),
+            addTopic, updateTopic, removeTopic, refreshTopics, refreshTopic, addToHistory, loadExistingBuzz,
+            isRead: isFollowingRead, clearTopicMessage: () => setTopicMessage('')
         }}>
             {children}
         </TopicContext.Provider>

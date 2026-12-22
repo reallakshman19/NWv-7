@@ -144,7 +144,7 @@
     "test:data-state-components": "vitest run --config vitest.config.js src/components/DataStateBoundary.cert.test.jsx src/components/data-state/dataStateComponents.cert.test.jsx",
     "test:slo-application": "vitest run --config vitest.config.js src/data/slo/applyDatasetSlo.cert.test.js",
     "test:hardening:release5D": "node scripts/test_hardening_release5D_static.mjs",
-    "test:buzz-migration": "vitest run --config vitest.config.js src/viewModels/useBuzzTabViewModel.cert.test.js src/pages/TechSocialPage.release5D.cert.test.jsx",
+    "test:buzz-migration": "vitest run --config vitest.config.js src/viewModels/useTechSocialPageViewModel.cert.test.js src/pages/TechSocialPage.release5D.cert.test.jsx",
     "test:hardening:release5E": "node scripts/test_hardening_release5E_static.mjs",
     "test:up-ahead-migration": "vitest run --config vitest.config.js src/viewModels/useUpAheadTabViewModel.cert.test.js src/pages/UpAheadPage.release5E.cert.test.jsx",
     "test:upahead-edge-api": "node scripts/run_up_ahead_edge_api_tests.mjs",

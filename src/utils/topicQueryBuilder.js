@@ -15,7 +15,9 @@ export function buildTopicQuery(topic, options = {}) {
         country = inferred.country,
         lang = inferred.lang,
         timeRange = '7d',  // 7 days by default
-        excludeTerms = []
+        excludeTerms = [],
+        includeTerms = [],
+        type = '',
     } = options;
 
     // Encode the base query
@@ -23,7 +25,11 @@ export function buildTopicQuery(topic, options = {}) {
     // However, if the user typed "A OR B", we want "A+OR+B". encodeURIComponent handles space as %20.
     // Google News accepts %20.
 
-    let query = encodeURIComponent(topic);
+    // A name is one phrase: "Rohit Sharma", not any Rohit with any Sharma.
+    const plain = !/["()]|\sOR\s/.test(topic);
+    const main = ['person', 'team', 'company'].includes(type) && plain && /\s/.test(topic.trim()) ? `"${topic.trim()}"` : topic;
+    const names = (Array.isArray(includeTerms) ? includeTerms : []).map(name => `"${String(name).replace(/"/g, '')}"`);
+    let query = encodeURIComponent(names.length ? `(${[plain || main !== topic ? main : `(${main})`, ...names].join(' OR ')})` : main);
 
     // Add time constraint (e.g., when:7d for last 7 days)
     if (timeRange) {
@@ -33,12 +39,13 @@ export function buildTopicQuery(topic, options = {}) {
     // Add exclusion terms
     if (Array.isArray(excludeTerms)) {
         excludeTerms.forEach(term => {
-            query += `+-${encodeURIComponent(term)}`;
+            query += `+-${encodeURIComponent(/\s/.test(term) ? `"${term}"` : term)}`;
         });
     }
 
     // Construct Google News parameters
-    const hl = `${lang}-${country}`;  // Host Language: en-IN or en-LK
+    // Regional languages take no country suffix: ta, not ta-IN.
+    const hl = lang === 'en' ? `${lang}-${country}` : lang;
     const gl = country;                // Geolocation: IN or LK
     const ceid = `${country}:${lang}`; // Custom Edition ID: IN:en or LK:en
 

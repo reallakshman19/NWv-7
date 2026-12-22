@@ -25,6 +25,7 @@ function globalDatasetSettings(settings) {
     delete dataSettings.timeline;
     delete dataSettings.newspaper;
     delete dataSettings.insight;
+    delete dataSettings.hub;
     delete dataSettings.weather.activeCity;
     delete dataSettings.followedTopics;
     delete dataSettings.readingHistory;

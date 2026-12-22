@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 from build_buzz_retained import (
-    H, MAX_AGE, MAX_BYTES, MAX_ITEMS, OUTPUT, POLICY, REPORT, SKEW,
+    H, KIND, MAX_AGE, MAX_BYTES, MAX_ITEMS, OUTPUT, POLICY, REPORT, SKEW,
     RetentionRejected, deadlines, digest, identity, is_valid_story, is_withdrawn,
     json_bytes, millis,
 )
@@ -19,7 +19,7 @@ def validate(snapshot: dict, report: dict, now: int) -> list[str]:
     errors = []
     if not isinstance(snapshot, dict):
         return ["not_a_json_object"]
-    if (snapshot.get("schemaVersion") != 1 or snapshot.get("kind") != "buzz_rolling_retention"
+    if (snapshot.get("schemaVersion") != 1 or snapshot.get("kind") != KIND
         or snapshot.get("policyVersion") != POLICY["version"]):
         errors.append("wrong_contract")
     if snapshot.get("maxItems") != MAX_ITEMS or snapshot.get("maxBytes") != MAX_BYTES:

@@ -22,7 +22,7 @@ for (const label of [
   'Weather',
   'Settings',
   'Newspaper',
-  'Buzz',
+  'Hub',
   'Following',
   'Refresh',
   'More'

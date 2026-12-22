@@ -34,18 +34,11 @@ describe('Release 6P TechSocial / Buzz Hub binding', () => {
     expect(page).toContain('shellRuntimeProps={shellRuntimeProps}');
   });
 
-  it('TechSocialPage preserves entertainment tabs and masonry layout', () => {
-    expect(page).toContain('entertainment-tabs');
-    expect(page).toContain('activeEntTab');
-    expect(page).toContain('setActiveEntTab');
-    expect(page).toContain('masonry-grid');
-  });
-
-  it('TechSocialPage uses ImageCard with the current article prop contract', () => {
-    expect(page).toContain('article={{');
-    expect(page).toContain('href={item.link || item.url}');
-    expect(page).not.toContain('story={story}');
-    expect(page).not.toContain('story={');
+  it('TechSocialPage renders categories and choices owned by the ViewModel', () => {
+    ['activeCategory', 'activeSub', 'selectCategory', 'updateHubSettings', 'HubStoryCard', 'HubCustomise'].forEach(token => {
+      expect(page).toContain(token);
+    });
+    expect(page).not.toContain('buildHubFeed');
   });
 
   it('TechSocial ViewModel owns Buzz cache, projection and refresh', () => {

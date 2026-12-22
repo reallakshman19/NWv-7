@@ -24,7 +24,7 @@ const read = path => fs.readFileSync(path, 'utf8');
 });
 
 [
-  'src/viewModels/useBuzzTabViewModel.js',
+  'src/viewModels/useTechSocialPageViewModel.js',
   'src/viewModels/useUpAheadTabViewModel.js',
   'src/viewModels/useNewspaperTabViewModel.js',
   'src/pages/NewspaperPage.jsx',
@@ -41,7 +41,7 @@ const newspaperPage = read('src/pages/NewspaperPage.jsx');
 const techSocialPage = read('src/pages/TechSocialPage.jsx');
 const upAheadPage = read('src/pages/UpAheadPage.jsx');
 
-pass(techSocialPage.includes('useBuzzTabViewModel'), 'Release 5D prerequisite missing: TechSocialPage not migrated');
+pass(techSocialPage.includes('useTechSocialPageViewModel'), 'Release 5D prerequisite missing: TechSocialPage not migrated');
 // useUpAheadTabViewModel was renamed to useUpAheadPageViewModel in a later refactor
 pass(
   upAheadPage.includes('useUpAheadTabViewModel') || upAheadPage.includes('useUpAheadPageViewModel'),

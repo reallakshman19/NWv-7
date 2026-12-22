@@ -20,6 +20,7 @@ import DisplayPreferencesPanel from '../components/settings/DisplayPreferencesPa
 import TravelLocationSettingsPanel from '../components/settings/TravelLocationSettingsPanel.jsx';
 import { useSettingsPreferenceViewModel } from '../viewModels/useSettingsPreferenceViewModel';
 import KeywordLibrary from '../components/settings/KeywordLibrary.jsx';
+import HubCustomise from '../components/hub/HubCustomise.jsx';
 import SettingsBackupPanel from '../components/settings/SettingsBackupPanel.jsx';
 import SharedPublicationPanel from '../components/settings/SharedPublicationPanel.jsx';
 import { useLocation } from 'react-router-dom';
@@ -570,10 +571,10 @@ function SettingsPage() {
                             </div>
                         </SettingCard>
 
-                        <SectionTitle icon="⚡" title="Buzz Ranking" />
+                        <SectionTitle icon="⚡" title="Hub ranking" />
                         <SettingCard>
                             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '15px' }}>
-                                Configuration for "Buzz" and "Social" sections.
+                                Configuration for the Hub's social stories.
                             </div>
                             <SettingItem label="📸 Visual Boost" subLabel="Videos/Images">
                                 <input type="range" min="1.0" max="3.0" step="0.1" value={settings.buzzRankingWeights?.visual?.videoBoost || 2.0} onChange={(e) => updateNested('buzzRankingWeights.visual.videoBoost', parseFloat(e.target.value))} style={{ width: '100%' }} />
@@ -632,7 +633,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
     const [topLevelTab, setTopLevelTab] = useState('main');
 
     // Sub Level State (Managed independently per top level for better UX, or unified)
-    const [buzzSubTab, setBuzzSubTab] = useState('entertainment');
+    const [buzzSubTab, setBuzzSubTab] = useState('layout');
     const [upAheadSubTab, setUpAheadSubTab] = useState('movies');
 
     const [localInputs, setLocalInputs] = useState({});
@@ -648,6 +649,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
             { id: 'trichy', label: 'Trichy', icon: '🏛️' },
             { id: 'business', label: 'Business', icon: '💹' },
             { id: 'technology', label: 'Tech', icon: '💻' },
+            { id: 'layout', label: 'Layout', icon: '🧩' },
             { id: 'entertainment', label: 'Entertain', icon: '🎬' },
             { id: 'sports', label: 'Sports', icon: '⚽' },
         ];
@@ -777,6 +779,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
     // --- 2. BUZZ TAB CONTENT ---
     const renderBuzzContent = (buzzRegionSub, setBuzzRegionSub) => {
         const navItems = [
+            { id: 'layout', label: 'Layout', icon: '🧩' },
             { id: 'entertainment', label: 'Entertain', icon: '🎬' },
             { id: 'technology', label: 'Tech', icon: '💻' },
             { id: 'sports', label: 'Sports', icon: '⚽' },
@@ -816,7 +819,9 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                     ))}
                 </div>
                 <div style={{ flex: 1, overflowY: 'auto' }}>
-                    {buzzSubTab === 'social' ? (
+                    {buzzSubTab === 'layout' ? (
+                        <HubCustomise value={settings.hub} onChange={(change) => updateNested('hub', { ...settings.hub, ...change })} />
+                    ) : buzzSubTab === 'social' ? (
                         <div>
                             <SectionTitle icon="🔥" title="Social Trends" />
                             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '15px' }}>
@@ -1204,7 +1209,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                     ⚙️ Main
                 </button>
                 <button className={`btn ${topLevelTab === 'buzz' ? 'btn--primary' : 'btn--secondary'}`} onClick={() => setTopLevelTab('buzz')} style={{flex:1}}>
-                    ⚡ Buzz
+                    🎭 Hub
                 </button>
                 <button className={`btn ${topLevelTab === 'upahead' ? 'btn--primary' : 'btn--secondary'}`} onClick={() => setTopLevelTab('upahead')} style={{flex:1}}>
                     🗓️ Up Ahead
