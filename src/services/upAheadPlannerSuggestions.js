@@ -7,12 +7,13 @@ import {
 import { isActualOfferText } from './upAheadService.js';
 import { classifyRetailOffer, isLocalHoliday, matchesLocalAlert, isActionableCivicNotice, isActionableLocalAlert } from './upAheadLocalPolicy.js';
 import { groupReviewOnlyEventListings } from './upAheadReviewGrouping.js';
-import { matchesUpAheadLocation } from './upAheadLocation.js';
+import { isReleaseNearby, matchesUpAheadLocation } from './upAheadLocation.js';
+import { categoryPlaces } from './upAheadTabPlaces.js';
+import { isHolidayPlace } from './holidayCalendar.js';
 import { groupMembers, groupUpAheadListings } from './upAheadGrouping.js';
 import { announcesRelease } from './upAheadContentRules.js';
 
 export function getUpAheadPlannerSuggestions(data, savedPlan, blacklist, settings, now = Date.now()) {
-  const locations = (settings?.locations || ['Chennai', 'Muscat']).map(location => String(location).toLowerCase().trim());
   const saved = Object.entries(savedPlan || {}).flatMap(([date, items]) => (items || []).map(item => ({ ...item, date: upAheadDateKey(item) || date })));
   const candidates = (data?.timeline || []).flatMap(day => day.items || []);
   // Ambiguous source-review groups must never auto-select a physical session
@@ -42,7 +43,9 @@ export function getUpAheadPlannerSuggestions(data, savedPlan, blacklist, setting
     const lastDay = addCalendarDays(today, 6);
     const planDate = upAheadPlannerDayKey(item, now);
     const release = item.category === 'movies';
-    const local = matchesUpAheadLocation(release ? { ...item, city: null, locationCanonical: item.region || null } : item, locations);
+    const locations = categoryPlaces(settings, item.category);
+    const local = release ? isReleaseNearby(item, locations)
+      : item.category === 'festivals' ? isHolidayPlace(item.city, locations) : matchesUpAheadLocation(item, locations);
     const offer = ['shopping', 'offer'].includes(item.category);
     return !(settings?.categories?.[item.category] === false || item.plannerEligible !== true || item.dateConfidence === 'tentative' || !date
       || !planDate || planDate < today || planDate > lastDay || !isUpAheadItemActive(item, now)

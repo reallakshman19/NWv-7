@@ -1,6 +1,7 @@
 import {
   LOCAL_HOLIDAYS, HOLIDAY_SOURCES, HOLIDAY_CALENDAR_VERSION, HOLIDAY_CALENDAR_CHECKED_AT,
 } from '../data/holidays/localHolidays2026_2027.js';
+import { findPlace } from '../services/upAheadPlaces.js';
 
 const LOCATION_OFFSETS = { Chennai: '+05:30', Muscat: '+04:00' };
 
@@ -9,11 +10,14 @@ function nextDateKey(date) {
 }
 
 function selectedLocation(location, locations) {
-  const selected = (locations || []).map(value => String(value).toLowerCase().trim());
-  if (!selected.length) return true;
-  return location === 'Chennai'
-    ? selected.some(value => ['chennai', 'tamil nadu', 'tamilnadu', 'india', 'in'].includes(value))
-    : selected.some(value => ['muscat', 'oman', 'om'].includes(value));
+  return !locations?.length || isHolidayPlace(location, locations);
+}
+
+// The two bundled calendars are the Tamil Nadu and the Oman ones.
+export function isHolidayPlace(location, locations) {
+  const calendar = findPlace(location);
+  return locations.map(findPlace).some(place => place && (place.kind === 'country' || calendar?.country === 'Oman'
+    ? place.country === calendar?.country : place.state === calendar?.state));
 }
 
 /** A bundled calendar never borrows a feed-fetch time or claims an estimate is announced. */

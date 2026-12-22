@@ -4,8 +4,9 @@ import re
 from pathlib import Path
 from urllib.parse import urlparse
 
+from upahead_places import CITIES, places_named_in
+
 SOURCES = json.loads((Path(__file__).resolve().parents[1] / 'src/config/upAheadLocalSources.json').read_text(encoding='utf-8'))
-CITY_ALIASES = {'Chennai': ('chennai', 'madras'), 'Muscat': ('muscat', 'seeb', 'ghubrah', 'mawaleh'), 'Trichy': ('trichy', 'tiruchirappalli')}
 
 
 def has_word(text, value):
@@ -13,8 +14,9 @@ def has_word(text, value):
 
 
 def explicit_city(text, expected=None):
-    cities = [expected] if expected in CITY_ALIASES else CITY_ALIASES
-    return next((city for city in cities if any(has_word(text, alias) for alias in CITY_ALIASES[city])), None)
+    """The city a text names; only the expected one when a city was searched."""
+    named = [place['name'] for place in places_named_in(text) if place['kind'] == 'city']
+    return next((city for city in named if expected not in CITIES or city == expected), None)
 
 
 def classify_retail_offer(text, source_url='', acquisition_location=''):
@@ -45,7 +47,7 @@ def classify_retail_offer(text, source_url='', acquisition_location=''):
     # A channel-specific search does not move an in-store promotion into online.
     if acquisition_location.startswith('online-'):
         offline = False
-    elif acquisition_location in CITY_ALIASES:
+    elif acquisition_location in CITIES:
         online = False
     if not online and not offline:
         return None

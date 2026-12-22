@@ -12,6 +12,7 @@ import {
   isUpAheadDataFresh,
   UP_AHEAD_REFRESH_MAX_AGE_MS,
 } from '../../services/upAheadService.js';
+import { needsPlaceFiles } from '../../services/upAheadTabPlaces.js';
 import { getVisibleUpAheadProjection } from '../../services/upAheadProjection.js';
 import { getRuntimeCapabilities } from '../../runtime/runtimeCapabilities.js';
 import { getSettings } from '../../utils/storage.js';
@@ -212,8 +213,10 @@ export async function load(options = {}) {
   // bounded availability fallback, not a new seven-day storage database.
   // Explicit refresh still takes the original API-first path.
   const staticFirst = initialPolicy.shouldReadStatic
-    && (options.publicationChanged === true || runtimeCapabilities.isStaticFrontend === true)
-    && !options.forceRefresh && options.policy !== 'refresh-now';
+    // Only the published files carry cities beyond the home ones.
+    && (needsPlaceFiles(upAheadSettings)
+      || ((options.publicationChanged === true || runtimeCapabilities.isStaticFrontend === true)
+        && !options.forceRefresh && options.policy !== 'refresh-now'));
   if (staticFirst) {
     const result = await mergeStaticData({ upAheadSettings, data, diagnostics, request });
     data = result.data;

@@ -4,10 +4,12 @@ import { addCalendarDays, toLocalDateKey } from '../utils/dateKey.js';
 import { upAheadOccurrenceKey, sameUpAheadDisplayOccurrence } from './upAheadLifecycle.js';
 import { getUpAheadEvidence } from './upAheadEvidence.js';
 import { getUpAheadBriefing } from './upAheadBriefing.js';
-import { matchesUpAheadLocation } from './upAheadLocation.js';
+import { isReleaseNearby, matchesUpAheadLocation } from './upAheadLocation.js';
 import { classifyRetailOffer, matchesLocalAlert, getAlertProvenance, isLocalHoliday, isActionableCivicNotice, isActionableLocalAlert } from './upAheadLocalPolicy.js';
 import { groupReviewOnlyEventListings } from './upAheadReviewGrouping.js';
 import { groupUpAheadListings } from './upAheadGrouping.js';
+import { tabPlaces } from './upAheadTabPlaces.js';
+import { isHolidayPlace } from './holidayCalendar.js';
 import { splitByHorizon } from './upAheadHorizon.js';
 import { announcesRelease } from './upAheadContentRules.js';
 
@@ -256,27 +258,28 @@ function getVisibleUpAheadProjection({ data, settings }) {
   const weatherAlerts = asArray(sections.weather_alerts).filter(item =>
     isActualWeatherAlertText(`${item?.title || ''} ${item?.description || ''}`, upAheadSettings)
   );
-  const locations = upAheadSettings.locations || DEFAULT_UPAHEAD_SETTINGS.locations;
-  const local = item => matchesUpAheadLocation(item, locations);
+  const placesFor = tab => tabPlaces(upAheadSettings, tab);
+  const alertPlaces = placesFor('alerts');
   const alertCard = item => ({ ...item, alertProvenance: getAlertProvenance(item) });
-  const generalAlerts = asArray(sections.alerts).filter(isActionableLocalAlert).filter(item => matchesLocalAlert(item, locations)).map(alertCard);
-  const localWeatherAlerts = weatherAlerts.filter(item => matchesLocalAlert(item, locations)).map(alertCard);
+  const generalAlerts = asArray(sections.alerts).filter(isActionableLocalAlert).filter(item => matchesLocalAlert(item, alertPlaces)).map(alertCard);
+  const localWeatherAlerts = weatherAlerts.filter(item => matchesLocalAlert(item, alertPlaces)).map(alertCard);
 
   // This feeds both the Civics tab and the civic portion of the Alerts badge.
-  const civicItems = asArray(sections.civic)
+  const civicFor = places => asArray(sections.civic)
     .filter(isActionableCivicNotice)
-    .filter(item => matchesLocalAlert(item, locations))
+    .filter(item => matchesLocalAlert(item, places))
     .map(alertCard)
     .sort((a, b) => publishedMs(b) - publishedMs(a))
     .slice(0, CIVIC_MAX_ITEMS);
+  const civicItems = civicFor(placesFor('civics'));
   const civicAlerts = civicItems;
-  const combinedAlerts = groupUpAheadListings([...new Map([...localWeatherAlerts, ...generalAlerts, ...civicItems]
+  const combinedAlerts = groupUpAheadListings([...new Map([...localWeatherAlerts, ...generalAlerts, ...civicFor(alertPlaces)]
     .map(item => [item.id || item.link || item.url || item.title, item])).values()]);
 
   const offersFrom = (shopping, airlines) => {
     const retailOffers = asArray(shopping)
       .filter(item => isActualOfferText(`${item?.title || ''} ${item?.description || ''}`, upAheadSettings))
-      .map(item => ({ item, scope: classifyRetailOffer(item, locations) }))
+      .map(item => ({ item, scope: classifyRetailOffer(item, placesFor('offers')) }))
       .filter(row => row.scope);
     const onlineOfferCandidates = [
       ...retailOffers.filter(row => row.scope.online).map(({ item, scope }) => ({
@@ -305,16 +308,15 @@ function getVisibleUpAheadProjection({ data, settings }) {
 
   const offerItems = [...onlineOffers, ...offlineOffers]; // combined, for backward-compat
 
-  // A film article belongs to its country, not to a city its publisher names.
   const releasesFrom = rows => groupUpAheadListings(asArray(rows)
     .filter(item => item.sourceGroup === 'tmdb' || announcesRelease(item.title))
-    .filter(item => local({ ...item, city: null, locationCanonical: item.region || null }))).map(buildCardArticle);
-  const holidaysFrom = rows => asArray(rows).filter(local)
-    .filter(item => isLocalHoliday(item)).map(buildCardArticle);
+    .filter(item => isReleaseNearby(item, placesFor('releases')))).map(buildCardArticle);
+  const holidaysFrom = rows => asArray(rows)
+    .filter(item => isLocalHoliday(item) && isHolidayPlace(item.city, placesFor('holidays'))).map(buildCardArticle);
   const eventsFrom = source => groupUpAheadListings(groupReviewOnlyEventListings([
     ...asArray(source.events),
     ...asArray(source.sports),
-  ].filter(local)));
+  ].filter(item => matchesUpAheadLocation(item, placesFor('events')))));
   const movieCards = releasesFrom(sections.movies);
   const festivalCards = holidaysFrom(sections.festivals);
   const eventItems = eventsFrom(sections);

@@ -22,7 +22,8 @@ import PlannableCard from '../components/planner/PlannableCard.jsx';
 import PlanChoiceSheet from '../components/planner/PlanChoiceSheet.jsx';
 import ActionToast from '../components/planner/ActionToast.jsx';
 import { PlanActionsContext } from '../components/planner/planActions.js';
-import LocationChips from '../components/up-ahead/LocationChips.jsx';
+import PlaceBar from '../components/up-ahead/PlaceBar.jsx';
+import { tabPlaces } from '../services/upAheadTabPlaces.js';
 import HorizonSection from '../components/up-ahead/HorizonSection.jsx';
 import './UpAhead.css';
 import {useCivicNotices} from '../features/civic/useCivicNotices.js';
@@ -301,8 +302,7 @@ function UpAheadPage() {
     loadData,
     handleAddToPlan,
     handleRemoveFromPlan,
-    removeUpAheadLocation,
-    addUpAheadLocation,
+    updateUpAhead,
     watchlistError,
     toast,
     closeToast,
@@ -313,8 +313,15 @@ function UpAheadPage() {
   const [menuItem, setMenuItem] = useState(null);
   const planActions = useMemo(() => ({ isPlanned, openMenu: setMenuItem }), [isPlanned]);
 
-  const civicState=useCivicNotices({locations:upAheadSettings?.locations,enabled:view==='feed'||view==='alerts'});
-  const civicView=civicViews(civicState.items,civicItems,combinedAlerts,upAheadSettings?.categories);
+  const placesFor=tab=>tabPlaces(upAheadSettings,tab);
+  const offerPlaces=useMemo(()=>tabPlaces(upAheadSettings,'offers'),[upAheadSettings]);
+  const placeBar=(tab,children)=><PlaceBar key={tab||'main'} tab={tab} upAhead={upAheadSettings} onChange={updateUpAhead}>{children}</PlaceBar>;
+  // Alerts and Civics may use different cities; load both and split by city.
+  const civicState=useCivicNotices({locations:[...new Set([...placesFor('alerts'),...placesFor('civics')])],enabled:view==='feed'||view==='alerts'});
+  const inPlaces=(rows,tab,field)=>{const names=placesFor(tab).map(name=>String(name).toLowerCase());return (rows||[]).filter(row=>names.includes(String(row[field]).toLowerCase()));};
+  const civicsFor=tab=>civicViews(inPlaces(civicState.items,tab,'city'),civicItems,combinedAlerts,upAheadSettings?.categories)[tab];
+  const civicView={alerts:civicsFor('alerts'),civics:civicsFor('civics')};
+  const civicStateFor=tab=>({...civicState,coverage:inPlaces(civicState.coverage,tab,'name')});
   const civicActive=view==='feed'||view==='alerts';
   useHealthScope('up-ahead',{filters:{civic:civicState.scopeIds||[]},dependencies:view==='feed'?'civic-only':null});
 
@@ -322,9 +329,9 @@ function UpAheadPage() {
   const retailState=useRetailOffers(retailRefreshKey,shoppingEnabled);
   const retailCounts=useMemo(()=>{
     if(!shoppingEnabled||!retailState.snapshot)return {online:0,offline:0};
-    try{return Object.fromEntries(['online','offline'].map(channel=>[channel,selectRetailOffers(retailState.snapshot,{locations:upAheadSettings?.locations,channel,now:retailState.now}).length]));}
+    try{return Object.fromEntries(['online','offline'].map(channel=>[channel,selectRetailOffers(retailState.snapshot,{locations:offerPlaces,channel,now:retailState.now}).length]));}
     catch{return {online:0,offline:0};}
-  },[shoppingEnabled,retailState.snapshot,retailState.now,upAheadSettings?.locations]);
+  },[shoppingEnabled,retailState.snapshot,retailState.now,offerPlaces]);
   const onlineOfferCount=onlineOffers.length+retailCounts.online;
   const offlineOfferCount=offlineOffers.length+retailCounts.offline;
 
@@ -468,6 +475,7 @@ function UpAheadPage() {
             <ProgressBar active={loading || isRefreshing} style={{ marginBottom: '10px', borderRadius: '4px' }} />
             {/* Suggested is the automatic, cross-category feed (releases, events,
                 festivals, offers, civic). The planner itself is manual-add only. */}
+            {placeBar(null)}
             <GridSection
               items={suggestedItems}
               showRelated
@@ -479,12 +487,14 @@ function UpAheadPage() {
         )}
 
         {view === 'movies' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />
+          {placeBar('releases')}
           <HorizonSection category="movies" items={movieCards} later={laterItems?.movies} beyond={beyondCounts?.movies}>
             {items => <EntertainmentStyleGrid items={items} emptyMessage={emptyMessages.movies} onAddToPlan={handleAddToPlan} />}
           </HorizonSection></div>}
         {view === 'offers' && (
           <div className="ua-tab-view">
             <ProgressBar active={loading || isRefreshing} />
+            {placeBar('offers')}
             <div className="ua-offer-subtabs" style={{ display: 'flex', gap: '8px', marginBottom: '12px', padding: '0 8px' }}>
               <button
                 className={`ua-toggle-btn ${offerMode === 'online' ? 'active' : ''}`}
@@ -501,7 +511,7 @@ function UpAheadPage() {
                 📍 Offline{offlineOfferCount > 0 && <span className="ua-tab-count">{offlineOfferCount}</span>}
               </button>
             </div>
-            <RetailOffersPanel enabled={shoppingEnabled} locations={upAheadSettings?.locations} channel={offerMode} state={retailState} onAddToPlan={handleAddToPlan} />
+            <RetailOffersPanel enabled={shoppingEnabled} locations={offerPlaces} channel={offerMode} state={retailState} onAddToPlan={handleAddToPlan} />
             {(offerMode === 'online' ? onlineOffers : offlineOffers).length > 0 && <>
               <h3>Reported sale events</h3>
               <GridSection items={offerMode === 'online' ? onlineOffers : offlineOffers} colorClass="type-shopping" isOffer={true} onAddToPlan={handleAddToPlan} />
@@ -513,21 +523,21 @@ function UpAheadPage() {
           </div>
         )}
         {view === 'events' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />
-          <LocalCoverage data={data} settings={upAheadSettings} locations={upAheadSettings?.locations} categories={['events', 'sports']} />
+          {placeBar('events')}
+          <LocalCoverage data={data} settings={upAheadSettings} locations={placesFor('events')} categories={['events']} />
           <HorizonSection category="events" items={eventItems} later={laterItems?.events} beyond={beyondCounts?.events}>
             {items => <GridSection items={items} showRelated colorClass="type-event" emptyMessage={emptyMessages.events} onAddToPlan={handleAddToPlan} />}
           </HorizonSection></div>}
         {view === 'alerts' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />
-          <CivicPanel items={civicView.alerts} state={civicState} channel="alerts" emptyMessage={emptyMessages.alerts} onAddToPlan={handleAddToPlan} />
-          <UpAheadSourceDirectory data={data} settings={upAheadSettings} locations={upAheadSettings?.locations} channel="alerts" /></div>}
+          {placeBar('alerts')}
+          <CivicPanel items={civicView.alerts} state={civicStateFor('alerts')} channel="alerts" emptyMessage={emptyMessages.alerts} onAddToPlan={handleAddToPlan} />
+          <UpAheadSourceDirectory data={data} settings={upAheadSettings} locations={placesFor('alerts')} channel="alerts" /></div>}
 
         {view === 'festivals' && (
           <div className="ua-tab-view">
             <ProgressBar active={loading || isRefreshing} />
-            <p className="ua-source-context">Bundled 2026–2027 calendar for Chennai and Muscat. Oman 2027 dates are provisional until announced; check the source before booking.</p>
-            <LocationChips label="Holidays for" locations={upAheadSettings?.locations || ['Chennai', 'Muscat']} onRemove={removeUpAheadLocation} onAdd={addUpAheadLocation}>
-              <button type="button" className="nw-btn" onClick={() => loadData({ forceRefresh: true })}>Refresh holidays</button>
-            </LocationChips>
+            <p className="ua-source-context">Official 2026–2027 calendars for Tamil Nadu and Oman. Oman 2027 dates are provisional until announced; check the source before booking.</p>
+            {placeBar('holidays', <button type="button" className="nw-btn" onClick={() => loadData({ forceRefresh: true })}>Refresh holidays</button>)}
             <HorizonSection category="festivals" items={festivalCards} later={laterItems?.festivals} beyond={beyondCounts?.festivals}>
               {items => <EntertainmentStyleGrid items={items} emptyMessage={emptyMessages.festivals} onAddToPlan={handleAddToPlan} />}
             </HorizonSection>
@@ -537,9 +547,9 @@ function UpAheadPage() {
         {view === 'feed' && (
           <div className="ua-tab-view">
             <ProgressBar active={loading || isRefreshing} />
-            <LocationChips label="Civic notices for" locations={upAheadSettings?.locations || ['Chennai', 'Muscat']} onRemove={removeUpAheadLocation} onAdd={addUpAheadLocation} />
-            <LocalCoverage data={data} settings={upAheadSettings} locations={upAheadSettings?.locations} categories={['civic']} />
-            <CivicPanel items={civicView.civics} state={civicState} channel="civics" emptyMessage={emptyMessages.civic} onAddToPlan={handleAddToPlan} />
+            {placeBar('civics')}
+            <LocalCoverage data={data} settings={upAheadSettings} locations={placesFor('civics')} categories={['civic']} />
+            <CivicPanel items={civicView.civics} state={civicStateFor('civics')} channel="civics" emptyMessage={emptyMessages.civic} onAddToPlan={handleAddToPlan} />
           </div>
         )}
       </main>

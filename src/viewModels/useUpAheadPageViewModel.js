@@ -22,6 +22,7 @@ import { toLocalDateKey } from '../utils/dateKey';
 import { upAheadOccurrenceKey } from '../services/upAheadLifecycle.js';
 import { buildExplicitPlannerSave } from '../utils/plannerIntelligenceBridge.js';
 import { plannerDayInText } from '../services/plannerWeek.js';
+import { allPlaces, tabPlaces } from '../services/upAheadTabPlaces.js';
 import { groupMembers } from '../services/upAheadGrouping.js';
 
 function normalizePlanDate(dateStr) {
@@ -420,38 +421,9 @@ export function useUpAheadPageViewModel() {
     showToast(null);
   }, [refreshPlanState, showToast, toast]);
 
-  const removeUpAheadLocation = useCallback((location) => {
-    const current = upAheadSettings.locations || ['Chennai', 'Muscat'];
-    const next = current.filter(item => item !== location);
-
-    if (next.length > 0 && typeof updateSettings === 'function') {
-      updateSettings({
-        ...settings,
-        upAhead: {
-          ...settings.upAhead,
-          locations: next,
-        },
-      });
-    }
-  }, [settings, upAheadSettings.locations, updateSettings]);
-
-  const addUpAheadLocation = useCallback((location) => {
-    const cleanLocation = String(location || '').trim();
-
-    if (!cleanLocation) return;
-
-    const current = upAheadSettings.locations || ['Chennai', 'Muscat'];
-
-    if (!current.includes(cleanLocation) && typeof updateSettings === 'function') {
-      updateSettings({
-        ...settings,
-        upAhead: {
-          ...settings.upAhead,
-          locations: [...current, cleanLocation],
-        },
-      });
-    }
-  }, [settings, upAheadSettings.locations, updateSettings]);
+  const updateUpAhead = useCallback(next => {
+    updateSettings?.({ ...settings, upAhead: next });
+  }, [settings, updateSettings]);
 
   const visibleProjection = useMemo(() => (
     getVisibleUpAheadProjection({
@@ -475,8 +447,8 @@ export function useUpAheadPageViewModel() {
   ), [data, runtime, envelope]);
 
   const locationLabel = useMemo(() => (
-    upAheadSettings.locations?.join(', ') || 'All Locations'
-  ), [upAheadSettings.locations]);
+    allPlaces(upAheadSettings).join(', ')
+  ), [upAheadSettings]);
 
   const effectiveAcquisition = liveAcquisition || data?.acquisitionSummary || null;
   const freshCoverage = envelope?.freshness === 'fresh';
@@ -485,7 +457,7 @@ export function useUpAheadPageViewModel() {
     events: getCategoryEmptyMessage(effectiveAcquisition, ['events', 'sports'], 'Events', freshCoverage),
     alerts: getCategoryEmptyMessage(effectiveAcquisition, ['alerts', 'weather_alerts', 'civic'], 'Alerts', freshCoverage),
     // Holidays come from the bundled calendar, never from the news feed.
-    festivals: `No holidays in this period for ${locationLabel}.`,
+    festivals: `No holidays in this period for ${tabPlaces(upAheadSettings, 'holidays').join(', ')}.`,
     civic: getCategoryEmptyMessage(effectiveAcquisition, ['civic'], 'Civic notices', freshCoverage),
   };
   const onlineCategoriesEnabled = Boolean(
@@ -564,8 +536,7 @@ export function useUpAheadPageViewModel() {
     loadData,
     handleAddToPlan,
     handleRemoveFromPlan,
-    removeUpAheadLocation,
-    addUpAheadLocation,
+    updateUpAhead,
     toggleWatchlist,
     watchlistError,
     isWatched,

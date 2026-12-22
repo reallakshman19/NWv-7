@@ -1,4 +1,5 @@
 import { upAheadTimeMs } from './upAheadLifecycle.js';
+import { findPlace } from './upAheadPlaces.js';
 
 const MAX_AGE = 12 * 3_600_000;
 const STATUS_AGE = 3 * 3_600_000;
@@ -22,7 +23,7 @@ export function getUpAheadLocalCoverage({ data, categories = [], locations = ['C
     let attempted = 0, succeeded = 0, failed = 0, unknown = 0;
     for (const category of enabled) {
       const row = acquisition.byCategory?.[category];
-      const counts = row?.byLocation?.[city];
+      const counts = row?.byLocation?.[findPlace(city)?.name || city];
       // A successful Chennai feed does not certify coverage in Muscat. Legacy
       // category-only summaries remain unverified for city-level empty claims.
       if (!counts || !recent(counts.checkedAt || row.checkedAt || acquisition.checkedAt, now)) {
@@ -38,7 +39,7 @@ export function getUpAheadLocalCoverage({ data, categories = [], locations = ['C
     return { city, status, attempted, succeeded, failed };
   });
   const bulletins = Object.entries(data?.sourceStatuses || {}).flatMap(([id, row]) => {
-    if (!SOURCE_URLS[id] || !locations.includes(row?.city) || !enabled.includes(row.category)) return [];
+    if (!SOURCE_URLS[id] || !locations.some(city => (findPlace(city)?.name || city) === row?.city) || !enabled.includes(row.category)) return [];
     const validUntil = upAheadTimeMs(row.validUntil);
     const fresh = recent(row.checkedAt, now, STATUS_AGE) && (!validUntil || now < validUntil);
     return [{ id, city: row.city, source: row.source, url: SOURCE_URLS[id],

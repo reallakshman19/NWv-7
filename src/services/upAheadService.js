@@ -1,3 +1,5 @@
+import { allPlaces, needsPlaceFiles } from './upAheadTabPlaces.js';
+import { fetchPlaceFiles } from './upAheadPlaceFiles.js';
 import {sharedPublicationUrl,sharedPublicationBase,publicationCommitForUrl,recordPublicationDelivery} from '../utils/sharedPublication.js';
 import {currentPublicationEdition} from '../utils/publicationEdition.js';
 import { publicationUrls } from '../utils/publicationUrls.js';
@@ -28,7 +30,7 @@ export const UP_AHEAD_UPDATED_EVENT = 'upahead-updated';
 let currentRequest = null;
 let requestSerial = 0;
 export function beginUpAheadRequest(settings) {
-  const locations = [...(settings?.locations || DEFAULT_SETTINGS.upAhead.locations || ['Chennai','Muscat'])];
+  const locations = allPlaces(settings);
   const scope = JSON.stringify([locations.map(x=>String(x).toLowerCase().trim()).sort(), Object.entries(settings?.categories || {}).sort()]);
   const request = { id: currentRequest?.scope === scope ? currentRequest.id : ++requestSerial, locations, scope };
   currentRequest = request;
@@ -580,7 +582,7 @@ export function loadFromCache(upAheadSettings = null) {
   // tombstones. No user Planner or recovery-archive key is changed here.
   const cached = maintainCache(stored, normalizeUpAheadData(stored));
   if (!upAheadSettings) return cached;
-  const locations = upAheadSettings.locations || DEFAULT_SETTINGS.upAhead.locations || ['Chennai', 'Muscat'];
+  const locations = allPlaces(upAheadSettings);
   const selected = sanitizeUpAheadData(attachHolidayCalendar(
     cached || buildFestivalFallbackData(locations), locations
   ));
@@ -596,7 +598,7 @@ export function saveToCache(incoming, fallback = null, upAheadSettings = null, r
     // publish a stale cache event. The current request owns persistence.
     return pruneUpAheadData(attachHolidayCalendar(combined, request.locations));
   }
-  const selectedLocations = request?.locations || fallback?.selectedLocations || stored?.selectedLocations || upAheadSettings?.locations;
+  const selectedLocations = request?.locations || fallback?.selectedLocations || stored?.selectedLocations || (upAheadSettings && allPlaces(upAheadSettings));
   // A fresh dataset API can skip static/live acquisition. Reconcile the
   // independent calendar after every merge, including location changes.
   const merged = selectedLocations ? attachHolidayCalendar(combined, selectedLocations) : combined;
@@ -661,6 +663,18 @@ function getUpAheadSnapshotUrls() {
 export async function fetchStaticUpAheadData(upAheadSettings = {}) {
   let snapshot = null,delivery=null;
   const failures = [];
+  const locations = allPlaces(upAheadSettings);
+  let placesFailed = false;
+  if (needsPlaceFiles(upAheadSettings)) {
+    try {
+      const chosen = await fetchPlaceFiles(locations);
+      if (sanitizeUpAheadData(chosen)) return attachHolidayCalendar(chosen, locations);
+    } catch (error) {
+      failures.push(error?.message || String(error));
+    }
+    // The combined file still carries national items.
+    placesFailed = true;
+  }
   const base=sharedPublicationBase(),edition=currentPublicationEdition(base);
   const shared=sharedPublicationUrl('data/up_ahead.json');
   for (const url of getUpAheadSnapshotUrls()) {
@@ -687,7 +701,6 @@ export async function fetchStaticUpAheadData(upAheadSettings = {}) {
       clearTimeout(timer);
     }
   }
-  const locations = upAheadSettings?.locations || DEFAULT_SETTINGS.upAhead.locations || ['Chennai', 'Muscat'];
   if (!snapshot) {
     const fallback = buildFestivalFallbackData(locations);
     return {
@@ -698,6 +711,7 @@ export async function fetchStaticUpAheadData(upAheadSettings = {}) {
   }
   // The one-time calendar is independent of RSS coverage and feed freshness.
   // Fresh news must not remove holidays; old bundled rows are replaced on read.
+  if (placesFailed) snapshot = { ...snapshot, acquisitionSummary: { ...snapshot.acquisitionSummary, status: 'partial' } };
   const result=attachHolidayCalendar(snapshot, locations);
   if(delivery)recordPublicationDelivery('data/up_ahead.json',result,delivery.url,delivery.at,delivery.committedAt);
   return result;
@@ -798,9 +812,7 @@ export async function fetchLiveUpAheadData(upAheadSettings = {}) {
   const categories = Object.entries(upAheadSettings.categories || DEFAULT_SETTINGS.upAhead.categories)
     .filter(([, enabled]) => Boolean(enabled))
     .map(([key]) => key);
-  const locations = Array.isArray(upAheadSettings.locations) && upAheadSettings.locations.length > 0
-    ? upAheadSettings.locations
-    : (DEFAULT_SETTINGS.upAhead.locations || ['Chennai', 'Muscat']);
+  const locations = allPlaces(upAheadSettings);
 
   try {
     const result = await fetchIntelligentUpAheadData({

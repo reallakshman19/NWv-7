@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS } from './storage.js';
+import { UP_AHEAD_TABS } from '../services/upAheadTabPlaces.js';
 import { MARKET_VISIBILITY_CONTROLS } from '../config/settings_market.js';
 
 const FORMAT = 'newsnweather-settings';
@@ -79,6 +80,8 @@ const rules = [
   ['newspaper.enableImages', bool],
   ['newspaper.editorialRanking', oneOf('publisher','classic','chronological')],
   ...group('newspaper', ['headlinesCount', 'leadsCount', 'briefsCount'], between(1, 100)),
+  ['upAhead.locations', textList],
+  ...group('upAhead.tabs', Object.keys(UP_AHEAD_TABS), textList),
   ...group('upAhead.categories', Object.keys(DEFAULT_SETTINGS.upAhead.categories)),
   ...group('upAhead.keywords', Object.keys(DEFAULT_SETTINGS.upAhead.keywords), textList)
 ];
