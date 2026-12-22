@@ -59,7 +59,8 @@ export function createJobs({ store, clock, jobs, log = () => {}, setTimer = setT
         if (!due || (last?.ok && last.finished >= due)) continue;
         // A failed run waits for its retry, unless its next regular time has come.
         if (last && !last.ok && last.started >= due && own.failures && clock.now() < own.retryAt) continue;
-        await run(job);
+        // A job that takes many minutes goes on beside the others.
+        const running = run(job); if (!job.long) await running;
       }
     } finally { busy = false; }
   }

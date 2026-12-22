@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { call, freshId, query, reload, send, useData, useDocs } from '../client.js';
 import { useMarketB } from '../context.js';
+import { readDraft } from '../address.js';
 import { formatWhen } from '../format.js';
 import { inWords, read } from '../rules.js';
 import { chime, popup, popupState } from '../sound.js';
@@ -18,22 +19,24 @@ function AlertForm({ start, onClose }) {
   const [draft, setDraft] = useState(start), [problem, setProblem] = useState(null);
   const names = useData(draft.scope === 'symbol' && draft.target ? query('/about', { keys: [draft.target] }) : null).data;
   const set = patch => { setDraft({ ...draft, ...patch }); setProblem(null); };
-  const scope = next => set({ scope: next, target: next === 'list' ? lists[0]?.id : next === 'scan' ? scans[0]?.id : null, symbol: null });
-  const broken = draft.scope !== 'scan' && Boolean(read(draft.rule).error);
+  const scope = next => set({ scope: next, target: next === 'list' ? lists[0]?.id : next === 'scan' ? scans[0]?.id : next === 'news' ? '' : next === 'ipo' ? 'all' : null, symbol: null, ...(['scan', 'news'].includes(next) ? { repeat: 'every' } : next === 'ipo' ? { repeat: 'daily' } : {}) });
+  const ruled = ['symbol', 'list'].includes(draft.scope), broken = ruled && Boolean(read(draft.rule).error), ipos = useData(draft.scope === 'ipo' ? '/ipos' : null).data ?? [];
   const keep = event => {
     event.preventDefault();
     call('PUT', '/alerts/' + (draft.id ?? freshId('alert')), draft).then(() => { reload('/alerts'); onClose(); }, error => setProblem(error));
   };
   return <Dialog title={draft.id ? 'Change the alert' : 'New alert'} onClose={onClose} wide><form className="mb-form" onSubmit={keep}>
-    <label>Watch <select value={draft.scope} onChange={event => scope(event.target.value)}><option value="symbol">One symbol</option><option value="list">Everything on a list</option><option value="scan">New hits in a scan</option></select></label>
+    <label>Watch <select value={draft.scope} onChange={event => scope(event.target.value)}><option value="symbol">One symbol</option><option value="list">Everything on a list</option><option value="scan">New hits in a scan or screen</option><option value="news">Headlines with certain words</option><option value="ipo">The last day of an IPO</option></select></label>
     {draft.scope === 'symbol' && <div className="mb-row"><span>Symbol</span>{draft.target ? <span className="mb-tools"><strong>{draft.symbol ?? names?.rows[0]?.i.symbol ?? nameOf(draft.target)}</strong><button type="button" onClick={() => set({ target: null, symbol: null })}>Choose another</button></span> : <Search autoFocus onPick={item => set({ target: item.key, symbol: item.symbol })} />}</div>}
     {draft.scope === 'list' && <label>List <select value={draft.target ?? ''} onChange={event => set({ target: event.target.value })}>{lists.map(list => <option key={list.id} value={list.id}>{list.name}</option>)}</select></label>}
     {draft.scope === 'scan' && <label>Scan <select value={draft.target ?? ''} onChange={event => set({ target: event.target.value })}>{scans.map(scan => <option key={scan.id} value={scan.id}>{scan.name}</option>)}</select></label>}
-    {draft.scope !== 'scan' && <RuleEditor label="Alert rule" value={draft.rule} onChange={rule => set({ rule })} />}
+    {draft.scope === 'news' && <><label>Words <input type="text" value={draft.target ?? ''} maxLength={80} placeholder="consumer price" onChange={event => set({ target: event.target.value })} /></label><label className="ms-switch"><input type="checkbox" checked={Boolean(draft.official)} onChange={event => set({ official: event.target.checked })} />Official releases only</label></>}
+    {draft.scope === 'ipo' && <label>IPO <select value={draft.target ?? 'all'} onChange={event => set({ target: event.target.value })}><option value="all">Any IPO</option>{ipos.filter(issue => issue.status !== 'listed' && issue.status !== 'closed').map(issue => <option key={issue.id} value={issue.id}>{issue.name}</option>)}</select></label>}
+    {ruled && <RuleEditor label="Alert rule" value={draft.rule} onChange={rule => set({ rule })} />}
     <label>Fire <select value={draft.repeat} onChange={event => set({ repeat: event.target.value })}>{Object.entries(REPEATS).map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></label>
     <label>Name <input type="text" value={draft.name ?? ''} maxLength={120} placeholder="Optional" onChange={event => set({ name: event.target.value })} /></label>
     <label className="ms-switch"><input type="checkbox" checked={draft.sound !== false} onChange={event => set({ sound: event.target.checked })} />Play a sound</label>
-    <p className="ms-note">An alert fires when its rule becomes true. If the rule is true already, it waits until the rule has been false once.</p>
+    {ruled && <p className="ms-note">An alert fires when its rule becomes true. If the rule is true already, it waits until the rule has been false once.</p>}
     {problem && <Problem error={problem} />}
     <button type="submit" disabled={!draft.target || broken}>{draft.id ? 'Keep changes' : 'Add the alert'}</button>
   </form></Dialog>;
@@ -42,11 +45,11 @@ function AlertForm({ start, onClose }) {
 function Rules({ item }) {
   const { groups, now } = useMarketB(), state = useData('/alerts', { on: 'alert doc' }), lists = useDocs('list'), scans = useData('/scans').data?.scans ?? [];
   const fresh = { scope: 'symbol', target: groups.A, rule: 'PRICE > 100', repeat: 'once', name: '', sound: true };
-  // "Alert me on new hits" in Scanners opens this page with its scan already chosen.
-  const [editing, setEditing] = useState(item?.startsWith('scan:') ? { ...fresh, scope: 'scan', target: item.slice(5), repeat: 'every' } : null);
+  // Buttons on other pages open this one with the alert already filled in.
+  const [editing, setEditing] = useState(() => { const draft = readDraft(item); return draft && { ...fresh, ...draft }; });
   const watched = [...new Set((state.data?.rules ?? []).filter(rule => rule.scope === 'symbol').map(rule => rule.target))].sort();
   const names = new Map((useData(watched.length ? query('/about', { keys: watched }) : null).data?.rows ?? []).map(row => [row.key, row.i.symbol]));
-  const about = rule => (rule.scope === 'scan' ? `New hit in "${scans.find(scan => scan.id === rule.target)?.name ?? 'a deleted scan'}"` : `${rule.scope === 'list' ? `Any of "${lists.find(list => list.id === rule.target)?.name ?? 'a deleted list'}"` : names.get(rule.target) ?? nameOf(rule.target)}: ${inWords(rule.rule).replace(/^./, first => first.toLowerCase())}`);
+  const about = rule => (rule.scope === 'news' ? `${rule.official ? 'Official release' : 'Headline'} with "${rule.target}"` : rule.scope === 'ipo' ? 'An IPO closes today' : rule.scope === 'scan' ? `New hit in "${scans.find(scan => scan.id === rule.target)?.name ?? 'a deleted scan'}"` : `${rule.scope === 'list' ? `Any of "${lists.find(list => list.id === rule.target)?.name ?? 'a deleted list'}"` : names.get(rule.target) ?? nameOf(rule.target)}: ${inWords(rule.rule).replace(/^./, first => first.toLowerCase())}`);
   const columns = [
     { id: 'on', label: 'On', plain: true, get: rule => rule.on, render: rule => <Toggle on={rule.on} label={`${about(rule)}: on or off`} onChange={on => send(`/alerts/${rule.id}/turn`, { on }).then(() => reload('/alerts'), () => {})} /> },
     { id: 'rule', label: 'Rule', kind: 'text', get: rule => rule.name || about(rule), render: rule => (rule.name ? <span title={about(rule)}>{rule.name}</span> : about(rule)) },

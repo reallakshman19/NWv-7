@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useStat
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { useAppThemeMode } from '../market/services/liveFeedsPreference.js';
+import { isFund, isShare, pageOf } from './address.js';
 import { connect, hear, useData, useDoc, useLine } from './client.js';
 import { MarketBContext } from './context.js';
 import { formatClock } from './format.js';
@@ -12,7 +13,7 @@ import { Search } from './ui/Search.jsx';
 import '../market-s/market-s.css';
 import './market-b.css';
 
-const VIEWS = { desk: lazy(() => import('./tabs/Desk.jsx')), day: lazy(() => import('./tabs/Day.jsx')), alerts: lazy(() => import('./tabs/Alerts.jsx')), data: lazy(() => import('./tabs/Data.jsx')) };
+const VIEWS = { desk: lazy(() => import('./tabs/Desk.jsx')), day: lazy(() => import('./tabs/Day.jsx')), invest: lazy(() => import('./tabs/Invest.jsx')), funds: lazy(() => import('./tabs/Funds.jsx')), currency: lazy(() => import('./tabs/Currency.jsx')), alerts: lazy(() => import('./tabs/Alerts.jsx')), data: lazy(() => import('./tabs/Data.jsx')) };
 const FIRST = { A: 'NSE_INDEX|Nifty 50', B: 'NSE_INDEX|Nifty Bank', C: 'NSE_EQ|INE002A01018' };
 const KEYS = [['/', 'Find a symbol, page or command'], ['1 to 9', 'Open a tab'], ['?', 'Show these keys'], ['Esc', 'Close what is open']];
 
@@ -65,6 +66,12 @@ export default function MarketB() {
 
   const commands = useMemo(() => MARKET_B_TABS.flatMap(entry => [{ label: entry.label, name: 'Open this tab', run: () => go({ tab: entry.id }) }, ...entry.subs.map(child => ({ label: `${entry.label}: ${child.label}`, name: 'Open this page', run: () => go({ tab: entry.id, sub: child.id }) }))]), [go]);
   const shown = { ...FIRST, ...groups };
+  /** A fund opens its page. On the long-term pages a share does too. Anything else goes to the chart you are looking at. */
+  const open = found => {
+    if (isFund(found.key)) { go(pageOf(found.key)); return; }
+    pick('A', found.key);
+    if (tab === 'invest' && isShare(found.key)) go(pageOf(found.key)); else if (tab !== 'desk') go({ tab: 'day', sub: 'live' });
+  };
   const context = { theme, now, session: line.status?.session ?? null, groups: shown, pick, go, notify };
   const current = MARKET_B_TABS.find(entry => entry.id === tab), View = VIEWS[tab];
 
@@ -72,7 +79,7 @@ export default function MarketB() {
   const body = <ErrorBoundary key={`${tab}|${sub}`} label={current.label}><Suspense fallback={<p className="ms-quiet">Opening {current.label}</p>}><View sub={sub} item={item} panel={panel} /></Suspense></ErrorBoundary>;
   return <MarketBContext.Provider value={context}><div className="ms mb" data-market-b={tab}>
     {!panel && <><header className="mb-head"><h1>Market_B</h1>
-      <Search inputRef={search} placeholder="/  Find a symbol, page or command" label="Find a symbol, page or command" commands={commands} onPick={found => { pick('A', found.key); if (tab !== 'desk') go({ tab: 'day', sub: 'live' }); }} />
+      <Search inputRef={search} placeholder="/  Find a symbol, page or command" label="Find a symbol, page or command" commands={commands} onPick={open} />
       <Line line={line} now={now} /><Link className="ms-button" to={addressOf({ tab: 'alerts', sub: 'history' })}>Alerts today {fired ?? 0}</Link><button type="button" onClick={() => setHelp(true)}>Keys</button></header>
     <nav className="ms-tabs" aria-label="Market_B sections">{MARKET_B_TABS.map((entry, index) => <Link key={entry.id} to={addressOf({ tab: entry.id })} title={`Key ${index + 1}`} aria-current={entry.id === tab ? 'page' : undefined}>{entry.label}</Link>)}</nav>
     {current.subs.length > 0 && <nav className="ms-subs" aria-label={current.label + ' views'}>{current.subs.map(entry => <Link key={entry.id} to={addressOf({ tab, sub: entry.id })} aria-current={entry.id === sub ? 'page' : undefined}>{entry.label}</Link>)}</nav>}</>}

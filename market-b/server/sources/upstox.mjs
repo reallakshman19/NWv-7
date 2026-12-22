@@ -44,10 +44,10 @@ export const chainOf = rows => ({
   strikes: rows.map(row => ({ strike: row.strike_price, call: side(row.call_options), put: side(row.put_options) })).sort((a, b) => a.strike - b.strike),
 });
 
-export function createUpstox({ tokens, fetchImpl = fetch, health, now = Date.now, wait }) {
+export function createUpstox({ tokens, fetchImpl = fetch, health, now = Date.now, wait, haste }) {
   // Limits apply to each kind of call separately.
   const groups = new Map();
-  const limiter = group => { if (!groups.has(group)) groups.set(group, createLimiter(UPSTOX_WINDOWS, { now, wait })); return groups.get(group); };
+  const limiter = group => { if (!groups.has(group)) groups.set(group, createLimiter(UPSTOX_WINDOWS, { now, wait, haste })); return groups.get(group); };
 
   async function call(group, path, { params = {}, background = false, open = false, timeoutMs } = {}) {
     const token = tokens.read();

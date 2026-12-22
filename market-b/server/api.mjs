@@ -1,27 +1,30 @@
 /** What the page can ask for. Everything is under /api/mb/v1 and needs the sign-in cookie. */
 import { pairView } from '../../src/market-s/data/rates.js';
+import { RANKS } from './fundBook.mjs';
 import { fieldList } from './calc/fields.mjs';
 import { compile, FUNCTION_NAMES } from './calc/formula.mjs';
 import { FIELDS } from './calc/fields.mjs';
-import { dayNumber } from './clock.mjs';
+import { compareLines } from './calc/line.mjs';
+import { addDays, dayNumber } from './clock.mjs';
 import { isListed } from './live.mjs';
 
-const DOC_KINDS = new Set(['layout', 'list', 'scan', 'view', 'note', 'settings']);
+const DOC_KINDS = new Set(['layout', 'list', 'scan', 'view', 'note', 'settings', 'goal', 'transfer']);
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
 const isKey = value => typeof value === 'string' && value.length < 120 && /^[A-Z_]+\|[^<>"\\]+$/.test(value);
 const keysOf = value => { const keys = Array.isArray(value) ? value : fail('Send a list of symbols'); if (keys.length > 2_000 || !keys.every(isKey)) fail('That list has a symbol that can\'t be read'); return [...new Set(keys)]; };
 const idOf = value => (/^[\w-]{1,60}$/.test(value ?? '') ? value : fail('That name can\'t be used'));
-const number = (value, least, most, otherwise) => { const parsed = Number(value); return Number.isFinite(parsed) ? Math.min(most, Math.max(least, Math.trunc(parsed))) : otherwise; };
+const codeOf = key => { const code = Number(String(key).slice(5)); return Number.isInteger(code) && code > 0 && code < 1e8 ? code : fail('Choose a fund'); };
+const number = (value, least, most, otherwise) => { const parsed = value === null || value === undefined || value === '' ? NaN : Number(value); return Number.isFinite(parsed) ? Math.min(most, Math.max(least, Math.trunc(parsed))) : otherwise; };
 
 export function createApi(app) {
-  const { store, clock, live, symbols, history, board, scans, alerts, options, world, jobs, health, upstox, tokens } = app;
+  const { store, clock, live, symbols, history, board, scans, alerts, options, world, jobs, health, upstox, tokens, companies, funds, fundBook } = app;
 
   /** Checks what is kept, so a broken file or an old page can't leave something the screens can't open. */
   function checkDoc(kind, body) {
     if (!body || typeof body !== 'object' || Array.isArray(body) || JSON.stringify(body).length > 200_000) fail('That can\'t be kept');
     if (kind === 'list') return { name: String(body.name ?? '').trim().slice(0, 60) || 'List', keys: keysOf(body.keys ?? []).slice(0, 500) };
     if (kind === 'scan') {
-      const clean = { name: String(body.name ?? '').trim().slice(0, 60) || 'Scan', rule: String(body.rule ?? ''), universe: String(body.universe ?? 'all'), columns: (body.columns ?? ['PRICE', 'CHANGE']).slice(0, 24).map(String), sort: body.sort ? String(body.sort) : null, down: body.down !== false };
+      const clean = { name: String(body.name ?? '').trim().slice(0, 60) || 'Scan', rule: String(body.rule ?? ''), universe: String(body.universe ?? 'all'), columns: (body.columns ?? ['PRICE', 'CHANGE']).slice(0, 24).map(String), sort: body.sort ? String(body.sort) : null, down: body.down !== false, ...(body.screen ? { screen: true } : {}), labels: Object.fromEntries(Object.entries(body.labels ?? {}).slice(0, 24).map(([rule, label]) => [String(rule).slice(0, 400), String(label).trim().slice(0, 40)])) };
       for (const text of [clean.rule, ...clean.columns, ...(clean.sort ? [clean.sort] : [])]) compile(text, FIELDS);
       return clean;
     }
@@ -33,16 +36,25 @@ export function createApi(app) {
       ...live.status(), now: clock.now(), token: tokens.status(), board: board.info(), symbols: symbols.count(), history: { ...history.backlog(), ...history.totals() },
       sources: health.list().filter(row => row.error).map(row => row.label), alerts: store.get('SELECT COUNT(*) AS count FROM alert_log WHERE t>?', clock.now() - 86_400_000).count, size: store.size(),
     }),
-    'GET /search': ({ query }) => symbols.search(String(query.get('q') ?? '').slice(0, 60), number(query.get('limit'), 1, 40, 12)),
+    /** Funds come after shares and the rest, unless only one kind is wanted. */
+    'GET /search': ({ query }) => {
+      const text = String(query.get('q') ?? '').slice(0, 60), limit = number(query.get('limit'), 1, 40, 12), only = query.get('only');
+      if (only === 'funds') return fundBook.search(text, limit);
+      const found = symbols.search(text, only === 'shares' ? 40 : limit);
+      if (only === 'shares') return found.filter(row => /_EQ\|/.test(row.key)).slice(0, limit);
+      const some = fundBook.search(text, 5);
+      return [...found.slice(0, some.length ? Math.max(limit - some.length, 5) : limit), ...some].slice(0, limit);
+    },
     'POST /follow': ({ body }) => live.follow(String(body.screen), keysOf(body.keys)) ?? fail('This page is not connected yet', 409),
     /** What a table needs besides live prices. The page works out its columns itself, with the same rule language. */
     'POST /about': ({ body }) => ({
       elapsed: board.elapsed(),
-      rows: keysOf(body.keys).slice(0, 1_000).map(key => { const row = symbols.get(key); return { key, i: { symbol: row?.symbol ?? key.split('|')[1], name: row?.name ?? '', isin: row?.isin ?? null, lot: row?.lot ?? null, expiry: row?.expiry ?? null }, q: live.get(key), s: isListed(key) ? history.statsOf(key) : null, or: board.range(key), f: null }; }),
+      rows: keysOf(body.keys).slice(0, 1_000).map(key => { const row = symbols.get(key); return { key, i: { symbol: row?.symbol ?? key.split('|')[1], name: row?.name ?? '', isin: row?.isin ?? null, lot: row?.lot ?? null, expiry: row?.expiry ?? null }, q: live.get(key), s: key.startsWith('FUND|') ? fundBook.statsOf(Number(key.slice(5))) : history.statsOf(key), or: board.range(key), f: row?.isin ? companies.figures(row.isin) : null }; }),
     }),
     'GET /bars': async ({ query }) => {
       const key = query.get('key'); if (!isKey(key)) fail('Choose a symbol');
-      const size = number(query.get('size'), 0, 240, 0);
+      const size = isListed(key) ? number(query.get('size'), 0, 240, 0) : 0;
+      if (key.startsWith('FUND|')) await funds.history(codeOf(key));
       const rows = size ? await history.minutes(key, { size, count: number(query.get('days'), 1, 90, 2) }) : await history.days(key, { count: number(query.get('count'), 1, 100_000, 100_000) });
       return { key, size, rows, about: symbols.get(key) };
     },
@@ -93,10 +105,39 @@ export function createApi(app) {
     },
     'GET /futures': ({ query }) => options.futures({ segment: query.get('segment') === 'MCX_FO' ? 'MCX_FO' : 'NSE_FO', expiry: number(query.get('expiry'), 0, 21_000_101, 0) }),
 
+    'GET /company': ({ query }) => app.company(isKey(query.get('key')) ? query.get('key') : fail('Choose a share')),
+    'GET /index-value': () => ({ rows: app.indexValue() }),
+    'GET /index-value/:name': ({ name }) => store.all('SELECT day,close,pe,pb,dy FROM index_value WHERE name=? ORDER BY day', name),
+    'GET /fund-kinds': () => ({ kinds: fundBook.kinds(), ranks: RANKS }),
+    'GET /funds': ({ query }) => fundBook.table({ group: query.get('group') ?? 'Equity', kind: query.get('kind') || null, plan: query.get('plan') === 'regular' ? 'regular' : 'direct', option: query.get('option') === 'payout' ? 'payout' : 'growth' }, query.get('by')),
+    'GET /fund': ({ query }) => fundBook.page(codeOf('FUND|' + query.get('code'))),
+    /** Up to ten symbols of any kind from one starting point. */
+    'POST /compare': async ({ body }) => {
+      const keys = keysOf(body.keys).slice(0, 10), from = number(body.from, 0, 21_000_101, 0), lines = [], failed = [];
+      await Promise.all(keys.map(async (key, index) => {
+        try { if (key.startsWith('FUND|')) await funds.history(codeOf(key)); lines[index] = await history.days(key); } catch (error) { failed.push({ key, message: error.message }); }
+      }));
+      const held = keys.map((key, index) => ({ key, rows: lines[index] ?? [] })).filter(item => item.rows.length > 1), result = held.length ? compareLines(held.map(item => item.rows), from) : null;
+      return { from: result?.from ?? null, to: result?.to ?? null, days: result?.days ?? [], alike: result?.alike ?? [], failed, lines: held.map((item, index) => ({ key: item.key, symbol: symbols.get(item.key)?.symbol ?? item.key.split('|')[1], first: item.rows[0].day, ...(result ? { ...result.lines[index], points: result.lines[index].points.map(value => Math.round(value * 100) / 100) } : { points: [] }) })) };
+    },
+    /** What the currency page lists. Prices of these come over the live line. */
+    'GET /board': () => {
+      const world = symbols.indices().filter(row => row.segment.startsWith('GLOBAL')), seen = new Set(), today = dayNumber(clock.today());
+      const mcx = symbols.futures().filter(row => row.segment === 'MCX_FO' && row.expiry >= today && !seen.has(row.underlying ?? row.name) && seen.add(row.underlying ?? row.name));
+      return { mcx: mcx.map(row => row.key), world: world.map(row => row.key) };
+    },
+    /** Dividends, splits, bonuses and rights of your own shares, or of every share whose events are held. */
+    'GET /events': ({ query }) => {
+      const today = clock.today(), mine = query.get('who') !== 'all', from = number(query.get('from'), 20_000_101, 21_000_101, dayNumber(addDays(today, -400))), to = number(query.get('to'), 20_000_101, 21_000_101, dayNumber(addDays(today, 365)));
+      const shares = mine ? app.ownShares() : companies.withActions();
+      return { rows: companies.events(shares, from, to), shares: shares.length, waiting: mine ? shares.filter(share => !companies.partsOf(share.isin).actionsAt).length : 0 };
+    },
+    'GET /ipos': () => store.all('SELECT id,status,json,t FROM ipos').map(row => ({ ...JSON.parse(row.json), id: row.id, status: row.status, t: row.t })),
     'GET /coming': () => app.coming(),
     'GET /flows': () => store.all('SELECT kind,day,buy,sell FROM flows ORDER BY day DESC LIMIT 2000'),
     'GET /news': ({ query }) => {
-      const words = String(query.get('q') ?? '').slice(0, 80).replace(/[%_]/g, ' ').trim(), key = query.get('key'), limit = number(query.get('limit'), 1, 300, 100);
+      const words = String(query.get('q') ?? '').slice(0, 80).replace(/[%_]/g, ' ').trim(), key = query.get('key'), topic = query.get('topic'), limit = number(query.get('limit'), 1, 300, 100);
+      if (topic) return store.all('SELECT * FROM news WHERE topics LIKE ? AND title LIKE ? ORDER BY t DESC LIMIT ?', `%${topic.replace(/[^\w ]/g, '')}%`, `%${words}%`, limit);
       if (key) return store.all("SELECT * FROM news WHERE ','||keys||',' LIKE ? ORDER BY t DESC LIMIT ?", `%,${key},%`, limit);
       return store.all('SELECT * FROM news WHERE title LIKE ? ORDER BY t DESC LIMIT ?', `%${words}%`, limit);
     },
@@ -106,7 +147,7 @@ export function createApi(app) {
     },
 
     'GET /data': () => ({
-      sources: health.list(), limits: upstox.limits(), stream: live.status().stream, jobs: jobs.list(), backlog: { ...history.backlog(), ...history.totals() },
+      sources: health.list(), limits: upstox.limits(), stream: live.status().stream, jobs: jobs.list(), backlog: { ...history.backlog(), ...history.totals() }, companies: companies.backlog(),
       gaps: history.gaps(60), backups: app.backups(), size: store.size(), home: app.paths.home, token: tokens.status(),
     }),
     'POST /jobs/:id/run': async ({ id }) => jobs.runNow(id),

@@ -15,6 +15,6 @@ export function baseOptions({ text, grid, font }, { intraday, upright = true } =
   return {
     autoSize: true, layout: { background: { color: 'transparent' }, textColor: text, fontSize: 12, fontFamily: font, panes: { separatorColor: grid } },
     grid: { vertLines: { visible: upright, color: grid }, horzLines: { color: grid } }, rightPriceScale: { borderColor: grid },
-    timeScale: { borderColor: grid, timeVisible: Boolean(intraday), secondsVisible: false }, localization: { locale: 'en-IN' },
+    timeScale: { borderColor: grid, timeVisible: Boolean(intraday), secondsVisible: false, minBarSpacing: 0.02 }, localization: { locale: 'en-IN' },
   };
 }

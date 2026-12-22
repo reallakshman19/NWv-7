@@ -19,7 +19,7 @@ export function ShareTable({ view, name, keys, columns: ready, sort: firstSort, 
   const elapsed = about.data?.elapsed ?? 0;
   const rows = keys.map(key => {
     const own = known.get(key);
-    return { key, symbol: own?.i.symbol ?? key.split('|')[1], name: own?.i.name ?? '', read: readerOf({ i: own?.i, s: own?.s, f: fields?.get(own?.i.isin) ?? own?.f, or: own?.or, q: quote(key) ?? own?.q, elapsed }) };
+    return { key, symbol: own?.i.symbol ?? key.split('|')[1], name: own?.i.name ?? '', trend: own?.s?.trend ?? null, read: readerOf({ i: own?.i, s: own?.s, f: fields?.get(own?.i.isin) ?? own?.f, or: own?.or, q: quote(key) ?? own?.q, elapsed }) };
   });
   const columns = [
     { id: 'symbol', label: 'Symbol', kind: 'text', get: row => row.symbol, render: row => <span title={row.name}>{row.symbol}</span> },

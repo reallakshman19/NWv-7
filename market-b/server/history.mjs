@@ -5,6 +5,7 @@
 import { METALS } from '../../src/market-s/data/metals.js';
 import { addDays, dayNumber, dayText, HOURS, istDate, istInstant } from './clock.mjs';
 import { dailyStats } from './calc/indicators.mjs';
+import { lineStats } from './calc/line.mjs';
 import { isListed } from './live.mjs';
 
 const DECADES = [['2020-01-01', null], ['2010-01-01', '2019-12-31'], ['2000-01-01', '2009-12-31']];
@@ -162,8 +163,15 @@ export function createHistory({ store, upstox, clock, book, symbols, log = () =>
 
   // ---- figures from the past, for scans ----
   let statsDay = 0;
+  /** Pairs, metals, coins and funds have one price a day. Their newest day is part of the line. */
+  const ownStats = new Map();
+  function lineOf(key) {
+    if (!ownStats.has(key) || clock.now() - ownStats.get(key).at > 20 * 60_000) ownStats.set(key, { at: clock.now(), value: lineStats(ownDays(key)) });
+    return ownStats.get(key).value;
+  }
   /** Up to the day before the newest session, which is the day the live prices are compared with. */
   function statsOf(key) {
+    if (!isListed(key)) return lineOf(key);
     const session = dayNumber(clock.latestSession());
     if (statsDay !== session) { stats.clear(); statsDay = session; }
     if (!stats.has(key)) stats.set(key, dailyStats(store.days(key, 1_300).filter(row => row.day < session)));
@@ -212,7 +220,7 @@ export function createHistory({ store, upstox, clock, book, symbols, log = () =>
   return {
     days, minutes, fillDays, fillMinutes, statsOf, warm, fillInBackground,
     stopBackground() { stopped = true; },
-    forget: key => stats.delete(key), forgetAll: () => stats.clear(),
+    forget: key => { stats.delete(key); ownStats.delete(key); }, forgetAll: () => { stats.clear(); ownStats.clear(); },
     backlog: () => ({ ...backlog, running }),
     /** The day's bar from the final prices, so 3,000 shares need no request each. */
     closeDay(date, quotes) {

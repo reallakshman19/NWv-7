@@ -4,16 +4,14 @@ import { useMarketB } from '../context.js';
 import { dayText, formatClock, formatDay, formatNumber, formatPrice } from '../format.js';
 import { DayFigures, Levels, News, OrderBook, SymbolHead } from '../panels/Market.jsx';
 import { chainColumns, chainFacts, chainRows, LEG_CHOICES } from '../panels/chain.js';
-import { ChainTable, FuturesTable, PriceList, ScanTable } from '../panels/Trading.jsx';
-import { read } from '../rules.js';
+import { ChainTable, FuturesTable, PriceList } from '../panels/Trading.jsx';
+import { Rules } from '../parts/Rules.jsx';
+import { Box } from '../ui/Box.jsx';
 import { ExportButtons } from '../ui/ExportButtons.jsx';
 import { Dialog, Facts, Loaded, Problem, Quiet } from '../ui/Parts.jsx';
 import { PriceChart } from '../ui/PriceChart.jsx';
-import { RuleEditor } from '../ui/RuleEditor.jsx';
 import { TimeLine } from '../ui/TimeLine.jsx';
-import { ColumnEditor } from '../ui/ViewEditor.jsx';
 
-const Box = ({ title, children, className = '' }) => <section className={'ms-box ' + className} aria-label={title}>{title && <h2>{title}</h2>}{children}</section>;
 const NO_CHART = {};
 
 function ListPicker({ value, onChange }) {
@@ -107,52 +105,7 @@ function Options() {
   </>;
 }
 
-const GROUP_NAMES = { all: 'All NSE shares', main: 'NSE main board', top500: '500 most traded today', futures: 'Shares with futures' };
-const strip = ({ name, rule, universe, columns, sort, down }) => ({ name, rule, universe, columns, sort, down });
-function Scanners() {
-  const { groups, pick, go, notify } = useMarketB();
-  const { data, error } = useData('/scans', { on: 'scans doc' }), lists = useDocs('list');
-  const [chosen, setChosen] = useState(null), [draft, setDraft] = useState(null), [columns, setColumns] = useState(false), [target, setTarget] = useState('');
-  if (!data) return error ? <Problem error={error} /> : <Quiet>Getting scans</Quiet>;
-  const current = data.scans.find(scan => scan.id === chosen) ?? data.scans[0];
-  const scan = draft?.id === current.id ? draft : current;
-  const problem = read(scan.rule).error;
-  // The table keeps the last rule that works while you are typing.
-  const working = problem ? current : scan;
-  const changed = draft?.id === current.id && JSON.stringify(strip(draft)) !== JSON.stringify(strip(current));
-  const edit = patch => setDraft({ ...scan, ...patch });
-  const keep = (asNew) => {
-    const id = asNew || current.ready ? freshId('scan') : current.id;
-    const name = asNew || current.ready ? `${scan.name}, mine` : scan.name;
-    return saveDoc('scan', id, { ...strip(scan), name }).then(() => { reloadAll('/scans'); setDraft(null); setChosen(id); }, () => {});
-  };
-  const count = id => data.counts.find(row => row.id === id);
-  return <div className="mb-scans">
-    <Box title="My scans">
-      <ul className="mb-list">{data.scans.map(item => <li key={item.id}><button type="button" aria-current={item.id === current.id || undefined} onClick={() => { setChosen(item.id); setDraft(null); }}><span className="ms-clip">{item.name}</span><small>{count(item.id)?.error ? 'error' : count(item.id)?.found ?? '–'}</small></button></li>)}</ul>
-      <div className="mb-tools"><button type="button" onClick={() => { const id = freshId('scan'); saveDoc('scan', id, { name: 'New scan', rule: 'CHANGE > 2', universe: 'all', columns: ['PRICE', 'CHANGE', 'VOLUME_X', 'RSI'], sort: 'CHANGE', down: true }).then(() => { reloadAll('/scans'); setChosen(id); setDraft(null); }, () => {}); }}>+ New scan</button></div>
-      <p className="ms-note">Scans run every minute with your Upstox token, and about every three minutes without it.</p>
-    </Box>
-    <div className="ms-stack">
-      <Box title={scan.name}>
-        {!current.ready && <label className="mb-inline">Name <input type="text" value={scan.name} maxLength={60} onChange={event => edit({ name: event.target.value })} /></label>}
-        <RuleEditor key={current.id} label="Scan rule" value={scan.rule} onChange={rule => edit({ rule })} />
-        <div className="mb-tools">
-          <label>In <select value={scan.universe} onChange={event => edit({ universe: event.target.value })}>{Object.entries(GROUP_NAMES).map(([id, text]) => <option key={id} value={id}>{text}</option>)}{lists.map(list => <option key={list.id} value={'list:' + list.id}>List: {list.name}</option>)}</select></label>
-          <button type="button" disabled={Boolean(problem) || (!changed && !current.ready)} onClick={() => keep(false)}>{current.ready ? 'Keep my own copy' : 'Keep changes'}</button>
-          {!current.ready && <button type="button" onClick={() => keep(true)}>Copy</button>}
-          {!current.ready && <button type="button" onClick={() => dropDoc('scan', current.id).then(() => { reloadAll('/scans'); setChosen(null); setDraft(null); }, () => {})}>Delete</button>}
-          <button type="button" disabled={changed} title={changed ? 'Keep your changes first' : undefined} onClick={() => go({ tab: 'alerts', sub: 'rules', item: 'scan:' + current.id })}>Alert me on new hits</button>
-        </div>
-      </Box>
-      <Box title="Results"><ScanTable key={working.id} scan={working} onPick={key => pick('A', key)} picked={groups.A} tools={result => <>
-        <button type="button" onClick={() => setColumns(true)}>Columns</button>
-        <select aria-label="Send the results to a list" value={target} onChange={event => { const list = lists.find(item => item.id === event.target.value); setTarget(''); if (list) saveDoc('list', list.id, { name: list.name, keys: [...new Set([...list.keys, ...result.rows.map(row => row.key)])].slice(0, 500) }).then(() => notify(`Added to ${list.name}`), () => {}); }}><option value="">Send to a list</option>{lists.map(list => <option key={list.id} value={list.id}>{list.name}</option>)}</select>
-      </>} /></Box>
-    </div>
-    {columns && <ColumnEditor columns={scan.columns.map(rule => ({ rule }))} onChange={next => edit({ columns: next.map(column => column.rule) })} onClose={() => setColumns(false)} />}
-  </div>;
-}
+const Scanners = () => <Rules note="Scans run every minute with your Upstox token, and about every three minutes without it." />;
 
 function Futures() {
   const { groups, pick } = useMarketB();

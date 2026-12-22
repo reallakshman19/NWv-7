@@ -32,8 +32,51 @@ const listing = [
   // The program only trusts a symbol list of a sensible size.
   ...Array.from({ length: 4_500 }, (_, index) => ({ segment: 'NSE_FO', name: 'OLD', instrument_type: 'CE', instrument_key: 'NSE_FO|old' + index, underlying_key: 'x', expiry: 1, strike_price: 1, lot_size: 1, trading_symbol: 'OLD' + index })),
 ];
+const worldPrices = [['GIFT NIFTY', 24050], ['S&P 500', 7300], ['Nikkei 225', 61000], ['Brent crude', 90]];
+const worldSymbols = worldPrices.map(([name]) => ({ segment: 'GLOBAL_INDEX', exchange: 'GLOBAL', instrument_type: 'INDEX', instrument_key: 'GLOBAL_INDEX|' + name, trading_symbol: name, name }));
 const mcx = metals.map(([name, , key]) => ({ segment: 'MCX_FO', name, instrument_type: 'FUT', underlying_type: 'COM', underlying_key: 'MCX_COM|' + name, instrument_key: key, expiry: EXPIRIES[2], lot_size: 100, trading_symbol: `${name} FUT 28 JAN 27` }));
-const priceBase = new Map([...shares, ...indices].map(row => [row.key, row.price]).concat(futures.map(row => [row.key, row.of.price * 1.002]), metals.map(([, price, key]) => [key, price])));
+const SECTORS = ['Power', 'Chemicals', 'Autos', 'Banks', 'Software', 'Pharma', 'Metals', 'Telecom'];
+const PERIODS = { yearly: ['Mar 2026', 'Mar 2025', 'Mar 2024', 'Mar 2023'], quarterly: ['Sep 2026', 'Jun 2026', 'Mar 2026', 'Dec 2025'] };
+/** What a company reports, in the shapes of the real service. */
+function reportOf(isin, part, params) {
+  const seed = seedOf(isin), one = (step, low, high) => low + noise(seed, step) * (high - low), grow = one(1, -0.05, 0.3), sales = one(2, 500, 90_000), periods = PERIODS[params.get('time_period')] ?? PERIODS.yearly, scale = params.get('time_period') === 'quarterly' ? 0.25 : 1;
+  const back = (value, index, rate = grow) => String(Math.round(value * scale / (1 + rate) ** (index * (scale < 1 ? 0.25 : 1)) * 100) / 100), line = (value, rate) => periods.map((period, index) => ({ period, value: back(value, index, rate), change: '+1.0%' }));
+  const profit = sales * one(3, 0.04, 0.2), assets = sales * one(4, 0.8, 2);
+  if (part === 'key-ratios') return [['P/E', one(5, 6, 60), one(6, 15, 35), ''], ['P/B', one(7, 0.6, 9), one(8, 1, 5), ''], ['ROA', one(9, 2, 18), 8, '%'], ['ROE', one(10, 5, 32), 15, '%'], ['ROCE', one(11, 5, 42), 16, '%'], ['EV/EBITDA', one(12, 5, 30), 14, '']].map(([name, own, sector, unit]) => ({ name, company_value: own.toFixed(2) + unit, sector_value: sector.toFixed(2) + unit }));
+  if (part === 'income-statement') return { type: params.get('type'), units_in: 'crore', income_statement: [['revenue', sales], ['operating_profit', profit * 1.6], ['net_profit', profit]].map(([category, value]) => ({ category, history: line(value, category === 'revenue' ? grow : grow * 1.2) })), full_statement: params.get('fs') ? [{ particular: 'EPS - Basic', history: line(profit / 50) }] : undefined };
+  if (part === 'balance-sheet') return { history: periods.map((period, index) => ({ period, total_asset: back(assets, index), total_liability: back(assets * one(13, 0.2, 0.75), index) })), full_statement: [{ particular: 'Current Assets', history: line(assets * 0.4) }, { particular: 'Current Liabilities', history: line(assets * 0.25) }] };
+  if (part === 'cash-flow') return { cash_flow: [['operating', profit * one(14, 0.5, 1.5)], ['investing', -profit * 0.6], ['financing', -profit * 0.3]].map(([category, value]) => ({ category, history: line(value) })) };
+  if (part === 'share-holdings') { const own = one(15, 30, 70), foreign = one(16, 5, 25); return [['promoters', own], ['fii', foreign], ['mutual_funds', one(17, 3, 12)], ['other_dii', 4], ['retail_and_other', 100 - own - foreign - 12]].map(([category, value]) => ({ category, history: ['Sep 2026', 'Jun 2026', 'Mar 2026', 'Dec 2025'].map((period, index) => ({ period, value: Math.round((value - (category === 'fii' ? index * one(18, -1, 1.5) : 0)) * 100) / 100 })) })); }
+  if (part === 'profile') return { company_profile: 'A made-up company for looking at this page. It sells samples.', sector: SECTORS[seed % SECTORS.length], sector_market_cap_inr: { value: 1, unit: 'Cr', formatted: '1,20,000 Cr' } };
+  if (part === 'competitors') return shares.slice(1, 6).map(row => ({ instrument_key: row.key, sector: 'Power' }));
+  return [];
+}
+const actionsOf = symbol => { const seed = seedOf(symbol), paid = Math.round(2 + noise(seed, 1) * 20); return [
+  { exDate: '2025-08-14', actionType: 'DIVIDEND', purpose: `Dividend - Rs ${paid} Per Share`, adjustmentFactor: 1 }, ...(seed % 3 ? [] : [{ exDate: '2026-02-10', actionType: 'BONUS', purpose: 'Bonus 1:1', adjustmentFactor: 0.5 }]),
+  { exDate: '2026-08-14', actionType: 'DIVIDEND', purpose: `Dividend - Rs ${paid / 2} Per Share`, adjustmentFactor: 1 }, ...(seed % 4 ? [] : [{ exDate: '2026-12-29', actionType: 'DIVIDEND', purpose: `Interim Dividend - Rs ${paid / 4} Per Share`, adjustmentFactor: 1 }]),
+]; };
+
+// 1,300 funds, four ways to hold each. Only the first category gets asked for its past.
+const FUND_KINDS = [['Flexi Cap Fund', 'Equity Scheme - Flexi Cap Fund'], ['Flexi Cap Fund', 'Equity Schemes - Flexi Cap Fund'], ['Small Cap Fund', 'Equity Scheme - Small Cap Fund'], ['Liquid Fund', 'Debt Scheme - Liquid Fund'], ['Nifty 50 Index Fund', 'Index Funds - Equity Funds'], ['Arbitrage Fund', 'Hybrid Schemes - Arbitrage Fund'], ['Gold ETF', 'Exchange Traded Funds (ETFs) - Gold ETF']];
+const HOLD = ['Direct Plan - Growth', 'Regular Plan - Growth', 'Direct Plan - IDCW', 'Regular Plan - IDCW'];
+const fundList = Array.from({ length: 1_300 }, (_, index) => { const [kind, category] = FUND_KINDS[index < 24 ? index % 2 : 2 + index % (FUND_KINDS.length - 2)], house = 'House ' + letters(index).slice(0, 2) + (index > 675 ? 'B' : ''); return HOLD.map((way, way_) => ({ schemeCode: index === 4 && way_ === 0 ? 120716 : 100_001 + index * 4 + way_, schemeName: `${house} ${kind} - ${way}`, fundHouse: house + ' Mutual Fund', schemeCategory: category, isinGrowth: null })); }).flat();
+const fundOf = new Map(fundList.map(row => [row.schemeCode, row]));
+/** Newest first. About one in four funds is younger than three years. */
+function navsOf(code, most = Infinity) {
+  const seed = seedOf('fund' + Math.floor((code - 100_001) / 4)), length = Math.min(most, noise(seed, 1) < 0.25 ? 500 : 2_200), drift = (noise(seed, 2) * 0.18 + (code % 4 === 1 ? 0.01 : 0)) / 248, rows = [];
+  for (let at = Date.parse('2026-12-21T00:00:00Z'), nav = 20 + noise(seed, 3) * 150, count = 0; count < length; at -= DAY) {
+    if ([0, 6].includes(new Date(at).getUTCDay())) continue;
+    rows.push({ date: new Date(at).toISOString().slice(0, 10).split('-').reverse().join('-'), nav: nav.toFixed(4) });
+    nav /= 1 + drift + (noise(seed, count + 50) - 0.5) * 0.018; count += 1;
+  }
+  return rows;
+}
+const ISSUES = {
+  open: [['sample-a', 'Sample Issue A', 'regular', '2026-12-21', '2026-12-23', 100, 110, '12.04'], ['sample-b', 'Sample Issue B', 'sme', '2026-12-21', '2026-12-22', 200, 210, '0.91']],
+  upcoming: [['sample-c', 'Sample Issue C', 'regular', '2026-12-28', '2026-12-30', 300, 320, null]], closed: [], listed: [['sample-d', 'Sample Issue D', 'regular', '2026-12-02', '2026-12-04', 90, 95, '33.10']],
+};
+const issueRow = ([id, name, type, start, end, low, high, bids], status) => ({ id, symbol: id.toUpperCase(), name, status, issue_type: type, issue_size: '1200', industry: 'Samples', minimum_price: low, maximum_price: high, bidding_start_date: start, bidding_end_date: end, total_subscription: bids });
+const priceBase = new Map([...shares, ...indices].map(row => [row.key, row.price]).concat(futures.map(row => [row.key, row.of.price * 1.002]), metals.map(([, price, key]) => [key, price]), worldPrices.map(([name, price]) => ['GLOBAL_INDEX|' + name, price])));
 
 export function madeUpMarket({ token, now }) {
   const closes = new Map();
@@ -96,7 +139,7 @@ export function madeUpMarket({ token, now }) {
     const url = new URL(address), { hostname, pathname, searchParams } = url;
     asked.push(hostname + pathname);
     const broken = fault.reply?.(url); if (broken) return broken;
-    if (hostname === 'assets.upstox.com') return new Response(zlib.gzipSync(JSON.stringify(pathname.endsWith('/NSE.json.gz') ? listing : pathname.endsWith('/MCX.json.gz') ? mcx : [])));
+    if (hostname === 'assets.upstox.com') return new Response(zlib.gzipSync(JSON.stringify(pathname.endsWith('/NSE.json.gz') ? listing : pathname.endsWith('/MCX.json.gz') ? mcx : pathname.endsWith('/global.json.gz') ? worldSymbols : [])));
     if (hostname === 'api.upstox.com') {
       const history = /^\/v3\/historical-candle\/(?!intraday)([^/]+)\/(days|minutes)\/(\d+)\/([\d-]+)\/([\d-]+)$/.exec(pathname);
       if (history) {
@@ -114,12 +157,19 @@ export function madeUpMarket({ token, now }) {
       if (pathname === '/v2/market/pcr') return good({ insights: Array.from({ length: 14 }, (_, index) => ({ time: `${String(9 + Math.floor((15 + index * 15) / 60)).padStart(2, '0')}:${String((15 + index * 15) % 60).padStart(2, '0')}`, pcr: 0.8 + Math.sin(index / 3 + (searchParams.get('date').endsWith('21') ? 1 : 0)) / 8, spot_price: 24000 })) });
       if (/^\/v2\/market\/(fii|dii)$/.test(pathname)) return good({ [searchParams.get('data_type')]: Array.from({ length: 20 }, (_, index) => ({ time_stamp: START - (index + 1) * DAY, buy_amount: 12000 + index * 10, sell_amount: pathname.endsWith('fii') ? 14100 : 9600 })) });
       if (pathname === '/v2/market/holidays') return good([{ date: '2026-12-25', description: 'Christmas', holiday_type: 'TRADING_HOLIDAY', closed_exchanges: ['NSE', 'BSE', 'NFO'] }]);
-      if (pathname === '/v2/ipos') return json({ status: 'success', data: searchParams.get('status') === 'open' ? [{ id: 'sample-a', name: 'Sample Issue A', bidding_start_date: '2026-12-21', bidding_end_date: '2026-12-23' }] : [], meta_data: { page: { total_pages: 1 } } });
+      if (pathname === '/v2/ipos') return json({ status: 'success', data: (ISSUES[searchParams.get('status')] ?? []).map(row => issueRow(row, searchParams.get('status'))), meta_data: { page: { total_pages: 1 } } });
+      if (pathname.startsWith('/v2/ipos/')) { const [status, row] = Object.entries(ISSUES).flatMap(([name, rows]) => rows.map(item => [name, item])).find(([, item]) => pathname.endsWith('/' + item[0])); return good({ ...issueRow(row, status), face_value: 10, lot_size: 100, minimum_quantity: 100, cut_off_price: row[6], ...(status === 'listed' ? { listing_price: 121.5, listing_exchange: 'NSE' } : {}), rhp_url: 'https://news.example/offer.pdf', timeline: { application_start_date: row[3], application_end_date: row[4], allotment_date: '2026-12-26', listing_date: '2026-12-31' } }); }
+      const report = /^\/v2\/fundamentals\/(\w+)\/([\w-]+)$/.exec(pathname);
+      if (report) return good(reportOf(report[1], report[2], searchParams));
       if (pathname === '/v2/news') return good(Object.fromEntries(searchParams.get('instrument_keys').split(',').map(key => [key, [0, 1, 2].map(index => story(key, index))])));
       if (pathname === '/v3/feed/market-data-feed/authorize') return good({ authorized_redirect_uri: 'wss://stream.upstox.com/made-up' });
       return good({ exchange: 'NSE', status: 'NORMAL_OPEN' });
     }
-    if (hostname === 'api.mfapi.in') return json(Array.from({ length: 5_200 }, (_, index) => ({ schemeCode: index + 1, schemeName: `Sample Fund ${index + 1}`, fundHouse: 'Sample Mutual Fund', schemeCategory: 'Equity Scheme - Flexi Cap Fund', nav: '50', date: '21-12-2026' })));
+    if (hostname === 'api.mfapi.in') {
+      if (pathname === '/mf/latest') return json(fundList.map(row => ({ ...row, nav: navsOf(row.schemeCode, 1)[0].nav, date: '21-12-2026' })));
+      const code = Number(pathname.split('/')[2]), row = fundOf.get(code);
+      return row ? json({ meta: { scheme_code: code, scheme_name: row.schemeName, fund_house: row.fundHouse, scheme_category: row.schemeCategory, isin_growth: null }, data: navsOf(code), status: 'SUCCESS' }) : json({}, 404);
+    }
     if (hostname === 'mcp.nseindia.in') {
       const message = JSON.parse(options.body);
       if (message.method === 'initialize') return json({ jsonrpc: '2.0', id: 1, result: {} }, 200, { 'Mcp-Session-Id': 'made-up' });
@@ -129,6 +179,8 @@ export function madeUpMarket({ token, now }) {
         cm_get_equity_stocks: () => ({ stocks: shares.filter(row => row.symbol.startsWith(input.symbolFilter)).slice(0, 500).map(row => { const day = today(row.key); return { symbol: row.symbol, lastTradedPrice: day.ltp, preClosePrice: day.prev, openPrice: day.o, highPrice: day.h, lowPrice: day.l, volume: day.v, value: day.v * day.atp / 1e7, latestTimestamp: time }; }) }),
         cm_get_live_indices: () => ({ indices: { broad: indices.map(row => { const day = today(row.key); return { indexName: row.name.toUpperCase(), last: day.ltp, previousClose: day.prev, open: day.o, high: day.h, low: day.l, timeVal: `22-Dec-2026 ${time.slice(11, 16)}` }; }) } }),
         get_index_snapshot: () => ({ date: input.date, indices: [{ indexName: 'Nifty 50', date: input.date, close: 24000, pe: 21, pb: 3.2, divYield: 1.3 }] }),
+        get_index_history: () => ({ from_date: '2025-12-22', to_date: '2026-12-21', data: input.endDate ? [] : days('NSE_INDEX|' + input.indexName).slice(0, 250).map((row, index) => ({ indexName: input.indexName, date: row[0].slice(0, 10), close: row[4], pe: Math.round((21 + Math.sin(index / 30 + seedOf(input.indexName) % 5) * 3) * 100) / 100, pb: Math.round((3.2 + Math.sin(index / 30) * 0.4) * 100) / 100, divYield: 1.3 })) }),
+        get_corporate_actions: () => ({ symbol: input.symbol, from: input.fromDate, to: input.toDate, actions: actionsOf(decodeURIComponent(input.symbol)) }),
         get_market_breadth: () => ({ date: input.date, advances: 250, declines: 340, unchanged: 10 }),
       }[name]?.() ?? { error: 'nothing here' };
       return json({ jsonrpc: '2.0', id: 2, result: { content: [{ type: 'text', text: JSON.stringify(reply) }] } });
@@ -164,10 +216,15 @@ export function madeUpMarket({ token, now }) {
   const makeWorld = ({ store, onChange }) => {
     const dates = Array.from({ length: 30 }, (_, index) => new Date(Date.parse('2026-12-22T00:00:00Z') - (29 - index) * DAY).toISOString().slice(0, 10)).filter(date => ![0, 6].includes(new Date(date).getUTCDay()));
     const series = (rate, wave) => dates.map((_, index) => rate * (1 + Math.sin(index / 4) * wave));
-    const values = { rates: { base: 'USD', dates, rates: { USD: series(1, 0), INR: series(92.5, 0.004), OMR: series(0.3845, 0), EUR: series(0.9, 0.005), AED: series(3.6725, 0) } }, 'metal:XAU': { symbol: 'XAU', usd: 3600, at: START }, 'metal:XAG': { symbol: 'XAG', usd: 41.2, at: START }, daystart: { date: '2026-12-22', usd: { XAU: 3630, XAG: 41.8 } }, crypto: { at: START, coins: { BTC: { usd: 45000, change: 0.001 } } } };
+    const values = { rates: { base: 'USD', dates, rates: { USD: series(1, 0), INR: series(92.5, 0.004), OMR: series(0.3845, 0), EUR: series(0.9, 0.005), AED: series(3.6725, 0) } }, 'metal:XAU': { symbol: 'XAU', usd: 3600, at: START }, 'metal:XAG': { symbol: 'XAG', usd: 41.2, at: START }, daystart: { date: '2026-12-22', usd: { XAU: 3630, XAG: 41.8 } }, crypto: { at: START, coins: { BTC: { usd: 45000, change: 0.001 }, ETH: { usd: 2900, change: -0.004 } } }, policy: { IN: { percent: 6, date: '2026-12-18' }, US: { percent: 4, date: '2026-12-18' } }, inflation: { percent: 4, year: 2025 }, growth: { percent: 6.5, year: 2025 } };
+    // Rates since 1999, so the converter and the long charts have a past.
+    const past = []; for (let at = Date.parse('1999-01-04T00:00:00Z'); at < START; at += DAY) if (![0, 6].includes(new Date(at).getUTCDay())) past.push(at);
+    const long = { INR: 43, OMR: 0.3845, EUR: 0.9, AED: 3.6725, GBP: 0.62, XAU: 1 / 290 }, end = { INR: 92.5, OMR: 0.3845, EUR: 0.9, AED: 3.6725, GBP: 0.78, XAU: 1 / 3600 };
     return {
       start() {
         for (let index = 0; index < 12; index += 1) store.run('INSERT INTO news VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING', 'sample-' + index, START - index * 35 * 60_000, `Sample market headline number ${index + 1}, long enough to need a second line in a narrow panel`, 'https://news.example/' + index, 'Sample News', 'markets', '');
+        store.run('INSERT INTO news VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING', 'official-1', START - 3 * DAY, 'Consumer prices, November', 'https://news.example/prices', 'Statistics', 'Official', '');
+        for (const [code, first] of Object.entries(long)) store.putSeries('usd:' + code, past.map((at, index) => [Number(new Date(at).toISOString().slice(0, 10).replaceAll('-', '')), first * (end[code] / first) ** (index / past.length) * (1 + (['OMR', 'AED'].includes(code) ? 0 : Math.sin(index / 90) * 0.02))]));
         for (const id of ['rates', 'daystart', 'metal:XAU', 'metal:XAG', 'crypto']) onChange(id);
       },
       stop() {}, read: () => null, value: id => values[id] ?? null, refresh() {}, loadLongHistory: async () => '0 days',

@@ -62,7 +62,7 @@ export function connect() {
   };
   source.addEventListener('prices', event => take(JSON.parse(event.data)));
   source.addEventListener('status', event => setLine({ status: JSON.parse(event.data) }));
-  for (const type of ['alert', 'scans', 'board', 'world', 'doc', 'job', 'restored']) source.addEventListener(type, event => shout(type, JSON.parse(event.data)));
+  for (const type of ['alert', 'scans', 'board', 'world', 'doc', 'job', 'company', 'funds', 'trades', 'restored']) source.addEventListener(type, event => shout(type, JSON.parse(event.data)));
 }
 export const useLine = () => useSyncExternalStore(listener => { lineListeners.add(listener); return () => lineListeners.delete(listener); }, () => line, () => line);
 

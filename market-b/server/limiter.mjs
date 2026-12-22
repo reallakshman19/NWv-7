@@ -5,7 +5,9 @@
  */
 export const UPSTOX_WINDOWS = [[1_000, 40], [60_000, 450], [30 * 60_000, 1_800]];
 
-export function createLimiter(windows, { now = Date.now, wait = (work, ms) => setTimeout(work, ms) } = {}) {
+/** `haste` is only for checks against a made-up market, where nobody's limit is at stake. */
+export function createLimiter(limits, { now = Date.now, wait = (work, ms) => setTimeout(work, ms), haste = 1 } = {}) {
+  const windows = limits.map(([ms, limit]) => [ms, limit * haste]);
   const span = Math.max(...windows.map(([ms]) => ms));
   let taken = [];
   let blockedUntil = 0;

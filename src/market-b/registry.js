@@ -3,6 +3,9 @@ const freeze = list => Object.freeze(list.map(Object.freeze));
 export const MARKET_B_TABS = freeze([
   { id: 'desk', label: 'Desk', subs: [] },
   { id: 'day', label: 'Day trade', subs: freeze([{ id: 'live', label: 'Live' }, { id: 'options', label: 'Options' }, { id: 'scanners', label: 'Scanners' }, { id: 'futures', label: 'Futures' }]) },
+  { id: 'invest', label: 'Invest', subs: freeze([{ id: 'stock', label: 'Stock' }, { id: 'screener', label: 'Screener' }, { id: 'compare', label: 'Compare' }, { id: 'value', label: 'Index value' }]) },
+  { id: 'funds', label: 'Funds', subs: freeze([{ id: 'all', label: 'All funds' }, { id: 'fund', label: 'Fund' }, { id: 'compare', label: 'Compare' }, { id: 'sip', label: 'SIP plan' }]) },
+  { id: 'currency', label: 'Currency+', subs: freeze([{ id: 'board', label: 'Board' }, { id: 'converter', label: 'Converter' }, { id: 'economy', label: 'Economy' }]) },
   { id: 'alerts', label: 'Alerts', subs: freeze([{ id: 'rules', label: 'Rules' }, { id: 'history', label: 'History' }, { id: 'channels', label: 'Channels' }]) },
   { id: 'data', label: 'Data', subs: freeze([{ id: 'sources', label: 'Sources' }, { id: 'jobs', label: 'Jobs' }, { id: 'gaps', label: 'Gaps' }, { id: 'backup', label: 'Backup' }, { id: 'settings', label: 'Settings' }]) },
 ]);

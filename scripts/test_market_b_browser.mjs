@@ -1,10 +1,10 @@
 /**
  * Market_B in a real browser, against its real server and a made-up trading day.
  *   1. Every tab at three desktop sizes: figures, words, layout.
- *   2. The things a trader does: prices move, a symbol is found, a panel is moved and stays, a scan and
+ *   2. The things a trader and an investor do: prices move, a symbol is found, a panel is moved and stays, a scan and
  *      an alert are made, the stream drops and returns, the program stops and returns, no token.
  * No outside site is contacted and every price is made up.
- * Run `npm run market:b:build` first. Options: --shots <folder>, --only <views|use|bare>, --serve.
+ * Run `npm run market:b:build` first. Options: --shots <folder>, --only <views|use|own|bare>, --serve.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -22,7 +22,7 @@ import { madeUpMarket, START } from '../market-b/test/madeUpMarket.mjs';
 const option = name => { const at = process.argv.indexOf('--' + name); return at > 0 ? process.argv[at + 1] : null; };
 const SHOTS = option('shots'), ONLY = option('only'), SERVE = process.argv.includes('--serve');
 const TOKEN = 'made-up-token-for-the-browser-check-0001', SITE = fileURLToPath(new URL('../market-b/dist', import.meta.url));
-const VIEWS = ['tab=desk', 'tab=desk&item=trading', 'tab=desk&item=expiry-day', 'tab=desk&item=weekend', 'tab=desk&item=long-term', 'tab=day&sub=live', 'tab=day&sub=options', 'tab=day&sub=scanners', 'tab=day&sub=futures', 'tab=alerts&sub=rules', 'tab=alerts&sub=history', 'tab=alerts&sub=channels', 'tab=data&sub=sources', 'tab=data&sub=jobs', 'tab=data&sub=gaps', 'tab=data&sub=backup', 'tab=data&sub=settings'];
+const VIEWS = ['tab=desk', 'tab=desk&item=trading', 'tab=desk&item=expiry-day', 'tab=desk&item=weekend', 'tab=desk&item=long-term', 'tab=day&sub=live', 'tab=day&sub=options', 'tab=day&sub=scanners', 'tab=day&sub=futures', 'tab=invest&sub=stock', 'tab=invest&sub=screener', 'tab=invest&sub=compare', 'tab=invest&sub=value', 'tab=funds&sub=all', 'tab=funds&sub=fund', 'tab=funds&sub=compare', 'tab=funds&sub=sip', 'tab=currency&sub=board', 'tab=currency&sub=converter', 'tab=currency&sub=economy', 'tab=alerts&sub=rules', 'tab=alerts&sub=history', 'tab=alerts&sub=channels', 'tab=data&sub=sources', 'tab=data&sub=jobs', 'tab=data&sub=gaps', 'tab=data&sub=backup', 'tab=data&sub=settings'];
 const SIZES = [['small', 1280, 800], ['usual', 1440, 900], ['wide', 1920, 1080]];
 const BROKEN = /undefined|\bNaN\b|\[object|Invalid Date|\bnull\b|Infinity/;
 const failures = [], notes = [];
@@ -34,7 +34,7 @@ async function program({ token = true } = {}) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'market-b-page-')), places = paths(home), began = Date.now(), now = () => START + Date.now() - began;
   const market = madeUpMarket({ token: TOKEN, now }), tokens = createTokenBox({ folder: places.secrets, now }), log = [];
   if (token) tokens.save(TOKEN);
-  const app = createApp({ paths: places, tokens, now, fetchImpl: market.fetchImpl, WebSocketImpl: market.WebSocketImpl, makeWorld: market.makeWorld, log: line => log.push(line) });
+  const app = createApp({ paths: places, tokens, now, fetchImpl: market.fetchImpl, WebSocketImpl: market.WebSocketImpl, makeWorld: market.makeWorld, haste: 100, log: line => log.push(line) });
   let auth = null, server = null;
   const gate = Object.fromEntries(['hostOk', 'fromHere', 'signedIn', 'takeLaunchKey', 'cookie'].map(name => [name, (...all) => auth[name](...all)]));
   const open = async port => { server = createServer({ app, api: createApi(app), auth: gate, site: SITE, log: line => log.push(line) }); return listen(server, port); };
@@ -44,6 +44,7 @@ async function program({ token = true } = {}) {
   app.start();
   await app.runBoard(true);
   if (token) for (const id of ['holidays', 'flows', 'ipos', 'share-news']) await app.jobs.runNow(id);
+  for (const id of ['nav', 'index-past', 'events']) await app.jobs.runNow(id);
   await app.history.warm(app.symbols.shares().map(row => row.key));
   app.scans.runSaved();
   const close = () => { server.close(); server.closeAllConnections(); };
@@ -92,7 +93,7 @@ async function use(browser, run) {
   const { context, page, trouble, go } = await windowOn(browser, run), mb = page.locator('.mb'), app = run.app;
   const INFY = 'NSE_EQ|INE009A01021', RELIANCE = 'NSE_EQ|INE002A01018';
   const price = async name => Number((await page.locator('.mb-table tr', { hasText: name }).locator('td').nth(1).innerText()).replaceAll(',', ''));
-  const step = (name, work) => check('use: ' + name, async () => { trouble.length = 0; const note = await work(); assert.deepEqual(trouble, []); return note; });
+  const step = (name, work) => check('use: ' + name, async () => { trouble.length = 0; const note = await work().catch(async error => { await shot(page, 'failed-' + name.slice(0, 30).replace(/\W+/g, '-')); throw new Error(`${error.message} ${trouble.join(' ')}`); }); assert.deepEqual(trouble, []); return note; });
 
   await step('prices move by themselves, and a new one is on screen within a second', async () => {
     await go('tab=day&sub=live'); await settled(page);
@@ -152,16 +153,16 @@ async function use(browser, run) {
     await page.getByRole('button', { name: 'Keep my own copy' }).click(); await until(() => page.locator('.mb-list button', { hasText: 'Near day high, mine' }).isVisible(), 'the copy');
     await page.getByRole('button', { name: 'Write it yourself' }).click(); await page.getByLabel('Scan rule').last().fill('CHANGE >'); await until(() => page.getByText('The rule stops too early').isVisible(), 'the reason'); assert.equal(await page.getByRole('button', { name: 'Keep changes' }).isDisabled(), true);
     await page.getByLabel('Scan rule').last().fill('CHANGE > 0.2 and PRICE > 50'); await page.getByRole('button', { name: 'Keep changes' }).click(); await until(() => app.store.docs('scan').some(scan => scan.rule === 'CHANGE > 0.2 and PRICE > 50'), 'the changed rule'); await settled(page);
-    const before = app.store.doc('list', 'my-list').keys.length; await page.getByLabel('Send the results to a list').selectOption('my-list'); await until(() => app.store.doc('list', 'my-list').keys.length > before, 'the list to grow'); await shot(page, 'use-scan-mine');
+    const before = app.store.doc('list', 'my-list').keys.length; await page.getByLabel('Send to a list').selectOption('my-list'); await until(() => app.store.doc('list', 'my-list').keys.length > before, 'the list to grow'); await shot(page, 'use-scan-mine');
   });
   await step('an alert made on the page fires once, with a message, and is in the history', async () => {
     await go('tab=alerts&sub=rules'); await page.getByRole('button', { name: '+ New alert' }).click(); await page.getByRole('button', { name: 'Choose another' }).click(); await page.getByRole('dialog').getByRole('combobox', { name: 'Find a symbol' }).fill('infy');
     await until(() => page.locator('dialog [role=option]', { hasText: 'INFY' }).first().isVisible(), 'INFY'); await page.keyboard.press('Enter');
     await page.getByLabel('Compared with, written').fill('5000'); await page.getByLabel('Name', { exact: true }).fill('INFY over 5,000'); await shot(page, 'use-alert-form'); await page.getByRole('button', { name: 'Add the alert' }).click();
     await until(() => app.alerts.list().length === 1, 'the alert to be kept');
-    // The stream would pull the price back, so it is quiet for a moment.
+    // The stream pulls the price back at any moment, so it is pushed until it lands.
     const push = value => app.live.put(INFY, { ltp: value, t: run.now() + 60_000 }, 'stream');
-    push(4990); await page.waitForTimeout(400); push(5010); await until(() => page.locator('.mb-toasts', { hasText: 'INFY over 5,000' }).isVisible(), 'the message'); await shot(page, 'use-alert');
+    push(4990); await page.waitForTimeout(400); await until(() => { push(5010); return page.locator('.mb-toasts', { hasText: 'INFY over 5,000' }).isVisible(); }, 'the message'); await shot(page, 'use-alert');
     push(4990); await page.waitForTimeout(400); push(5020); await page.waitForTimeout(500);
     await go('tab=alerts&sub=history'); await settled(page); assert.equal(await page.locator('.mb-table tbody tr').count(), 1);
   });
@@ -181,11 +182,49 @@ async function use(browser, run) {
     const first = await price('BANKNIFTY'); await until(async () => await price('BANKNIFTY') !== first, 'prices to move again');
   });
   await step('a backup is made and restored', async () => {
-    await go('tab=data&sub=backup'); await settled(page); await page.getByRole('button', { name: 'Back up now' }).click(); await until(() => page.getByRole('button', { name: 'Restore' }).first().isVisible(), 'the copy');
-    app.store.dropDoc('layout', 'trading'); await page.getByRole('button', { name: 'Restore' }).first().click(); await page.getByRole('button', { name: 'Yes, restore' }).click(); await until(() => app.store.doc('layout', 'trading') !== null, 'the restored layout');
+    await go('tab=data&sub=backup'); await settled(page); await page.getByRole('button', { name: 'Back up now' }).click(); const mine = page.locator('.mb-table tr', { hasText: /-\d{4}\.sqlite/ }).first().getByRole('button', { name: 'Restore' }); await until(() => mine.isVisible(), 'the copy');
+    app.store.dropDoc('layout', 'trading'); await mine.click(); await page.getByRole('button', { name: 'Yes, restore' }).click(); await until(() => app.store.doc('layout', 'trading') !== null, 'the restored layout');
   });
   await step('the light theme is readable', async () => {
     await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; }); for (const view of ['tab=desk&item=trading', 'tab=day&sub=options', 'tab=day&sub=scanners']) { await go(view); await settled(page); await shot(page, 'light-' + view.replace(/\w+=/g, '').replace(/&/g, '-')); }
+  });
+  await context.close();
+}
+/** What a long-term investor does. */
+async function own(browser, run) {
+  const { context, page, trouble, go } = await windowOn(browser, run), mb = page.locator('.mb'), app = run.app, words = () => mb.innerText(), dialog = page.getByRole('dialog');
+  const step = (name, work) => check('own: ' + name, async () => { trouble.length = 0; const note = await work(); assert.deepEqual(trouble, []); return note; });
+  const button = (name, exact = true) => page.getByRole('button', { name, exact });
+
+  await step('a share is found, its case is kept, and the price to buy at becomes an alert', async () => {
+    await go('tab=invest&sub=stock'); await settled(page); await page.getByRole('combobox', { name: 'Find a share' }).fill('tcs'); await until(() => page.locator('[role=option]', { hasText: 'TCS' }).first().isVisible(), 'TCS'); await page.keyboard.press('Enter');
+    await until(async () => (await page.locator('.mb-symbol strong').innerText()) === 'TCS', 'its page'); await settled(page);
+    await page.getByLabel(/^Why I own it/).fill('Sells samples well'); await page.getByLabel('Buy below').fill('3000'); await page.getByLabel('Look again on').fill('2027-01-15');
+    await until(async () => { await page.getByLabel('Look again on').blur(); return app.store.docs('note').some(note => note.text === 'Sells samples well' && note.buyBelow === '3000' && note.review === '2027-01-15'); }, 'the case to be kept');
+    await button('Quarters').click(); await until(async () => /Against the quarter before/i.test(await words()), 'the quarters');
+    await button('Alert me at that price').click(); await until(() => dialog.isVisible(), 'the alert form'); assert.match(await dialog.innerText(), /TCS/); await button('Add the alert').click(); await until(() => app.alerts.list().some(rule => rule.rule === 'PRICE < 3000'), 'the alert');
+  });
+  await step('a comparison keeps what was added, and says how closely things move', async () => {
+    await go('tab=invest&sub=stock'); await settled(page); await page.locator('.mb-bar').getByRole('button', { name: 'Compare' }).click(); await until(async () => /How closely they move/.test(await words()), 'the comparison');
+    await button('+ Add, up to 10').click(); await page.getByRole('combobox', { name: 'Add to the comparison' }).fill('usd inr'); await until(() => page.locator('.ms-box [role=option]').first().isVisible(), 'a pair'); await page.keyboard.press('Enter'); await until(async () => await button('Remove USD/INR').count() === 1, 'the pair in the table'); await settled(page); await shot(page, 'own-compare');
+    await button('1Y').click(); await page.reload(); await settled(page); assert.equal(await button('1Y').getAttribute('aria-pressed'), 'true'); await button('Remove USD/INR').click(); await until(async () => await button('Remove USD/INR').count() === 0, 'the pair to go');
+  });
+  await step('a screen gets a score of my own, and stays apart from the scans', async () => {
+    await go('tab=invest&sub=screener'); await settled(page); await button('Steady growth', false).click(); await button('Columns and my score').click(); await page.getByLabel('Formula').fill('round(ROCE + PROFIT_3Y)'); await dialog.getByLabel('Name', { exact: true }).fill('Mine'); await button('Add the column').click(); await button('Close').click();
+    await button('Keep my own copy').click(); await until(() => app.store.docs('scan').some(scan => scan.screen && scan.labels['round(ROCE + PROFIT_3Y)'] === 'Mine'), 'the screen'); await settled(page); assert.match(await page.locator('.mb-table thead').innerText(), /Mine/); await shot(page, 'own-screen');
+    await go('tab=day&sub=scanners'); await settled(page); assert.ok(!/Steady growth/.test(await words())); 
+  });
+  await step('funds are narrowed, opened, compared and planned for', async () => {
+    await go('tab=funds&sub=all'); await settled(page); await page.getByLabel('Only funds with').selectOption('year3'); await page.getByLabel(/^of at least/).fill('10'); const fewer = await page.locator('.mb-table tbody tr').count(); assert.ok(fewer > 0 && fewer < 24, 'funds left: ' + fewer);
+    await page.getByLabel('Kind').selectOption('Small cap').catch(() => {}); await page.getByLabel('Group').selectOption('Debt'); await settled(page); await page.getByLabel('Group').selectOption('Equity'); await page.getByLabel('Kind').selectOption('Flexi cap'); await settled(page);
+    await page.locator('.mb-table tbody tr').first().click(); await until(async () => /Rolling returns/.test(await words()), 'the fund'); await settled(page); const note = page.getByRole('textbox', { name: 'My note' }); await note.fill('Index funds are cheaper'); await note.blur(); await until(() => app.store.docs('note').some(note => note.text === 'Index funds are cheaper'), 'the note');
+    await button('Compare with a NIFTY 50 fund').click(); await until(async () => /Everything starts at 100/.test(await words()), 'the comparison'); await settled(page); await shot(page, 'own-funds-compare'); await page.goBack(); await settled(page);
+    await button('Plan a SIP').click(); await until(() => dialog.isVisible(), 'the goal form'); await dialog.getByLabel('Goal', { exact: true }).fill('House'); await shot(page, 'own-goal-form'); await button('Keep the goal').click(); await until(() => app.store.docs('goal').length === 1, 'the goal'); await settled(page); assert.match(await words(), /Short by|Yes/); await shot(page, 'own-goal');
+  });
+  await step('a bank transfer is set against the rate of its day', async () => {
+    await go('tab=currency&sub=converter'); await settled(page); await page.getByLabel('Amount', { exact: true }).fill('250'); await until(async () => /59,4\d\d/.test(await page.locator('.ms-big').innerText()), 'the sum');
+    await page.getByLabel('On', { exact: true }).fill('2015-06-15'); await until(async () => /15 Jun 2015/.test(await words()), 'an old rate');
+    await button('+ Add a transfer').click(); await dialog.getByLabel('Through').fill('My bank'); await dialog.getByLabel('Amount sent').fill('100'); await dialog.getByLabel('Fee on top').fill('2'); await dialog.getByLabel('Amount received').fill('23500'); await button('Keep it').click(); await until(async () => /My bank/.test(await words()), 'the transfer'); await until(async () => /\d INR\s+[\d.]+%/.test(await words()), 'its cost'); await shot(page, 'own-transfer');
   });
   await context.close();
 }
@@ -209,10 +248,11 @@ if (!fs.existsSync(path.join(SITE, 'index.html'))) throw new Error('Run `npm run
 const browser = SERVE ? null : await chromium.launch({ ...(process.env.MARKET_BROWSER_EXECUTABLE ? { executablePath: process.env.MARKET_BROWSER_EXECUTABLE } : {}) });
 const run = await program();
 if (SERVE) { console.log(run.link()); await new Promise(() => {}); }
-// The first and the last run on their own programs, so all three can go at once.
+// The first and the last run on their own programs, so all four can go at once.
 await Promise.all([
   !ONLY || ONLY === 'views' ? views(browser, run) : null,
   !ONLY || ONLY === 'use' ? program().then(async own => { await use(browser, own); await own.stop(); }) : null,
+  !ONLY || ONLY === 'own' ? program().then(async mine => { await own(browser, mine); await mine.stop(); }) : null,
   !ONLY || ONLY === 'bare' ? bare(browser) : null,
 ]);
 await run.stop();

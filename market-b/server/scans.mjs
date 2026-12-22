@@ -3,13 +3,24 @@ import { compile } from './calc/formula.mjs';
 import { FIELDS, readerOf } from './calc/fields.mjs';
 
 export const READY_SCANS = Object.freeze([
-  { id: 'volume-burst', name: 'Volume burst', rule: 'VOLUME_X > 2 and PRICE > VWAP and CHANGE > 1', sort: 'VOLUME_X', columns: ['PRICE', 'CHANGE', 'VOLUME_X', 'FROM_VWAP', 'RSI'] },
+  { id: 'volume-burst', name: 'Volume burst', rule: 'VOLUME_X > 2 and PRICE > VWAP and CHANGE > 1', sort: 'VOLUME_X', columns: ['PRICE', 'CHANGE', 'VOLUME_X', 'FROM_VWAP', 'RSI', 'SECTOR'] },
   { id: 'opening-range', name: 'Opening range up', rule: 'PRICE > OR_HIGH and VOLUME_PACE > 1.2 and CHANGE > 0', sort: 'VOLUME_PACE', columns: ['PRICE', 'CHANGE', 'OR_HIGH', 'VOLUME_PACE', 'FROM_VWAP'] },
   { id: 'gap-up', name: 'Gap up, holding', rule: 'GAP > 1.5 and PRICE >= OPEN and VALUE > 5', sort: 'GAP', columns: ['PRICE', 'CHANGE', 'GAP', 'VOLUME_X', 'FROM_VWAP'] },
-  { id: 'near-high', name: 'Near day high', rule: 'FROM_HIGH > -0.3 and CHANGE > 1 and VALUE > 10', sort: 'CHANGE', columns: ['PRICE', 'CHANGE', 'FROM_HIGH', 'VOLUME_X', 'RSI'] },
+  { id: 'near-high', name: 'Near day high', rule: 'FROM_HIGH > -0.3 and CHANGE > 1 and VALUE > 10', sort: 'CHANGE', columns: ['PRICE', 'CHANGE', 'FROM_HIGH', 'VOLUME_X', 'RSI', 'SECTOR'] },
   { id: 'year-high', name: '52-week high', rule: 'HIGH >= HIGH52 and VALUE > 5', sort: 'VALUE', columns: ['PRICE', 'CHANGE', 'HIGH52', 'VALUE', 'YEAR'] },
   { id: 'oversold', name: 'Oversold bounce', rule: 'RSI < 32 and CHANGE > 0.5 and PRICE > OPEN and VALUE > 5', sort: 'CHANGE', columns: ['PRICE', 'CHANGE', 'RSI', 'FROM_52L', 'VOLUME_X'] },
 ].map(scan => ({ ...scan, ready: true, universe: 'all' })));
+/** A start for a score of your own: 40% return on capital, 30% growth, 30% cheapness against its own past. */
+const SCORE = 'round(min(ROCE, 50) * 0.8 + min(PROFIT_3Y, 30) + max(0, min(PE_MEDIAN / PE - 1, 0.5)) * 60)';
+/** Screens look at the company, scans at the day. Both are the same kind of rule. */
+export const READY_SCREENS = Object.freeze([
+  { id: 'quality-fair', name: 'Quality at a fair price', rule: 'ROCE > 18 and LIABILITY_RATIO < 50 and PROFIT_3Y > 12 and PE < PE_MEDIAN', sort: 'ROCE', columns: ['PRICE', 'YEAR', 'YEAR3', 'PE', 'PE_MEDIAN', 'ROCE', 'LIABILITY_RATIO', 'PROFIT_3Y', SCORE, 'SECTOR'], labels: { [SCORE]: 'My score' } },
+  { id: 'steady-growth', name: 'Steady growth', rule: 'SALES_3Y > 12 and PROFIT_3Y > 15 and PROFIT_GROWTH > 10 and ROE > 15', sort: 'PROFIT_3Y', columns: ['PRICE', 'YEAR', 'PE', 'SALES_3Y', 'PROFIT_3Y', 'PROFIT_GROWTH', 'ROE', 'SECTOR'] },
+  { id: 'cheap-sector', name: 'Cheaper than its sector', rule: 'PE < SECTOR_PE * 0.7 and ROCE > SECTOR_ROCE and PROFIT_GROWTH > 0', sort: 'ROCE', columns: ['PRICE', 'YEAR', 'PE', 'SECTOR_PE', 'ROCE', 'SECTOR_ROCE', 'SECTOR'] },
+  { id: 'cash-dividends', name: 'Dividends backed by cash', rule: 'DIVIDEND_YIELD > 2 and CASH_TO_PROFIT > 80 and LIABILITY_RATIO < 60', sort: 'DIVIDEND_YIELD', columns: ['PRICE', 'YEAR', 'DIVIDEND_YIELD', 'CASH_TO_PROFIT', 'PE', 'LIABILITY_RATIO', 'SECTOR'] },
+  { id: 'funds-buying', name: 'Foreign funds adding', rule: 'FOREIGN_CHANGE > 2 and PRICE > SMA200', sort: 'FOREIGN_CHANGE', columns: ['PRICE', 'YEAR', 'FOREIGN', 'FOREIGN_CHANGE', 'FUNDS_HOLD', 'PE', 'SECTOR'] },
+  { id: 'recovering', name: 'Good companies down from their high', rule: 'FROM_52H < -25 and ROCE > 15 and PROFIT_GROWTH > 0', sort: 'ROCE', columns: ['PRICE', 'FROM_52H', 'YEAR', 'PE', 'PE_MEDIAN', 'ROCE', 'PROFIT_GROWTH', 'SECTOR'] },
+].map(screen => ({ ...screen, ready: true, screen: true, universe: 'all' })));
 const MAX_ROWS = 500;
 
 export function createScans({ store, clock, live, symbols, board, history, ratios = () => null }) {
@@ -47,7 +58,7 @@ export function createScans({ store, clock, live, symbols, board, history, ratio
   }
   // ---- saved scans, run after every board ----
   const seen = new Map();
-  const list = () => [...READY_SCANS, ...store.docs('scan')];
+  const list = () => [...READY_SCANS, ...READY_SCREENS, ...store.docs('scan')];
   function runSaved() {
     const results = [], day = clock.latestSession();
     for (const scan of list()) {

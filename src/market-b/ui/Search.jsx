@@ -1,8 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { call } from '../client.js';
 
-/** Finds shares, indices, futures, commodities, world symbols, currency pairs, metals and coins. */
-export function Search({ onPick, placeholder = 'Find a symbol or name', autoFocus, inputRef, commands = [], label = 'Find a symbol' }) {
+/** Finds shares, indices, futures, commodities, world symbols, currency pairs, metals, coins and funds. `only` keeps it to 'shares' or 'funds'. */
+export function Search({ onPick, placeholder = 'Find a symbol or name', autoFocus, inputRef, commands = [], only, label = 'Find a symbol' }) {
   const [text, setText] = useState('');
   const [found, setFound] = useState({ text: '', rows: [] });
   const [at, setAt] = useState(0);
@@ -13,9 +13,9 @@ export function Search({ onPick, placeholder = 'Find a symbol or name', autoFocu
   useEffect(() => {
     if (!words) return undefined;
     let current = true;
-    const timer = setTimeout(() => call('GET', '/search?q=' + encodeURIComponent(words)).then(rows => { if (current) { setFound({ text: words, rows }); setAt(0); } }, () => {}), 90);
+    const timer = setTimeout(() => call('GET', '/search?q=' + encodeURIComponent(words) + (only ? '&only=' + only : '')).then(rows => { if (current) { setFound({ text: words, rows }); setAt(0); } }, () => {}), 90);
     return () => { current = false; clearTimeout(timer); };
-  }, [words]);
+  }, [words, only]);
   const actions = words ? commands.filter(item => item.label.toLowerCase().includes(words)).slice(0, 4) : [];
   const rows = words ? [...(found.rows ?? []), ...actions] : [];
   const choose = item => {

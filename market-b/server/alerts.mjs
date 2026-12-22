@@ -21,14 +21,15 @@ export function createAlerts({ store, clock, live, scans, symbols, log = () => {
   function check(rule) {
     const clean = {
       name: String(rule.name ?? '').trim().slice(0, 120), on: rule.on !== false, scope: rule.scope, target: String(rule.target ?? '').slice(0, 200),
-      rule: rule.scope === 'scan' ? '' : String(rule.rule ?? ''), repeat: rule.repeat, sound: rule.sound !== false,
+      rule: ['scan', 'news', 'ipo'].includes(rule.scope) ? '' : String(rule.rule ?? ''), ...(rule.scope === 'news' ? { official: Boolean(rule.official) } : {}), repeat: rule.repeat, sound: rule.sound !== false,
     };
     const refuse = message => { throw Object.assign(new Error(message), { status: 400 }); };
-    if (!['symbol', 'list', 'scan'].includes(clean.scope)) refuse('Choose what the alert watches');
+    if (!['symbol', 'list', 'scan', 'news', 'ipo'].includes(clean.scope)) refuse('Choose what the alert watches');
     if (!clean.target) refuse('Choose what the alert watches');
     if (!REPEATS.has(clean.repeat)) refuse('Choose how often it may fire');
     if (clean.scope === 'scan') { if (!scans.list().some(scan => scan.id === clean.target)) refuse('That scan no longer exists'); }
-    else scans.check(clean.rule);
+    else if (clean.scope === 'news') { if (clean.target.trim().length < 3) refuse('Write at least three letters of what the headline should hold'); }
+    else if (clean.scope !== 'ipo') scans.check(clean.rule);
     if (clean.scope === 'list' && !store.doc('list', clean.target)) refuse('That list no longer exists');
     return clean;
   }
@@ -36,7 +37,7 @@ export function createAlerts({ store, clock, live, scans, symbols, log = () => {
     const saved = store.putDoc('alert', id, { ...check(input), fired: store.doc('alert', id)?.fired ?? null, count: store.doc('alert', id)?.count ?? 0, was: {} });
     memory.delete(id); load();
     // Look once now, so a rule that is already true does not fire at the next price.
-    if (saved.scope !== 'scan') for (const key of keysOf([saved])) memory.get(id).set(key, isTrue(saved, key));
+    for (const key of keysOf([saved])) memory.get(id).set(key, isTrue(saved, key));
     remember(id);
     return store.doc('alert', id);
   }
@@ -58,11 +59,15 @@ export function createAlerts({ store, clock, live, scans, symbols, log = () => {
   const lastFor = new Map();
   const figure = (value, digits = 2) => Number(value).toLocaleString('en-IN', { minimumFractionDigits: digits, maximumFractionDigits: Math.max(digits, Math.abs(value) < 10 ? 4 : digits) });
   function fire(rule, key, extra = '') {
-    const quote = live.get(key), item = symbols.get(key), now = clock.now();
-    lastFor.set(rule.id + '|' + key, now);
+    const quote = live.get(key), item = symbols.get(key);
     const change = quote?.prev ? (quote.ltp / quote.prev - 1) * 100 : null;
     const title = rule.name || `${item?.symbol ?? key}: ${rule.rule}`;
     const detail = `${item?.symbol ?? key.split('|')[1]}${quote?.ltp ? ` ${figure(quote.ltp)}` : ''}${change === null ? '' : ` (${change >= 0 ? '+' : ''}${change.toFixed(1)}%)`}${extra}`;
+    send(rule, key, title, detail);
+  }
+  function send(rule, key, title, detail) {
+    const now = clock.now();
+    lastFor.set(rule.id + '|' + key, now);
     const { lastInsertRowid } = store.run('INSERT INTO alert_log (rule,t,title,detail) VALUES (?,?,?,?)', rule.id, now, title, detail);
     remember(rule.id, { fired: now, count: (rule.count ?? 0) + 1, ...(rule.repeat === 'once' ? { on: false } : {}) });
     const event = { id: Number(lastInsertRowid), rule: rule.id, t: now, title, detail, key, sound: rule.sound };
@@ -74,7 +79,7 @@ export function createAlerts({ store, clock, live, scans, symbols, log = () => {
   /** Called with the keys whose price just changed. */
   function onPrices(keys) {
     for (const rule of rules) {
-      if (!rule.on || rule.scope === 'scan') continue;
+      if (!rule.on || !['symbol', 'list'].includes(rule.scope)) continue;
       const watched = rule.scope === 'symbol' ? [rule.target] : store.doc('list', rule.target)?.keys ?? [];
       for (const key of watched) {
         if (!keys.has(key)) continue;
@@ -93,8 +98,30 @@ export function createAlerts({ store, clock, live, scans, symbols, log = () => {
       for (const row of result?.fresh ?? []) { if (!mayFire(store.doc('alert', rule.id) ?? rule, row.key)) break; fire(store.doc('alert', rule.id) ?? rule, row.key, `, new in "${result.scan.name}"`); if (rule.repeat !== 'every') break; }
     }
   }
+  /** Called with headlines that were not there before. Every word of the target must be in the headline. */
+  function onNews(rows) {
+    for (const rule of rules) {
+      if (!rule.on || rule.scope !== 'news') continue;
+      const words = rule.target.toLowerCase().split(/\s+/).filter(Boolean);
+      for (const row of rows) {
+        if (rule.official && !/Official/.test(row.topics)) continue;
+        const text = row.title.toLowerCase(), own = store.doc('alert', rule.id) ?? rule;
+        if (!words.every(word => text.includes(word)) || !mayFire(own, 'news')) continue;
+        send(own, null, rule.name || `News: ${rule.target}`, `${row.title} (${row.source})`);
+        if (rule.repeat !== 'every') break;
+      }
+    }
+  }
+  /** Called once a morning with the IPOs that close today. The target is one issue, or 'all'. */
+  function onIpos(issues) {
+    for (const rule of rules) {
+      if (!rule.on || rule.scope !== 'ipo') continue;
+      const mine = issues.filter(issue => rule.target === 'all' || String(issue.id) === rule.target), own = store.doc('alert', rule.id) ?? rule;
+      if (mine.length && (!own.fired || istDate(own.fired) !== clock.today())) send({ ...own, repeat: rule.target === 'all' ? own.repeat : 'once' }, null, rule.name || 'An IPO closes today', mine.map(issue => issue.name ?? issue.symbol).join(', ') + (mine.length > 1 ? ' close today' : ' closes today'));
+    }
+  }
   return {
-    load, save, onPrices: keys => { try { onPrices(keys); } catch (error) { log('Alerts failed: ' + error.message); } }, onScans,
+    load, save, onNews, onIpos, onPrices: keys => { try { onPrices(keys); } catch (error) { log('Alerts failed: ' + error.message); } }, onScans,
     list: () => rules,
     remove(id) { memory.delete(id); const gone = store.dropDoc('alert', id); load(); return gone; },
     turn(id, on) { const rule = store.doc('alert', id); if (!rule) throw Object.assign(new Error('That alert no longer exists'), { status: 404 }); return save(id, { ...rule, on }); },

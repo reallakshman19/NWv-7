@@ -26,16 +26,16 @@ export function PriceList({ view, listId, onPick, picked }) {
   </>;
 }
 
-const scanColumns = scan => [
+const scanColumns = (scan, rows) => [
   { id: 'symbol', label: 'Symbol', kind: 'text', get: row => row.symbol, render: row => <span title={row.name}>{row.symbol}</span> },
-  ...scan.columns.map((rule, index) => { const field = FIELDS.get(rule); return { id: `${index}-${rule}`, label: field?.short ?? rule, title: field?.label ?? rule, kind: field?.kind ?? 'number', get: row => row.values[index] }; }),
+  ...scan.columns.map((rule, index) => { const field = FIELDS.get(rule); return { id: `${index}-${rule}`, label: scan.labels?.[rule] || (field?.short ?? rule), title: field?.label ?? rule, kind: field?.kind ?? 'number', digits: !field && rows.every(row => row.values[index] === null || Number.isInteger(row.values[index])) ? 0 : undefined, get: row => row.values[index] }; }),
   { id: 'since', label: 'Since', kind: 'time', get: row => row.since },
 ];
 /** The answer to one rule. Asked again whenever new prices for all shares arrive. */
 export function ScanTable({ scan, onPick, picked, limit = 200, tools, brief }) {
   const state = useData(query('/scan', { id: scan.id, rule: scan.rule, universe: scan.universe, columns: scan.columns, sort: scan.sort, down: scan.down, limit }), { on: 'scans' });
   return <Loaded state={state} what="results">{result => {
-    const columns = scanColumns(scan), rows = brief ? result.rows.slice(0, brief) : result.rows;
+    const rows = brief ? result.rows.slice(0, brief) : result.rows, columns = scanColumns(scan, result.rows);
     return <>
       <p className="ms-source">{result.found} of {formatNumber(result.looked, 0)} shares. {result.at ? `${result.source}, ${formatClock(result.at)}` : 'Waiting for the first prices'}{state.error && `. ${state.error.message}`}</p>
       <Table label={scan.name} columns={columns} rows={rows} onPick={onPick && (row => onPick(row.key))} picked={picked} empty="No share matches right now." />

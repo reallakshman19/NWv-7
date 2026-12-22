@@ -7,8 +7,8 @@ import { addDays, dayNumber, dayText } from '../clock.mjs';
 const isoDay = text => { const [day, month, year] = String(text).split('-'); return `${year}-${month}-${day}`; };
 export const fundKey = code => 'FUND|' + code;
 
-export function createFunds({ store, clock, health, live, fetchImpl = fetch, now = Date.now, wait }) {
-  const limiter = createLimiter([[1_000, 4], [60_000, 120]], { now, wait });
+export function createFunds({ store, clock, health, live, fetchImpl = fetch, now = Date.now, wait, haste }) {
+  const limiter = createLimiter([[1_000, 4], [60_000, 120]], { now, wait, haste });
   async function ask(url, maxBytes, background) {
     await limiter.take(background);
     try {
@@ -26,7 +26,7 @@ export function createFunds({ store, clock, health, live, fetchImpl = fetch, now
       if (rows.length < 5_000) throw new SourceError('The fund list looks incomplete');
       const today = clock.today(), live_ = rows.map(row => ({ ...row, day: isoDay(row.date) })).filter(row => row.day <= today);
       const newest = live_.reduce((best, row) => (row.day > best ? row.day : best), ''), oldest = addDays(newest, -21);
-      const held = new Set(store.all("SELECT key FROM coverage WHERE kind='nav'").map(row => Number(row.key)));
+      const held = new Map(store.all('SELECT code, MAX(day) AS day FROM navs GROUP BY code').map(row => [row.code, dayText(row.day)]));
       let count = 0;
       store.together(() => {
         for (const row of live_) {
@@ -34,11 +34,12 @@ export function createFunds({ store, clock, health, live, fetchImpl = fetch, now
           count += 1;
           store.run('INSERT INTO schemes VALUES (?,?,?,?,?,?,?) ON CONFLICT DO UPDATE SET name=excluded.name,house=excluded.house,category=excluded.category,isin=excluded.isin,nav=excluded.nav,day=excluded.day',
             row.schemeCode, String(row.schemeName).replace(/\s+/g, ' ').trim(), String(row.fundHouse ?? '').replace(/\s+Mutual Fund$/i, '').trim(), String(row.schemeCategory ?? '').trim(), row.isinGrowth || null, Number(row.nav), dayNumber(row.day));
-          if (held.has(row.schemeCode)) store.run('INSERT OR REPLACE INTO navs VALUES (?,?,?)', row.schemeCode, dayNumber(row.day), Number(row.nav));
+          // After a longer break the days between are missing too, so `history` fetches them together.
+          if (held.has(row.schemeCode) && row.day <= addDays(held.get(row.schemeCode), 5)) store.run('INSERT OR REPLACE INTO navs VALUES (?,?,?)', row.schemeCode, dayNumber(row.day), Number(row.nav));
         }
         store.run('DELETE FROM schemes WHERE day<?', dayNumber(oldest));
       });
-      for (const code of held) this.publish(code);
+      for (const code of held.keys()) this.publish(code);
       return `${count.toLocaleString('en-IN')} funds, newest NAV ${newest}`;
     },
     publish(code) {

@@ -26,7 +26,7 @@ export function rowOf(raw, seen) {
     raw.underlying_key || null, raw.cas_eligible ? 1 : 0, seen];
 }
 
-export function createSymbols({ store, upstox, clock, book }) {
+export function createSymbols({ store, upstox, clock, book, fundOf = () => null }) {
   let shares = [], futures = [], indices = [], searchable = [], byKey = new Map(), bySymbol = new Map(), byIndexName = new Map(), byIsin = new Map(), optionUnders = [];
 
   function load() {
@@ -84,7 +84,7 @@ export function createSymbols({ store, upstox, clock, book }) {
 
   return {
     load, refresh, search,
-    get: key => byKey.get(key) ?? store.get('SELECT * FROM instruments WHERE key=?', key) ?? own.find(item => item.key === key) ?? null,
+    get: key => (String(key).startsWith('FUND|') ? fundOf(key) : null) ?? byKey.get(key) ?? store.get('SELECT * FROM instruments WHERE key=?', key) ?? own.find(item => item.key === key) ?? null,
     shares: () => shares, indices: () => indices, futures: () => futures,
     bySymbol: symbol => bySymbol.get(symbol) ?? null, byIsin: isin => byIsin.get(isin) ?? null, indexByName: name => byIndexName.get(String(name).toUpperCase()) ?? null,
     optionUnders: () => optionUnders,

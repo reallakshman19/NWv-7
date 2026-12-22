@@ -13,8 +13,8 @@ function messageOf(bytes) {
   throw new SourceError('The reply could not be read');
 }
 
-export function createNse({ fetchImpl = fetch, health, now = Date.now, wait }) {
-  const limiter = createLimiter([[1_000, 2], [60_000, 40]], { now, wait });
+export function createNse({ fetchImpl = fetch, health, now = Date.now, wait, haste }) {
+  const limiter = createLimiter([[1_000, 2], [60_000, 40]], { now, wait, haste });
   const sessions = new Map();
   async function send(endpoint, message, session) {
     await limiter.take(true);
