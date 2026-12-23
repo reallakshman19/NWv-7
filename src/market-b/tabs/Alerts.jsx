@@ -6,7 +6,7 @@ import { formatWhen } from '../format.js';
 import { inWords, read } from '../rules.js';
 import { chime, popup, popupState } from '../sound.js';
 import { ExportButtons } from '../ui/ExportButtons.jsx';
-import { Dialog, Loaded, Problem, Quiet, Toggle } from '../ui/Parts.jsx';
+import { Dialog, Facts, Loaded, Problem, Quiet, Toggle } from '../ui/Parts.jsx';
 import { RuleEditor } from '../ui/RuleEditor.jsx';
 import { Search } from '../ui/Search.jsx';
 import { Table } from '../ui/Table.jsx';
@@ -21,6 +21,7 @@ function AlertForm({ start, onClose }) {
   const set = patch => { setDraft({ ...draft, ...patch }); setProblem(null); };
   const scope = next => set({ scope: next, target: next === 'list' ? 'holdings' : next === 'scan' ? scans[0]?.id : next === 'news' ? '' : next === 'ipo' ? 'all' : null, symbol: null, ...(['scan', 'news'].includes(next) ? { repeat: 'every' } : next === 'ipo' ? { repeat: 'daily' } : {}) });
   const ruled = ['symbol', 'list'].includes(draft.scope), broken = ruled && Boolean(read(draft.rule).error), ipos = useData(draft.scope === 'ipo' ? '/ipos' : null).data ?? [];
+  const phone = useData('/phone').data;
   const keep = event => {
     event.preventDefault();
     call('PUT', '/alerts/' + (draft.id ?? freshId('alert')), draft).then(() => { reload('/alerts'); onClose(); }, error => setProblem(error));
@@ -36,6 +37,7 @@ function AlertForm({ start, onClose }) {
     <label>Fire <select value={draft.repeat} onChange={event => set({ repeat: event.target.value })}>{Object.entries(REPEATS).map(([id, text]) => <option key={id} value={id}>{text}</option>)}</select></label>
     <label>Name <input type="text" value={draft.name ?? ''} maxLength={120} placeholder="Optional" onChange={event => set({ name: event.target.value })} /></label>
     <label className="ms-switch"><input type="checkbox" checked={draft.sound !== false} onChange={event => set({ sound: event.target.checked })} />Play a sound</label>
+    {phone?.on && <label className="ms-switch"><input type="checkbox" checked={draft.phone !== false} onChange={event => set({ phone: event.target.checked })} />Send it to my phone</label>}
     {ruled && <p className="ms-note">An alert fires when its rule becomes true. If the rule is true already, it waits until the rule has been false once.</p>}
     {problem && <Problem error={problem} />}
     <button type="submit" disabled={!draft.target || broken}>{draft.id ? 'Keep changes' : 'Add the alert'}</button>
@@ -70,15 +72,31 @@ function History() {
     <div className="mb-tools"><ExportButtons name="Alert history" columns={columns.map(column => (column.id === 't' ? { ...column, get: row => new Date(row.t).toISOString() } : column))} rows={log} />{log.length > 0 && <button type="button" onClick={() => call('DELETE', '/alert-log').then(() => reload('/alerts'), () => {})}>Clear the history</button>}</div>
   </>}</Loaded></section>;
 }
+function Phone({ phone }) {
+  const { now } = useMarketB(), [note, setNote] = useState(null), [busy, setBusy] = useState(false);
+  const act = (work, done) => { setBusy(true); setNote(null); work.then(() => { reload('/phone'); setNote(done); }, error => setNote(error)).finally(() => setBusy(false)); };
+  const change = (body, done = null) => act(call('PUT', '/phone', body), done);
+  if (!phone.on) return <><p className="ms-note">Alerts can also reach your Android phone or iPhone through ntfy, a free app that needs no account. The PC has to be on, but no page needs to be open.</p>
+    <div className="mb-tools"><button type="button" disabled={busy} onClick={() => change({ on: true })}>Turn on phone alerts</button></div>{note && <Problem error={note} />}</>;
+  return <>
+    <ol className="mb-steps"><li>Install <strong>ntfy</strong> from the Play Store or App Store.</li><li>In the app press <strong>+</strong> and type this topic name:
+      <span className="mb-topic"><code>{phone.topic}</code><button type="button" onClick={() => navigator.clipboard.writeText(phone.topic).then(() => setNote('Copied'), () => setNote('Select the name and copy it by hand'))}>Copy</button></span></li><li>On Android, open the topic's menu and turn on <strong>Instant delivery</strong>. Without it, messages can come late.</li><li>Press Send a test.</li></ol>
+    <Facts items={[['Last message', phone.last ? (phone.last.error ?? `Sent ${formatWhen(phone.last.t, now)}`) : 'None yet'], ['Sent today', `${phone.sent} of ${phone.limit}`], ...(phone.waiting ? [['Waiting to go out', String(phone.waiting)]] : [])]} />
+    <label className="ms-switch"><input type="checkbox" checked={phone.brief} onChange={event => change({ brief: event.target.checked })} />Only say that an alert fired, without the symbol and price</label>
+    <div className="mb-tools"><button type="button" disabled={busy} onClick={() => act(send('/phone/test'), 'Sent. It should be on your phone within seconds')}>Send a test</button><button type="button" disabled={busy} onClick={() => change({ fresh: true }, 'Type the new name in the app. The old one gets nothing more')}>New topic name</button><button type="button" disabled={busy} onClick={() => change({ on: false })}>Turn off</button></div>
+    {note && (note instanceof Error ? <Problem error={note} /> : <p className="ms-note" role="status">{note}</p>)}
+    <p className="ms-note">Messages pass through ntfy.sh, a public service that keeps them for about 12 hours, and up to 14 days in its own backups. Anyone who knows the topic name can read them, so don't share it.</p>
+  </>;
+}
 function Channels() {
-  const [state, setState] = useState(popupState), [heard, setHeard] = useState(null);
-  return <section className="ms-box"><h2>On this PC</h2>
+  const [state, setState] = useState(popupState), [heard, setHeard] = useState(null), phone = useData('/phone', { on: 'phone' });
+  return <><section className="ms-box"><h2>On this PC</h2>
     <dl className="mb-facts"><div><dt>Pop-ups</dt><dd>{{ granted: 'On', denied: 'Blocked in this browser. Allow notifications for 127.0.0.1 in its site settings', default: 'Off', unsupported: 'This browser has none' }[state]}</dd></div><div><dt>Sound</dt><dd>{heard === false ? 'The browser blocked it. Click anywhere on the page, then test again' : 'On for each alert that asks for it'}</dd></div></dl>
     <div className="mb-tools">{state === 'default' && <button type="button" onClick={() => Notification.requestPermission().then(setState)}>Turn on pop-ups</button>}
       <button type="button" onClick={() => { popup({ id: 'test', title: 'Market_B test', detail: 'Alerts will look like this' }); chime().then(setHeard); }}>Test both</button></div>
     <p className="ms-note">Alerts run as long as the Market_B program runs. Pop-ups and sound also need one Market_B page open in the browser. It can be in the background.</p>
     {state === 'unsupported' && <Quiet>Alerts still show inside the page.</Quiet>}
-  </section>;
+  </section><section className="ms-box"><h2>On your phone</h2><Loaded state={phone} what="the phone settings">{data => <Phone phone={data} />}</Loaded></section></>;
 }
 const VIEWS = { rules: Rules, history: History, channels: Channels };
 export default function Alerts({ sub, item }) { const View = VIEWS[sub]; return <View key={item ?? ''} item={item} />; }

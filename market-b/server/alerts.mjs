@@ -24,7 +24,7 @@ export function createAlerts({ store, clock, live, scans, symbols, mine = () => 
   function check(rule) {
     const clean = {
       name: String(rule.name ?? '').trim().slice(0, 120), on: rule.on !== false, scope: rule.scope, target: String(rule.target ?? '').slice(0, 200),
-      rule: ['scan', 'news', 'ipo'].includes(rule.scope) ? '' : String(rule.rule ?? ''), ...(rule.scope === 'news' ? { official: Boolean(rule.official) } : {}), repeat: rule.repeat, sound: rule.sound !== false,
+      rule: ['scan', 'news', 'ipo'].includes(rule.scope) ? '' : String(rule.rule ?? ''), ...(rule.scope === 'news' ? { official: Boolean(rule.official) } : {}), repeat: rule.repeat, sound: rule.sound !== false, phone: rule.phone !== false,
     };
     const refuse = message => { throw Object.assign(new Error(message), { status: 400 }); };
     if (!['symbol', 'list', 'scan', 'news', 'ipo'].includes(clean.scope)) refuse('Choose what the alert watches');
@@ -78,7 +78,7 @@ export function createAlerts({ store, clock, live, scans, symbols, mine = () => 
     let row = -at;
     try { row = Number(store.run('INSERT INTO alert_log (rule,t,title,detail) VALUES (?,?,?,?)', rule.id, at, title, detail).lastInsertRowid); } catch (error) { log(`Alert "${title}" is not in the history: ${error.message}`); }
     remember(rule.id, { fired: at, count: (rule.count ?? 0) + 1, ...(rule.repeat === 'once' ? { on: false } : {}) });
-    const event = { id: row, rule: rule.id, t: at, title, detail, key, sound: rule.sound };
+    const event = { id: row, rule: rule.id, t: at, title, detail, key, sound: rule.sound, phone: rule.phone !== false };
     live.tell('alert', event);
     onFire(event);
     if (rule.repeat === 'once') keepWatched();

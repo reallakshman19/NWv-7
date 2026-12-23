@@ -131,3 +131,4 @@
 .mb-room { margin: 6px 0; }
 .mb-keys li { padding: 4px 0; } .ms.mb .mb-keys button { width: auto; border-color: var(--ms-line); }
 .ms.mb[data-tight] .mb-table :is(th, td) { height: 22px; padding: 0 6px; } .ms.mb[data-tight] .ms-box { padding: 8px; } .ms.mb[data-tight] .ms-stack, .ms.mb[data-tight] :is(.mb-halves, .mb-thirds, .mb-beside, .mb-live) { gap: 8px; } .ms.mb[data-tight] .mb-table :is(td button:not(.mb-toggle), thead button) { min-height: 20px; } .ms.mb[data-tight] .mb-stories li { padding: 4px 0; } .ms.mb[data-tight] .mb-feed li { padding: 3px 0; }
+.mb-steps { margin: 0 0 10px; padding-left: 20px; } .mb-steps li { padding: 4px 0; } .mb-topic { display: flex; align-items: center; gap: 8px; padding: 4px 0; } .mb-topic code { padding: 4px 10px; border: 1px solid var(--ms-line); border-radius: 6px; font-size: 18px; user-select: all; }

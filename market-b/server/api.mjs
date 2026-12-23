@@ -20,7 +20,7 @@ const idsOf = value => { const ids = Array.isArray(value) ? value.slice(0, 5_000
 const number = (value, least, most, otherwise) => { const parsed = value === null || value === undefined || value === '' ? NaN : Number(value); return Number.isFinite(parsed) ? Math.min(most, Math.max(least, Math.trunc(parsed))) : otherwise; };
 
 export function createApi(app) {
-  const { store, clock, live, symbols, history, board, scans, alerts, options, world, jobs, health, upstox, tokens, companies, funds, fundBook, portfolio } = app;
+  const { store, clock, live, symbols, history, board, scans, alerts, phone, options, world, jobs, health, upstox, tokens, companies, funds, fundBook, portfolio } = app;
 
   /** Checks what is kept, so a broken file or an old page can't leave something the screens can't open. */
   function checkDoc(kind, body) {
@@ -111,6 +111,9 @@ export function createApi(app) {
     'POST /alerts/:id/turn': ({ id, body }) => { const { was: _, ...saved } = alerts.turn(idOf(id), Boolean(body.on)); return saved; },
     'DELETE /alerts/:id': ({ id }) => ({ gone: alerts.remove(idOf(id)) }),
     'DELETE /alert-log': () => ({ gone: alerts.clearLog() }),
+    'GET /phone': () => phone.status(),
+    'PUT /phone': ({ body }) => phone.set({ on: body.on, brief: body.brief, fresh: body.fresh === true }),
+    'POST /phone/test': () => phone.test(),
 
     'GET /options': () => ({ unders: options.unders(), kept: options.keptKeys() }),
     'GET /options/expiries': ({ query }) => symbols.expiries(String(query.get('key'))),

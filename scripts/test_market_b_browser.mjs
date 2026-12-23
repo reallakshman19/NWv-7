@@ -178,6 +178,16 @@ async function use(browser, run) {
     push(4990); await page.waitForTimeout(400); push(5020); await page.waitForTimeout(500);
     await go('tab=alerts&sub=history'); await settled(page); assert.equal(await page.locator('.mb-table tbody tr').count(), 1);
   });
+  await step('phone alerts are off at first, then show a topic name, send a test, and carry the next alert', async () => {
+    const sent = run.market.phone, text = () => page.locator('.mb').innerText(); assert.equal(sent.length, 0);
+    await go('tab=alerts&sub=channels'); await settled(page); await page.getByRole('button', { name: 'Turn on phone alerts' }).click(); await until(() => page.locator('.mb-topic code').isVisible(), 'the name');
+    const topic = await page.locator('.mb-topic code').innerText(); assert.equal(topic, app.phone.status().topic); await page.getByRole('button', { name: 'Send a test' }).click(); await until(async () => /Sent\. It should be on your phone/.test(await text()), 'the note'); assert.deepEqual([sent[0].topic, sent[0].title], [topic, 'Test']); await shot(page, 'use-phone');
+    app.alerts.save('phone', { scope: 'symbol', target: INFY, rule: 'PRICE > 5000', repeat: 'once', name: 'To the phone' }); const push = value => app.live.put(INFY, { ltp: value, t: run.now() + 60_000 }, 'stream');
+    push(4990); await page.waitForTimeout(300); await until(() => { push(5010); return sent.some(item => item.title === 'To the phone'); }, 'the message on the phone'); await until(async () => /2 of 200/.test(await text()), 'the count');
+    await page.getByLabel('Only say that an alert fired').click(); await until(() => app.phone.status().brief, 'the short form'); await page.getByRole('button', { name: 'New topic name' }).click(); await until(async () => (await page.locator('.mb-topic code').innerText()) !== topic, 'another name');
+    await go('tab=alerts&sub=rules'); await page.getByRole('button', { name: '+ New alert' }).click(); await until(() => page.getByLabel('Send it to my phone').isVisible(), 'the choice'); await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+    await go('tab=alerts&sub=channels'); await page.getByRole('button', { name: 'Turn off' }).click(); await until(() => page.getByRole('button', { name: 'Turn on phone alerts' }).isVisible(), 'it to be off'); app.alerts.remove('phone');
+  });
   await step('the option chain shows an earlier moment, fewer columns, and exports what it shows', async () => {
     await go('tab=day&sub=options'); await settled(page); await page.getByLabel('Strikes').selectOption('5'); assert.equal(await page.locator('.mb-chain tbody tr').count(), 11);
     await page.waitForTimeout(2_100); await page.reload(); await settled(page);

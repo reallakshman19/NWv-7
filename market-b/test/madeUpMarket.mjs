@@ -132,7 +132,7 @@ export function madeUpMarket({ token, now }) {
   }
   const story = (key, index) => ({ heading: `Sample story ${index + 1} about ${shares.find(row => row.key === key)?.name ?? 'the market'}`, article_link: `https://news.example/${encodeURIComponent(key)}/${index}`, published_time: now() - (index * 50 + 5) * 60_000, summary: '', thumbnail: '' });
 
-  const asked = [], fault = { reply: null };
+  const asked = [], phone = [], fault = { reply: null };
   const json = (value, status = 200, headers = {}) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json', ...headers } });
   const good = data => json({ status: 'success', data });
   async function fetchImpl(address, options = {}) {
@@ -185,6 +185,7 @@ export function madeUpMarket({ token, now }) {
       }[name]?.() ?? { error: 'nothing here' };
       return json({ jsonrpc: '2.0', id: 2, result: { content: [{ type: 'text', text: JSON.stringify(reply) }] } });
     }
+    if (hostname === 'ntfy.sh') { phone.push(JSON.parse(options.body)); return json({ id: 'made-up' }); }
     throw new Error('The page tried to reach ' + hostname);
   }
 
@@ -230,5 +231,5 @@ export function madeUpMarket({ token, now }) {
       stop() {}, read: () => null, value: id => values[id] ?? null, refresh() {}, loadLongHistory: async () => '0 days',
     };
   };
-  return { fetchImpl, WebSocketImpl: Socket, makeWorld, dropStream, asked, fault, shares, quote };
+  return { fetchImpl, WebSocketImpl: Socket, makeWorld, dropStream, asked, phone, fault, shares, quote };
 }

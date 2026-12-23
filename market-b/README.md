@@ -20,7 +20,8 @@ Without a token you still get prices from NSE's own feed, a few minutes late, bu
 | Where is my token? | In `%LOCALAPPDATA%\Market_B\private`. It is never in a backup, a log or the browser. |
 | When is all price history here? | Your lists and the indices take minutes. All NSE shares take three to four hours in the background, once. |
 | Why is yesterday missing in a minute chart? | Only if Market_B was off that day. Upstox adds a day's minutes to its history some hours after midnight, and Market_B then gets them by itself. |
-| Do alerts work with the browser closed? | They are recorded, but pop-ups and sound need one Market_B page open. |
+| Do alerts work with the browser closed? | They are recorded, but pop-ups and sound need one Market_B page open. Phone alerts don't. |
+| Can alerts reach my phone? | Yes, through the free ntfy app. Turn it on in **Alerts > Channels** and follow the steps there. The PC has to be on. |
 
 ## Make it yours
 
