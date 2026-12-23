@@ -57,6 +57,7 @@ const NEGATED = /\b(?:not|never|no longer|won't|isn't|didn't|denies|denied)\b/i;
 const matchAll = (text, regex) => new Set([...text.matchAll(regex)].map(hit => hit[0].toLowerCase().replace(/\s+/g, ' ')));
 const disjoint = (a, b) => a.size > 0 && b.size > 0 && ![...a].some(value => b.has(value));
 
+const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*';
 const ROLE = '(?:captain|vice-captain|coach|manager|ceo|chief|chairman|chairperson|president|minister|governor|director|ambassador|principal|boss)';
 const APPOINTED = new RegExp(`^((?:\\p{Lu}[\\p{L}.'-]*\\s+){1,3})(?:(?:is|was|has been|re)[\\s-]?)?(?:named|appointed|confirmed as|unveiled as|elected|sworn in)\\b.{0,60}\\b${ROLE}\\b`, 'iu');
 
@@ -143,8 +144,8 @@ const LAUNCHED = /\b(?:launch(?:es|ed)|debut(?:s|ed)|(?:goes?|is|are|now|went) o
 const TO_COME = /\b(?:to|will) be \w+|\blaunch(?: date)? (?:\w+ )?announced\b/gi;
 const hasLaunched = text => LAUNCHED.test(text.replace(TO_COME, ''));
 const RUMOUR = /\b(?:may|might|could|leak(?:s|ed)?|tipped|tipster|hints?|rumou?r(?:s|ed)?|expected|to (?:launch|debut)|set to|launching|launch (?:today|soon|date)|drops today|reportedly)\b/i;
-const MODEL = /\b([A-Z][A-Za-z]*)[ -]?(?!20[2-4]\d\b)(\d{1,4}[A-Za-z]?)\b(?![,.]\d|\s?(?:%|(?:crore|lakh|million|billion|fps|hz|mah|mp|mw|kw|gb|tb|km|inch(?:es)?|years?|days?|hours?|people)\b))/gi;
-const NOT_A_MODEL = /^(?:[tug]|launch\w*|debut\w*|unveil\w*|announc\w*|introduc\w*|claims?|gets?|hits?|reveals?|promis\w*|first|new|dual|triple|rs|inr|usd|top|over|in|for|to|by|at|of|under|day|after|only|with|phase|season|group|class|stage|round|part|week|chapter|gen|level|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)$/i;
+const MODEL = /\b([A-Z][A-Za-z]*)[ -]?(?!20[2-4]\d\b)(\d{1,4}[A-Za-z]?)\b(?![,.]\d|[-–]\d{1,2}\b|\s?(?:%|(?:crore|lakh|million|billion|fps|hz|mah|mp|mw|kw|gb|tb|km|inch(?:es)?|years?|days?|hours?|people)\b))/gi;
+const NOT_A_MODEL = /^(?:[tug]|launch\w*|debut\w*|unveil\w*|announc\w*|introduc\w*|claims?|gets?|hits?|reveals?|promis\w*|first|new|dual|triple|upcoming|its?|the|and|but|all|no|than|from|above|about|among|against|since|just|nearly|every|most|last|your|used|score|match|signs|check|feature|are|network|wins?|beats?|rs|inr|usd|top|over|in|for|to|by|at|of|under|day|after|only|with|phase|season|group|class|stage|round|part|week|chapter|gen|level|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)$/i;
 const MARKET = /\b(?:in|for) (india|china|europe|japan|indonesia|malaysia|pakistan|bangladesh|nepal|(?:the )?(?:us|uk|uae)|global)\b/i;
 
 const modelsIn = text => [...text.matchAll(MODEL)].filter(([, name]) => !NOT_A_MODEL.test(name) && /^[A-Z]/.test(name));
@@ -158,14 +159,37 @@ function launchOf(text) {
   if (!model || /\s(?:on|to|for|with|of)\s/i.test(text.slice(0, model.index))) return null;
   return { model: modelName(model), place: text.match(MARKET)?.[1].toLowerCase().replace('the ', '') || '' };
 }
+// "Kia Carens vs Tata Punch - Price, Mileage & Features": no model number needed.
+const SPEC_SHEET = /\svs?\.?\s.*\b(?:price|specs|mileage|range)\b.*\b(?:features|compared|comparison)\b/i;
+/** What a headline about a product that is not out yet actually reports. The first that fits, wins. */
+const PREVIEWS = [
+  ['trial', /\b(?:drop|durability|bend|torture) tests?\b|\b(?:guinness|world)\b.{0,20}\brecord\b/i],
+  ['video', /\bhands-on\b|\bunboxing\b/i],
+  ['photo', /\b(?:live|real-life|leaked|new) (?:photos?|images?|pictures)\b/i],
+  ['price', /\b(?:price|pricing)s? (?:\w+ )?(?:leak\w*|tipped|surfaces?|confirmed)\b|\bcould cost\b/i],
+  ['tease', /\bteas(?:es|ed|er)\b|\bfirst official look\b/i],
+  ['tip', /\b(?:may|might|could|leak(?:s|ed)?|tipped|tipster|rumou?r(?:s|ed)?|reportedly)\b/i],
+  ['design', /\bdesign\b.{0,60}\b(?:revealed|explained|teased)\b/i],
+  ['date', new RegExp(`\\blaunch date\\b|\\b(?:will|to) (?:launch|debut|be unveiled|arrive)\\b.*\\b(?:this week|next week|${MONTH} \\d{1,2})\\b`, 'i')],
+];
+const GADGET = /\b(?:smart)?phones?\b|\bfoldables?\b|\btablets?\b|\bsmartwatch\b|\bearbuds\b/i;
+function previewOf(text) {
+  if (!modelsIn(text).length && !GADGET.test(text)) return '';
+  return PREVIEWS.find(([, wording]) => wording.test(text))?.[0] || '';
+}
+const samePreview = (a, b) => ['price', 'date', 'design', 'photo', 'video'].includes(a.preview) && a.preview === b.preview
+  && a.lead !== '' && a.lead === b.lead;
+
 /** The things weighed in "Compare A vs. B vs. C", in any order. */
 function comparedIn(text) {
   const plain = /\s/.test(text) ? text : text.replace(/-/g, ' ');
-  if (!COMPARISON.test(plain) || SPORT_FIGURES.test(plain)) return null;
-  return plain.toLowerCase().replace(/^compare\s/, '').split(/[:?]/)[0].split(/\svs?\.?\s/)
+  if (!(COMPARISON.test(plain) || SPEC_SHEET.test(plain)) || SPORT_FIGURES.test(plain)) return null;
+  return plain.toLowerCase().replace(/^compare\s/, '').replace(/\(20\d\d\)/g, '').split(/[:?]|\s-\s/)[0].split(/\svs?\.?\s/)
     .map(side => new Set(side.match(/[a-z0-9+]+/g) || []));
 }
-const within = (a, b) => [...a].every(word => b.has(word));
+const VARIANT = /^(?:pro\+?|max|ultra|plus|mini|lite|neo|fe|se|fold|flip|air)$/;
+// "Galaxy S26" may be "Samsung Galaxy S26", but it is not "Galaxy S26 Ultra".
+const within = (a, b) => [...a].every(word => b.has(word)) && ![...b].some(word => VARIANT.test(word) && !a.has(word));
 const otherComparison = (a, b) => Boolean(a) !== Boolean(b) || Boolean(a && b
   && (a.length !== b.length || !a.every(side => b.some(other => within(side, other) || within(other, side)))));
 /** "Xiaomi Redmi Note 18 Pro (China)": a product page's title, not news. */
@@ -206,6 +230,8 @@ function facts(title, topic = new Set()) {
     sideline: SIDELINE.test(text),
     launch: launchOf(text),
     rumour: RUMOUR.test(text) && !hasLaunched(text),
+    preview: previewOf(text),
+    lead: modelsIn(text).slice(0, 1).map(modelName).join(''),
     compared: comparedIn(text),
     models: new Set(modelsIn(text).map(modelName)),
     // A page titled with a name alone reports nothing.
@@ -215,7 +241,6 @@ function facts(title, topic = new Set()) {
   };
 }
 
-const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*';
 const FULL_DATE = new RegExp(`\\b(?:(\\d{1,2}) (${MONTH})|(${MONTH}) (\\d{1,2})),? 20\\d\\d\\b`, 'gi');
 const NUMBERED = /\b([a-z]{0,2}[A-Z][A-Za-z]*)[ -]?(\d+(?:\.\d+)*)(?![\d,]|\s?(?:%|crore|lakh|million|billion))/g;
 const NOT_A_SERIES = new RegExp(`^(?:${MONTH}|rs|inr|usd|magnitude|top|over|in|for|to|by|at|of|under|day|after|only)$`, 'i');
@@ -261,8 +286,9 @@ function conflicts(a, b) {
   if (disjoint(a.milestones, b.milestones) || otherComparison(a.compared, b.compared) || a.bare || b.bare) return true;
   // What may come next is not the launch itself, nor is a launch elsewhere.
   if ((a.launch && b.rumour) || (b.launch && a.rumour) || otherPlace(a, b)) return true;
+  if (a.preview && b.preview && a.preview !== b.preview) return true;
   // Two models from one maker, each with its own launch.
-  if ((a.launch || b.launch) && disjoint(a.models, b.models)) return true;
+  if ((a.launch || b.launch || a.preview || b.preview) && disjoint(a.models, b.models)) return true;
   if (a.sideline !== b.sideline && (a.sideline ? b : a).result) return true;
   // The same job title at two teams, given to two people.
   if (disjoint(a.appointee, b.appointee)) return true;
@@ -438,7 +464,7 @@ function gather(found, allowed, core) {
   for (const cluster of found) {
     const at = clusters.findIndex(other => allowed(cluster, other) && (
       (hoursApart(cluster, other) <= OPTIONS.matchHours && cluster.facts.some(a => other.facts.some(b => sameCoverage(a, b))))
-      || (hoursApart(cluster, other) <= OPTIONS.launchHours && cluster.facts.some(a => other.facts.some(b => sameLaunch(a, b))))));
+      || (hoursApart(cluster, other) <= OPTIONS.launchHours && cluster.facts.some(a => other.facts.some(b => sameLaunch(a, b) || samePreview(a, b))))));
     if (at < 0) clusters.push(cluster);
     else clusters[at] = merge(clusters[at], cluster);
   }

@@ -38,8 +38,8 @@ describe('story grouping on hand-labelled web searches', () => {
   // Harder subjects, kept so a change cannot quietly undo what was gained. Floors are what the rules reach, not a target met.
   it.each([['isro', 0.95, 0.75], ['hyundai', 0.95, 0.8], ['real-madrid', 0.95, 0.4], ['chelsea', 0.95, 0.5], ['pakistan-cricket', 0.95, 0.65],
     ['karnataka', 0.9, 0.6], ['kerala', 0.9, 0.6], ['apple-iphone', 0.9, 0.5], ['mumbai', 0.9, 0.45], ['tata-motors', 0.9, 0.7], ['virat-kohli', 0.92, 0.65],
-    ['samsung', 0.92, 0.5], ['liverpool', 0.95, 0.55], ['oneplus', 0.95, 0.58], ['xiaomi', 0.88, 0.78], ['realme', 0.9, 0.75], ['vivo', 0.95, 0.85],
-    ['oppo', 0.7, 0.48], ['manchester-city', 0.95, 0.65]])('%s: holds its measured level', (id, right, found) => {
+    ['samsung', 0.92, 0.5], ['liverpool', 0.95, 0.55], ['oneplus', 0.95, 0.58], ['xiaomi', 0.95, 0.78], ['realme', 0.9, 0.75], ['vivo', 0.95, 0.85],
+    ['oppo', 0.95, 0.48], ['motorola', 0.95, 0.47], ['honor-phone', 0.95, 0.6], ['manchester-city', 0.95, 0.65]])('%s: holds its measured level', (id, right, found) => {
     const score = pairScore([], [hard.topics[id]]);
     expect(score.precision).toBeGreaterThanOrEqual(right);
     expect(score.recall).toBeGreaterThanOrEqual(found);
@@ -87,7 +87,18 @@ describe('story grouping on hand-labelled web searches', () => {
     // A launch date is not a launch.
     apart('Vivo', 'Vivo V80 FE launched in India with 7,000mAh battery', 'Vivo V80 FE launch today: expected price, 7,000mAh battery');
   });
+  it('tells apart what is reported about a product before it is out', () => {
+    const rows = [['Oppo Reno 17 India price leaked ahead of January launch'], ['Oppo Reno 17 5G India price leaked online'],
+      ['Oppo Reno 17 India launch date revealed'], ['Oppo Reno 17 to launch in India on January 7'],
+      ['Oppo Reno 17 appears in new photos ahead of India launch'], ['Oppo Reno 17 survives drop test ahead of India launch']];
+    expect(together(rows, 'Oppo')).toEqual([1, 1, 2, 2]);
+    expect(together([['Honor Magic 9 Pro Max goes global with bigger battery'], ['Honor Magic 7 Pro Max tipped to go global with bigger battery']], 'Honor')).toEqual([1, 1]);
+    // "Upcoming 17 Ultra" is not a model called "Upcoming".
+    expect(together([['Realme unveils AceFPS gaming technology on its upcoming 17 Ultra'], ['Realme 17 Ultra teased with AceFPS gaming technology']], 'Realme')).toEqual([2]);
+  });
   it('joins a comparison only with the same comparison', () => {
+    expect(together([['Compare Galaxy S26 vs. Moto Signature 27'], ['Moto Signature 27 vs. Galaxy S26 Ultra']], 'Phones')).toEqual([1, 1]);
+    expect(together([['Kia Carens Clavis vs Tata Punch - Price, Mileage & Features'], ['Tata Harrier vs Kia Carens Clavis - Price, Mileage & Features']], 'Kia')).toEqual([1, 1]);
     expect(together([['Compare OnePlus 13s vs. Xiaomi 13T'], ['Compare Xiaomi 13T vs. OnePlus 13s'], ['Compare OnePlus 13s vs. Vivo X500']], 'Phones')).toEqual([1, 2]);
   });
   it('splits a later event from an earlier one on the same subject', () => {
