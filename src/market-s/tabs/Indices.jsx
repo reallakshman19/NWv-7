@@ -72,7 +72,7 @@ function World() {
   const opens = session.phase === 'preopen' ? session.changesAt : session.changesAt + 15 * 60_000;
   const mumbai = session.open ? `open to ${localTime(session.changesAt)}` : `opens ${localDay(opens)} ${localTime(opens)}`;
   return <div className="ms-columns">
-    <WidgetBox title="World prices" sources={[quotesList('World', WORLD, theme), { ...plenitude('commodities', {}, theme, 540, 520), title: 'Commodities', note: null }]}
+    <WidgetBox title="World prices" sources={[quotesList('World', WORLD, theme), { ...plenitude('commodities', {}, theme, 540, 520), title: 'Commodities', note: 'World prices did not load. Press Reload to try again.', lastResort: true }]}
       note="US and UK prices come from a broker's feed, so they can differ slightly from the exchange." />
     <div className="ms-stack">
       <section className="ms-box"><h2>Market clock, your time</h2>

@@ -108,6 +108,7 @@ function replies() {
     if (url.origin + '/' === BASE) return own[url.pathname] ? route.fulfill({ json: own[url.pathname](now()) }) : route.continue();
     state.asked.push(url.hostname + url.pathname);
     if (route.request().resourceType() === 'document') {
+      if (state.boxes === 'held' && url.hostname === 's.tradingview.com') await state.release;
       if (state.boxes === 'blank' && url.hostname === 'www.plenitude.co.in') return route.fulfill({ contentType: 'text/html', body: '<!doctype html>' });
       const speak = url.hostname === 'www.plenitude.co.in' ? `<script>parent.postMessage({source:'plenitude-embed',type:'resize',height:${boxHeight(url)}},'*')</script>` : '';
       return route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>stand-in</title><body>${url.hostname}${speak}` });
@@ -269,6 +270,18 @@ async function checkBoxes(browser) {
   state.boxes = 'ok';
   await page.reload({ waitUntil: 'domcontentloaded' });
   if (!await boxShows('plenitude', 6_000)) problems.push('the first source did not come back once it answered');
+  // World prices from a slow provider: nothing else takes the place, and the figures show when they come.
+  let letGo;
+  state.release = new Promise(done => { letGo = done; });
+  state.boxes = 'held';
+  await go(page, '?tab=indices&sub=world');
+  await page.locator('.ms-widget iframe').first().waitFor({ state: 'attached' });
+  await page.clock.fastForward(20_000);
+  if (!await page.getByText('Still loading from TradingView').first().waitFor({ timeout: 3_000 }).then(() => true, () => false)) problems.push('a slow World box does not say that it is still loading');
+  if (await page.getByRole('heading', { name: 'Commodities' }).count()) problems.push('Commodities took the place of World prices while those were still loading');
+  letGo();
+  if (!await boxShows('tradingview', 5_000)) problems.push('World prices did not show when they came late');
+  state.boxes = 'ok';
   // One Refresh button: always in view, for the open view only.
   await go(page, '?tab=indices');
   await settled(page);

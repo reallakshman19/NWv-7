@@ -10,18 +10,31 @@ const SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-popups-to-es
 const SETTLE_MS = 1_500;
 /** The first source gets this long alone. Then the second one starts beside it. */
 const HEAD_START_MS = 3_000;
+/** A provider that needs longer than this counts as slow. Its next box starts together with the second source. */
+const SLOW_MS = 12_000;
+/** A box may take this long to open. A phone on a weak line can need more than 12 seconds, and late figures beat none. */
+const PATIENCE_MS = 45_000;
 
 function Frame({ frameKey, source, title, waiting, replaces, onReady, onFail, onHeight }) {
   const { frameRef, frameLoaded, frameVerified, frameFailed, isOffline, frameHeight, onFrameLoad, onFrameError } =
-    useEmbedFrameLifecycle({ active: true, embedSrc: source.src, frameInstanceKey: frameKey, requireProof: source.proof });
+    useEmbedFrameLifecycle({ active: true, embedSrc: source.src, frameInstanceKey: frameKey, requireProof: source.proof, timeoutMs: PATIENCE_MS });
+  const [asked] = useState(() => Date.now());
   const ready = source.proof ? frameVerified : frameLoaded;
   const calls = useRef(null);
   useEffect(() => { calls.current = { onReady, onFail, onHeight }; });
   useEffect(() => {
     if (!ready || isOffline) return undefined;
-    const timer = setTimeout(() => calls.current.onReady(Date.now()), source.proof || !replaces ? 0 : SETTLE_MS);
+    const took = Date.now() - asked;
+    const timer = setTimeout(() => calls.current.onReady(Date.now(), took), source.proof || !replaces ? 0 : SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [ready, isOffline, source.proof, replaces]);
+  }, [ready, isOffline, source.proof, replaces, asked]);
+  // It opened but does not say that it drew: refused, or empty.
+  const silent = source.proof && frameLoaded && !frameVerified && !isOffline;
+  useEffect(() => {
+    if (!silent) return undefined;
+    const timer = setTimeout(() => calls.current.onFail(Date.now()), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, [silent]);
   useEffect(() => { if (frameFailed) calls.current.onFail(Date.now()); }, [frameFailed]);
   useEffect(() => { if (frameHeight) calls.current.onHeight(frameHeight); }, [frameHeight]);
   return <iframe ref={frameRef} className="ms-frame" data-waiting={waiting || undefined} data-light={source.light || undefined}
@@ -33,11 +46,12 @@ function Frame({ frameKey, source, title, waiting, replaces, onReady, onFail, on
  * A provider's own box. It loads when it comes near the screen and keeps the
  * old picture until the new one has drawn. When the first source is slow, the
  * next one loads beside it and is shown meanwhile. The first source still takes
- * over if it draws within 12 seconds.
+ * over when it draws.
  * A source with its own `title` or `note` replaces the ones of the box while it is shown.
+ * A source with `lastResort` shows something else, so it starts only after the one before it has failed.
  * Give it a `key` that changes with its subject, for example the stock symbol.
  */
-export function WidgetBox({ title, sources, links = [], note = null }) {
+export function WidgetBox({ title, sources, links = [], note = null, controls = null }) {
   const { now, refreshCount } = useMarketS();
   const holder = useRef(null);
   const inSlot = useWidgetSlot(holder);
@@ -68,15 +82,22 @@ export function WidgetBox({ title, sources, links = [], note = null }) {
   if (first && failed[first.key] && wanting && second) setChoice(choice + 1);
 
   const loading = Boolean(active && first && shown?.key !== first.key && !failed[first.key]);
-  const racing = Boolean(loading && wanting && second);
+  const racing = Boolean(loading && wanting && second && !second.source.lastResort);
   const slow = racing && isSlow(first.source.sourceId);
-  const helping = racing && late === first.key && shown?.key !== second.key && !failed[second.key];
+  const waitedLong = loading && late === first.key;
+  const helping = racing && waitedLong && shown?.key !== second.key && !failed[second.key];
   const firstKey = first?.key;
   useEffect(() => {
-    if (!racing) return undefined;
+    if (!loading) return undefined;
     const timer = setTimeout(() => setLate(firstKey), slow ? 0 : HEAD_START_MS);
     return () => clearTimeout(timer);
-  }, [racing, slow, firstKey]);
+  }, [loading, slow, firstKey]);
+  const firstId = first?.source.sourceId;
+  useEffect(() => {
+    if (!racing) return undefined;
+    const timer = setTimeout(() => noteSlow(firstId, true), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, [racing, firstKey, firstId]);
   useCountAsBusy((loading || helping) && shown?.round !== round);
 
   // Always in the same order: a browser loads a frame again when it changes places.
@@ -84,16 +105,16 @@ export function WidgetBox({ title, sources, links = [], note = null }) {
     .sort((a, b) => a.round - b.round || a.choice - b.choice);
   const giveUp = Boolean(first && failed[first.key] && !shown);
 
-  const onReady = (frame, at) => {
+  const onReady = (frame, at, took) => {
     if (frame.key !== first.key && !(helping && frame.key === second.key)) return;
-    noteWidget(frame.source, { okAt: at, drawn: frame.source.proof });
-    if (frame.source.proof) noteSlow(frame.source.sourceId, false);
+    noteWidget(frame.source, { okAt: at, took, drawn: frame.source.proof });
+    if (took < SLOW_MS) noteSlow(frame.source.sourceId, false);
     setShown({ ...frame, at });
   };
   const onFail = (frame, at) => {
     if (frame.key === shown?.key) return;
     noteWidget(frame.source, { failedAt: at });
-    if (frame.source.proof) noteSlow(frame.source.sourceId, true);
+    noteSlow(frame.source.sourceId, true);
     setFailed(old => ({ ...old, [frame.key]: at }));
   };
   const tryNext = () => { const next = ((shown?.choice ?? choice) + 1) % sources.length; setHome(next); startOver(next); };
@@ -106,18 +127,19 @@ export function WidgetBox({ title, sources, links = [], note = null }) {
   const heading = from?.title ?? title, remark = from?.note === undefined ? note : from.note;
   return <section className="ms-box ms-widget" aria-label={heading}>
     <h2>{heading}</h2>
+    {controls}
     <div ref={holder} className="ms-frames" style={size} data-empty={!frames.length || undefined}>
       {frames.map(frame => <Frame key={frame.key} frameKey={frame.key} source={frame.source} title={title}
-        waiting={frame.key !== shown?.key} replaces={Boolean(shown)} onReady={at => onReady(frame, at)} onFail={at => onFail(frame, at)}
+        waiting={frame.key !== shown?.key} replaces={Boolean(shown)} onReady={(at, took) => onReady(frame, at, took)} onFail={at => onFail(frame, at)}
         onHeight={height => setHeights(old => ({ ...old, [frame.source.src]: height }))} />)}
-      {(loading || helping) && !shown && <p className="ms-wait">Loading from {helping ? second.source.label : first.source.label}</p>}
+      {(loading || helping) && !shown && <p className="ms-wait">{waitedLong && !helping ? 'Still loading' : 'Loading'} from {helping ? second.source.label : first.source.label}</p>}
       {giveUp && <p className="ms-wait">{first.source.label} did not answer.</p>}
     </div>
     <footer className="ms-foot">
       {from && <span>From <a href={from.href} target="_blank" rel="noreferrer">{from.label}</a>
         {missing && (racing ? `, ${missing} is still loading` : `, because ${missing} did not answer`)}
         {shown && failed[firstKey] > shown.at && `, loaded ${formatClock(shown.at)}`}</span>}
-      <button type="button" onClick={() => startOver()} disabled={!active || loading}>Reload</button>
+      <button type="button" onClick={() => startOver()} disabled={!active || (loading && !waitedLong)}>Reload</button>
       {sources.length > 1 && <button type="button" onClick={tryNext}>Try another source</button>}
       {links.map(([label, href]) => <a key={href} href={href} target="_blank" rel="noreferrer">{label}</a>)}
     </footer>
