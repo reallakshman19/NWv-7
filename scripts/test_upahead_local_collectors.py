@@ -5,7 +5,7 @@ from unittest.mock import patch
 import json
 
 import upahead_local_collectors as local
-from fetch_upahead_events import has_category_intent, fetch_category_items
+from fetch_upahead_events import feed_image, has_category_intent, fetch_category_items
 from time import gmtime
 from types import SimpleNamespace
 from enrich_upahead_contract import merge_upahead_snapshot
@@ -56,6 +56,34 @@ class LocalCollectors(TestCase):
         clock = int(datetime.fromisoformat('2026-12-30T16:00:00Z').timestamp()*1000)
         value = chennai_row(day='2026-12-31').replace('</li>', '<span>Runs until Sun 3 Jan</span></li>')
         self.assertEqual(local.parse_chennai_calendar(value, clock)[0]['eventDateEndKey'], '2027-01-03')
+
+    def test_chennai_listing_brings_its_own_picture_and_ticket_price(self):
+        def row(price, src='/img/chennai/ev/music.webp?w=112'):
+            return local.parse_chennai_calendar(chennai_row().replace('<li ', f'<li data-price="{price}" ')
+                                                .replace('</li>', f'<img src="{src}"></li>'), NOW)[0]
+        self.assertEqual(row('1499')['imageUrl'], 'https://chennai2go.in/img/chennai/ev/music.webp?w=112')
+        self.assertIn('Tickets from ₹1,499.', row('1499')['summary'])
+        self.assertIn('Free entry.', row('0')['summary'])
+        for unknown in ('', 'ask'):
+            self.assertNotRegex(row(unknown)['summary'], 'Free|Tickets')
+        for src in ('https://tracker.example/img/a.png', 'http://chennai2go.in/img/a.png', '/ads/a.png', 'javascript:alert(1)'):
+            self.assertIsNone(row('', src)['imageUrl'], src)
+        self.assertIsNone(local.parse_chennai_calendar(chennai_row(), NOW)[0]['imageUrl'])
+
+    def test_oman_listing_uses_a_small_picture_and_not_the_stock_one(self):
+        def picture(src):
+            return local.parse_oman_calendar(oman_row().replace('</div>', f'<img src="{src}"></div>'), NOW)[0]['imageUrl']
+        self.assertEqual(picture('/media/ab/سباق.jpg?width=516&height=330&v=1'),
+                         'https://experienceoman.om/media/ab/%D8%B3%D8%A8%D8%A7%D9%82.jpg?width=320')
+        self.assertIsNone(picture('/images/lifestyle.jpg?width=516'))
+
+    def test_news_picture_is_small_or_left_out(self):
+        base = 'https://www.hindustantimes.com/ht-img/img/2026/12/23/'
+        self.assertEqual(feed_image(dict(media_content=[dict(url=base + '1600x900/logo/film.jpg', width='1600')])), base + '400x225/film.jpg')
+        self.assertEqual(feed_image(dict(media_thumbnail=[dict(url='https://news.example/a.jpg', width='240')])), 'https://news.example/a.jpg')
+        for row in (dict(url='https://news.example/a.jpg', width='1600'), dict(url='https://news.example/a.jpg'), dict(url='http://news.example/a.jpg', width='100'), {}):
+            self.assertIsNone(feed_image(dict(media_content=[row])))
+        self.assertIsNone(feed_image({}))
 
     def test_oman_country_calendar_does_not_become_muscat(self):
         self.assertEqual(local.parse_oman_calendar(oman_row(venue='Bidiyah, North Al Sharqiyah'), NOW), [])

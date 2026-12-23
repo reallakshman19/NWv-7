@@ -27,7 +27,7 @@ function Coverage({cities}){
   </details>)}
  </div>;
 }
-function NoticeCard({row,now,onAddToPlan}){
+export function NoticeCard({row,now,onAddToPlan}){
  const native=Boolean(row.kind&&row.cityId);
  const planItem=onAddToPlan&&(!native||!['resolved','postponed'].includes(row.status))?(native?civicPlannerItem(row):row):null;
  const timezone=row.timezone||(findPlace(row.city)?.country==='Oman'?'Asia/Muscat':'Asia/Kolkata');
