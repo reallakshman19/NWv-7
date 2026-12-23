@@ -1,4 +1,5 @@
 import PlaceBar from '../components/up-ahead/PlaceBar.jsx';
+import { EVENT_ORDERS, eventOrder } from '../services/upAheadEventOrder.js';
 import {healthVisibility} from '../data/observability/visibilityPreference.js';
 import {useSyncExternalStore} from 'react';
 import {captureMode,setCaptureMode,subscribeCaptureMode} from '../data/observability/runtime.js';
@@ -1016,6 +1017,11 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                     <SectionTitle icon="🌍" title="Global Config" />
                     <SettingCard>
                         <div className="nw-themed"><PlaceBar upAhead={settings.upAhead} onChange={next => updateNested('upAhead.locations', next.locations)} /></div>
+                        <SettingItem label="Order of events" subLabel="New events first puts events that already began under “Already running”.">
+                            <select className="settings-select" value={eventOrder(settings.upAhead)} onChange={e => updateNested('upAhead.eventOrder', e.target.value)}>
+                                {Object.entries(EVENT_ORDERS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                            </select>
+                        </SettingItem>
                     </SettingCard>
 
                     <SettingCard>

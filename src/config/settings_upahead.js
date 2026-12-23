@@ -49,6 +49,8 @@ export const DEFAULT_UPAHEAD_SETTINGS = {
     offers: { type: 'all', store: 'all', category: 'all' },
     // Saved filters of the other tabs, e.g. { events: { type: 'music' } }. Missing means all.
     filters: {},
+    // Events tab: 'new' shows events that have not begun yet first, 'start' sorts by start date.
+    eventOrder: 'new',
     customLocation: '',
     signals: ['upcoming','scheduled','starting','launches','opens','begins','commences','from today','this weekend','next week','releasing','premieres','debuts','kicks off','set to','slated for','expected on','effective from','valid till','last date','deadline','registrations open','bookings open','doors open','book now','tickets available','grab your','register','rsvp','sign up','enroll','apply before','limited seats','early bird','pre-order','advance booking','buy tickets','entry free','venue','stadium','auditorium','convention centre','exhibition hall','multiplex','arena','grounds','schedule','timetable','lineup','itinerary','match day','race day','show timings','showtimes','time slot','batch'],
     keywords: {

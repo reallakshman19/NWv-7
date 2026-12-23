@@ -251,7 +251,7 @@ function readPlanState() {
 // Filters only choose what is shown. A changed filter must not download the
 // feed again or rebuild every tab, so they are left out of the feed's settings.
 function useFeedSettings(settings) {
-  const { filters: _filters, offers: _offers, ...upAhead } = settings?.upAhead || DEFAULT_UPAHEAD_SETTINGS;
+  const { filters: _filters, offers: _offers, eventOrder: _eventOrder, ...upAhead } = settings?.upAhead || DEFAULT_UPAHEAD_SETTINGS;
   const key = JSON.stringify({ ...settings, upAhead, lastUpdated: undefined });
   return useMemo(() => JSON.parse(key), [key]);
 }

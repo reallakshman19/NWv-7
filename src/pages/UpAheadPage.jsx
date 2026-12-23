@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import Header, { DataStatePill } from '../components/Header';
 import { ImageCard } from '../components/ImageCard';
 import ProgressBar from '../components/ProgressBar';
@@ -33,6 +33,7 @@ import OfferFilters,{OfferDirectory} from '../components/up-ahead/OfferFilters.j
 import { ALL_OFFERS, UNPRICED_TYPES, matchesOfferFilters } from '../services/offerFilters.js';
 import PlaceBar from '../components/up-ahead/PlaceBar.jsx';
 import { tabPlaces } from '../services/upAheadTabPlaces.js';
+import { eventOrder, orderEvents } from '../services/upAheadEventOrder.js';
 import HorizonSection from '../components/up-ahead/HorizonSection.jsx';
 import './UpAhead.css';
 import {useCivicNotices} from '../features/civic/useCivicNotices.js';
@@ -190,6 +191,7 @@ function GridSection({
   onAddToPlan,
   showRelated = false,
   pageSize = Infinity,
+  runningFrom = -1,
 }) {
   const related=useMemo(()=>showRelated?upAheadRelatedListingIndex(items):null,[items,showRelated]);
   const [limit, setLimit] = useState(pageSize);
@@ -198,7 +200,7 @@ function GridSection({
   // The button can disappear after its last use, so keyboard users continue at the first added card.
   useEffect(() => {
     if (firstNew.current === null) return;
-    grid.current?.children[firstNew.current]?.querySelector('a[href], button')?.focus({ preventScroll: true });
+    grid.current?.querySelectorAll(':scope > :not(h2)')[firstNew.current]?.querySelector('a[href], button')?.focus({ preventScroll: true });
     firstNew.current = null;
   }, [limit]);
   if (!items || items.length === 0) {
@@ -240,11 +242,12 @@ function GridSection({
           </p>}
           <UpAheadRelatedListings item={item} matches={related?.get(item)} onAddToPlan={onAddToPlan} />
         </>;
+        const heading = i === runningFrom && <h2 className="ua-running">Already running <span>({items.length - runningFrom})</span></h2>;
         // Unconfirmed duplicates are planned from their own listings above.
         if (item.reviewGroupStatus === 'POSSIBLE_DUPLICATE_UNCONFIRMED') {
-          return <div key={key} className="modern-card">{body}<div className="nw-card-actions">{details}</div></div>;
+          return <Fragment key={key}>{heading}<div className="modern-card">{body}<div className="nw-card-actions">{details}</div></div></Fragment>;
         }
-        return <PlannableCard key={key} item={item} onAddToPlan={onAddToPlan} className="modern-card" footerStart={details}>{body}</PlannableCard>;
+        return <Fragment key={key}>{heading}<PlannableCard item={item} onAddToPlan={onAddToPlan} className="modern-card" footerStart={details}>{body}</PlannableCard></Fragment>;
       })}
     </div>
     {items.length > limit && <button type="button" className="nw-btn nw-btn--block ua-more"
@@ -372,6 +375,7 @@ function UpAheadPage() {
   const civicActive=view==='feed'||view==='alerts';
   const releases=filterTab('releases',movieCards,laterItems?.movies);
   const events=filterTab('events',eventItems,laterItems?.events);
+  const order=eventOrder(upAheadSettings);
   const alerts=filterTab('alerts',civicView.alerts);
   const holidays=filterTab('holidays',festivalCards,laterItems?.festivals);
   const civics=filterTab('civics',civicView.civics);
@@ -606,8 +610,8 @@ function UpAheadPage() {
           <LocalCoverage data={data} settings={upAheadSettings} locations={placesFor('events')} categories={['events']} />
           {events.bar}
           <HorizonSection category="events" items={events.lists[0]} later={events.lists[1]} beyond={events.active ? 0 : beyondCounts?.events}>
-            {items => <GridSection key={JSON.stringify([placesFor('events'), upAheadSettings?.filters?.events])} pageSize={EVENTS_PER_PAGE}
-              items={items} showRelated colorClass="type-event" emptyMessage={events.empty(emptyMessages.events)} onAddToPlan={handleAddToPlan} />}
+            {items => <GridSection key={JSON.stringify([placesFor('events'), upAheadSettings?.filters?.events, order])} pageSize={EVENTS_PER_PAGE}
+              {...orderEvents(items, order)} showRelated colorClass="type-event" emptyMessage={events.empty(emptyMessages.events)} onAddToPlan={handleAddToPlan} />}
           </HorizonSection></div>}
         {view === 'alerts' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />
           {placeBar('alerts')}
