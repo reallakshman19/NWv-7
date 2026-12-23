@@ -4,7 +4,7 @@
  * Only for a machine nobody uses, because it writes to %LOCALAPPDATA%\Market_B. Elsewhere, --start <command> tries this file itself.
  */
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -29,8 +29,8 @@ function start({ crashes = false } = {}) {
   const child = WINDOWS && !own ? spawn('cmd.exe', ['/d', '/c', 'run_market_b.bat'], options) : spawn('bash', ['-c', own], options), window_ = { text: '', ended: null };
   for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', text => { window_.text += text; });
   child.on('exit', code => { window_.ended = code ?? 'killed'; });
-  /** No goodbye, like a power cut. */
-  window_.cut = async () => { if (WINDOWS) execFileSync('taskkill', ['/f', '/t', '/pid', String(child.pid)], { stdio: 'ignore' }); else process.kill(-child.pid, 'SIGKILL'); await until(async () => !await answers(), 'the program to be gone', 15); };
+  /** No goodbye, like a power cut. taskkill also reports an error when a helper, such as the one that opens the browser, ended by itself a moment before. Whether the program is gone is checked right after. */
+  window_.cut = async () => { if (WINDOWS) spawnSync('taskkill', ['/f', '/t', '/pid', String(child.pid)], { stdio: 'ignore' }); else process.kill(-child.pid, 'SIGKILL'); await until(async () => !await answers(), 'the program to be gone', 15); };
   windows.push(window_); return window_;
 }
 const windows = [], up = async (run, seconds) => until(async () => { if (run.ended !== null) throw new Error('The window closed with ' + run.ended); return answers(); }, 'the program to answer', seconds);
