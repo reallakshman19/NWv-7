@@ -678,6 +678,12 @@ html[data-layout-mode='mobile'] .bottom-nav__label {
   letter-spacing: 0;
 }
 
+/* The longest name in the menu. This keeps it whole beside the four tabs before it. */
+html[data-layout-mode='mobile'] [data-nav-path='/market-s'] .bottom-nav__label {
+  font-size: 10px;
+  letter-spacing: -0.4px;
+}
+
 /* ========================================
    MARKET PAGE ENHANCEMENTS
    ======================================== */

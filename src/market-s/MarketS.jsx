@@ -103,7 +103,7 @@ export default function MarketS() {
   return <MarketSContext.Provider value={context}>
     <div className="ms" data-market-s={tab}>
       <header className="ms-head">
-        <h1>Market_S</h1>
+        <h1>Quick Market info</h1>
         <p>{session.text}</p>
       </header>
       <div className="ms-bar">

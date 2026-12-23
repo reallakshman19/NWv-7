@@ -28,8 +28,6 @@ const MainPage = React.lazy(() => loadLazyRoute(() => import('./features/home/Ho
 const UpAheadPage = React.lazy(() => loadLazyRoute(() => import('./pages/UpAheadPage')));
 const MyPlannerPage = React.lazy(() => loadLazyRoute(() => import('./pages/MyPlannerPage')));
 const WeatherPage = React.lazy(() => loadLazyRoute(() => import('./pages/WeatherPage')));
-const MarketPage = React.lazy(() => loadLazyRoute(() => import('./pages/MarketPage')));
-const MarketNewPage = React.lazy(() => loadLazyRoute(() => import('./pages/MarketNewPage')));
 const MarketSPage = React.lazy(() => loadLazyRoute(() => import('./pages/MarketSPage')));
 const MarketBPage = React.lazy(() => loadLazyRoute(() => import('./pages/MarketBPage')));
 const TechSocialPage = React.lazy(() => loadLazyRoute(() => import('./pages/TechSocialPage')));
@@ -131,7 +129,7 @@ function RouteNewsProvider({ children }) {
   return <NewsDemandBoundary path={homeRouteScope(pathname)} settings={settings}>{children}</NewsDemandBoundary>;
 }
 
-/** Links and bookmarks to the two retired Market pages open the matching Market_S tab. */
+/** Links and bookmarks to the two retired Market pages open the matching tab of Quick Market info. */
 function OldMarketAddress() {
   const { search } = useLocation();
   return <Navigate to={mapOldMarketAddress(search)} replace />;
@@ -191,25 +189,8 @@ function App() {
 
                         <Route path="/markets" element={<OldMarketAddress />} />
                         <Route path="/market-new" element={<OldMarketAddress />} />
-
-                        {/* The old pages keep their own address until Market_B replaces their report tools. */}
-                        <Route
-                          path="/market-old"
-                          element={
-                            <ErrorBoundary label="Market_NEW">
-                              <MarketNewPage />
-                            </ErrorBoundary>
-                          }
-                        />
-
-                        <Route
-                          path="/market-classic"
-                          element={
-                            <ErrorBoundary label="Market classic">
-                              <MarketPage />
-                            </ErrorBoundary>
-                          }
-                        />
+                        <Route path="/market-old" element={<OldMarketAddress />} />
+                        <Route path="/market-classic" element={<OldMarketAddress />} />
 
                         <Route
                           path="/market-s"

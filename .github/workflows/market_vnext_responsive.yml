@@ -11,12 +11,8 @@ on:
       - 'src/market-b/**'
       - 'market-b/**'
       - 'src/pages/MarketSPage.jsx'
-      - 'src/pages/MarketPage.jsx'
-      - 'src/pages/MarketPage.workspaces.css'
-      - 'scripts/market_vnext_responsive.mjs'
       - 'scripts/test_market_s_browser.mjs'
       - 'scripts/test_market_b_browser.mjs'
-      - 'scripts/test_market_native_references_browser.mjs'
       - '.github/workflows/market_vnext_responsive.yml'
   workflow_dispatch:
 
@@ -45,12 +41,3 @@ jobs:
       - run: node scripts/test_market_s_browser.mjs
       - run: npm run market:b:build
       - run: node --disable-warning=ExperimentalWarning scripts/test_market_b_browser.mjs
-      - run: node scripts/market_vnext_responsive.mjs
-      - run: node scripts/test_market_native_references_browser.mjs
-      - name: Upload synthetic responsive evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: market-vnext-responsive-proof
-          path: reports/market-vnext-responsive/
-          if-no-files-found: warn
