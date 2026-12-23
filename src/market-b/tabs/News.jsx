@@ -51,7 +51,7 @@ const Who = ({ value, onChange }) => <div className="ms-choice" role="group" ari
 function Results() {
   const { go } = useMarketB(), [who, setWho] = useState('mine'), state = useData('/results?who=' + who, { on: 'company', every: 600_000 });
   return <Box title="Quarterly results"><div className="mb-tools"><Who value={who} onChange={setWho} /></div><Loaded state={state} what="results">{({ rows, shares, waiting, token }) => <><Table label="Quarterly results" columns={RESULT} rows={rows} onPick={row => go(pageOf(row.key))} empty={!shares ? 'Put shares on a list or in your portfolio, and their results show up here.' : token === false ? 'Company figures come from Upstox, once your token is in place.' : waiting ? `Getting the figures of ${waiting} shares.` : 'The source has no quarters for these shares.'} />
-    {rows.length > 0 && <div className="mb-tools"><ExportButtons name="results" columns={RESULT} rows={rows} /></div>}<p className="ms-source">{rows.length} of {shares} shares{waiting && token !== false ? `, ${waiting} still on their way` : ''}. No source Market_B may use lists the dates of coming results, so a quarter shows up here once it is out.</p></>}</Loaded></Box>;
+    {rows.length > 0 && <div className="mb-tools"><ExportButtons name="results" columns={RESULT} rows={rows} /></div>}<p className="ms-source">{rows.length} of {shares} shares{waiting && token !== false ? `, ${waiting} still on their way` : ''}. No source Market(Desktop) may use lists the dates of coming results, so a quarter shows up here once it is out.</p></>}</Loaded></Box>;
 }
 function Events() {
   const { now, go } = useMarketB(), [who, setWho] = useState('mine'), state = useData('/events?who=' + who, { on: 'company' }), today = Number(istDate(now).replaceAll('-', ''));

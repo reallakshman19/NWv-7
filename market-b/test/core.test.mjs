@@ -133,7 +133,7 @@ test('the store writes all or nothing, and a restored backup is identical', t =>
   for (let day = 1; day <= 20; day += 1) store.backup(places.backups, '2026-11-' + String(day).padStart(2, '0'), 14);
   assert.equal(fs.readdirSync(places.backups).filter(name => /^market-b-/.test(name)).length, 14);
   store.run(`PRAGMA user_version = ${SCHEMA + 1}`); store.close();
-  assert.throws(() => createStore(places.database), /newer Market_B/);
+  assert.throws(() => createStore(places.database), /newer Market\(Desktop\)/);
 });
 
 test('the token is checked, hidden and kept only in its own private file', t => {

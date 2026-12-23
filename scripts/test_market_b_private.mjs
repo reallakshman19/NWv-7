@@ -11,7 +11,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const files = folder => fs.readdirSync(path.join(ROOT, folder), { recursive: true, withFileTypes: true }).filter(item => item.isFile()).map(item => path.relative(ROOT, path.join(item.parentPath, item.name)).replaceAll('\\', '/'));
 
-test('only the Market_B page leads to Market_B code, and only when the build says so', () => {
+test('only the Market(Desktop) page leads to Market(Desktop) code, and only when the build says so', () => {
   const callers = files('src').filter(file => /\.jsx?$/.test(file) && !file.startsWith('src/market-b/')).filter(file => /['"][^'"]*market-b\//.test(read(file)));
   assert.deepEqual(callers, ['src/pages/MarketBPage.jsx']);
   const page = read('src/pages/MarketBPage.jsx');

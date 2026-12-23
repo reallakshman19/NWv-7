@@ -59,7 +59,7 @@ export function createExports({ store, clock, scans, portfolio, folder }) {
     },
     readSetup(text) {
       let file = null; try { file = JSON.parse(text); } catch { /* answered below */ }
-      if (file?.format !== SETUP || !Array.isArray(file.docs) || !Array.isArray(file.alerts ?? [])) refuse('This is not a set-up file from Market_B');
+      if (file?.format !== SETUP || !Array.isArray(file.docs) || !Array.isArray(file.alerts ?? [])) refuse('This is not a set-up file from Market(Desktop)');
       return { docs: file.docs, alerts: file.alerts ?? [] };
     },
   };

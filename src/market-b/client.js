@@ -9,9 +9,9 @@ export async function call(method, path, body) {
   let reply;
   try {
     reply = await fetch(API + path, { method, credentials: 'same-origin', headers: { 'X-Market-B': '1', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body) });
-  } catch { throw new ApiError('Market_B is not running'); }
+  } catch { throw new ApiError('Market(Desktop) is not running'); }
   const value = await reply.json().catch(() => null);
-  if (!reply.ok) throw new ApiError(value?.error ?? 'Market_B did not answer', { status: reply.status, code: value?.code, at: value?.at });
+  if (!reply.ok) throw new ApiError(value?.error ?? 'Market(Desktop) did not answer', { status: reply.status, code: value?.code, at: value?.at });
   return value;
 }
 export const send = (path, body = {}) => call('POST', path, body);

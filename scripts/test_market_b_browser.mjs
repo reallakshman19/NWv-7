@@ -209,7 +209,7 @@ async function use(browser, run) {
     await go('tab=day&sub=live'); run.market.dropStream(); await until(async () => /Reconnecting to Upstox/.test(await mb.innerText()), 'the notice'); await until(async () => /LIVE/.test(await mb.innerText()), 'the stream to return', 12_000);
   });
   await step('the page waits when the program stops, and goes on when it is back', async () => {
-    run.close(); await until(async () => /Market_B stopped/.test(await mb.innerText()), 'the notice'); await run.reopen(); await until(async () => /LIVE/.test(await mb.innerText()), 'the line to return', 15_000);
+    run.close(); await until(async () => /Market\(Desktop\) stopped/.test(await mb.innerText()), 'the notice'); await run.reopen(); await until(async () => /LIVE/.test(await mb.innerText()), 'the line to return', 15_000);
     const first = await price('BANKNIFTY'); await until(async () => await price('BANKNIFTY') !== first, 'prices to move again');
   });
   await step('a backup is made and restored', async () => {
@@ -289,7 +289,7 @@ async function own(browser, run) {
   await step('a disk that runs full is said at the top, and the old file can be brought in from the backup page', async () => {
     let room = { free: 80 * 1024 * 1024, full: false }; await page.route('**/api/mb/v1/state', async route => { const reply = await route.fetch(), json = await reply.json(); return route.fulfill({ response: reply, json: { ...json, room } }); });
     await go('tab=data&sub=backup'); await page.reload(); await until(async () => /Only 80 MB left on the disk/.test(await words()), 'the warning'); room = { free: 0, full: true }; await page.reload(); await until(async () => /The disk is full, so nothing new is kept/.test(await words()), 'the notice'); await shot(page, 'own-full-disk'); await page.unroute('**/api/mb/v1/state');
-    await page.reload(); await settled(page); assert.ok(!/disk is full|left on the disk/.test(await words())); await button('Import from the old Market page').click(); await until(() => dialog.isVisible(), 'the import form');
+    await page.reload(); await settled(page); assert.ok(!/disk is full|left on the disk/.test(await words())); await button('Import from Settings > Market records').click(); await until(() => dialog.isVisible(), 'the import form');
   });
   await step('a mutual fund statement is opened in the page with its password, checked and taken in', async () => {
     const pdf = makePdf(statementPages([FLEXI, PAYER]), 'Secret-word-7'), said = []; const note = request => said.push(request.url() + ' ' + (request.postData() ?? '')); page.on('request', note); await app.funds.refreshAll();

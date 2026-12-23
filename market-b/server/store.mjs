@@ -42,7 +42,7 @@ const open = file => {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA temp_store = MEMORY; PRAGMA busy_timeout = 4000;');
   const version = db.prepare('PRAGMA user_version').get().user_version;
-  if (version > SCHEMA) { db.close(); throw new Error('This data was written by a newer Market_B. Update the app first'); }
+  if (version > SCHEMA) { db.close(); throw new Error('This data was written by a newer Market(Desktop). Update the app first'); }
   for (let step = version; step < SCHEMA; step += 1) {
     db.exec('BEGIN');
     try { db.exec(MIGRATIONS[step]); db.exec(`PRAGMA user_version = ${step + 1}`); db.exec('COMMIT'); }
@@ -138,7 +138,7 @@ export function createStore(file, { now = Date.now } = {}) {
       try {
         if (check.prepare('PRAGMA integrity_check').get().integrity_check !== 'ok') throw new Error('That backup is damaged');
         const version = check.prepare('PRAGMA user_version').get().user_version;
-        if (!version || version > SCHEMA) throw new Error('That file is not a Market_B backup this version can read');
+        if (!version || version > SCHEMA) throw new Error('That file is not a Market(Desktop) backup this version can read');
       } finally { check.close(); }
       // Both copies are complete before anything is closed, so a full disk changes nothing.
       const before = file + '.before-restore', next = file + '.next';

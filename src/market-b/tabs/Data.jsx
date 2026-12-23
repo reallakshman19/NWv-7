@@ -57,7 +57,7 @@ function Backup({ data, now }) {
   return <Box title="Copies of everything you keep"><p>A copy is made every night at 23:45 IST. The newest 14 stay. They never contain your Upstox token. To move to another PC, put a copy into the backups folder there. It then shows up in this list.</p>
     <div className="mb-tools"><button type="button" disabled={busy === 'backup'} onClick={() => run('backup', send('/backup'), 'Backed up')}>{busy === 'backup' ? 'Backing up' : 'Back up now'}</button></div>
     <Table label="Backups" file="backups" columns={columns} rows={data.backups.map(row => ({ ...row, key: row.name }))} empty="No copies yet." />
-    <div className="mb-tools"><button type="button" onClick={() => go({ tab: 'portfolio', sub: 'holdings', item: 'import' })}>Import from the old Market page</button></div>
+    <div className="mb-tools"><button type="button" onClick={() => go({ tab: 'portfolio', sub: 'holdings', item: 'import' })}>Import from Settings &gt; Market records</button></div>
     <p className="ms-source">Data folder: {data.home}. Size: {formatBytes(data.size)}{data.room?.free ? `, with ${formatBytes(data.room.free)} free` : ''}.</p></Box>;
 }
 const PAGES = MARKET_B_TABS.flatMap(tab => (tab.subs.length ? tab.subs.map(sub => [addressOf({ tab: tab.id, sub: sub.id }), `${tab.label}: ${sub.label}`]) : [[addressOf({ tab: tab.id }), tab.label]]));

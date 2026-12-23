@@ -9,7 +9,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const at = (...parts) => path.join(ROOT, ...parts);
 const [major, minor] = process.versions.node.split('.').map(Number);
 if (major < 22 || (major === 22 && minor < 13)) {
-  console.error(`Market_B needs Node 22.13 or newer. This PC has ${process.versions.node}. Get the LTS version from https://nodejs.org`);
+  console.error(`Market(Desktop) needs Node 22.13 or newer. This PC has ${process.versions.node}. Get the LTS version from https://nodejs.org`);
   process.exit(1);
 }
 const read = file => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };

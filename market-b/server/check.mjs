@@ -56,10 +56,10 @@ async function run([label, work]) {
 console.log('Without a token');
 for (const item of open) await run(item);
 const { state } = tokens.status();
-if (state === 'missing') console.log('\nWith your Upstox token\n  Skipped. Start Market_B and add the token in Data > Settings, then run this again.');
+if (state === 'missing') console.log('\nWith your Upstox token\n  Skipped. Start Market(Desktop) and add the token in Data > Settings, then run this again.');
 else { console.log('\nWith your Upstox token'); for (const item of signed) await run(item); }
 const up = await fetch(`http://${HOST}:${Number(process.env.MARKET_B_PORT) || PORT}${API}/state`, { signal: AbortSignal.timeout(1_500) }).then(reply => reply.status, () => 0);
-console.log(`\nMarket_B itself: ${up === 401 ? 'running, and it refuses callers without its cookie' : up ? 'port is used by something else (answered ' + up + ')' : 'not running'}`);
+console.log(`\nMarket(Desktop) itself: ${up === 401 ? 'running, and it refuses callers without its cookie' : up ? 'port is used by something else (answered ' + up + ')' : 'not running'}`);
 console.log(failed ? `\n${failed} failed` : '\nEverything asked for answered');
 store.close();
 process.exit(failed ? 1 : 0);

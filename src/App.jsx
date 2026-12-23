@@ -214,7 +214,7 @@ function App() {
                         <Route
                           path="/market-s"
                           element={
-                            <ErrorBoundary label="Market_S">
+                            <ErrorBoundary label="Quick Market info">
                               <MarketSPage />
                             </ErrorBoundary>
                           }
@@ -223,7 +223,7 @@ function App() {
                         <Route
                           path="/market-b"
                           element={
-                            <ErrorBoundary label="Market_B">
+                            <ErrorBoundary label="Market(Desktop)">
                               <MarketBPage />
                             </ErrorBoundary>
                           }

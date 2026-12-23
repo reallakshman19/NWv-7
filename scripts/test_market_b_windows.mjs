@@ -14,7 +14,7 @@ import { homeFolder, paths } from '../market-b/server/config.mjs';
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), BASE = 'http://127.0.0.1:4310', API = BASE + '/api/mb/v1', WINDOWS = process.platform === 'win32';
 const own = process.argv.indexOf('--start') > 0 ? process.argv[process.argv.indexOf('--start') + 1] : null, places = paths(homeFolder());
 if (!WINDOWS && !own) throw new Error('This check is for Windows');
-if (fs.existsSync(places.home)) throw new Error(`${places.home} already exists. This check needs a PC without Market_B`);
+if (fs.existsSync(places.home)) throw new Error(`${places.home} already exists. This check needs a PC without Market(Desktop)`);
 
 const began = Date.now(), say = text => console.log(`${String(Math.round((Date.now() - began) / 1000)).padStart(4)}s  ${text}`), wait = ms => new Promise(done => setTimeout(done, ms));
 async function until(work, what, seconds) { for (const end = Date.now() + seconds * 1000; Date.now() < end; await wait(250)) { const found = await work(); if (found) return found; } throw new Error('Waited too long for ' + what); }
@@ -37,7 +37,7 @@ const windows = [], up = async (run, seconds) => until(async () => { if (run.end
 
 try {
   const first = start({ crashes: true }); await up(first, 900); say('started: libraries, page and program');
-  assert.match(first.text, /Getting the libraries[\s\S]*Building the page/); assert.match(first.text, /Market_B runs at http:\/\/127\.0\.0\.1:4310/);
+  assert.match(first.text, /Getting the libraries[\s\S]*Building the page/); assert.match(first.text, /Market\(Desktop\) runs at http:\/\/127\.0\.0\.1:4310/);
   const linkFile = path.join(places.secrets, 'open-link'), shown = read(linkFile);
   const opened = await until(() => read(linkFile) !== shown, 'the browser', 25).catch(() => false);
   say(opened ? 'the usual browser opened the page by itself' : 'NOTE: no browser opened the page by itself here');

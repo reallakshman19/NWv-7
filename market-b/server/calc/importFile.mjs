@@ -39,7 +39,7 @@ function readJson(text) {
   }
   if (file?.schema === 'market-lists-v1') { try { return { what: 'lists', ...parseMarketLists(text) }; } catch (error) { refuse(error.message); } }
   if (file?.format === STATEMENT_FORMAT) return readFunds(file);
-  return refuse('This page knows the old Market backups, the market lists file, and CSV files. This is something else');
+  return refuse('This page knows the files from Settings > Market records and CSV files. This is something else');
 }
 /** What the page read from a CAMS or KFintech statement. Only trades and fund names come here, not the file and nothing personal. */
 function readFunds({ rows, funds, folios, from, to, warnings, opening, undone, tax, stray }) {

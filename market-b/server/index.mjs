@@ -7,7 +7,7 @@ import { homeFolder, HOST, paths as pathsOf, PORT } from './config.mjs';
 
 const [major, minor] = process.versions.node.split('.').map(Number);
 if (major < 22 || (major === 22 && minor < 13)) {
-  console.error(`Market_B needs Node 22.13 or newer. This PC has ${process.versions.node}. Get the LTS version from https://nodejs.org`);
+  console.error(`Market(Desktop) needs Node 22.13 or newer. This PC has ${process.versions.node}. Get the LTS version from https://nodejs.org`);
   process.exit(1);
 }
 const { createApi } = await import('./api.mjs');
@@ -35,7 +35,7 @@ function openBrowser(address) {
 const linkFile = path.join(paths.secrets, 'open-link');
 const running = await fetch(`http://${HOST}:${port}/api/mb/v1/state`, { signal: AbortSignal.timeout(1_500) }).then(reply => reply.status === 401, () => false);
 if (running && readPrivate(linkFile)) {
-  console.log('Market_B is already running.');
+  console.log('Market(Desktop) is already running.');
   openBrowser(readPrivate(linkFile));
   setTimeout(() => process.exit(0), 500);
 } else {
@@ -47,7 +47,7 @@ if (running && readPrivate(linkFile)) {
     try { fs.appendFileSync(paths.log, line + '\n'); } catch { /* a full disk must not stop the program */ }
   };
   const auth = createAuth({ folder: paths.secrets, port });
-  let app; try { app = createApp({ paths, tokens, log }); } catch (error) { log(error.code === 'full' ? error.message : 'Market_B could not start: ' + (error.stack ?? error)); process.exit(1); }
+  let app; try { app = createApp({ paths, tokens, log }); } catch (error) { log(error.code === 'full' ? error.message : 'Market(Desktop) could not start: ' + (error.stack ?? error)); process.exit(1); }
   const server = createServer({ app, api: createApi(app), auth, site: fileURLToPath(new URL('../dist', import.meta.url)), log });
   try { await listen(server, port); }
   catch (error) {
@@ -57,7 +57,7 @@ if (running && readPrivate(linkFile)) {
   const link = () => { const address = `http://${HOST}:${port}${auth.launchPath()}`; try { writePrivate(linkFile, address); } catch (error) { log('The start link was not kept: ' + error.message); } return address; };
   auth.onNewKey(link);
   app.start();
-  log(`Market_B runs at http://${HOST}:${port}. Data is in ${paths.home}. Close this window to stop it.`);
+  log(`Market(Desktop) runs at http://${HOST}:${port}. Data is in ${paths.home}. Close this window to stop it.`);
   // After a crash the page that is still open finds the program again by itself.
   if (again) link(); else openBrowser(link());
 

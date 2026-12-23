@@ -93,8 +93,8 @@ function Channels() {
   return <><section className="ms-box"><h2>On this PC</h2>
     <dl className="mb-facts"><div><dt>Pop-ups</dt><dd>{{ granted: 'On', denied: 'Blocked in this browser. Allow notifications for 127.0.0.1 in its site settings', default: 'Off', unsupported: 'This browser has none' }[state]}</dd></div><div><dt>Sound</dt><dd>{heard === false ? 'The browser blocked it. Click anywhere on the page, then test again' : 'On for each alert that asks for it'}</dd></div></dl>
     <div className="mb-tools">{state === 'default' && <button type="button" onClick={() => Notification.requestPermission().then(setState)}>Turn on pop-ups</button>}
-      <button type="button" onClick={() => { popup({ id: 'test', title: 'Market_B test', detail: 'Alerts will look like this' }); chime().then(setHeard); }}>Test both</button></div>
-    <p className="ms-note">Alerts run as long as the Market_B program runs. Pop-ups and sound also need one Market_B page open in the browser. It can be in the background.</p>
+      <button type="button" onClick={() => { popup({ id: 'test', title: 'Market(Desktop) test', detail: 'Alerts will look like this' }); chime().then(setHeard); }}>Test both</button></div>
+    <p className="ms-note">Alerts run as long as the Market(Desktop) program runs. Pop-ups and sound also need one Market(Desktop) page open in the browser. It can be in the background.</p>
     {state === 'unsupported' && <Quiet>Alerts still show inside the page.</Quiet>}
   </section><section className="ms-box"><h2>On your phone</h2><Loaded state={phone} what="the phone settings">{data => <Phone phone={data} />}</Loaded></section></>;
 }

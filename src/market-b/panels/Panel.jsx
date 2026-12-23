@@ -27,6 +27,6 @@ export function PanelBody({ panel, onChange }) {
     case 'flows': return <FlowsPanel />;
     case 'alerts': return <AlertsPanel />;
     case 'notes': return <Notes id={panel.id} />;
-    default: return <p className="ms-quiet">This panel is not known here. Remove it, or update Market_B.</p>;
+    default: return <p className="ms-quiet">This panel is not known here. Remove it, or update Market(Desktop).</p>;
   }
 }

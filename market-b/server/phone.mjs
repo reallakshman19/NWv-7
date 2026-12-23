@@ -38,7 +38,7 @@ export function createPhone({ folder, clock, fetchImpl = fetch, wait = (work, ms
   /** One message for everything that waits. An alert that is late says when it fired. */
   function compose(batch) {
     const when = event => (clock.now() - event.t > LATE_MS ? timeOf(event.t) + ': ' : ''), priority = batch.some(event => event.sound) ? 4 : 3;
-    if (kept.brief) return [batch.length === 1 ? 'An alert fired' : `${batch.length} alerts fired`, when(batch[0]) + 'See Market_B on your PC', priority];
+    if (kept.brief) return [batch.length === 1 ? 'An alert fired' : `${batch.length} alerts fired`, when(batch[0]) + 'See Market(Desktop) on your PC', priority];
     if (batch.length === 1) return [batch[0].title.slice(0, 200), (when(batch[0]) + batch[0].detail).slice(0, 1_000), priority];
     const lines = [];
     for (const event of batch) { const line = `${when(event)}${event.title}: ${event.detail}`.slice(0, 400); if (Buffer.byteLength([...lines, line].join('\n')) > LONGEST) break; lines.push(line); }

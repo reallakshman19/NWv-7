@@ -68,13 +68,13 @@ export function createServer({ app, api, auth, site, log = () => {} }) {
       if (!auth.hostOk(request)) return plain(response, 403, 'Refused');
       const url = new URL(request.url, `http://${request.headers.host}`);
       if (url.pathname === '/open') {
-        if (!auth.takeLaunchKey(url.searchParams.get('key'))) return plain(response, 403, 'This link was already used. Start Market_B again with run_market_b.bat.');
+        if (!auth.takeLaunchKey(url.searchParams.get('key'))) return plain(response, 403, 'This link was already used. Start Market(Desktop) again with run_market_b.bat.');
         response.writeHead(303, { ...SAFE, 'Set-Cookie': auth.cookie(), Location: '/#/market-b', 'Cache-Control': 'no-store' });
         return response.end();
       }
       if (url.pathname.startsWith('/api/')) {
         if (!auth.fromHere(request)) return sendJson(response, 403, { error: 'Refused' });
-        if (!auth.signedIn(request)) return sendJson(response, 401, { error: 'Open Market_B with run_market_b.bat' });
+        if (!auth.signedIn(request)) return sendJson(response, 401, { error: 'Open Market(Desktop) with run_market_b.bat' });
         if (!url.pathname.startsWith(API + '/')) return sendJson(response, 404, { error: 'There is no such address' });
         const route = url.pathname.slice(API.length);
         if (route === '/stream' && request.method === 'GET') {

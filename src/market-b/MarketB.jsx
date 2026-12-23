@@ -30,7 +30,7 @@ const typing = element => element?.closest?.('input, textarea, select, [contente
 
 function Line({ line, now }) {
   const stream = line.status?.stream;
-  const [state, text] = line.state === 'lost' ? ['bad', 'Market_B stopped. Trying again'] : line.state === 'connecting' ? ['wait', 'Connecting'] : stream?.state === 'live' ? ['live', 'LIVE'] : stream?.state === 'reconnecting' || stream?.state === 'connecting' ? ['wait', 'Reconnecting to Upstox'] : line.status?.token !== 'ready' ? ['wait', 'No live prices: add your Upstox token'] : ['rest', line.status?.session.text ?? ''];
+  const [state, text] = line.state === 'lost' ? ['bad', 'Market(Desktop) stopped. Trying again'] : line.state === 'connecting' ? ['wait', 'Connecting'] : stream?.state === 'live' ? ['live', 'LIVE'] : stream?.state === 'reconnecting' || stream?.state === 'connecting' ? ['wait', 'Reconnecting to Upstox'] : line.status?.token !== 'ready' ? ['wait', 'No live prices: add your Upstox token'] : ['rest', line.status?.session.text ?? ''];
   return <p className="mb-state" data-state={state} role="status"><i aria-hidden="true" />{text} <time>{formatClock(now)}:{String(new Date(now).getUTCSeconds()).padStart(2, '0')} IST</time></p>;
 }
 
@@ -53,7 +53,7 @@ export default function MarketB() {
   useEffect(() => {
     const leave = [
       hear('alert', event => { notify(event); if (lead.current) { popup(event, () => go({ tab: 'alerts', sub: 'history' })); if (event.sound) chime(); } }),
-      hear('trouble', text => notify(text)), hear('restored', ({ line: again }) => { if (again) notify('Market_B is back'); }),
+      hear('trouble', text => notify(text)), hear('restored', ({ line: again }) => { if (again) notify('Market(Desktop) is back'); }),
     ];
     return () => { for (const stop of leave) stop(); };
   }, [notify, go]);
@@ -80,16 +80,16 @@ export default function MarketB() {
   const context = { theme, now, session: line.status?.session ?? null, groups: shown, pick, go, notify };
   const current = MARKET_B_TABS.find(entry => entry.id === tab), View = VIEWS[tab];
 
-  if (line.state === 'signed-out') return <div className="ms mb"><h1>Market_B</h1><p className="ms-quiet">This window is not signed in. Start Market_B with run_market_b.bat. It opens the page for you.</p></div>;
+  if (line.state === 'signed-out') return <div className="ms mb"><h1>Market(Desktop)</h1><p className="ms-quiet">This window is not signed in. Start Market(Desktop) with run_market_b.bat. It opens the page for you.</p></div>;
   const body = <ErrorBoundary key={`${tab}|${sub}`} label={current.label}><Suspense fallback={<p className="ms-quiet">Opening {current.label}</p>}><View sub={sub} item={item} panel={panel} /></Suspense></ErrorBoundary>;
   return <MarketBContext.Provider value={context}><div className="ms mb" data-market-b={tab} data-tight={look?.tight || undefined}>
-    {!panel && <><header className="mb-head"><h1>Market_B</h1>
+    {!panel && <><header className="mb-head"><h1>Market(Desktop)</h1>
       <Search inputRef={search} placeholder="/  Find a symbol, page or command" label="Find a symbol, page or command" commands={commands} onPick={open} />
       <Line line={line} now={now} /><Link className="ms-button" to={addressOf({ tab: 'alerts', sub: 'history' })}>Alerts today {fired ?? 0}</Link><button type="button" onClick={() => setHelp(true)}>Keys</button></header>
-    <nav className="ms-tabs" aria-label="Market_B sections">{MARKET_B_TABS.map((entry, index) => <Link key={entry.id} to={addressOf({ tab: entry.id })} title={`Key ${index + 1}`} aria-current={entry.id === tab ? 'page' : undefined}>{entry.label}</Link>)}</nav>
+    <nav className="ms-tabs" aria-label="Market(Desktop) sections">{MARKET_B_TABS.map((entry, index) => <Link key={entry.id} to={addressOf({ tab: entry.id })} title={`Key ${index + 1}`} aria-current={entry.id === tab ? 'page' : undefined}>{entry.label}</Link>)}</nav>
     {current.subs.length > 0 && <nav className="ms-subs" aria-label={current.label + ' views'}>{current.subs.map(entry => <Link key={entry.id} to={addressOf({ tab, sub: entry.id })} aria-current={entry.id === sub ? 'page' : undefined}>{entry.label}</Link>)}</nav>}</>}
-    {!panel && (room?.full || (room?.free !== null && room?.free < LITTLE_ROOM)) && <p className="mb-room ms-warn" role="alert">{room.full ? 'The disk is full, so nothing new is kept. Free some space, and it goes on by itself.' : `Only ${formatBytes(room.free)} left on the disk. Market_B needs about 2 GB.`}</p>}
-    <p className="mb-narrow">Market_B is made for a desktop screen at least 1280 px wide.</p>
+    {!panel && (room?.full || (room?.free !== null && room?.free < LITTLE_ROOM)) && <p className="mb-room ms-warn" role="alert">{room.full ? 'The disk is full, so nothing new is kept. Free some space, and it goes on by itself.' : `Only ${formatBytes(room.free)} left on the disk. Market(Desktop) needs about 2 GB.`}</p>}
+    <p className="mb-narrow">Market(Desktop) is made for a desktop screen at least 1280 px wide.</p>
     <main className="ms-body ms-stack">{body}</main>
     <div className="mb-toasts" role="status" aria-live="polite">{toasts.map(toast => <p key={toast.id}><strong>{toast.title}</strong>{toast.detail && <span>{toast.detail}</span>}<button type="button" aria-label="Close this message" onClick={() => setToasts(list => list.filter(other => other.id !== toast.id))}>×</button></p>)}</div>
     {help && <Dialog title="Keys" onClose={() => setHelp(false)}><dl className="mb-facts">{[...KEYS, ...own.map(item => [item.key, pageName(item.to)])].map(([key, what]) => <div key={key}><dt><kbd>{key}</kbd></dt><dd>{what}</dd></div>)}</dl></Dialog>}

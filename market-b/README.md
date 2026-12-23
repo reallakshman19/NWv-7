@@ -1,4 +1,4 @@
-# Market_B
+# Market(Desktop)
 
 A market desk that runs on your own Windows PC and opens in your browser at `http://127.0.0.1:4310`. Nobody else can open it, and it can't place orders.
 
@@ -6,7 +6,7 @@ A market desk that runs on your own Windows PC and opens in your browser at `htt
 
 1. Install Node.js LTS (22.13 or newer) from https://nodejs.org. You need about 2 GB of free space.
 2. Double-click `run_market_b.bat` in this repository's folder. The first start takes a few minutes, because it gets the libraries and builds the page.
-3. Your browser opens Market_B. Keep the black window open: closing it stops Market_B.
+3. Your browser opens Market(Desktop). Keep the black window open: closing it stops Market(Desktop).
 4. Go to **Data > Settings** and paste your Upstox Analytics Token. Make one in your Upstox account under Developer Apps > Analytics. Never put it in a chat, an email or a file in this folder.
 
 Without a token you still get prices from NSE's own feed, a few minutes late, but no option chains, futures prices, order book or live stream.
@@ -19,8 +19,8 @@ Without a token you still get prices from NSE's own feed, a few minutes late, bu
 | Where is my data? | In `%LOCALAPPDATA%\Market_B`. A copy is made every night at 23:45 IST, and the newest 14 are kept. Restore one in **Data > Backup**. |
 | Where is my token? | In `%LOCALAPPDATA%\Market_B\private`. It is never in a backup, a log or the browser. |
 | When is all price history here? | Your lists and the indices take minutes. All NSE shares take three to four hours in the background, once. |
-| Why is yesterday missing in a minute chart? | Only if Market_B was off that day. Upstox adds a day's minutes to its history some hours after midnight, and Market_B then gets them by itself. |
-| Do alerts work with the browser closed? | They are recorded, but pop-ups and sound need one Market_B page open. Phone alerts don't. |
+| Why is yesterday missing in a minute chart? | Only if Market(Desktop) was off that day. Upstox adds a day's minutes to its history some hours after midnight, and Market(Desktop) then gets them by itself. |
+| Do alerts work with the browser closed? | They are recorded, but pop-ups and sound need one Market(Desktop) page open. Phone alerts don't. |
 | Can alerts reach my phone? | Yes, through the free ntfy app. Turn it on in **Alerts > Channels** and follow the steps there. The PC has to be on. |
 | How do I bring in all my mutual funds? | With the detailed statement of CAMS and KFintech, one PDF for all fund houses. **Portfolio > Import** says how to get it. The PDF is opened in the page, and its password isn't kept. |
 | Would a scan have made money? | Open it in **Day trade > Scanners** or **Invest > Screener** and press **Test on past prices**. It uses daily prices, so conditions such as VWAP or P/E are left out. |
@@ -35,17 +35,17 @@ Without a token you still get prices from NSE's own feed, a few minutes late, bu
 
 ## Your old records
 
-On the public site, open **Settings > Market records** and save the backup file. In Market_B, use **Data > Backup > Import from the old Market page**. You see what will be added first, and **Take back** removes an import again. Trades, saved funds, lists and notes come over. The cash plan and stored price files don't.
+On the public site, open **Settings > Market records** and save the backup file. In Market(Desktop), use **Data > Backup > Import from Settings > Market records**. You see what will be added first, and **Take back** removes an import again. Trades, saved funds, lists and notes come over. The cash plan and stored price files don't.
 
 ## When something goes wrong
 
 | What you see | What to do |
 |---|---|
-| "Market_B stopped" on the page | Start `run_market_b.bat` again. The page goes on by itself. After an error the program restarts itself within seconds. |
+| "Market(Desktop) stopped" on the page | Start `run_market_b.bat` again. The page goes on by itself. After an error the program restarts itself within seconds. |
 | The PC slept, restarted or was offline | Nothing. Prices come back, and missed days and minutes are filled in. Only order books and option chains of that time are lost. |
 | "Upstox refused the token" | Make a new one and paste it in **Data > Settings**. Prices come from NSE's feed until then. |
-| "The disk is full" | Free some space. What was kept before is still there, and Market_B goes on by itself. |
-| Moving to another PC | Install Market_B there, copy a file from the `backups` folder into the same folder there, and restore it in **Data > Backup**. Then paste your token again. |
+| "The disk is full" | Free some space. What was kept before is still there, and Market(Desktop) goes on by itself. |
+| Moving to another PC | Install Market(Desktop) there, copy a file from the `backups` folder into the same folder there, and restore it in **Data > Backup**. Then paste your token again. |
 | Something looks wrong after a change | **Data > Backup > Restore**. The state from before is kept beside it, in the file ending in `.before-restore`, until the next restore. |
 
 ## Tax figures
@@ -57,4 +57,4 @@ They are an estimate with rates you can edit. Surcharge, cess, the 31 January 20
 - `market-b/server/`: the program. `app.mjs` wires it up, and each source is one file in `sources/`.
 - `src/market-b/`: the page. A new panel is a new entry in `panels/registry.js` and a case in `panels/Panel.jsx`.
 - `npm run test:market:b` tests the program. `node --disable-warning=ExperimentalWarning scripts/test_market_b_browser.mjs` tests the page after `npm run market:b:build`.
-- This repository is public. Tests use made-up prices only, and `scripts/test_market_b_private.mjs` fails if Market_B gets into the public build.
+- This repository is public. Tests use made-up prices only, and `scripts/test_market_b_private.mjs` fails if Market(Desktop) gets into the public build.

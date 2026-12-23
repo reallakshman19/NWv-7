@@ -7,9 +7,9 @@ const Desk = import.meta.env.VITE_MARKET_B === '1' ? lazy(() => import('../marke
 
 export default function MarketBPage() {
   if (Desk) return <Suspense fallback={null}><Desk /></Suspense>;
-  return <div className="ms"><header className="ms-head"><h1>Market_B</h1></header>
+  return <div className="ms"><header className="ms-head"><h1>Market(Desktop)</h1></header>
     <main className="ms-body ms-stack"><section className="ms-box"><h2>This part runs on your own PC</h2>
-      <p>Open the app's folder on your PC and start run_market_b.bat. Your browser then opens Market_B by itself.</p>
+      <p>Open the app's folder on your PC and start run_market_b.bat. Your browser then opens Market(Desktop) by itself.</p>
       <p className="ms-note">It needs Windows, Node 22.13 or newer and about 2 GB of free space. Live prices need your own Upstox token.</p>
-      <p><Link className="ms-button" to="/market-s">Open Market_S</Link></p></section></main></div>;
+      <p><Link className="ms-button" to="/market-s">Open Quick Market info</Link></p></section></main></div>;
 }
