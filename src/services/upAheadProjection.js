@@ -271,7 +271,7 @@ function getVisibleUpAheadProjection({ data, settings }) {
     .map(alertCard)
     .sort((a, b) => publishedMs(b) - publishedMs(a))
     .slice(0, CIVIC_MAX_ITEMS);
-  const civicItems = civicFor(placesFor('civics'));
+  const civicItems = groupUpAheadListings(civicFor(placesFor('civics')));
   const civicAlerts = civicItems;
   const combinedAlerts = groupUpAheadListings([...new Map([...localWeatherAlerts, ...generalAlerts, ...civicFor(alertPlaces)]
     .map(item => [item.id || item.link || item.url || item.title, item])).values()]);
@@ -340,8 +340,8 @@ function getVisibleUpAheadProjection({ data, settings }) {
     onlineOffers,
     offlineOffers,
     civicAlerts,
-    generalAlerts,
-    weatherAlerts: localWeatherAlerts,
+    generalAlerts: groupUpAheadListings(generalAlerts),
+    weatherAlerts: groupUpAheadListings(localWeatherAlerts),
   });
 
   const visible = {

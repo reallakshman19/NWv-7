@@ -1,6 +1,7 @@
 import { addCalendarDays } from '../utils/dateKey.js';
 import { upAheadDateKey, upAheadEventBounds, upAheadEventDayKey } from './upAheadLifecycle.js';
 import { findPlace } from './upAheadPlaces.js';
+import { SEVERITIES, groupMembers } from './upAheadGrouping.js';
 
 // Each tab's own filters. A field's `of` lists every choice an item belongs to;
 // an empty list means that the source does not say.
@@ -65,8 +66,7 @@ const servicesOf = item => {
 };
 const orOther = values => (values.length ? values : ['other']);
 
-const SEVERITY = ['Minor', 'Moderate', 'Severe', 'Extreme'];
-const atLeast = item => SEVERITY.slice(0, SEVERITY.indexOf(item.severity) + 1).map(name => name.toLowerCase());
+const atLeast = item => SEVERITIES.slice(0, SEVERITIES.indexOf(item.severity) + 1).map(name => name.toLowerCase());
 
 const weekday = key => new Date(`${key}T00:00:00Z`).getUTCDay();
 function daysOf(item, now) {
@@ -126,7 +126,8 @@ export function applyTabFilters(tab, items, filters, now = Date.now()) {
   const unstated = {};
   const shown = (items || []).filter(item => {
     const results = active.map(([field, rule]) => {
-      const values = rule.of(item, now);
+      // A grouped card matches when any of its listings does.
+      const values = groupMembers(item).flatMap(member => rule.of(member, now));
       return { missing: !values.length && rule.missing, ok: values.includes(filters[field]) };
     });
     const silent = results.filter(row => row.missing);

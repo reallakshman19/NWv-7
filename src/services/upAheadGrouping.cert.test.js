@@ -67,6 +67,23 @@ describe('what must not be grouped', () => {
   });
 });
 
+describe('a warning issued twice for one day', () => {
+  const warning = (id, severity, publishedAt, eventEndAt) => ({ id, occurrenceId: `ndma-sachet:${id}:Chennai`, title: 'Rain warning for Chennai',
+    source: 'NDMA SACHET', sourceGroup: 'ndma-sachet', category: 'weather_alerts', city: 'Chennai', region: 'tn', severity,
+    datePrecision: 'time', publishedAt, eventStartAt: Date.parse('2026-12-22T06:00:00Z'), eventEndAt, expiryAt: eventEndAt });
+  const both = [warning('new', 'Moderate', Date.parse('2026-12-22T07:00:00Z'), Date.parse('2026-12-22T15:00:00Z')),
+    warning('old', 'Severe', Date.parse('2026-12-22T06:00:00Z'), Date.parse('2026-12-22T10:00:00Z'))];
+  const notice = id => ({ id, title: 'Power shutdown in Adyar', description: 'Power shutdown in Chennai', source: 'The Hindu', category: 'civic',
+    city: 'Chennai', eventDateKey: '2026-12-22', date: '2026-12-22', publishedAt: Date.parse('2026-12-22T05:00:00Z'), expiryAt: Date.parse('2026-12-22T18:30:00Z') });
+  it('leads with the most severe one and shows one card on every tab', () => {
+    vi.useFakeTimers().setSystemTime(Date.parse('2026-12-22T08:00:00Z'));
+    expect(groupUpAheadListings(both)).toMatchObject([{ id: 'old', severity: 'Severe', listingCount: 2 }]);
+    const view = getVisibleUpAheadProjection({ settings, data: { sections: { weather_alerts: both, civic: [notice('a'), notice('b')] } } });
+    for (const list of [view.combinedAlerts, view.suggestedItems]) expect(list.filter(row => /Rain/.test(row.title))).toMatchObject([{ severity: 'Severe' }]);
+    for (const list of [view.combinedAlerts, view.civicItems, view.suggestedItems]) expect(list.filter(row => /Power/.test(row.title))).toHaveLength(1);
+  });
+});
+
 describe('the frozen 22 December feed on the page and in the Planner', () => {
   const open = () => {
     vi.useFakeTimers().setSystemTime(snapshot.generatedAt);

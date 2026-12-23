@@ -74,6 +74,11 @@ describe('alerts, holidays and civics', () => {
     expect(show('alerts', [fog, rain, cut], { severity: 'moderate' })).toEqual([fog.title]);
     expect(applyTabFilters('alerts', [fog, rain, cut], { type: 'all', severity: 'extreme' }, NOW)).toMatchObject({ items: [], unstated: { 'an official severity': 2 } });
   });
+  it('keeps a grouped card when any of its warnings matches', () => {
+    const card = { ...fog, severity: 'Moderate', groupedListings: [{ ...fog, severity: 'Moderate' }, fog] };
+    expect(show('alerts', [card], { severity: 'severe' })).toEqual([fog.title]);
+    expect(show('alerts', [card], { severity: 'extreme' })).toEqual([]);
+  });
   it('filters holidays and civic notices', () => {
     expect(show('holidays', [{ title: 'Republic Day', holidayKinds: ['public', 'bank'] }, { title: 'Holi', holidayKinds: ['bank', 'festival'] }], { kind: 'festival' })).toEqual(['Holi']);
     const lane = { title: 'Lane closure on Ring Road', description: 'Closed for Delhi Jal Board water work.' };
