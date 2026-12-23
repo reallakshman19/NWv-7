@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { addCalendarDays } from '../../utils/dateKey.js';
-import { plannerDayName, plannerDayParts } from '../../services/plannerWeek.js';
+import { plannerDayInText, plannerDayName, plannerDayParts } from '../../services/plannerWeek.js';
 import './planner.css';
 
 const countLabel = items => `${items.length} item${items.length === 1 ? '' : 's'}`;
@@ -37,7 +37,7 @@ export function PlannerWeekStrip({ week, selectedDay, onSelect }) {
   );
 }
 
-export function PlannerDayAgenda({ day, week, renderItem, onAdd, onSelect, isEmpty }) {
+export function PlannerDayAgenda({ day, week, renderItem, onAdd, onSelect, isEmpty, ideaCount = 0, onShowIdeas }) {
   const next = [...week.days, ...week.later].find(entry => entry.dateKey > day.dateKey && entry.items.length);
   return (
     <section className="nw-day" aria-label={`Plan for ${plannerDayName(day.dateKey, week.today)}`}>
@@ -46,10 +46,12 @@ export function PlannerDayAgenda({ day, week, renderItem, onAdd, onSelect, isEmp
         <button type="button" className="nw-btn" onClick={() => onAdd(day.dateKey)}>+ Add</button>
       </header>
       {day.items.length ? day.items.map(item => renderItem(item, day.dateKey)) : <div className="nw-empty">
-        <p>{isEmpty ? 'Your planner is empty. Add your own item, or plan an idea below.' : 'Nothing planned.'}</p>
+        <p>{isEmpty ? 'Your planner is empty. Add your own item, or pick one from Ideas.' : 'Nothing planned.'}</p>
         {next && <button type="button" className="nw-btn" onClick={() => onSelect(next.dateKey)}>
           Next: {plannerDayName(next.dateKey, week.today)} ({next.items.length})</button>}
       </div>}
+      {ideaCount > 0 && <button type="button" className="nw-btn nw-btn--block" onClick={() => onShowIdeas(day.dateKey)}>
+        {ideaCount} idea{ideaCount === 1 ? '' : 's'} for {plannerDayInText(day.dateKey, week.today)}</button>}
     </section>
   );
 }
@@ -79,16 +81,21 @@ export function PlannerBoard({ week, renderItem, onAdd, onDropDay, dragging }) {
   );
 }
 
-export function PlannerGroups({ title, groups, renderItem, today, open = false }) {
-  if (!groups.length) return null;
-  const count = groups.reduce((sum, group) => sum + group.items.length, 0);
+const GROUPS_PER_PAGE = 10;
+
+// A plain list by day, a page at a time so that a long history stays short.
+export function PlannerGroups({ title, groups, renderItem, today, empty }) {
+  const [limit, setLimit] = useState(GROUPS_PER_PAGE);
+  const rest = groups.slice(limit).reduce((sum, group) => sum + group.items.length, 0);
+  if (!groups.length) return empty ? <div className="nw-empty"><p>{empty}</p></div> : null;
   return (
-    <details className="nw-more" open={open}>
-      <summary>{title} <span>({count})</span></summary>
-      {groups.map(group => <section key={group.dateKey} className="nw-day">
-        <header className="nw-day__header"><h3>{plannerDayName(group.dateKey, today)}</h3></header>
+    <section className="nw-groups" aria-label={title}>
+      <h2>{title}</h2>
+      {groups.slice(0, limit).map(group => <section key={group.dateKey} className="nw-day">
+        {plannerDayName(group.dateKey, today) !== title && <header className="nw-day__header"><h3>{plannerDayName(group.dateKey, today)}</h3></header>}
         {group.items.map(item => renderItem(item, group.dateKey))}
       </section>)}
-    </details>
+      {rest > 0 && <button type="button" className="nw-btn nw-btn--block" onClick={() => setLimit(value => value + GROUPS_PER_PAGE)}>Show more ({rest})</button>}
+    </section>
   );
 }

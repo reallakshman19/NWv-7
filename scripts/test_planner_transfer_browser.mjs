@@ -80,6 +80,7 @@ const faintText = page => page.evaluate(() => {
 });
 const TABS = ['Suggested', 'Offers', 'Release', 'Events', 'Alerts', 'Holidays', 'Civics'];
 const openTab = (page, tab) => page.locator('.ua-view-toggle button', { hasText: tab }).first().click();
+const plannerTab = (page, name) => page.getByRole('tab', { name }).click();
 const noOverflow = async (page, label) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${label}: sideways scroll`);
 const clean = (page, label) => assert.deepEqual(page.problems, [], label);
 const done = label => console.log('PASS:', label);
@@ -181,6 +182,38 @@ try {
   assert.match(await dentist().textContent(), /18:15.*Anna Nagar/);
   done('Add, done, move, edit, undo and reload on a phone');
 
+  // --- Planner tabs: ideas for one day, then by type, then the other lists
+  await phone.getByRole('button', { name: /ideas? for Fri/ }).click();
+  assert.equal(await phone.getByLabel('Day', { exact: true }).inputValue(), '2026-12-25', 'Ideas open on the day that was selected');
+  assert.equal(await phone.locator('.nw-ideas__day').count(), 1);
+  await phone.getByLabel('Day', { exact: true }).selectOption('all');
+  await phone.locator('.nw-choice', { hasText: 'Releases' }).click();
+  assert.equal(await phone.locator('.nw-idea').count(), Math.min(10, Number(await phone.locator('.nw-choice[aria-pressed="true"] span').textContent())), 'Only ten ideas at a time');
+  assert.deepEqual(await smallControls(phone), [], 'Ideas controls under 44px');
+  await noOverflow(phone, 'Ideas');
+  await phone.shot('phone-ideas');
+  before = await phone.count();
+  await touch(phone, phone.locator('.nw-idea').first(), { dx: 160 });
+  await phone.toast('Planned for');
+  await phone.locator('.nw-toast').getByRole('button', { name: 'Undo' }).click();
+  assert.equal(await phone.count(), before, 'A swipe on the Ideas tab plans and can be undone');
+  for (const [name, date] of [['Next month', '2027-01-20'], ['Last week', '2026-12-15']]) {
+    await phone.getByRole('button', { name: '+ Add item' }).click();
+    await phone.getByLabel('Title').fill(name);
+    await phone.locator('form').getByLabel('Day', { exact: true }).fill(date);
+    await phone.getByRole('button', { name: 'Add item', exact: true }).click();
+    await phone.toast('Added to');
+  }
+  await plannerTab(phone, /Later 1/);
+  await phone.locator('.nw-plan-item', { hasText: 'Next month' }).waitFor();
+  await noOverflow(phone, 'Later');
+  await plannerTab(phone, /History 1/);
+  await phone.locator('.nw-plan-item', { hasText: 'Last week' }).waitFor();
+  await phone.shot('phone-history');
+  await phone.keyboard.press('ArrowRight');
+  await phone.locator('.nw-week-strip').waitFor();
+  done('Planner tabs show ideas by day and type, later items and history');
+
   // --- Move the plan to a PC by file and by link
   const phonePlan = await phone.plan();
   const total = await phone.count();
@@ -254,7 +287,10 @@ try {
     const page = await open({ viewport }, { theme, fontSize: 18 });
     await page.goto(BASE); await page.evaluate(([key, plan]) => localStorage.setItem(key, JSON.stringify(plan)), [KEY, phonePlan]);
     await page.go('my-planner', '.nw-plan-item');
-    assert.deepEqual(await faintText(page), [], `Planner ${theme} ${viewport.width}px`);
+    for (const name of [/Week/, /Ideas/, /Later/, /History/]) {
+      await plannerTab(page, name);
+      assert.deepEqual(await faintText(page), [], `Planner ${name} ${theme} ${viewport.width}px`);
+    }
     await page.go('up-ahead', '.nw-plan-btn');
     for (const tab of TABS) {
       await openTab(page, tab);
@@ -269,7 +305,10 @@ try {
   // --- Largest text setting still fits the narrowest phone
   const large = await open({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }, { theme: 'light', fontSize: 34 });
   await large.go('my-planner', '.nw-week-strip');
-  await noOverflow(large, 'Largest text at 360px');
+  for (const name of [/Ideas/, /Later/, /History/, /Week/]) {
+    await plannerTab(large, name);
+    await noOverflow(large, `Largest text at 360px, ${name}`);
+  }
   await large.shot('phone-large-text');
   for (const [page, label] of [[phone, 'phone'], [pc, 'PC'], [small4, '360px'], [linked, 'tablet'], [large, 'large text']]) clean(page, label);
   done('No page errors, pop-ups or sideways scroll');
