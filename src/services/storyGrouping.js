@@ -261,6 +261,74 @@ function milestones(text) {
   return found;
 }
 
+/** Standing pages cut from one template: on-road prices by town, used-car adverts, player statistics, share-price tickers. */
+const REFERENCE_PAGE = /\bon[- ]road price\b|\bprice in [A-Z]\w+ - \w+ 20\d\d\b|\bcareer stats\b|\blive scores?$|\b(?:market cap|current ratio|p\/e ratio|number of employees|share price today|live price)\b|^full match\b|^(?:second[- ]hand|used) (?:19|20)\d\d\b|\bfor sale (?:at|in)\b/i;
+const REVIEW = /\breview(?:ed)?\s*(?::|-|\||$)|\bfirst impressions?\b/i;
+const GUIDE = /\b(?:all|everything) (?:you|we) (?:need to )?know\b|\bwhat (?:we|to|you) (?:know|expect)\b|\bwhat(?:'s| is) at stake\b/i;
+const FULL_LIST = /\b(?:full|complete) (?:players?|squad|list|schedule)\b.*\b(?:list|players|prices?|squad)\b|\b(?:standings|points table)\b/i;
+/** What sort of piece this is, when it is not a plain report of an event. */
+function formOf(text) {
+  if (REVIEW.test(text)) return 'review';
+  // "X launched: here's all you need to know" is still the news of the launch.
+  if (GUIDE.test(text) && !/\bhere(?:'s| is)\b/i.test(text) && !hasLaunched(text) && !RUMOUR.test(text) && !RESULT.test(text)) return 'guide';
+  return FULL_LIST.test(text) ? 'list' : '';
+}
+const VEHICLE = /\b(?:e-?suvs?|suvs?|evs?|cars?|sedan|hatchback|motorcycle|scooter)\b/i;
+const TEASED = /\bteas(?:es|ed|ers?)\b/i;
+const BOMB_SCARE = /\bbomb\b|\bhoax (?:call|threat|e-?mail)|\bsuspicious (?:bag|box|object|package|suitcase)|\bunattended bag/i;
+/** Pairs of wording that report different events about one subject. */
+const STAGES = [
+  // The attempt that was called off, and the one that worked.
+  [/\b(?:aborts?|aborted|scrubs?|scrubbed|postpon\w+|called off|calls off|halts? (?:launch|countdown)|delay(?:s|ed))\b/i,
+    /\b(?:achiev\w+|complet\w+|catch(?:es)?|caught|lands|landed|recovers?|recovered|succe\w+|lifts? off|blasts? off)\b/i],
+  // A vote, and what others say about it.
+  [/\b(?:pass(?:es|ed)|votes?|voted|approv(?:es|ed)|clears?|cleared)\b.*\b(?:bills?|law|act|resolution|controls?|exports?)\b/i,
+    /\b(?:critici[sz]\w+|condemn\w*|vows?|slams?|slammed|urges?|backlash|reacts?|hits? (?:out|back)|calls? for)\b/i],
+];
+const [, [VOTED]] = STAGES;
+const CHAMBER = /\b(?:house|senate|lok sabha|rajya sabha|assembly|council)\b/gi;
+
+/** "Kane's contract: years, money, analysis" and "Musiala's contract: years, money, analysis". */
+function sameTemplate(a, b) {
+  const [one, two] = [a.text, b.text].map(text => text.match(/^(.+?)(?:: | - )(.+)$/));
+  return Boolean(one && two) && !a.compared && one[2] === two[2] && one[1] !== two[1] && one[2].split(' ').length >= 3;
+}
+
+/** What a company or person did, in a few broad kinds. */
+const ACTS = [
+  ['drop', /^(?:drops?|dropped|removes?|removed|cancels?|cancelled|omits?|scraps?|scrapped|won't|suspends?|suspended)$/i],
+  ['buy', /^(?:orders|ordered|buys|bought|acquires|acquired)$/i],
+  ['launch', /^(?:launch(?:es|ed)|unveil(?:s|ed)|introduce[sd])$/i],
+  ['record', /^(?:surpass(?:es|ed)|overtakes?|overtook|breaks|broke|equals|equalled|becomes|became|achieves|achieved)$/i],
+];
+/** "Emirates drops the 777X": who, and which kind of act. */
+function actOf(text) {
+  const words = text.replace(/^[^:]{2,30}:\s+/, '').split(/\s+/);
+  for (let at = 1; at <= 3 && at < words.length && /^\p{Lu}/u.test(words[at - 1]); at += 1) {
+    const kind = ACTS.find(([, wording]) => wording.test(words[at]))?.[0];
+    if (kind) return { kind, who: words.slice(0, at).flatMap(word => word.toLowerCase().replace(/'s$/, '').match(/[\p{L}\p{N}]+/gu) || []) };
+  }
+  return null;
+}
+/** Emirates and Lufthansa each dropping one jet are two decisions, unless a headline names both. */
+function otherActor(a, b) {
+  if (!a.act || !b.act || a.act.kind !== b.act.kind) return false;
+  const names = (fact, who) => who.some(word => fact.text.toLowerCase().includes(word));
+  return !names(b, a.act.who) && !names(a, b.act.who);
+}
+
+function otherKind(a, b) {
+  if (a.reference || b.reference || a.form !== b.form || a.scare !== b.scare || sameTemplate(a, b) || otherActor(a, b)) return true;
+  // A new teaser for a car is not the news of its name or its price.
+  if (a.teased !== b.teased && (a.vehicle || b.vehicle)) return true;
+  // One bill, voted on in two houses.
+  if (a.voted && b.voted && disjoint(a.chambers, b.chambers)) return true;
+  return a.stages.some(([first, second], index) => {
+    const [otherFirst, otherSecond] = b.stages[index];
+    return (first && !second && otherSecond && !otherFirst) || (second && !first && otherFirst && !otherSecond);
+  });
+}
+
 /** Facts that make two similar headlines different stories. */
 function facts(title, topic = new Set()) {
   const text = plainLetters(longNames(title.replace(/[\u2010-\u2015]/g, '-')));
@@ -290,6 +358,15 @@ function facts(title, topic = new Set()) {
     bare: text.trim().split(/\s/.test(text.trim()) ? /\s+/ : '-').length <= 2 || isProductPage(text),
     result: RESULT.test(text),
     appointee: appointee(text),
+    form: formOf(text),
+    act: actOf(text),
+    reference: REFERENCE_PAGE.test(text),
+    scare: BOMB_SCARE.test(text),
+    teased: TEASED.test(text),
+    vehicle: VEHICLE.test(text),
+    voted: VOTED.test(text),
+    chambers: matchAll(text, CHAMBER),
+    stages: STAGES.map(([first, second]) => [first.test(text), second.test(text)]),
   };
 }
 
@@ -328,7 +405,7 @@ const sameCoverage = (a, b) => a.phase && a.phase === b.phase && a.squad === b.s
   && a.matches.length > 0 && b.matches.length > 0 && !otherMatch(a, b);
 
 function conflicts(a, b) {
-  if (otherItem(a, b) || disjoint(a.scores, b.scores) || otherMatch(a, b) || disjoint(a.ordinals, b.ordinals)) return true;
+  if (otherKind(a, b) || otherItem(a, b) || disjoint(a.scores, b.scores) || otherMatch(a, b) || disjoint(a.ordinals, b.ordinals)) return true;
   // The women's match is not the men's.
   if (a.squad !== b.squad && a.phase && b.phase && a.matches.length && b.matches.length) return true;
   // Line-ups and results of one match are read at different times.
