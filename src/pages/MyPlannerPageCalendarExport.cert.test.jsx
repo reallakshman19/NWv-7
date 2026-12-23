@@ -115,6 +115,8 @@ describe('MyPlannerPage calendar item export', () => {
   it('routes the per-item Add to Calendar action through the ViewModel export handler', async () => {
     render(<MyPlannerPage />);
 
+    // The item's date has passed, so it is on the History tab.
+    await userEvent.click(screen.getByRole('tab', { name: /History/ }));
     await userEvent.click(screen.getByTitle('Add to Calendar'));
 
     expect(exportPlannerItem).toHaveBeenCalledTimes(1);

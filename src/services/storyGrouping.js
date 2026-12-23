@@ -15,6 +15,50 @@ const FOLD = { captaincy: 'captain', skipper: 'captain', centuries: 'century', t
   married: 'wedding', marry: 'wedding', weddings: 'wedding', halts: 'stop', halt: 'stop', halted: 'stop', stops: 'stop', stopped: 'stop', pauses: 'stop', paused: 'stop', shuts: 'stop', shut: 'stop',
   suspends: 'stop', suspended: 'stop', acquires: 'acquire', acquisition: 'acquire', buys: 'acquire', purchase: 'acquire', resigns: 'resign', resignation: 'resign', resignations: 'resign' };
 
+// Newsrooms report one event in different everyday words: "prices hiked", "gets costlier".
+const SAME_MEANING = {
+  hike: 'hikes hiked rise rises rising rose raise raises raised raising increase increases increased increasing costlier pricier dearer expensive',
+  cut: 'cuts cutting slash slashes slashed reduce reduces reduced reduction lower lowers lowered cheaper discount discounts discounted',
+  fall: 'falls falling fell slump slumps slumped slide slides slid plunge plunges plunged tumble tumbles tumbled sink sinks sank drop drops dropped',
+  steal: 'steals stealing stole stolen theft thefts',
+  deny: 'denies denied denying denial refute refutes refuted rubbish rubbishes',
+  exit: 'exits leave leaves leaving left quit quits depart departs departure',
+  invest: 'invests invested investing investment investments',
+  aircraft: 'plane planes aeroplane airplane jet jets airliner',
+  phone: 'phones smartphone smartphones handset handsets',
+  vehicle: 'vehicles car cars',
+  talk: 'talks discuss discusses discussed discussion discussions meet meets met meeting meetings negotiate negotiation negotiations',
+  visit: 'visits visiting trip trips travel travels travelling',
+  injury: 'injuries injured injures hurt',
+  ban: 'bans banned bar bars barred prohibit prohibits prohibited',
+  jail: 'jailed prison imprisoned',
+  lawsuit: 'lawsuits sue sues sued suing',
+  outage: 'outages disruption disruptions disrupted disrupts',
+  worker: 'workers employee employees staff staffer staffers',
+  produce: 'produces produced production producing',
+  develop: 'develops developed developing development',
+  announce: 'announces announced announcement',
+  billion: 'bn',
+  million: 'mn',
+  praise: 'praises praised laud lauds lauded hail hails hailed',
+  warn: 'warns warned warning warnings caution cautions scold scolds slam slams blasts rebuke',
+  reveal: 'reveals revealed disclose discloses disclosed unveil unveils unveiled',
+  appoint: 'appoints appointed appointment named names',
+  recruit: 'recruits recruitment hiring hire hires vacancy vacancies jobs job',
+  extend: 'extends extended extension',
+  test: 'tests tested testing trial trials',
+  protest: 'protests protesters demonstration demonstrations',
+  retire: 'retires retired retirement',
+  // "Venezuelan oil", "Spanish firm".
+  venezuela: 'venezuelan', spain: 'spanish', france: 'french', germany: 'german', uk: 'british britain', us: 'american', china: 'chinese',
+  russia: 'russian', japan: 'japanese', korea: 'korean', italy: 'italian', iran: 'iranian', iraq: 'iraqi', israel: 'israeli', oman: 'omani',
+  uae: 'emirati', pakistan: 'pakistani', bangladesh: 'bangladeshi', nepal: 'nepali nepalese', australia: 'australian', canada: 'canadian',
+  brazil: 'brazilian', turkey: 'turkish', ukraine: 'ukrainian', eu: 'european europe',
+};
+for (const [word, others] of Object.entries(SAME_MEANING)) for (const other of [word, ...others.split(' ')]) FOLD[other] = word;
+// "V80FE" is "V80 FE".
+const JOINED_MODEL = /\b([a-z]*\d+)(fe|pro|ultra|plus|lite)\b/gi;
+
 function stem(word) {
   if (Object.hasOwn(FOLD, word)) return FOLD[word];
   if (!/^[a-z]{5,}$/.test(word)) return word;
@@ -32,6 +76,7 @@ export function storyWords(value) {
   return String(value ?? '').normalize('NFKC').toLowerCase()
     .replace(/[\u2018\u2019\u02bc]/g, "'").replace(/'s\b/g, '')
     .replace(/(\d)[,](\d)/g, '$1$2')
+    .replace(JOINED_MODEL, '$1 $2')
     // "A350-1000" is one name, not two facts.
     .replace(/\b([a-z]+\d+)-(\d+)\b/g, '$1$2')
     .split(/[^\p{L}\p{M}\p{N}.]+/u).map(word => word.replace(/^\.+|\.+$/g, ''))
@@ -57,6 +102,7 @@ const NEGATED = /\b(?:not|never|no longer|won't|isn't|didn't|denies|denied)\b/i;
 const matchAll = (text, regex) => new Set([...text.matchAll(regex)].map(hit => hit[0].toLowerCase().replace(/\s+/g, ' ')));
 const disjoint = (a, b) => a.size > 0 && b.size > 0 && ![...a].some(value => b.has(value));
 
+const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*';
 const ROLE = '(?:captain|vice-captain|coach|manager|ceo|chief|chairman|chairperson|president|minister|governor|director|ambassador|principal|boss)';
 const APPOINTED = new RegExp(`^((?:\\p{Lu}[\\p{L}.'-]*\\s+){1,3})(?:(?:is|was|has been|re)[\\s-]?)?(?:named|appointed|confirmed as|unveiled as|elected|sworn in)\\b.{0,60}\\b${ROLE}\\b`, 'iu');
 
@@ -82,6 +128,8 @@ const NOT_A_TEAM = new Set(`real united city club fc cf rc sc ac de la del the h
 const teamWords = (name, topic) => {
   const words = name.toLowerCase().split(/\s+/);
   if (topic.size && [...topic].every(word => words.includes(word))) return ['@'];
+  // "LFC", or "City" and "United" for the followed team itself.
+  if (topic.size && words.every(word => (topic.has(word) && NOT_A_TEAM.has(word)) || word === `${[...topic].map(part => part[0]).join('')}fc`)) return ['@'];
   const own = words.filter(word => !NOT_A_TEAM.has(word));
   return own.length ? own : words;
 };
@@ -143,8 +191,8 @@ const LAUNCHED = /\b(?:launch(?:es|ed)|debut(?:s|ed)|(?:goes?|is|are|now|went) o
 const TO_COME = /\b(?:to|will) be \w+|\blaunch(?: date)? (?:\w+ )?announced\b/gi;
 const hasLaunched = text => LAUNCHED.test(text.replace(TO_COME, ''));
 const RUMOUR = /\b(?:may|might|could|leak(?:s|ed)?|tipped|tipster|hints?|rumou?r(?:s|ed)?|expected|to (?:launch|debut)|set to|launching|launch (?:today|soon|date)|drops today|reportedly)\b/i;
-const MODEL = /\b([A-Z][A-Za-z]*)[ -]?(?!20[2-4]\d\b)(\d{1,4}[A-Za-z]?)\b(?![,.]\d|\s?(?:%|(?:crore|lakh|million|billion|fps|hz|mah|mp|mw|kw|gb|tb|km|inch(?:es)?|years?|days?|hours?|people)\b))/gi;
-const NOT_A_MODEL = /^(?:[tug]|launch\w*|debut\w*|unveil\w*|announc\w*|introduc\w*|claims?|gets?|hits?|reveals?|promis\w*|first|new|dual|triple|rs|inr|usd|top|over|in|for|to|by|at|of|under|day|after|only|with|phase|season|group|class|stage|round|part|week|chapter|gen|level|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)$/i;
+const MODEL = /\b([A-Z][A-Za-z]*)[ -]?(?!20[2-4]\d\b)(\d{1,4}[A-Za-z]?)\b(?![,.]\d|[-–]\d{1,2}\b|\s?(?:%|(?:crore|lakh|million|billion|fps|hz|mah|mp|mw|kw|gb|tb|km|inch(?:es)?|years?|days?|hours?|people)\b))/gi;
+const NOT_A_MODEL = /^(?:[tug]|launch\w*|debut\w*|unveil\w*|announc\w*|introduc\w*|claims?|gets?|hits?|reveals?|promis\w*|first|new|dual|triple|upcoming|its?|the|and|but|all|no|than|from|above|about|among|against|since|just|nearly|every|most|last|your|used|score|match|signs|check|feature|are|network|wins?|beats?|rs|inr|usd|top|over|in|for|to|by|at|of|under|day|after|only|with|phase|season|group|class|stage|round|part|week|chapter|gen|level|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)$/i;
 const MARKET = /\b(?:in|for) (india|china|europe|japan|indonesia|malaysia|pakistan|bangladesh|nepal|(?:the )?(?:us|uk|uae)|global)\b/i;
 
 const modelsIn = text => [...text.matchAll(MODEL)].filter(([, name]) => !NOT_A_MODEL.test(name) && /^[A-Z]/.test(name));
@@ -158,14 +206,40 @@ function launchOf(text) {
   if (!model || /\s(?:on|to|for|with|of)\s/i.test(text.slice(0, model.index))) return null;
   return { model: modelName(model), place: text.match(MARKET)?.[1].toLowerCase().replace('the ', '') || '' };
 }
+// "Kia Carens vs Tata Punch - Price, Mileage & Features": no model number needed.
+const SPEC_SHEET = /\svs?\.?\s.*\b(?:price|specs|mileage|range)\b.*\b(?:features|compared|comparison)\b/i;
+/** What a headline about a product that is not out yet actually reports. The first that fits, wins. */
+const PREVIEWS = [
+  ['trial', /\b(?:drop|durability|bend|torture) tests?\b|\b(?:guinness|world)\b.{0,20}\brecord\b/i],
+  ['video', /\bhands-on\b|\bunboxing\b/i],
+  ['photo', /\b(?:live|real-life|leaked|new) (?:photos?|images?|pictures)\b/i],
+  ['price', /\b(?:price|pricing)s? (?:\w+ )?(?:leak\w*|tipped|surfaces?|confirmed)\b|\bcould cost\b/i],
+  ['tease', /\bteas(?:es|ed|er)\b|\bfirst official look\b/i],
+  ['tip', /\b(?:may|might|could|leak(?:s|ed)?|tipped|tipster|rumou?r(?:s|ed)?|reportedly)\b/i],
+  ['design', /\bdesign\b.{0,60}\b(?:revealed|explained|teased)\b/i],
+  ['date', new RegExp(`\\blaunch date\\b|\\b(?:will|to) (?:launch|debut|be unveiled|arrive)\\b.*\\b(?:this week|next week|${MONTH} \\d{1,2})\\b`, 'i')],
+];
+const GADGET = /\b(?:smart)?phones?\b|\bfoldables?\b|\btablets?\b|\bsmartwatch\b|\bearbuds\b/i;
+const PRODUCT_TALK = /\b(?:launch\w*|debut\w*|price\w*|pricing|specs?|specifications?|design|battery|camera|display|chip\w*|processor|colou?rs?|renders?|variant|leak\w*|tipped|tipster|\d+ ?mah)\b|\b(?:smart)?phones?\b/i;
+function previewOf(text) {
+  if (!modelsIn(text).length && !GADGET.test(text)) return '';
+  const kind = PREVIEWS.find(([, wording]) => wording.test(text))?.[0] || '';
+  // "Boeing 787 crash report may never be public" is no product rumour.
+  return kind === 'tip' && !PRODUCT_TALK.test(text) ? '' : kind;
+}
+const samePreview = (a, b) => ['price', 'date', 'design', 'photo', 'video'].includes(a.preview) && a.preview === b.preview
+  && a.lead !== '' && a.lead === b.lead;
+
 /** The things weighed in "Compare A vs. B vs. C", in any order. */
 function comparedIn(text) {
   const plain = /\s/.test(text) ? text : text.replace(/-/g, ' ');
-  if (!COMPARISON.test(plain) || SPORT_FIGURES.test(plain)) return null;
-  return plain.toLowerCase().replace(/^compare\s/, '').split(/[:?]/)[0].split(/\svs?\.?\s/)
+  if (!(COMPARISON.test(plain) || SPEC_SHEET.test(plain)) || SPORT_FIGURES.test(plain)) return null;
+  return plain.toLowerCase().replace(/^compare\s/, '').replace(/\(20\d\d\)/g, '').split(/[:?]|\s-\s/)[0].split(/\svs?\.?\s/)
     .map(side => new Set(side.match(/[a-z0-9+]+/g) || []));
 }
-const within = (a, b) => [...a].every(word => b.has(word));
+const VARIANT = /^(?:pro\+?|max|ultra|plus|mini|lite|neo|fe|se|fold|flip|air)$/;
+// "Galaxy S26" may be "Samsung Galaxy S26", but it is not "Galaxy S26 Ultra".
+const within = (a, b) => [...a].every(word => b.has(word)) && ![...b].some(word => VARIANT.test(word) && !a.has(word));
 const otherComparison = (a, b) => Boolean(a) !== Boolean(b) || Boolean(a && b
   && (a.length !== b.length || !a.every(side => b.some(other => within(side, other) || within(other, side)))));
 /** "Xiaomi Redmi Note 18 Pro (China)": a product page's title, not news. */
@@ -187,6 +261,74 @@ function milestones(text) {
   return found;
 }
 
+/** Standing pages cut from one template: on-road prices by town, used-car adverts, player statistics, share-price tickers. */
+const REFERENCE_PAGE = /\bon[- ]road price\b|\bprice in [A-Z]\w+ - \w+ 20\d\d\b|\bcareer stats\b|\blive scores?$|\b(?:market cap|current ratio|p\/e ratio|number of employees|share price today|live price)\b|^full match\b|^(?:second[- ]hand|used) (?:19|20)\d\d\b|\bfor sale (?:at|in)\b/i;
+const REVIEW = /\breview(?:ed)?\s*(?::|-|\||$)|\bfirst impressions?\b/i;
+const GUIDE = /\b(?:all|everything) (?:you|we) (?:need to )?know\b|\bwhat (?:we|to|you) (?:know|expect)\b|\bwhat(?:'s| is) at stake\b/i;
+const FULL_LIST = /\b(?:full|complete) (?:players?|squad|list|schedule)\b.*\b(?:list|players|prices?|squad)\b|\b(?:standings|points table)\b/i;
+/** What sort of piece this is, when it is not a plain report of an event. */
+function formOf(text) {
+  if (REVIEW.test(text)) return 'review';
+  // "X launched: here's all you need to know" is still the news of the launch.
+  if (GUIDE.test(text) && !/\bhere(?:'s| is)\b/i.test(text) && !hasLaunched(text) && !RUMOUR.test(text) && !RESULT.test(text)) return 'guide';
+  return FULL_LIST.test(text) ? 'list' : '';
+}
+const VEHICLE = /\b(?:e-?suvs?|suvs?|evs?|cars?|sedan|hatchback|motorcycle|scooter)\b/i;
+const TEASED = /\bteas(?:es|ed|ers?)\b/i;
+const BOMB_SCARE = /\bbomb\b|\bhoax (?:call|threat|e-?mail)|\bsuspicious (?:bag|box|object|package|suitcase)|\bunattended bag/i;
+/** Pairs of wording that report different events about one subject. */
+const STAGES = [
+  // The attempt that was called off, and the one that worked.
+  [/\b(?:aborts?|aborted|scrubs?|scrubbed|postpon\w+|called off|calls off|halts? (?:launch|countdown)|delay(?:s|ed))\b/i,
+    /\b(?:achiev\w+|complet\w+|catch(?:es)?|caught|lands|landed|recovers?|recovered|succe\w+|lifts? off|blasts? off)\b/i],
+  // A vote, and what others say about it.
+  [/\b(?:pass(?:es|ed)|votes?|voted|approv(?:es|ed)|clears?|cleared)\b.*\b(?:bills?|law|act|resolution|controls?|exports?)\b/i,
+    /\b(?:critici[sz]\w+|condemn\w*|vows?|slams?|slammed|urges?|backlash|reacts?|hits? (?:out|back)|calls? for)\b/i],
+];
+const [, [VOTED]] = STAGES;
+const CHAMBER = /\b(?:house|senate|lok sabha|rajya sabha|assembly|council)\b/gi;
+
+/** "Kane's contract: years, money, analysis" and "Musiala's contract: years, money, analysis". */
+function sameTemplate(a, b) {
+  const [one, two] = [a.text, b.text].map(text => text.match(/^(.+?)(?:: | - )(.+)$/));
+  return Boolean(one && two) && !a.compared && one[2] === two[2] && one[1] !== two[1] && one[2].split(' ').length >= 3;
+}
+
+/** What a company or person did, in a few broad kinds. */
+const ACTS = [
+  ['drop', /^(?:drops?|dropped|removes?|removed|cancels?|cancelled|omits?|scraps?|scrapped|won't|suspends?|suspended)$/i],
+  ['buy', /^(?:orders|ordered|buys|bought|acquires|acquired)$/i],
+  ['launch', /^(?:launch(?:es|ed)|unveil(?:s|ed)|introduce[sd])$/i],
+  ['record', /^(?:surpass(?:es|ed)|overtakes?|overtook|breaks|broke|equals|equalled|becomes|became|achieves|achieved)$/i],
+];
+/** "Emirates drops the 777X": who, and which kind of act. */
+function actOf(text) {
+  const words = text.replace(/^[^:]{2,30}:\s+/, '').split(/\s+/);
+  for (let at = 1; at <= 3 && at < words.length && /^\p{Lu}/u.test(words[at - 1]); at += 1) {
+    const kind = ACTS.find(([, wording]) => wording.test(words[at]))?.[0];
+    if (kind) return { kind, who: words.slice(0, at).flatMap(word => word.toLowerCase().replace(/'s$/, '').match(/[\p{L}\p{N}]+/gu) || []) };
+  }
+  return null;
+}
+/** Emirates and Lufthansa each dropping one jet are two decisions, unless a headline names both. */
+function otherActor(a, b) {
+  if (!a.act || !b.act || a.act.kind !== b.act.kind) return false;
+  const names = (fact, who) => who.some(word => fact.text.toLowerCase().includes(word));
+  return !names(b, a.act.who) && !names(a, b.act.who);
+}
+
+function otherKind(a, b) {
+  if (a.reference || b.reference || a.form !== b.form || a.scare !== b.scare || sameTemplate(a, b) || otherActor(a, b)) return true;
+  // A new teaser for a car is not the news of its name or its price.
+  if (a.teased !== b.teased && (a.vehicle || b.vehicle)) return true;
+  // One bill, voted on in two houses.
+  if (a.voted && b.voted && disjoint(a.chambers, b.chambers)) return true;
+  return a.stages.some(([first, second], index) => {
+    const [otherFirst, otherSecond] = b.stages[index];
+    return (first && !second && otherSecond && !otherFirst) || (second && !first && otherFirst && !otherSecond);
+  });
+}
+
 /** Facts that make two similar headlines different stories. */
 function facts(title, topic = new Set()) {
   const text = plainLetters(longNames(title.replace(/[\u2010-\u2015]/g, '-')));
@@ -203,19 +345,31 @@ function facts(title, topic = new Set()) {
     market: marketMove(text),
     lookBack: LOOK_BACK.test(text),
     milestones: milestones(text),
+    // "Reaches 12th ODI hundred" and "fastest to 12 ODI hundreds" count the same one.
+    centuries: text.match(/\b(\d{1,3})(?:st|nd|rd|th)?\s+(?:[\w'-]+\s+){0,2}(?:centur(?:y|ies)|tons?|hundreds?)\b/i)?.[1] || '',
     sideline: SIDELINE.test(text),
     launch: launchOf(text),
     rumour: RUMOUR.test(text) && !hasLaunched(text),
+    preview: previewOf(text),
+    lead: modelsIn(text).slice(0, 1).map(modelName).join(''),
     compared: comparedIn(text),
     models: new Set(modelsIn(text).map(modelName)),
     // A page titled with a name alone reports nothing.
-    bare: text.trim().split(/\s+/).length <= 2 || isProductPage(text),
+    bare: text.trim().split(/\s/.test(text.trim()) ? /\s+/ : '-').length <= 2 || isProductPage(text),
     result: RESULT.test(text),
     appointee: appointee(text),
+    form: formOf(text),
+    act: actOf(text),
+    reference: REFERENCE_PAGE.test(text),
+    scare: BOMB_SCARE.test(text),
+    teased: TEASED.test(text),
+    vehicle: VEHICLE.test(text),
+    voted: VOTED.test(text),
+    chambers: matchAll(text, CHAMBER),
+    stages: STAGES.map(([first, second]) => [first.test(text), second.test(text)]),
   };
 }
 
-const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*';
 const FULL_DATE = new RegExp(`\\b(?:(\\d{1,2}) (${MONTH})|(${MONTH}) (\\d{1,2})),? 20\\d\\d\\b`, 'gi');
 const NUMBERED = /\b([a-z]{0,2}[A-Z][A-Za-z]*)[ -]?(\d+(?:\.\d+)*)(?![\d,]|\s?(?:%|crore|lakh|million|billion))/g;
 const NOT_A_SERIES = new RegExp(`^(?:${MONTH}|rs|inr|usd|magnitude|top|over|in|for|to|by|at|of|under|day|after|only)$`, 'i');
@@ -251,18 +405,19 @@ const sameCoverage = (a, b) => a.phase && a.phase === b.phase && a.squad === b.s
   && a.matches.length > 0 && b.matches.length > 0 && !otherMatch(a, b);
 
 function conflicts(a, b) {
-  if (otherItem(a, b) || disjoint(a.scores, b.scores) || otherMatch(a, b) || disjoint(a.ordinals, b.ordinals)) return true;
+  if (otherKind(a, b) || otherItem(a, b) || disjoint(a.scores, b.scores) || otherMatch(a, b) || disjoint(a.ordinals, b.ordinals)) return true;
   // The women's match is not the men's.
   if (a.squad !== b.squad && a.phase && b.phase && a.matches.length && b.matches.length) return true;
   // Line-ups and results of one match are read at different times.
   if (a.phase && b.phase && a.phase !== b.phase && a.matches.length && b.matches.length) return true;
   if (a.market !== null && b.market !== null && a.market !== b.market) return true;
   if (a.lookBack !== b.lookBack && (a.lookBack ? b : a).phase) return true;
-  if (disjoint(a.milestones, b.milestones) || otherComparison(a.compared, b.compared) || a.bare || b.bare) return true;
+  if ((disjoint(a.milestones, b.milestones) && !(a.centuries && a.centuries === b.centuries)) || otherComparison(a.compared, b.compared) || a.bare || b.bare) return true;
   // What may come next is not the launch itself, nor is a launch elsewhere.
   if ((a.launch && b.rumour) || (b.launch && a.rumour) || otherPlace(a, b)) return true;
+  if (a.preview && b.preview && a.preview !== b.preview) return true;
   // Two models from one maker, each with its own launch.
-  if ((a.launch || b.launch) && disjoint(a.models, b.models)) return true;
+  if ((a.launch || b.launch || a.preview || b.preview) && disjoint(a.models, b.models)) return true;
   if (a.sideline !== b.sideline && (a.sideline ? b : a).result) return true;
   // The same job title at two teams, given to two people.
   if (disjoint(a.appointee, b.appointee)) return true;
@@ -398,8 +553,8 @@ function vectorise(reports, ignored) {
 const OPTIONS = { rarityCap: 2.4, threshold: 0.31, mixedThreshold: 0.3, sameSource: 0.5, gapHours: 240, minShared: 2, pairWeight: 0.25,
   coreSize: 3,
   // One topic's search results share a subject; a mixed page needs stronger proof.
-  coreTopic: { share: 0.15, match: 0.3 }, coreMixed: { share: 0.25, match: 0.6 }, coreHits: 3, coreHours: 96, matchHours: 36, launchHours: 120,
-  sequelSide: 3, sequelGap: 8, oldShare: 0.6, newShare: 0.4, leak: 0.12 };
+  coreTopic: { share: 0.15, match: 0.32, rareWords: 2, rareMatch: 0.22 }, coreMixed: { share: 0.25, match: 0.6, rareWords: 2, rareMatch: 0.24 }, coreHits: 3, rareSize: 2, rareHours: 36, coreHours: 96, matchHours: 36, launchHours: 120,
+  sequelSide: 3, sequelGap: 8, oldShare: 0.6, newShare: 0.4, leak: 0.12, alike: 0.65, strayConflicts: 0.1 };
 
 const norm = vector => Math.sqrt([...vector.values()].reduce((sum, value) => sum + value * value, 0)) || 1;
 
@@ -427,6 +582,40 @@ function merge(a, b) {
     sources: new Set([...a.sources, ...b.sources]), facts: [...a.facts, ...b.facts], titles: [...a.titles, ...b.titles] };
 }
 
+const wordCounts = cluster => {
+  const count = new Map();
+  cluster.titles.forEach(terms => terms.forEach(term => count.set(term, (count.get(term) || 0) + 1)));
+  return count;
+};
+
+/**
+ * "Oocyte case takes a political turn", "minister on oocyte case": two reports
+ * worded differently, joined by words that no other story on the page uses.
+ */
+function joinOnRareWords(clusters, allowed, core) {
+  const all = clusters.map(cluster => ({ cluster, count: wordCounts(cluster) }));
+  const spread = new Map();
+  for (const { count } of all) for (const [term, n] of count) spread.set(term, (spread.get(term) || 0) + n);
+  const scoreOf = (a, b) => {
+    if (Math.min(a.cluster.members.length, b.cluster.members.length) > OPTIONS.rareSize || hoursApart(a.cluster, b.cluster) > OPTIONS.rareHours) return 0;
+    const rare = [...a.count].filter(([term, n]) => b.count.has(term) && !GENERIC.has(term) && !/^\d{1,2}$/.test(term) && spread.get(term) === n + b.count.get(term));
+    if (rare.length < core.rareWords) return 0;
+    const score = similarity(a.cluster, b.cluster);
+    return score >= core.rareMatch && allowed(a.cluster, b.cluster) ? score : 0;
+  };
+  for (;;) {
+    let top = { score: 0 };
+    for (let one = 0; one < all.length; one += 1) for (let two = one + 1; two < all.length; two += 1) {
+      const score = scoreOf(all[one], all[two]);
+      if (score > top.score) top = { score, one, two };
+    }
+    if (!top.score) return all.map(({ cluster }) => cluster);
+    const cluster = merge(all[top.one].cluster, all[top.two].cluster);
+    all[top.one] = { cluster, count: wordCounts(cluster) };
+    all.splice(top.two, 1);
+  }
+}
+
 /**
  * Second look at reports left on their own. A short or oddly worded headline
  * scores low on overall similarity, yet clearly belongs to a story when most of
@@ -438,7 +627,7 @@ function gather(found, allowed, core) {
   for (const cluster of found) {
     const at = clusters.findIndex(other => allowed(cluster, other) && (
       (hoursApart(cluster, other) <= OPTIONS.matchHours && cluster.facts.some(a => other.facts.some(b => sameCoverage(a, b))))
-      || (hoursApart(cluster, other) <= OPTIONS.launchHours && cluster.facts.some(a => other.facts.some(b => sameLaunch(a, b))))));
+      || (hoursApart(cluster, other) <= OPTIONS.launchHours && cluster.facts.some(a => other.facts.some(b => sameLaunch(a, b) || samePreview(a, b))))));
     if (at < 0) clusters.push(cluster);
     else clusters[at] = merge(clusters[at], cluster);
   }
@@ -458,17 +647,19 @@ function gather(found, allowed, core) {
   };
   const big = clusters.filter(cluster => cluster.members.length >= OPTIONS.coreSize);
   let rest = clusters.filter(cluster => cluster.members.length < OPTIONS.coreSize);
+  /** Share of a headline's words, by weight, that the story's headlines keep using. */
+  const fitOf = (terms, story) => {
+    const own = [...terms];
+    const hit = own.filter(term => coreOf(story).has(term));
+    const part = hit.reduce((sum, term) => sum + weigh(term), 0) / (own.reduce((sum, term) => sum + weigh(term), 0) || 1);
+    return hit.filter(term => !GENERIC.has(term)).length >= OPTIONS.coreHits ? part : 0;
+  };
   const added = new Map(big.map(cluster => [cluster, []]));
   rest = rest.filter(cluster => {
     let top = null;
     for (const story of big) {
       if (hoursApart(cluster, story) > OPTIONS.coreHours || !allowed(cluster, story)) continue;
-      const fits = cluster.titles.map(terms => {
-        const own = [...terms];
-        const hit = own.filter(term => coreOf(story).has(term));
-        const part = hit.reduce((sum, term) => sum + weigh(term), 0) / (own.reduce((sum, term) => sum + weigh(term), 0) || 1);
-        return hit.filter(term => !GENERIC.has(term)).length >= OPTIONS.coreHits ? part : 0;
-      });
+      const fits = cluster.titles.map(terms => fitOf(terms, story));
       const fit = Math.min(...fits);
       if (fit >= core.match && fit > (top?.fit || 0)) top = { fit, story };
     }
@@ -476,7 +667,7 @@ function gather(found, allowed, core) {
     return !top;
   });
   const out = big.map(story => added.get(story).reduce(merge, story));
-  return [...out, ...rest];
+  return joinOnRareWords([...out, ...rest], allowed, core);
 }
 
 /**
@@ -490,6 +681,11 @@ function splitSequels(cluster, list) {
   const { sequelSide, sequelGap, oldShare, newShare, leak } = OPTIONS;
   const shareOf = (part, term) => part.filter(row => row.terms.has(term)).length / part.length;
   const words = [...new Set(rows.flatMap(row => [...row.terms]))].filter(term => !GENERIC.has(term));
+  // Two halves that read alike are one story told over days, not two events.
+  const likeness = (x, y) => {
+    const [p, q] = [x, y].map(part => new Map(words.map(term => [term, shareOf(part, term)])));
+    return words.reduce((sum, term) => sum + p.get(term) * q.get(term), 0) / (norm(p) * norm(q));
+  };
   let best = null;
   for (let cut = sequelSide; cut <= rows.length - sequelSide; cut += 1) {
     if ((rows[cut].at - rows[cut - 1].at) / HOUR < sequelGap) continue;
@@ -497,6 +693,7 @@ function splitSequels(cluster, list) {
     const gone = words.filter(term => shareOf(before, term) >= oldShare && shareOf(after, term) <= leak).sort((a, b) => shareOf(before, b) - shareOf(before, a))[0];
     const fresh = words.filter(term => shareOf(after, term) >= newShare && shareOf(before, term) <= leak).sort((a, b) => shareOf(after, b) - shareOf(after, a))[0];
     if (!gone || !fresh) continue;
+    if (likeness(before, after) > OPTIONS.alike) continue;
     const strength = shareOf(before, gone) + shareOf(after, fresh);
     if (strength > (best?.strength || 0)) best = { strength, cut, gone, fresh };
   }
@@ -515,13 +712,18 @@ export function groupStoryReports(reports, { ignoreWords = [], threshold = ignor
   if (list.length < 2) return list.map(report => [report]);
   const ignored = new Set(ignoreWords.map(longNames).flatMap(storyWords));
   const topic = new Set(ignoreWords.length === 1 ? plainLetters(longNames(ignoreWords[0])).toLowerCase().split(/\s+/).filter(word => word && word !== 'fc') : []);
-  const named = nameOpponents(list.map(report => facts(String(report.title), topic)));
+  const named = nameOpponents(list.map(report => facts(String(report.title).replace(JOINED_MODEL, '$1 $2'), topic)));
   const known = ignored.size ? numberSeries(named) : named;
   let clusters = vectorise(list, ignored).map((vector, index) => {
     const at = Number(list[index].publishedAt) || 0;
     return { members: [index], vector, norm: norm(vector), from: at, to: at, sources: new Set([String(list[index].source || '').toLowerCase()]), facts: [known[index]], titles: [vector.titleTerms] };
   });
-  const allowed = (a, b) => !a.facts.some(left => b.facts.some(right => conflicts(left, right)));
+  // One oddly worded report must not cut a large story off from its other half.
+  const allowed = (a, b) => {
+    const most = Math.floor(a.facts.length * b.facts.length * OPTIONS.strayConflicts);
+    let found = 0;
+    return !a.facts.some(left => b.facts.some(right => conflicts(left, right) && (found += 1) > most));
+  };
   const scoreOf = (a, b) => { const score = similarity(a, b); return score >= threshold && allowed(a, b) ? score : 0; };
   // best[i] = strongest partner with a higher position; refreshed only when needed.
   const bestFor = index => {

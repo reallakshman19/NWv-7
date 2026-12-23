@@ -8,6 +8,7 @@ import ActionToast from '../components/planner/ActionToast.jsx';
 import DayPicker from '../components/planner/DayPicker.jsx';
 import PlanChoiceSheet from '../components/planner/PlanChoiceSheet.jsx';
 import PlannerIdeas from '../components/planner/PlannerIdeas.jsx';
+import PlannerTabs from '../components/planner/PlannerTabs.jsx';
 import PlannerItemForm from '../components/planner/PlannerItemForm.jsx';
 import { PlannerImportPreview, PlannerTransferSheet } from '../components/planner/PlannerTransfer.jsx';
 import { PlannerBoard, PlannerDayAgenda, PlannerGroups, PlannerWeekNav, PlannerWeekStrip } from '../components/planner/PlannerWeek.jsx';
@@ -440,6 +441,9 @@ function SwipeableItem({ item, dateKey, onRemove, onDone, selectable, selected, 
 
 const DEFAULT_CONTROLS = { query: '', category: 'all', dateWindow: 'all', sortMode: 'date' };
 
+const ALL_IDEAS = { type: 'all', day: 'all' };
+const countItems = groups => groups.reduce((sum, group) => sum + group.items.length, 0);
+
 function MyPlannerPage() {
     const shellRuntimeProps = useShellRuntimeProps();
     const {
@@ -502,12 +506,16 @@ function MyPlannerPage() {
     const [weekStart, setWeekStart] = useState(undefined);
     const [pickedDay, setPickedDay] = useState('');
     const [searching, setSearching] = useState(false);
+    const [tab, setTab] = useState('week');
+    const [ideaFilter, setIdeaFilter] = useState(ALL_IDEAS);
     const [form, setForm] = useState(null);
     const [transferOpen, setTransferOpen] = useState(false);
     const [ideaMenu, setIdeaMenu] = useState(null);
     const [dragged, setDragged] = useState(null);
 
     const week = useMemo(() => getPlannerWeek(plannerGroups, { weekStart }), [plannerGroups, weekStart]);
+    // The other tabs always count from today, also while a later week is open.
+    const fromToday = useMemo(() => getPlannerWeek(plannerGroups), [plannerGroups]);
     const selectedDay = week.days.find(day => day.dateKey === pickedDay) || week.days.find(day => day.dateKey === week.firstDay);
     const isEmpty = plannerViewModel.totalCount === 0;
     const planActions = useMemo(() => ({ isPlanned: () => false, openMenu: setIdeaMenu }), []);
@@ -570,14 +578,16 @@ function MyPlannerPage() {
         </button>
     );
 
-    const ideas = <PlannerIdeas items={upAheadSuggestions} onPlan={planIdea} day={isDesktop ? undefined : selectedDay.dateKey}
-        draggable={canDrag} onDragStart={startDrag} onDragEnd={endDrag} />;
-    const otherItems = <>
-        <PlannerGroups title="Later" groups={week.later} renderItem={renderItem} today={week.today} />
-        <PlannerGroups title="No date" groups={week.undated} renderItem={renderItem} today={week.today} open />
-        <PlannerGroups title="History" groups={week.history} renderItem={renderItem} today={week.today}
-            open={!isEmpty && week.history.length === plannerGroups.length} />
-    </>;
+    const ideas = side => <PlannerIdeas items={upAheadSuggestions} onPlan={planIdea} filter={ideaFilter} onFilter={setIdeaFilter} side={side}
+        draggable={side && canDrag} onDragStart={startDrag} onDragEnd={endDrag} />;
+    const showIdeasFor = day => { setIdeaFilter({ type: 'all', day }); setTab('ideas'); };
+    const { later, undated, history } = fromToday;
+    const tabs = [
+        { id: 'week', label: 'Week', count: countItems(fromToday.days) },
+        { id: 'ideas', label: 'Ideas', count: upAheadSuggestions.length },
+        { id: 'later', label: 'Later', count: countItems(later) + countItems(undated) },
+        { id: 'history', label: 'History', count: countItems(history) },
+    ];
 
     return (
         <PlanActionsContext.Provider value={planActions}>
@@ -589,13 +599,14 @@ function MyPlannerPage() {
                 <PlannerRecoveryNotice recovery={plannerRecovery} error={plannerRecoveryError}
                     onRestore={restoreRecoveredPlannerEntries} onDownload={downloadPlannerRecovery} onRetry={recoverOldPlannerEntries}/>
 
+                {!searching && <PlannerTabs tabs={tabs} active={tab} onSelect={setTab} />}
                 <div className="nw-toolbar">
                     <button type="button" className="nw-btn nw-btn--primary" onClick={() => setForm({ date: selectedDay.dateKey })}>+ Add item</button>
-                    {!isEmpty && <button type="button" className="nw-btn" aria-expanded={searching} onClick={() => (searching ? closeSearch() : setSearching(true))}>{searching ? 'Back to week' : 'Search'}</button>}
+                    {!isEmpty && <button type="button" className="nw-btn" aria-expanded={searching} onClick={() => (searching ? closeSearch() : setSearching(true))}>{searching ? 'Close search' : 'Search'}</button>}
                     <button type="button" className="nw-btn" onClick={() => setTransferOpen(true)}>Transfer</button>
                 </div>
 
-                {searching ? <>
+                {searching ? <div>
                     <PlannerControlsPanel
                         viewModel={plannerViewModel}
                         controls={plannerControls}
@@ -615,21 +626,27 @@ function MyPlannerPage() {
                         <header className="nw-day__header"><h3>{plannerDayName(group.dateKey)}</h3></header>
                         {group.items.map(item => renderItem(item, group.dateKey))}
                     </section>)}
-                </> : isDesktop ? <div className="nw-planner__columns">
+                </div> : <div id="planner-panel" role="tabpanel" aria-labelledby={`planner-tab-${tab}`}>
+                {tab === 'ideas' ? ideas(false) : tab === 'later' ? <>
+                    <PlannerGroups title="Later" groups={later} renderItem={renderItem} today={week.today}
+                        empty={undated.length ? '' : 'Nothing planned after the next 7 days.'} />
+                    <PlannerGroups title="No date" groups={undated} renderItem={renderItem} today={week.today} />
+                </> : tab === 'history' ? <PlannerGroups title="History" groups={history} renderItem={renderItem} today={week.today}
+                    empty="Past items will appear here. They are never deleted automatically." />
+                : isDesktop ? <div className="nw-planner__columns">
                     <div className="nw-planner__plan">
                         <PlannerWeekNav week={week} onWeekStart={setWeekStart} />
                         {isEmpty && <div className="nw-empty"><p>Your planner is empty. Add your own item, or drag an idea onto a day.</p></div>}
                         <PlannerBoard week={week} renderItem={renderItem} onAdd={date => setForm({ date })} onDropDay={dropOnDay} dragging={Boolean(dragged)} />
-                        {otherItems}
                     </div>
-                    {ideas}
+                    {ideas(true)}
                 </div> : <>
                     <PlannerWeekNav week={week} onWeekStart={setWeekStart} />
                     <PlannerWeekStrip week={week} selectedDay={selectedDay.dateKey} onSelect={setPickedDay} />
-                    <PlannerDayAgenda day={selectedDay} week={week} renderItem={renderItem} onAdd={date => setForm({ date })} onSelect={goToDay} isEmpty={isEmpty} />
-                    {ideas}
-                    {otherItems}
+                    <PlannerDayAgenda day={selectedDay} week={week} renderItem={renderItem} onAdd={date => setForm({ date })} onSelect={goToDay} isEmpty={isEmpty}
+                        ideaCount={upAheadSuggestions.filter(item => item.planDate === selectedDay.dateKey).length} onShowIdeas={showIdeasFor} />
                 </>}
+                </div>}
 
                 <PlannerItemInspectorPanel
                     detail={inspectedPlannerDetail}

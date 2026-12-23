@@ -24,6 +24,8 @@
 /* The app keeps a dark page behind its light theme, so this page paints its own, edge to edge. */
 [data-theme="light"] .ms { min-height: 100vh; background: var(--bg-primary); box-shadow: 0 0 0 100vmax var(--bg-primary); clip-path: inset(0 -100vmax); }
 @media (min-width: 768px) { .app-shell:has(.ms) { max-width: 100%; } }
+/* The app's outer boxes hide what sticks out sideways. Clipping does the same and lets the tab row stay in view. */
+:is(html, html[data-layout-mode='desktop']) :is(#root, .app, .app-shell):has(.ms) { overflow: visible; overflow-x: clip; }
 html[data-layout-mode='desktop'] .ms { padding-top: 84px; }
 
 .ms *, .ms *::before { box-sizing: border-box; }
@@ -56,7 +58,14 @@ html[data-layout-mode='desktop'] .ms { padding-top: 84px; }
 .ms-head p { flex: 1; color: var(--text-secondary); }
 .ms-tabs, .ms-subs { position: relative; display: flex; overflow-x: auto; scrollbar-width: none; }
 .ms-tabs::-webkit-scrollbar, .ms-subs::-webkit-scrollbar { display: none; }
-.ms-tabs { margin-top: 8px; border-bottom: 1px solid var(--ms-line); }
+/* The tabs and the Refresh button stay in view while the page scrolls. */
+.ms-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; margin: 8px -16px 0; padding: 0 16px; border-bottom: 1px solid var(--ms-line); background: color-mix(in srgb, var(--bg-primary) 82%, transparent); backdrop-filter: blur(16px); }
+html[data-layout-mode='desktop'] .ms-bar { top: 55px; }
+.ms-tabs { flex: 1; min-width: 0; }
+.ms .ms-refresh { flex: none; min-width: 44px; padding: 0 10px; border-color: transparent; background: none; color: var(--ms-link); }
+.ms-refresh[aria-busy=true] svg { animation: ms-turn .8s linear infinite; }
+@keyframes ms-turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .ms-refresh[aria-busy=true] svg { animation: none; opacity: .4; } }
 .ms-subs { gap: 6px; padding-top: 10px; }
 .ms-tabs a, .ms-subs a { flex: none; display: flex; align-items: center; min-height: 40px; padding: 0 14px; }
 .ms-tabs a[aria-current] { font-weight: 600; box-shadow: inset 0 -2px var(--ms-link); }
@@ -152,6 +161,7 @@ html[data-layout-mode='desktop'] .ms { padding-top: 84px; }
   .ms-status footer a, .ms h2 > a { display: inline-flex; align-items: center; min-height: 44px; }
   .ms h2 > a { margin-block: -12px; }
   .ms { padding-inline: 12px; }
+  .ms-bar { margin-inline: -12px; padding-inline: 12px 4px; }
   .ms-head p { order: 1; flex-basis: 100%; font-size: 12px; }
   .ms-head h1 { flex: 1; }
   .ms-tabs a { padding: 0 10px; }

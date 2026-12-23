@@ -934,3 +934,20 @@
 .ua-horizon__count{margin-left:4px;opacity:.85}
 .up-ahead-page .ua-related-listings>summary{min-height:44px;display:flex;align-items:center}
 .up-ahead-page .ua-related-listings a{color:var(--nw-accent-text)}
+
+/* Search across the tabs */
+.ua-search { display: flex; gap: 8px; margin: 0 16px; }
+.ua-search input {
+  flex: 1; min-width: 0; max-width: 520px; min-height: 44px; padding: 0 14px; border: 1px solid var(--border-default, rgba(139,148,158,.4)); border-radius: 22px;
+  background: var(--bg-secondary); color: var(--text-primary); font: inherit; font-size: 16px;
+}
+.ua-search input:focus-visible { outline: 2px solid var(--nw-accent-text); outline-offset: 1px; }
+.ua-search input::-webkit-search-cancel-button { display: none; }
+.ua-search-group { margin-top: 18px; }
+.ua-search-group h2 { margin: 0 0 8px; font-size: 1rem; }
+.ua-search-group h2 span { color: var(--text-secondary); font-weight: 400; }
+
+/* A small picture beside the title */
+.ua-card-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.ua-card-title h3 { min-width: 0; }
+.ua-card-picture { flex: none; width: 72px; height: 72px; margin-top: 8px; border-radius: 10px; object-fit: cover; background: var(--bg-secondary); }

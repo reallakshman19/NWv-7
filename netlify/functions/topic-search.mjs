@@ -13,6 +13,8 @@ const LANGUAGES = new Set(['en', 'ta', 'hi']);
 const TYPES = new Set(['', 'person', 'team', 'company', 'place', 'story']);
 const HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: HEADERS });
+// A browser sets Origin itself; a page cannot change it.
+const PREFLIGHT = { 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
 
 const clean = (value, max) => String(value).normalize('NFKC').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const terms = value => (Array.isArray(value) ? value : []).slice(0, 8).filter(term => typeof term === 'string').map(term => clean(term, 60)).filter(Boolean);
@@ -61,19 +63,31 @@ async function readLimited(stream, limit) {
   }
 }
 
-export async function serveTopicSearch(request, { fetcher = fetch, now = Date.now() } = {}) {
+/** `origins`: other sites whose pages may search here, such as this app on GitHub Pages. */
+export async function serveTopicSearch(request, { origins = [], ...options } = {}) {
+  const origin = request.headers.get('origin');
+  const partner = origins.includes(origin);
+  const response = partner && request.method === 'OPTIONS'
+    ? new Response(null, { status: 204, headers: PREFLIGHT })
+    : await search(request, partner, options);
+  if (origins.length) response.headers.set('Vary', 'Origin');
+  if (partner) response.headers.set('Access-Control-Allow-Origin', origin);
+  return response;
+}
+
+async function search(request, partner, { fetcher = fetch, now = Date.now() }) {
   if (request.method !== 'POST') return reply(405, { code: 'method_not_allowed' });
-  // For this site's own pages only, so others cannot use it as a relay.
-  if (request.headers.get('sec-fetch-site') !== 'same-origin') return reply(403, { code: 'same_site_only' });
+  // For this app's own pages only, so others cannot use it as a relay.
+  if (!partner && request.headers.get('sec-fetch-site') !== 'same-origin') return reply(403, { code: 'same_site_only' });
   if (!/^application\/json\b/i.test(request.headers.get('content-type') || '')) return reply(415, { code: 'json_only' });
-  let search = null;
+  let wanted = null;
   try {
     const text = request.body ? await readLimited(request.body, MAX_REQUEST) : null;
-    search = text && readSearchRequest(JSON.parse(text));
+    wanted = text && readSearchRequest(JSON.parse(text));
   } catch { /* handled below */ }
-  if (!search) return reply(400, { code: 'invalid_topic' });
+  if (!wanted) return reply(400, { code: 'invalid_topic' });
   try {
-    const response = await fetcher(buildTopicQuery(search.query, search.options), {
+    const response = await fetcher(buildTopicQuery(wanted.query, wanted.options), {
       redirect: 'error', signal: AbortSignal.timeout(6_000), headers: { Accept: 'application/rss+xml' },
     });
     if (!response.ok || !response.body) return reply(response.status === 429 ? 503 : 502, { code: 'search_unavailable' });

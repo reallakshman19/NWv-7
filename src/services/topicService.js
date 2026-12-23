@@ -2,14 +2,12 @@ import { buildTopicQuery } from '../utils/topicQueryBuilder.js';
 import { fetchAndParseFeed } from './rssAggregator.js';
 import { updateTopicLastFetched } from '../utils/storage.js';
 import { followingWindowMs } from './followingDesk.js';
-import { canSearchPrivately } from './followingSchedule.js';
+import { topicSearchUrl } from './followingSchedule.js';
 import { inferTopicCountryEdition } from '../utils/topicCountryInference.js';
 import { makeEnvelope } from '../data/dataEnvelope.js';
 
-const TOPIC_SEARCH_URL = '/api/public/topic-search';
-
-async function searchThroughOwnSite(query, options, timeRange, signal) {
-    const response = await fetch(TOPIC_SEARCH_URL, {
+async function searchThroughOwnService(service, query, options, timeRange, signal) {
+    const response = await fetch(service, {
         method: 'POST', signal, cache: 'no-store', credentials: 'omit', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query, country: options.country, lang: options.lang, type: options.type || '', timeRange,
             includeTerms: options.includeTerms || [], excludeTerms: options.excludeTerms || [] }),
@@ -73,8 +71,9 @@ export async function fetchTopicNews(topic, { recordCheck = true, signal } = {})
         const now = Date.now();
         const hours = Math.ceil(maxAge / 3_600_000);
         const searchWindow = hours % 24 === 0 ? `${hours / 24}d` : `${hours}h`;
-        const articles = canSearchPrivately()
-            ? await searchThroughOwnSite(query, { ...inferTopicCountryEdition(query), ...topic?.options }, searchWindow, signal)
+        const service = topicSearchUrl();
+        const articles = service
+            ? await searchThroughOwnService(service, query, { ...inferTopicCountryEdition(query), ...topic?.options }, searchWindow, signal)
             : await fetchAndParseFeed(buildTopicQuery(query, { ...topic?.options, timeRange: searchWindow }), 'following', { acceptEmpty: true, bypassCache: true, signal });
         if (recordCheck && topic?.id) updateTopicLastFetched(topic.id);
         const filteredArticles = (Array.isArray(articles) ? articles : []).filter(article => {

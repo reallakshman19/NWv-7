@@ -126,6 +126,8 @@ function categorySectionKey(category) {
   return map[value] || value || 'events';
 }
 
+const DAY_LABEL = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+
 function getDayLabel(dateKey) {
   const [year, month, day] = dateKey.split('-').map(Number);
   const date = new Date(year, month - 1, day);
@@ -136,7 +138,7 @@ function getDayLabel(dateKey) {
   tomorrow.setDate(tomorrow.getDate() + 1);
   if (date.getTime() === today.getTime()) return 'Today';
   if (date.getTime() === tomorrow.getTime()) return 'Tomorrow';
-  return date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  return DAY_LABEL.format(date);
 }
 
 function formatPlanLabel(dateKey) {
@@ -204,7 +206,7 @@ function generateWeeklyPlan(timeline = []) {
 }
 
 // Published facts that the tabs filter by.
-const FILTER_FIELDS = ['severity', 'hazard', 'filmLanguage', 'releaseFormats', 'platforms', 'eventType', 'posterUrl'];
+const FILTER_FIELDS = ['severity', 'hazard', 'filmLanguage', 'releaseFormats', 'platforms', 'eventType', 'posterUrl', 'imageUrl'];
 const filterFacts = item => Object.fromEntries(FILTER_FIELDS.filter(key => item[key]).map(key => [key, item[key]]));
 
 function buildLegacyDisplayFromRanked(items = [], meta = {}) {

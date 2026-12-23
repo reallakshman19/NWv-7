@@ -1,8 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useDeferredValue, useMemo, useState } from 'react';
 import Header, { DataStatePill } from '../components/Header';
 import { ImageCard } from '../components/ImageCard';
 import ProgressBar from '../components/ProgressBar';
-import RetailOffersPanel from '../components/up-ahead/RetailOffersPanel.jsx';
+import RetailOffersPanel, { RetailFlyerCards, RetailOfferCards } from '../components/up-ahead/RetailOffersPanel.jsx';
+import CardPicture from '../components/up-ahead/CardPicture.jsx';
+import { UpAheadSearchBox, UpAheadSearchResults } from '../components/up-ahead/UpAheadSearch.jsx';
+import { searchUpAhead, searchWords } from '../services/upAheadSearch.js';
 import { useRetailOffers } from '../hooks/useRetailOffers.js';
 import { selectRetailOffers } from '../services/retailOffers.js';
 import LocalCoverage from '../components/up-ahead/LocalCoverage.jsx';
@@ -34,7 +37,7 @@ import HorizonSection from '../components/up-ahead/HorizonSection.jsx';
 import './UpAhead.css';
 import {useCivicNotices} from '../features/civic/useCivicNotices.js';
 import {civicViews} from '../features/civic/civicProjection.js';
-import {CivicPanel} from '../features/civic/CivicPanel.jsx';
+import {CivicPanel,NoticeCard} from '../features/civic/CivicPanel.jsx';
 import {useHealthScope} from '../components/observability/useHealthScope.js';
 
 const {
@@ -209,7 +212,10 @@ function GridSection({
               {isOffer && <span style={{ fontSize: '1.2rem' }}>🏷️</span>}
             </div>
           </div>
-          <h3 className="modern-card__title" style={{ marginTop: '8px' }}>{sanitizeHtmlText(item.title)}</h3>
+          <div className="ua-card-title">
+            <h3 className="modern-card__title" style={{ marginTop: '8px' }}>{sanitizeHtmlText(item.title)}</h3>
+            <CardPicture src={item.imageUrl} />
+          </div>
           <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '8px 0', flex: 1 }}>
             {sanitizeHtmlText(item.description || 'No description available.', { maxLength: 200 })}
           </p>
@@ -280,7 +286,7 @@ function UpAheadPage() {
     loading,
     isRefreshing,
     loadingPhase,
-    view,
+    view: savedView,
     showDiagnostics,
     pullDistance,
 
@@ -305,7 +311,7 @@ function UpAheadPage() {
     laterItems,
     beyondCounts,
 
-    setView,
+    setView: openView,
     setShowDiagnostics,
     loadData,
     handleAddToPlan,
@@ -319,6 +325,11 @@ function UpAheadPage() {
     planOnDay,
   } = useUpAheadPageViewModel();
   const [menuItem, setMenuItem] = useState(null);
+  // A search replaces the tab's content until it is cleared or a tab is opened.
+  const [search, setSearch] = useState('');
+  const query = useDeferredValue(search);
+  const view = searchWords(search).length ? 'search' : savedView;
+  const setView = next => { setSearch(''); openView(next); };
   const planActions = useMemo(() => ({ isPlanned, openMenu: setMenuItem }), [isPlanned]);
 
   const placesFor=tab=>tabPlaces(upAheadSettings,tab);
@@ -338,7 +349,7 @@ function UpAheadPage() {
   };
   const placeBar=(tab,children)=><PlaceBar key={tab||'main'} tab={tab} upAhead={upAheadSettings} onChange={updateUpAhead}>{children}</PlaceBar>;
   // Alerts and Civics may use different cities; load both and split by city.
-  const civicState=useCivicNotices({locations:[...new Set([...placesFor('alerts'),...placesFor('civics')])],enabled:view==='feed'||view==='alerts'});
+  const civicState=useCivicNotices({locations:[...new Set([...placesFor('alerts'),...placesFor('civics')])],enabled:['feed','alerts','search'].includes(view)});
   const inPlaces=(rows,tab,field)=>{const names=placesFor(tab).map(name=>String(name).toLowerCase());return (rows||[]).filter(row=>names.includes(String(row[field]).toLowerCase()));};
   const civicsFor=tab=>civicViews(inPlaces(civicState.items,tab,'city'),civicItems,combinedAlerts,upAheadSettings?.categories)[tab];
   const civicView={alerts:civicsFor('alerts'),civics:civicsFor('civics')};
@@ -353,13 +364,32 @@ function UpAheadPage() {
 
   const shoppingEnabled=upAheadSettings?.categories?.shopping!==false;
   const retailState=useRetailOffers(retailRefreshKey,shoppingEnabled);
-  const retailCounts=useMemo(()=>{
-    if(!shoppingEnabled||!retailState.snapshot)return {online:0,offline:0};
-    try{return Object.fromEntries(['online','offline'].map(channel=>[channel,selectRetailOffers(retailState.snapshot,{locations:offerPlaces,channel,now:retailState.now}).length]));}
-    catch{return {online:0,offline:0};}
+  const retailRows=useMemo(()=>{
+    if(!shoppingEnabled||!retailState.snapshot)return {online:[],offline:[]};
+    try{return Object.fromEntries(['online','offline'].map(channel=>[channel,selectRetailOffers(retailState.snapshot,{locations:offerPlaces,channel,now:retailState.now})]));}
+    catch{return {online:[],offline:[]};}
   },[shoppingEnabled,retailState.snapshot,retailState.now,offerPlaces]);
-  const onlineOfferCount=onlineOffers.length+retailCounts.online;
-  const offlineOfferCount=offlineOffers.length+retailCounts.offline;
+  const onlineOfferCount=onlineOffers.length+retailRows.online.length;
+  const offlineOfferCount=offlineOffers.length+retailRows.offline.length;
+
+  const findGroups=()=>{
+    // One notice can be on both the Alerts and the Civics tab.
+    const once=rows=>[...new Map(rows.map(row=>[row.occurrenceKey||row.id||row,row])).values()];
+    const find=(label,lists,render)=>({label,render,items:searchUpAhead(once(lists.flatMap(list=>list||[])),query)});
+    const cards=isOffer=>items=><GridSection items={items} colorClass={isOffer?'type-shopping':'type-event'} isOffer={isOffer} onAddToPlan={handleAddToPlan} />;
+    const pictures=items=><EntertainmentStyleGrid items={items} onAddToPlan={handleAddToPlan} />;
+    return [
+      find('Events',[eventItems,laterItems?.events],cards(false)),
+      find('Releases',[movieCards,laterItems?.movies],pictures),
+      find('Offers',[onlineOffers,offlineOffers,laterItems?.onlineOffers,laterItems?.offlineOffers],cards(true)),
+      find('Shop prices and flyers',[retailRows.online,retailRows.offline],items=><>
+        <RetailFlyerCards items={items.filter(row=>row.kind==='flyer')} onAddToPlan={handleAddToPlan} />
+        <RetailOfferCards items={items.filter(row=>row.kind!=='flyer')} onAddToPlan={handleAddToPlan} /></>),
+      find('Alerts and civics',[civicView.alerts,civicView.civics],items=><div className="civic-v2-grid">{items.map((row,i)=>
+        <NoticeCard key={row.id||row.link||i} row={row} now={civicState.now} onAddToPlan={handleAddToPlan} />)}</div>),
+      find('Holidays',[festivalCards,laterItems?.festivals],pictures),
+    ];
+  };
 
   const handleRefresh = () => { setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: false }); };
   const handleForceRefresh = () => { setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: true }); };
@@ -432,6 +462,7 @@ function UpAheadPage() {
           </div>
         )}
 
+        <UpAheadSearchBox value={search} onChange={setSearch} />
         <div className="ua-view-toggle scrollable-tabs">
           <button className={`ua-toggle-btn ${view === 'plan' ? 'active' : ''}`} onClick={() => setView('plan')} title="Suggested">✨ Suggested</button>
           <button className={`ua-toggle-btn ${view === 'offers' ? 'active' : ''}`} onClick={() => setView('offers')} title="Offers">🏷️ Offers{(onlineOfferCount + offlineOfferCount) > 0 && <span className="ua-tab-count">{onlineOfferCount + offlineOfferCount}</span>}</button>
@@ -496,6 +527,8 @@ function UpAheadPage() {
             </section>
           </aside>
         )}
+
+        {view === 'search' && <UpAheadSearchResults query={query} groups={findGroups()} loading={loading || civicState.loading || retailState.loading} />}
 
         {view === 'plan' && (
           <div className="ua-tab-view">

@@ -38,6 +38,7 @@ from urllib.parse import urlencode, urlsplit
 from fetch_tmdb_releases import fetch_tmdb_releases
 from enrich_upahead_contract import RETENTION_POLICY, merge_upahead_snapshot
 from upahead_place_files import HOME_CITIES, in_main_file, publish_place_files
+from story_media import safe_image
 from upahead_places import CITIES, STATE_CODES, find_place, places_named_in, region_code
 from upahead_local_policy import announces_fare_sale, classify_retail_offer, explicit_city, source_authority
 from upahead_disaster_alerts import SOURCE_ID as DISASTER_SOURCE, collect_disaster_alerts
@@ -53,13 +54,15 @@ THIS_YEAR = datetime.now().year
 # Public feeds are asked gently: one request at a time per host with a pause, each
 # address once per run, and nothing more from a host that asks us to stop.
 HOST_PAUSE_SECONDS = 1.2
+# No answer or a server error this often in a row counts as a refusal too.
+HOST_FAILURE_LIMIT = 3
 SKIPPED = 'Skipped: this source asked for fewer requests'
 _feeds, _hosts, _hosts_lock = {}, {}, threading.Lock()
 
 
 def _host_state(url):
     with _hosts_lock:
-        return _hosts.setdefault(urlsplit(url).netloc, dict(lock=threading.Lock(), last=0.0, refused=False))
+        return _hosts.setdefault(urlsplit(url).netloc, dict(lock=threading.Lock(), last=0.0, refused=False, failures=0))
 
 
 def _safe_feed_parse(url, timeout=8):
@@ -76,16 +79,20 @@ def _request_feed(url, timeout, host):
     """The parsed feed, or the error that every user of this address should report."""
     error = RuntimeError(SKIPPED)
     for attempt in range(2):
-        if host['refused']:
+        if host['refused'] or host['failures'] >= HOST_FAILURE_LIMIT:
             return error
         time.sleep(max(0, host['last'] + HOST_PAUSE_SECONDS - time.monotonic()))
+        host['failures'] += 1  # Until the source answers.
         try:
             # Per-request timeout; do not mutate the process-wide socket timeout.
             response = requests.get(url, timeout=timeout, headers={
                 'User-Agent': 'NewsWeather-UpAhead/1.0 (public RSS planner)',
                 'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml',
             })
-            host['refused'] = getattr(response, 'status_code', 200) == 429
+            status = getattr(response, 'status_code', 200)
+            host['refused'] = status == 429
+            if status < 500:
+                host['failures'] = 0
             response.raise_for_status()
             feed = feedparser.parse(response.content)
             if not feed.entries and (feed.get('bozo') or not feed.get('version')):
@@ -414,6 +421,18 @@ def with_last_checks(rows, previous, ts):
     return {**kept, **{key: row for key, row in rows.items() if key not in kept or not was_skipped(row)}}
 
 
+def feed_image(entry):
+    """A small picture the feed itself offers, or None. Large ones are left out."""
+    for row in [*(entry.get('media_thumbnail') or []), *(entry.get('media_content') or [])]:
+        url = str(row.get('url') or '')
+        # This publisher serves the same picture at 400 pixels wide.
+        small = re.sub(r'^(https://www\.hindustantimes\.com/ht-img/img/\d{4}/\d\d/\d\d)/1600x900/(?:logo/)?', r'\1/400x225/', url)
+        width = str(row.get('width') or '')
+        if small != url or (width.isdigit() and int(width) <= 640):
+            return safe_image(small) or None
+    return None
+
+
 def fetch_category_items(category: str, location: str, feeds: list, ts: int) -> tuple[list, dict]:
     results, source_health = [], {}
     locality_meta = LOCATION_LOCALITY.get(location, {'city': None, 'region': None, 'localityScore': 0.3})
@@ -497,6 +516,8 @@ def fetch_category_items(category: str, location: str, feeds: list, ts: int) -> 
                     'localityScore': locality_meta['localityScore'],
                     'language':     'en',
                 }
+                if image := feed_image(entry):
+                    item['imageUrl'] = image
                 if retail_scope:
                     item.update(retail_scope)
                 item['id'] = make_story_id(item)
