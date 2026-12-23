@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import DataStateBoundary from '../components/DataStateBoundary.jsx';
 import { TopicSearch } from '../components/TopicSearch.jsx';
 import { FollowingStories, TopicLookup } from '../components/FollowingStories.jsx';
+import { SearchList } from '../components/following/SearchList.jsx';
 import { plural } from '../components/following/followingLabels.js';
 import { useFollowingTabViewModel } from '../viewModels/useFollowingTabViewModel.js';
 import { followingWindowLabel } from '../services/followingDesk.js';
@@ -28,7 +29,9 @@ function SearchNotice({ onChoose }) {
 
 function TopicBlock({ topic, desk, status, unreadOnly, vm }) {
     const stories = (desk?.all || []).filter(story => !unreadOnly || !story.read);
-    const last = vm.searchState.topics[topic.id];
+    const own = vm.searchState.topics[topic.id];
+    const listed = vm.searchList?.topics[topic.id];
+    const last = listed?.at > (own?.failures ? 0 : own?.at || 0) ? listed : own;
     return (
         <section className="following-block">
             <header>
@@ -36,7 +39,7 @@ function TopicBlock({ topic, desk, status, unreadOnly, vm }) {
                 {desk?.unread > 0 && <strong className="following-count">{desk.unread} to read</strong>}
             </header>
             <p className="following-note">{topic.options?.paused ? 'Paused. ' : ''}{desk ? `${plural(desk.all.length, 'story', 'stories')} from ${plural(desk.reportCount, 'report')}` : 'Sorting reports into stories…'}
-                {status?.status === 'checking' ? ' · searching…' : last?.failures ? ' · last web search failed, will try again later' : last ? ` · searched ${storyAge(last.at, vm.now).toLowerCase()}` : ''}</p>
+                {status?.status === 'checking' ? ' · searching…' : last?.failures ? ' · last web search failed, will try again later' : last ? ` · searched ${storyAge(last.at, vm.now).toLowerCase()}` : listed ? ' · first search soon' : ''}</p>
             {stories.length > 0 ? <>
                 <FollowingStories stories={stories.slice(0, PER_TOPIC)} topicId={topic.id} leadFirst onRead={vm.addToHistory} onMark={vm.mark} />
                 {stories.length > PER_TOPIC && <Link className="following-more" to={`/following/${topic.id}`}>See all {stories.length} stories ›</Link>}
@@ -83,7 +86,7 @@ function AlertSettings({ vm }) {
             </div>}
             {vm.autoSearch ? <label className="following-check"><input type="checkbox" checked={vm.searchState.informed && !vm.searchState.manual}
                 onChange={event => vm.confirmSearch(!event.target.checked)} /> Search my topics about every 30 minutes</label>
-                : <p className="following-note">On this copy of the site, topics update from news already loaded. Search more sources sends the topic’s words to Google News through public relay services.</p>}
+                : <p className="following-note">{vm.searchList ? '' : 'On this copy of the site, topics update from news already loaded. '}Search more sources sends the topic’s words to Google News through public relay services.</p>}
         </section>
     );
 }
@@ -172,6 +175,7 @@ export default function FollowingPage() {
                             ))}
                         </ul>
                     </section>
+                    {vm.searchList && <SearchList list={vm.searchList} topics={topics} />}
                     <AlertSettings vm={vm} />
                 </aside>}
             </main>

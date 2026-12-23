@@ -8,15 +8,18 @@ import TopicDetail from './TopicDetail.jsx';
 import { TopicProvider, useTopics } from '../context/TopicContext.jsx';
 import { FOLLOWING_CACHE_KEY } from '../services/followingDesk.js';
 import { FOLLOWING_ALERTS_KEY } from '../services/followingWatch.js';
+import { LIST_PAGE, TOPIC_STORE, readList, readResults } from '../services/topicStore.js';
 
 const fixtures = vi.hoisted(() => ({
-  topics: [], articles: {}, fetch: vi.fn(), buzz: vi.fn(), hub: vi.fn(), refresh: vi.fn(), notify: vi.fn(), history: new Set(),
+  topics: [], articles: {}, fetch: vi.fn(), buzz: vi.fn(), hub: vi.fn(), store: vi.fn(), refresh: vi.fn(), notify: vi.fn(), history: new Set(),
 }));
 
 vi.mock('../context/NewsContext.jsx', () => ({
   useNews: () => ({ newsData: fixtures.articles, loading: false, refreshNews: fixtures.refresh }),
 }));
 vi.mock('../services/topicService.js', () => ({ fetchTopicNews: fixtures.fetch }));
+// Never the real repository: its contents change all day.
+vi.mock('../services/topicStore.js', async original => ({ ...(await original()), loadTopicStore: fixtures.store }));
 vi.mock('../adapters/buzzRetentionFetcher.js', () => ({ loadBuzzRetainedSnapshot: fixtures.buzz, loadHubRetainedSnapshot: fixtures.hub }));
 vi.mock('../utils/storage.js', () => ({
   getSettings: () => ({ followedTopics: fixtures.topics, topicNotifications: false }),
@@ -65,6 +68,7 @@ beforeEach(() => {
   fixtures.fetch.mockReset();
   fixtures.buzz.mockReset().mockResolvedValue({ ok: false });
   fixtures.hub.mockReset().mockResolvedValue({ ok: false });
+  fixtures.store.mockReset().mockResolvedValue(null);
   fixtures.refresh.mockReset();
   fixtures.notify.mockReset();
   fixtures.history.clear();
@@ -285,6 +289,56 @@ describe('Following stories', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  describe('with a public topic list', () => {
+    const chess = { id: 'chess', name: 'Chess', query: 'Chess', options: { timeRange: '7d' } };
+    const found = (search, reports, hoursAgo = 2) => ({ search, checkedAt: Date.now() - hoursAgo * 3_600_000, reports: reports.map(row => ({ ...row, source: 'Desk' })) });
+    const stored = (list, topics = []) => ({ version: list + topics.length, listed: readList(list), found: readResults({ topics }) });
+
+    it('shows what was found while the app was closed, sending nothing', async () => {
+      fixtures.topics = [tcs, chess];
+      fixtures.store.mockResolvedValue(stored('TCS', [found('TCS', [makeStory('TCS wins port order', 'port')])]));
+      open();
+      expect(await screen.findByRole('link', { name: 'TCS wins port order' })).toBeTruthy();
+      expect(screen.getByText(/1 story from 1 report · searched 2h ago/)).toBeTruthy();
+      expect(screen.getByText(/Not on it:/).textContent).toContain('Not on it: Chess.');
+      expect(fixtures.fetch).not.toHaveBeenCalled();
+      cleanup();
+      fixtures.store.mockRejectedValue(new Error('offline'));
+      open();
+      expect(screen.getByRole('link', { name: 'TCS wins port order' })).toBeTruthy();
+    });
+
+    it('fills a topic as soon as it is followed, but not one that is paused', async () => {
+      fixtures.topics = [{ ...tcs, options: { ...tcs.options, paused: true } }];
+      fixtures.store.mockResolvedValue(stored('TCS\nChess', [found('TCS', [makeStory('TCS wins port order', 'port')]), found('Chess', [makeStory('Chess final begins', 'final')])]));
+      open();
+      await screen.findByRole('heading', { name: 'Automatic search' });
+      expect(screen.queryByRole('link', { name: 'TCS wins port order' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: '＋ Add topic' }));
+      fireEvent.change(screen.getByRole('textbox', { name: 'Topic name' }), { target: { value: 'Chess' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Follow' }));
+      expect(await screen.findByRole('link', { name: 'Chess final begins' })).toBeTruthy();
+      expect(screen.getByText(/Your topics are all on it/)).toBeTruthy();
+    });
+
+    it('says when a listed topic still waits, and copies the topics for the list', async () => {
+      const writeText = vi.fn(async () => {});
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+      try {
+        fixtures.topics = [tcs, chess];
+        fixtures.store.mockResolvedValue(stored('TCS'));
+        open();
+        expect(await screen.findByText(/first search soon/)).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Copy my topics' }));
+        expect(await screen.findByText('Copied.')).toBeTruthy();
+        expect(writeText).toHaveBeenCalledWith('# One topic per line.\nTCS\nChess\n');
+        expect(screen.getByRole('textbox', { name: 'My topics as a list' }).value).toContain('Chess');
+        expect(screen.getByRole('link', { name: 'Open the list' })).toMatchObject({ href: LIST_PAGE, rel: 'noreferrer' });
+        expect(screen.getByText(/sign in to GitHub as/).textContent).toContain(`as ${TOPIC_STORE.split('/')[0]}, copy`);
+      } finally { delete navigator.clipboard; }
+    });
   });
 
   it('edits and pauses a topic without losing it', () => {

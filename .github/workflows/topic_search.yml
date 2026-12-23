@@ -1,0 +1,39 @@
+# Searches Google News for the topics on the owner's list and saves what it
+# finds in a separate public repository. See docs/operations/TOPIC_SEARCH_GITHUB.md.
+name: Topic Search
+on:
+  # GitHub skips many timed runs, so three news jobs also act as the clock.
+  workflow_run:
+    workflows:
+      - Breaking Refresh
+      - UpAhead Refresh
+      - Travel local news prefetch
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '41 */3 * * *'
+  workflow_dispatch:
+concurrency:
+  group: topic-search
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  search:
+    if: >-
+      github.ref == 'refs/heads/main' && vars.DATA_ACQUISITION_MODE != 'consumer' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Search the listed topics and save the results
+        env:
+          TOPIC_STORE_TOKEN: ${{ secrets.TOPIC_STORE_TOKEN }}
+        run: node scripts/search_topics.mjs

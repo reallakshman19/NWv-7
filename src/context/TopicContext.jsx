@@ -24,7 +24,8 @@ import { useFollowingStories } from './useFollowingStories.js';
 import { searchedReports } from '../services/followingArchive.js';
 import { catchUp, groupTopicStories, arrangeStories } from '../services/followingStories.js';
 import { DEFAULT_QUIET, forgetTopics, isQuiet, planStoryAlerts } from '../services/followingStoryBook.js';
-import { FOLLOWING_SEARCH_KEY, canSearchPrivately, dueTopics, readSearchState, recordSearch, writeSearchState } from '../services/followingSchedule.js';
+import { FOLLOWING_SEARCH_KEY, SEARCH_ON_RETURN, canSearchPrivately, dueTopics, readSearchState, recordSearch, writeSearchState } from '../services/followingSchedule.js';
+import { loadTopicStore, searchFits, topicListText } from '../services/topicStore.js';
 
 const QUIET_KEY = 'newsapp.following.quiet.v1';
 const TopicContext = createContext(null);
@@ -115,6 +116,7 @@ export function TopicProvider({ children }) {
     const [publishedLoading, setPublishedLoading] = useState(false);
     const [lastPublishedCheck, setLastPublishedCheck] = useState(0);
     const refreshPublished = useRef(null);
+    const [topicStore, setTopicStore] = useState(null);
     const [localBuzzLoading, setLocalBuzzLoading] = useState(false);
     const [lastBuzzCheck, setLastBuzzCheck] = useState(0);
     const [alertsOn, setAlertsOn] = useState(() => {
@@ -254,11 +256,21 @@ export function TopicProvider({ children }) {
             });
             return inFlight;
         };
-        refreshPublished.current=runPublished;
+        let storeRead=0;
+        const runStore = (force=false) => {
+            if(!force&&Date.now()-storeRead<SEARCH_ON_RETURN)return Promise.resolve();
+            storeRead=Date.now();
+            return withTimeout(loadTopicStore({signal:controller.signal}),12000).then(next=>{
+                if(!controller.signal.aborted)setTopicStore(prior=>prior?.version===next?.version?prior:next);
+            }).catch(()=>{}); // What was found earlier stays.
+        };
+        const runBoth = force => Promise.all([runPublished(force),runStore(force)]);
+        refreshPublished.current=runBoth;
         const tick = () => {
             if (navigator.onLine === false || document.visibilityState === 'hidden') return;
             void loadExistingBuzz();
             void runPublished();
+            void runStore();
         };
         // Sections already has an app-wide boot/resume/interval refresh. Do
         // not start a duplicate Sections loop just for Following.
@@ -269,7 +281,7 @@ export function TopicProvider({ children }) {
         window.addEventListener('online', tick);
         return () => {
             controller.abort();
-            if(refreshPublished.current===runPublished)refreshPublished.current=null;
+            if(refreshPublished.current===runBoth)refreshPublished.current=null;
             clearInterval(interval);
             document.removeEventListener('visibilitychange', tick);
             window.removeEventListener('focus', tick);
@@ -362,6 +374,23 @@ export function TopicProvider({ children }) {
             setClock(Date.now());
         }
     };
+
+    // Straight to the story archive: the short ledger compares every pair of
+    // reports, and that many would hold up a phone.
+    useEffect(() => {
+        for (const topic of followedTopics) {
+            if (topic.options?.paused) continue;
+            const found = (topicStore?.found || []).filter(row => searchFits(row, topic)).flatMap(row => row.reports);
+            if (found.length) addReports(topic.id, found, followedTopics);
+        }
+    }, [topicStore, followedTopics, addReports]);
+
+    /** Null until the owner's list exists. A topic on it has a row; `at` is 0 until its first search. */
+    const searchList = useMemo(() => topicStore && {
+        text: topicListText(followedTopics),
+        topics: Object.fromEntries(followedTopics.filter(topic => topicStore.listed.some(row => searchFits(row, topic)))
+            .map(topic => [topic.id, { at: Math.max(0, ...topicStore.found.filter(row => searchFits(row, topic)).map(row => row.checkedAt)) }])),
+    }, [topicStore, followedTopics]);
 
     const refreshTopic = (id, { auto = false } = {}) => {
         const topic = topicsRef.current.find(t => t.id === id);
@@ -536,7 +565,7 @@ export function TopicProvider({ children }) {
             lastCheckedAt: Math.max(news?.lastFetch || 0, lastBuzzCheck, lastPublishedCheck),
             newsLoading: Boolean(news?.loading || localBuzzLoading || hasSubscriptions&&publishedLoading), newsError: news?.errors?.authority || null,
             suggestions: FOLLOWING_STARTERS.filter(suggestion => !isDuplicateTopic(followedTopics, suggestion)),
-            desks, visit, mark, quiet, changeQuiet, previewStories, searchDraft, autoSearch, searchState: search,
+            desks, visit, mark, quiet, changeQuiet, previewStories, searchDraft, autoSearch, searchState: search, searchList,
             confirmSearch: useManual => changeSearch(state => ({ ...state, informed: true, manual: useManual === true })),
             catchUp: span => catchUp(followedTopics, desks, { span, now: clock }),
             addTopic, updateTopic, removeTopic, refreshTopics, refreshTopic, addToHistory, loadExistingBuzz,

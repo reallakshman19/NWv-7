@@ -280,6 +280,18 @@ describe('reports kept on the device', () => {
     expect(mergeArchive(first, [{ ...oman, query: 'Muscat' }], {}, NOW)).toEqual({});
     expect(mergeArchive(first, [], {}, NOW)).toEqual({});
   });
+  it('keeps the week when one day alone could fill every place', () => {
+    const at = (count, from, step) => Array.from({ length: count }, (_, n) => report(`Oman item ${from}h ${n}`, from + n * step, `Source ${n}`));
+    const rows = searchedReports([...at(150, 0, 0.1), ...at(40, 30, 0.1), ...at(30, 75, 0.1), ...at(3, 130, 1)], NOW);
+    const first = mergeArchive({}, [oman], { o: rows }, NOW);
+    const between = (from, to) => first.o.rows.filter(row => NOW - row.publishedAt >= from * HOUR && NOW - row.publishedAt < to * HOUR).length;
+    expect(first.o.rows).toHaveLength(MAX_REPORTS_PER_TOPIC);
+    expect([between(0, 24), between(24, 72), between(72, 120), between(120, 168)]).toEqual([60, 29, 28, 3]);
+    expect(first.o.rows[0].title).toBe('Oman item 0h 0');
+    expect(mergeArchive(first, [oman], { o: rows }, NOW)).toBe(first);
+    // Places nobody older needs still go to today.
+    expect(mergeArchive({}, [oman], { o: searchedReports(at(150, 0, 0.1), NOW) }, NOW).o.rows).toHaveLength(MAX_REPORTS_PER_TOPIC);
+  });
   it('matches news already loaded without a search', () => {
     expect(localReports([oman], { world: [report('Oman opens port'), report('Iran talks')] }).o.map(row => row.title)).toEqual(['Oman opens port']);
   });
