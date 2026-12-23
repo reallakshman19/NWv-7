@@ -138,6 +138,42 @@ const COMPARISON = /^compar(?:e|ing)\b|\b(?!\d{4}|\d+(?:st|nd|rd|th)\b)[a-z]*\d{
 // "Under-19s vs", "3/46 vs Kerala", "after 179 vs Sri Lanka".
 const SPORT_FIGURES = /\bunder-?\s?\d\d|u-?\d\d\b|\d\/\d+\s+vs?\b|\b(?:with|after|of|for|his|her)\s+\d+\*?\s+vs?\b/i;
 
+const LAUNCHED = /\b(?:launch(?:es|ed)|debut(?:s|ed)|(?:goes?|is|are|now|went) official|announce[sd]|unveil(?:s|ed)|introduce[sd])\b/i;
+// "To be unveiled", "launch date announced": still to come. So is a bare "India launch".
+const TO_COME = /\b(?:to|will) be \w+|\blaunch(?: date)? (?:\w+ )?announced\b/gi;
+const hasLaunched = text => LAUNCHED.test(text.replace(TO_COME, ''));
+const RUMOUR = /\b(?:may|might|could|leak(?:s|ed)?|tipped|tipster|hints?|rumou?r(?:s|ed)?|expected|to (?:launch|debut)|set to|launching|launch (?:today|soon|date)|drops today|reportedly)\b/i;
+const MODEL = /\b([A-Z][A-Za-z]*)[ -]?(?!20[2-4]\d\b)(\d{1,4}[A-Za-z]?)\b(?![,.]\d|\s?(?:%|(?:crore|lakh|million|billion|fps|hz|mah|mp|mw|kw|gb|tb|km|inch(?:es)?|years?|days?|hours?|people)\b))/gi;
+const NOT_A_MODEL = /^(?:[tug]|launch\w*|debut\w*|unveil\w*|announc\w*|introduc\w*|claims?|gets?|hits?|reveals?|promis\w*|first|new|dual|triple|rs|inr|usd|top|over|in|for|to|by|at|of|under|day|after|only|with|phase|season|group|class|stage|round|part|week|chapter|gen|level|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)$/i;
+const MARKET = /\b(?:in|for) (india|china|europe|japan|indonesia|malaysia|pakistan|bangladesh|nepal|(?:the )?(?:us|uk|uae)|global)\b/i;
+
+const modelsIn = text => [...text.matchAll(MODEL)].filter(([, name]) => !NOT_A_MODEL.test(name) && /^[A-Z]/.test(name));
+const modelName = ([, name, number]) => `${name} ${number}`.toLowerCase();
+/** "OnePlus Turbo 7 Pro debuts in China": the model that was launched, and where. */
+function launchOf(text) {
+  if (!hasLaunched(text) || RUMOUR.test(text)) return null;
+  // The first model is the product; later ones are its chip or its rivals.
+  const [model] = modelsIn(text);
+  // "Unveils a gaming mode on the 17 Ultra" launches the mode, not the phone.
+  if (!model || /\s(?:on|to|for|with|of)\s/i.test(text.slice(0, model.index))) return null;
+  return { model: modelName(model), place: text.match(MARKET)?.[1].toLowerCase().replace('the ', '') || '' };
+}
+/** The things weighed in "Compare A vs. B vs. C", in any order. */
+function comparedIn(text) {
+  const plain = /\s/.test(text) ? text : text.replace(/-/g, ' ');
+  if (!COMPARISON.test(plain) || SPORT_FIGURES.test(plain)) return null;
+  return plain.toLowerCase().replace(/^compare\s/, '').split(/[:?]/)[0].split(/\svs?\.?\s/)
+    .map(side => new Set(side.match(/[a-z0-9+]+/g) || []));
+}
+const within = (a, b) => [...a].every(word => b.has(word));
+const otherComparison = (a, b) => Boolean(a) !== Boolean(b) || Boolean(a && b
+  && (a.length !== b.length || !a.every(side => b.some(other => within(side, other) || within(other, side)))));
+/** "Xiaomi Redmi Note 18 Pro (China)": a product page's title, not news. */
+const isProductPage = text => modelsIn(text).length > 0 && !LAUNCHED.test(text) && !/[-:]/.test(text)
+  && text.replace(/\([^)]*\)/g, '').trim().split(/\s+/).every(word => /^[A-Z\d]/.test(word)) && text.trim().split(/\s+/).length <= 7;
+const sameLaunch = (a, b) => Boolean(a.launch && b.launch) && a.launch.model === b.launch.model;
+const otherPlace = (a, b) => sameLaunch(a, b) && Boolean(a.launch.place && b.launch.place) && a.launch.place !== b.launch.place;
+
 /** A handshake or a viral clip from a match is not the match result. */
 const SIDELINE = /\b(?:hand-?shakes?|shak(?:e|es|ing) hands|eye contact|body language|(?:goes|went|going) viral|viral (?:video|clip|moment)|fans (?:point|spot|notice|react))\b/i;
 const RESULT = /\b(?:wins?|won|victory|beat|beats|clinch(?:es)?|seals?|century|centuries|tons?|hundreds?)\b/i;
@@ -168,9 +204,12 @@ function facts(title, topic = new Set()) {
     lookBack: LOOK_BACK.test(text),
     milestones: milestones(text),
     sideline: SIDELINE.test(text),
-    comparison: COMPARISON.test(text) && !SPORT_FIGURES.test(text),
+    launch: launchOf(text),
+    rumour: RUMOUR.test(text) && !hasLaunched(text),
+    compared: comparedIn(text),
+    models: new Set(modelsIn(text).map(modelName)),
     // A page titled with a name alone reports nothing.
-    bare: text.trim().split(/\s+/).length <= 2,
+    bare: text.trim().split(/\s+/).length <= 2 || isProductPage(text),
     result: RESULT.test(text),
     appointee: appointee(text),
   };
@@ -219,7 +258,11 @@ function conflicts(a, b) {
   if (a.phase && b.phase && a.phase !== b.phase && a.matches.length && b.matches.length) return true;
   if (a.market !== null && b.market !== null && a.market !== b.market) return true;
   if (a.lookBack !== b.lookBack && (a.lookBack ? b : a).phase) return true;
-  if (disjoint(a.milestones, b.milestones) || a.comparison !== b.comparison || a.bare || b.bare) return true;
+  if (disjoint(a.milestones, b.milestones) || otherComparison(a.compared, b.compared) || a.bare || b.bare) return true;
+  // What may come next is not the launch itself, nor is a launch elsewhere.
+  if ((a.launch && b.rumour) || (b.launch && a.rumour) || otherPlace(a, b)) return true;
+  // Two models from one maker, each with its own launch.
+  if ((a.launch || b.launch) && disjoint(a.models, b.models)) return true;
   if (a.sideline !== b.sideline && (a.sideline ? b : a).result) return true;
   // The same job title at two teams, given to two people.
   if (disjoint(a.appointee, b.appointee)) return true;
@@ -355,7 +398,7 @@ function vectorise(reports, ignored) {
 const OPTIONS = { rarityCap: 2.4, threshold: 0.31, mixedThreshold: 0.3, sameSource: 0.5, gapHours: 240, minShared: 2, pairWeight: 0.25,
   coreSize: 3,
   // One topic's search results share a subject; a mixed page needs stronger proof.
-  coreTopic: { share: 0.15, match: 0.3 }, coreMixed: { share: 0.25, match: 0.6 }, coreHits: 3, coreHours: 96, matchHours: 36,
+  coreTopic: { share: 0.15, match: 0.3 }, coreMixed: { share: 0.25, match: 0.6 }, coreHits: 3, coreHours: 96, matchHours: 36, launchHours: 120,
   sequelSide: 3, sequelGap: 8, oldShare: 0.6, newShare: 0.4, leak: 0.12 };
 
 const norm = vector => Math.sqrt([...vector.values()].reduce((sum, value) => sum + value * value, 0)) || 1;
@@ -393,8 +436,9 @@ function gather(found, allowed, core) {
   // Previews of one match are one story, and so are its scores and ratings.
   const clusters = [];
   for (const cluster of found) {
-    const at = clusters.findIndex(other => hoursApart(cluster, other) <= OPTIONS.matchHours && allowed(cluster, other)
-      && cluster.facts.some(a => other.facts.some(b => sameCoverage(a, b))));
+    const at = clusters.findIndex(other => allowed(cluster, other) && (
+      (hoursApart(cluster, other) <= OPTIONS.matchHours && cluster.facts.some(a => other.facts.some(b => sameCoverage(a, b))))
+      || (hoursApart(cluster, other) <= OPTIONS.launchHours && cluster.facts.some(a => other.facts.some(b => sameLaunch(a, b))))));
     if (at < 0) clusters.push(cluster);
     else clusters[at] = merge(clusters[at], cluster);
   }
