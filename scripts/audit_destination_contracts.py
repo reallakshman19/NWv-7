@@ -188,9 +188,9 @@ DESTINATION_REGISTRY: list[dict] = [
         "note": "Derived from up_ahead.json + device-local saved plan. Optional static planner_latest.json is the only genuinely new output here.",
     },
     {
-        "destination": "Market_S",
+        "destination": "Quick Market info",
         "route": "/market-s",
-        "navLabel": "Market_S",
+        "navLabel": "Quick Market info",
         "destinationType": "utility",
         "migrationStatus": "DERIVED",
         "expectedStaticJson": ["public/data/market_economy_news.json", "public/newsdata/sections_latest.json"],
@@ -201,8 +201,8 @@ DESTINATION_REGISTRY: list[dict] = [
         "note": "Reads open sources from the browser on every visit. The two files only back up its news. Exchange prices must never be committed here.",
     },
     {
-        "destination": "Market classic",
-        "route": "/market-classic",
+        "destination": "Market snapshot (retired page)",
+        "route": "/markets",
         "navLabel": None,
         "destinationType": "snapshot",
         "migrationStatus": "MIGRATED",

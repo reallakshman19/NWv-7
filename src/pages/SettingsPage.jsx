@@ -7,7 +7,6 @@ import Header from '../components/Header';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
 import Toggle from '../components/Toggle';
 import { DEFAULT_SETTINGS, getDefaultSettings } from '../utils/storage';
-import { MARKET_VISIBILITY_CONTROLS } from '../config/settings_market.js';
 import { useSettingsPageViewModel } from '../viewModels/useSettingsPageViewModel';
 import { discoverFeeds } from '../utils/feedDiscovery';
 import { APP_VERSION } from '../utils/version';
@@ -200,7 +199,6 @@ function SettingsPage() {
         { id: 'keywords', label: 'Keywords', icon: '📚' },
         { id: 'weather', label: 'Weather', icon: '🌤️' },
         { id: 'sources', label: 'Sources', icon: '📡' },
-        { id: 'market', label: 'Market', icon: '📈' },
         { id: 'market-records', label: 'Market records', icon: '🗂️' },
         { id: 'sandbox', label: 'Sandbox', icon: '🧪' },
         { id: 'advanced', label: 'Advanced', icon: '🔧' },
@@ -402,44 +400,6 @@ function SettingsPage() {
                                     <button onClick={() => removeCustomFeed(i)} style={{color:'red'}}>✕</button>
                                 </div>
                             ))}
-                        </SettingCard>
-                    </div>
-                );
-
-            case 'market':
-                return (
-                    <div className="settings-tab-content">
-                        <SectionTitle icon="📈" title="Market Display" />
-                        <SettingCard>
-                            {MARKET_VISIBILITY_CONTROLS.map(({ key, label }) => (
-                                <SettingItem key={key} label={label}>
-                                    <Toggle checked={settings.market?.[key] !== false} onChange={(val) => updateNested(`market.${key}`, val)} />
-                                </SettingItem>
-                            ))}
-                        </SettingCard>
-                        <SectionTitle icon="🗓️" title="Market Session" />
-                        <SettingCard>
-                            <div className="settings-item" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-                                <div className="settings-item__label">
-                                    <span>Trading Holidays</span>
-                                    <small style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.65rem' }}>
-                                        Comma-separated `YYYY-MM-DD` dates in IST. Used to mark the Market tab as Closed.
-                                    </small>
-                                </div>
-                                <textarea
-                                    className="settings-input"
-                                    style={{ minHeight: '84px', resize: 'vertical' }}
-                                    value={(settings.market?.tradingHolidays || []).join(', ')}
-                                    onChange={(e) => {
-                                        const holidays = e.target.value
-                                            .split(',')
-                                            .map((date) => date.trim())
-                                            .filter(Boolean);
-                                        updateNested('market.tradingHolidays', holidays);
-                                    }}
-                                    placeholder="2026-04-10, 2026-04-14"
-                                />
-                            </div>
                         </SettingCard>
                     </div>
                 );

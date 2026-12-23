@@ -50,8 +50,5 @@ export default function MarketRecordsPanel() {
     {message && <p role={message.error ? 'alert' : 'status'}>{message.text}</p>}
     <h3>Accounts, trades and report archives</h3>
     <WorkspaceBackup today={today} />
-    <h3>Old Market page</h3>
-    <p>Its CSV report tools stay here until Market_B replaces them.</p>
-    <p><a href="#/market-old?view=reports">Open the old report tools</a></p>
   </section>;
 }
