@@ -15,6 +15,8 @@ function formatWindow(w,timezone){
 }
 const COVERAGE={checking:'Checking sources',checked:'Sources checked',partial:'Some sources not confirmed',earlier:'Source freshness not confirmed',unconfirmed:'Sources not checked'};
 const SOURCE={available:'Checked · returned reports',empty:'Checked · returned no reports',unavailable:'Unavailable',unchecked:'Not checked',stale:'Check overdue'};
+const untilText=(row,timezone)=>[row.severity&&row.severity!=='Unknown'&&row.severity+' severity',
+ row.datePrecision==='time'&&row.eventEndAt&&'Until '+localTime(new Date(row.eventEndAt),timezone)].filter(Boolean).join(' · ');
 const localTime=(n,timezone)=>n?new Intl.DateTimeFormat('en-GB',{timeZone:timezone,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZoneName:'short'}).format(n):'';
 function Coverage({cities}){
  return <div className="civic-v2-coverage" aria-label="City source freshness">
@@ -43,6 +45,7 @@ function NoticeCard({row,now,onAddToPlan}){
   {native&&row.scheduleSource?.source&&<p className="ua-source-context">Schedule: {row.scheduleSource.source}</p>}
   {native&&!windows.length&&row.relatedEventStartAt&&<p className="ua-source-context">Related event: {new Intl.DateTimeFormat('en-GB',{timeZone:timezone,day:'numeric',month:'short'}).format(row.relatedEventStartAt)}. Restriction timing not stated.</p>}
   {!native&&(row.eventDateKey||row.date)&&<p className="ua-source-context">{row.eventDateKey||row.date}</p>}
+  {!native&&untilText(row,timezone)&&<p className="ua-source-context"><strong>{untilText(row,timezone)}</strong></p>}
   {row.groupedListings&&<UpAheadRelatedListings item={row}/>}
   <div className="civic-v2-footer"><span className="ua-source-context">{row.source||'Public notice'}</span>{native&&row.sources?.length>1&&<details className="ua-source-context"><summary>{row.sources.length} reports</summary>{row.sources.map((source,i)=>{let url;try{const u=new URL(source.url);if(['https:','http:'].includes(u.protocol)&&!u.username&&!u.password)url=u.href;}catch{/* Ignore malformed optional links. */}return url&&<div key={i}><a href={url} target="_blank" rel="noopener noreferrer">{source.source||'Report'}</a></div>;})}</details>}{href&&<a href={href} target="_blank" rel="noopener noreferrer" className="ua-source-link">Details ↗</a>}{planItem&&<><PlanButton item={planItem} onAddToPlan={onAddToPlan}/><PlanMenuButton item={planItem}/></>}</div>
  </article></PlannableCard>;

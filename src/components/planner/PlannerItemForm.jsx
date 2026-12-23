@@ -31,7 +31,7 @@ export default function PlannerItemForm({ item, date, onSave, onClose }) {
     <PlannerSheet title={item ? 'Edit item' : 'Add to your plan'} onClose={onClose}>
       <form className="nw-form" onSubmit={submit} noValidate>
         {own ? <label htmlFor={`${id}-title`}>Title
-          <input id={`${id}-title`} value={values.title} onChange={set('title')} maxLength={200} required autoFocus /></label>
+          <input id={`${id}-title`} value={values.title} onChange={set('title')} maxLength={200} required /></label>
           : <p className="nw-sheet__subject">{item.title}</p>}
         <div className="nw-form__row">
           <label htmlFor={`${id}-date`}>Day
