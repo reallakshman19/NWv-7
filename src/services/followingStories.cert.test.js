@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import searches from './__fixtures__/followingTopicSearches.json';
 import labels from './__fixtures__/followingStoryLabels.json';
 import hard from './__fixtures__/followingHardTopics.json';
-import { groupStoryReports } from './storyGrouping.js';
+import { groupStoryReports, __storyGroupingInternalsForTest } from './storyGrouping.js';
 import { arrangeStories, catchUp, groupTopicStories, headlineQuery, reportAngle, reportKey } from './followingStories.js';
 import { ARCHIVE_BUDGET, FOLLOWING_ARCHIVE_KEY, MAX_REPORTS_PER_TOPIC, localReports, mergeArchive, readArchive, searchedReports, writeArchive } from './followingArchive.js';
 import { forgetTopics, isQuiet, markStory, planStoryAlerts, readStoryBook, visitTopics, writeStoryBook } from './followingStoryBook.js';
@@ -36,10 +36,11 @@ describe('story grouping on hand-labelled web searches', () => {
     expect(score.recall).toBeGreaterThanOrEqual(0.7);
   });
   // Harder subjects, kept so a change cannot quietly undo what was gained. Floors are what the rules reach, not a target met.
-  it.each([['isro', 0.95, 0.75], ['hyundai', 0.95, 0.8], ['real-madrid', 0.95, 0.4], ['chelsea', 0.95, 0.5], ['pakistan-cricket', 0.95, 0.65],
-    ['karnataka', 0.9, 0.6], ['kerala', 0.9, 0.6], ['apple-iphone', 0.9, 0.5], ['mumbai', 0.9, 0.45], ['tata-motors', 0.9, 0.7], ['virat-kohli', 0.92, 0.65],
-    ['samsung', 0.92, 0.5], ['liverpool', 0.95, 0.55], ['oneplus', 0.95, 0.58], ['xiaomi', 0.95, 0.78], ['realme', 0.9, 0.75], ['vivo', 0.95, 0.85],
-    ['oppo', 0.95, 0.48], ['motorola', 0.95, 0.47], ['honor-phone', 0.95, 0.6], ['manchester-city', 0.95, 0.65]])('%s: holds its measured level', (id, right, found) => {
+  it.each([['isro', 0.95, 0.8], ['hyundai', 0.95, 0.9], ['real-madrid', 0.95, 0.4], ['chelsea', 0.95, 0.5], ['pakistan-cricket', 0.95, 0.7],
+    ['karnataka', 0.9, 0.65], ['kerala', 0.9, 0.65], ['apple-iphone', 0.9, 0.5], ['mumbai', 0.9, 0.45], ['tata-motors', 0.95, 0.85], ['virat-kohli', 0.92, 0.7],
+    ['samsung', 0.92, 0.5], ['liverpool', 0.95, 0.64], ['oneplus', 0.95, 0.95], ['xiaomi', 0.95, 0.8], ['realme', 0.9, 0.85], ['vivo', 0.95, 0.95],
+    ['oppo', 0.95, 0.64], ['motorola', 0.95, 0.48], ['honor-phone', 0.95, 0.6], ['manchester-city', 0.95, 0.8],
+    ['zomato', 0.95, 0.95], ['amazon', 0.95, 0.75], ['hyderabad', 0.95, 0.55], ['hardik-pandya', 0.95, 0.5], ['google-pixel', 0.95, 0.8], ['jio', 0.95, 0.8], ['infosys', 0.95, 0.88]])('%s: holds its measured level', (id, right, found) => {
     const score = pairScore([], [hard.topics[id]]);
     expect(score.precision).toBeGreaterThanOrEqual(right);
     expect(score.recall).toBeGreaterThanOrEqual(found);
@@ -76,6 +77,43 @@ describe('story grouping on hand-labelled web searches', () => {
     expect(together([['Erling Haaland'], ['Erling Haaland brace beats Hull'], ['Erling Haaland brace beats stubborn Hull']], 'Manchester City')).toEqual([1, 2]);
     // Runs scored against a team are not a comparison.
     expect(together([['Rohit Sharma opens up after 179 vs Sri Lanka in Bengaluru'], ['Rohit Sharma opens up on 179 against Sri Lanka in Bengaluru']], 'Rohit')).toEqual([2]);
+  });
+  const cardWith = (topicId, start) => {
+    const { query, reports } = hard.topics[topicId];
+    return groupStoryReports(reports, { ignoreWords: [query] }).find(group => group.some(row => row.title.startsWith(start))).map(row => row.title);
+  };
+  it('joins small stories that share words no other story uses', () => {
+    const voters = cardWith('hyderabad', 'SIR final list: Hyderabad voters down');
+    expect(voters).toHaveLength(2);
+    expect(voters.some(title => title.startsWith('Nearly 20 lakh voters left out'))).toBe(true);
+    expect(cardWith('google-pixel', 'What Will Google’s Pixel 11A Bring?').length).toBeGreaterThan(5);
+    // Words like "Hyderabad", "arrested" or "killed" run through many stories, so they join nothing.
+    expect(cardWith('hyderabad', 'Two pet dogs killed')).toHaveLength(1);
+  });
+  it('asks for stronger proof on a page of unrelated stories', () => {
+    const page = [['Why people with diabetes need to think beyond blood sugar as they age'], ['5 bedtime habits that may help regulate blood sugar overnight, according to an endocrinologist'],
+      ['Flu season arrives early across Europe'], ['New hospital opens in Muscat'], ['Study links walking to better sleep'], ['Vaccine drive reaches rural schools']];
+    expect(groupStoryReports(page.map(([title], at) => report(title, 1, `Paper ${at}`)))).toHaveLength(page.length);
+  });
+  it('reads different everyday words for one event as the same', () => {
+    expect(together([['Tata Motors hikes car prices from January'], ['Tata Motors vehicles costlier in price from January']], 'Tata Motors')).toEqual([2]);
+    expect(together([['Vivo V80FE launches in India with ZEISS camera'], ['Vivo V80 FE launched in India: ZEISS camera and price']], 'Vivo')).toEqual([2]);
+  });
+  it('knows a followed club by its short name', () => {
+    expect(together([['LFC 2-1 Tottenham: match highlights'], ['Liverpool 2-1 Tottenham: match highlights']], 'Liverpool FC')).toEqual([2]);
+    expect(together([['City 2-1 Hull: match highlights'], ['Manchester City 2-1 Hull: match highlights']], 'Manchester City')).toEqual([2]);
+    expect(together([['City 2-1 Hull: match highlights'], ['City 2-1 Everton: match highlights']], 'Manchester City')).toEqual([1, 1]);
+  });
+  it('counts "12th hundred" and "12 hundreds" as one milestone, but not 12 and 88', () => {
+    const { conflicts, facts } = __storyGroupingInternalsForTest;
+    const clash = (a, b) => conflicts(facts(a), facts(b));
+    expect(clash('Shubman Gill reaches 12th ODI hundred', 'Shubman Gill fastest to 12 ODI hundreds')).toBe(false);
+    expect(clash('Virat Kohli scores 88th international century', 'Virat Kohli has 12 centuries against one team')).toBe(true);
+  });
+  it('does not take a crash report for a phone rumour', () => {
+    const { facts } = __storyGroupingInternalsForTest;
+    expect(facts('Boeing 787 crash report may never be made public').preview).toBe('');
+    expect(facts('Honor X90 may launch with a bigger battery').preview).toBe('tip');
   });
   it('gathers one launch however each headline describes it', () => {
     expect(together([['OnePlus Turbo 7 Pro gaming phone debuts in China'], ['OnePlus launches Turbo 7 Pro with a cooling fan and 9,000mAh battery'], ['OnePlus Turbo 7 is official with a 185Hz display']], 'OnePlus')).toEqual([3]);
