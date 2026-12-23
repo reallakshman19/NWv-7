@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": 1798012369743,
-  "contentHash": "6d4c3440014d",
+  "fetchedAt": 1798015273530,
+  "contentHash": "8c1c9f4ce809",
   "breaking": [
     {
       "title": "Afghan Taliban says 12 killed in Pakistani air strike",
@@ -62,7 +62,7 @@
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 6.775,
+      "breakingScore": 6.708,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -103,7 +103,7 @@
       "sourceOrigin": "hindustan_times",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.454,
+      "breakingScore": 5.387,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -226,7 +226,7 @@
       "sourceOrigin": "al_jazeera",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 4.305,
+      "breakingScore": 4.237,
       "breakingReasons": [
         "multi_source_velocity",
         "severity_lexicon"
@@ -274,6 +274,47 @@
       ]
     },
     {
+      "title": "Four killed at a Durgapur steel plant after inhaling toxic gas",
+      "summary": "“The four workers entered a gas chamber attached to the pollution-control unit in the facility’s Direct Reduced Iron (DRI) section for cleaning and inspection,” said Anjan Mondal, the in-charge of the Coke Oven police station",
+      "source": "The Hindu",
+      "sourceGroup": "the_hindu",
+      "url": "https://www.thehindu.com/news/national/west-bengal/several-killed-toxic-gas-inhalement-durgapur-steel-plant/article71847908.ece",
+      "publishedAt": 1798014061000,
+      "publishedAtSource": "feed_published",
+      "timestampConfidence": "high",
+      "category": "topStories",
+      "region": "in",
+      "language": "en",
+      "id": "85f3ca473653b747",
+      "discoveredAt": 1798015273530,
+      "updatedAt": 1798014061000,
+      "sourceOrigin": "the_hindu",
+      "suppressionReason": null,
+      "isBreaking": true,
+      "breakingScore": 3.972,
+      "breakingReasons": [
+        "severity_lexicon"
+      ],
+      "sourceCount": 1,
+      "allSources": [
+        "the_hindu"
+      ],
+      "firstSeen": 1798014061000,
+      "newsEvidenceRows": [
+        {
+          "url": "https://www.thehindu.com/news/national/west-bengal/several-killed-toxic-gas-inhalement-durgapur-steel-plant/article71847908.ece",
+          "title": "Four killed at a Durgapur steel plant after inhaling toxic gas",
+          "source": "The Hindu",
+          "sourceGroup": "the_hindu",
+          "sourceOrigin": "the_hindu",
+          "publishedAt": 1798014061000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "“The four workers entered a gas chamber attached to the pollution-control unit in the facility’s Direct Reduced Iron (DRI) section for cleaning and inspection,” said Anjan Mondal, the in-charge of the Coke Oven police station"
+        }
+      ]
+    },
+    {
       "title": "Three, including two minors, killed as truck collides with school bus; 16 students injured",
       "summary": "“Three people have died, including two students and the bus driver. 16 other students have been left injured,” a senior police official from Kaliganj told The Hindu",
       "source": "The Hindu",
@@ -313,52 +354,11 @@
           "summary": "“Three people have died, including two students and the bus driver. 16 other students have been left injured,” a senior police official from Kaliganj told The Hindu"
         }
       ]
-    },
-    {
-      "title": "Russian strikes kill at least 10 in Ukraine on eve of Christmas ceasefire",
-      "summary": "In the hours before the first of three 48-hour ceasefires was due to begin, the two sides also stepped up attacks on bridges.",
-      "source": "BBC World",
-      "sourceGroup": "bbc",
-      "url": "https://www.bbc.co.uk/news/articles/cqgkk722013zo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": 1798010486000,
-      "publishedAtSource": "feed_published",
-      "timestampConfidence": "high",
-      "category": "world",
-      "region": "in",
-      "language": "en",
-      "id": "e8367d302fed7954",
-      "discoveredAt": 1798012369743,
-      "updatedAt": 1798010486000,
-      "sourceOrigin": "bbc",
-      "suppressionReason": null,
-      "isBreaking": true,
-      "breakingScore": 3.956,
-      "breakingReasons": [
-        "severity_lexicon"
-      ],
-      "sourceCount": 1,
-      "allSources": [
-        "bbc"
-      ],
-      "firstSeen": 1798010486000,
-      "newsEvidenceRows": [
-        {
-          "url": "https://www.bbc.co.uk/news/articles/cqgkk722013zo?at_medium=RSS&at_campaign=rss",
-          "title": "Russian strikes kill at least 10 in Ukraine on eve of Christmas ceasefire",
-          "source": "BBC World",
-          "sourceGroup": "bbc",
-          "sourceOrigin": "bbc",
-          "publishedAt": 1798010486000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "In the hours before the first of three 48-hour ceasefires was due to begin, the two sides also stepped up attacks on bridges."
-        }
-      ]
     }
   ],
   "scan": {
-    "attemptedAt": 1798012369743,
-    "lastSuccessfulAt": 1798012369743,
+    "attemptedAt": 1798015273530,
+    "lastSuccessfulAt": 1798015273530,
     "lastCompleteAt": 1797900109059,
     "status": "partial",
     "successfulFeeds": 12,
