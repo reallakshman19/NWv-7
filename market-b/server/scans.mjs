@@ -79,7 +79,7 @@ export function createScans({ store, clock, live, symbols, board, history, ratio
   }
   const counts = () => list().map(scan => ({ id: scan.id, found: seen.get(scan.id)?.found ?? null, error: seen.get(scan.id)?.error ?? null }));
   return {
-    run, runSaved, counts, list,
+    run, runSaved, counts, list, sharesIn,
     since: (id, key) => seen.get(id)?.since.get(key) ?? null,
     check: text => ({ fields: ruleOf(text).fields }),
     valueFor(rule, key) { const share = symbols.get(key) ?? { key, symbol: key }; return ruleOf(rule).run(readerOf(itemOf(share, board.elapsed()))); },

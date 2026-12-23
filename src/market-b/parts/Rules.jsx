@@ -9,6 +9,7 @@ import { Problem, Quiet } from '../ui/Parts.jsx';
 import { RuleEditor } from '../ui/RuleEditor.jsx';
 import { ColumnEditor } from '../ui/ViewEditor.jsx';
 import { AddToList } from './AddToList.jsx';
+import { PastTest } from './PastTest.jsx';
 
 const GROUP_NAMES = { all: 'All NSE shares', main: 'NSE main board', top500: '500 most traded today', futures: 'Shares with futures', holdings: 'What I own' };
 const strip = ({ name, rule, universe, columns, labels, sort, down, screen }) => ({ name, rule, universe, columns, labels: labels ?? {}, sort, down, ...(screen ? { screen } : {}) });
@@ -20,7 +21,7 @@ const FRESH = {
 export function Rules({ screens = false, note }) {
   const { groups, pick, go } = useMarketB(), word = screens ? 'screen' : 'scan';
   const { data, error } = useData('/scans', { on: 'scans doc' }), lists = useDocs('list');
-  const [chosen, setChosen] = useState(null), [draft, setDraft] = useState(null), [columns, setColumns] = useState(false);
+  const [chosen, setChosen] = useState(null), [draft, setDraft] = useState(null), [columns, setColumns] = useState(false), [testing, setTesting] = useState(false);
   if (!data) return error ? <Problem error={error} /> : <Quiet>Getting {word}s</Quiet>;
   const scans = data.scans.filter(scan => Boolean(scan.screen) === screens), current = scans.find(scan => scan.id === chosen) ?? scans[0];
   const scan = draft?.id === current.id ? draft : current;
@@ -48,8 +49,10 @@ export function Rules({ screens = false, note }) {
           {!current.ready && <button type="button" onClick={() => keep(true)}>Copy</button>}
           {!current.ready && <button type="button" onClick={() => dropDoc('scan', current.id).then(() => { reloadAll('/scans'); setChosen(null); setDraft(null); }, () => {})}>Delete</button>}
           <button type="button" disabled={changed} title={changed ? 'Keep your changes first' : undefined} onClick={() => go({ tab: 'alerts', sub: 'rules', item: 'scan:' + current.id })}>{screens ? 'Alert me when one enters' : 'Alert me on new hits'}</button>
+          <button type="button" aria-expanded={testing} onClick={() => setTesting(!testing)}>Test on past prices</button>
         </div>
       </Box>
+      {testing && <PastTest scan={working} onPick={key => (screens ? go(pageOf(key)) : pick('A', key))} />}
       <Box title="Results"><ScanTable key={working.id} scan={working} onPick={key => (screens ? go(pageOf(key)) : pick('A', key))} picked={screens ? undefined : groups.A} tools={result => <>
         <button type="button" onClick={() => setColumns(true)}>{screens ? 'Columns and my score' : 'Columns'}</button>
         <AddToList label="Send to a list" keys={result.rows.map(row => row.key)} />

@@ -74,7 +74,7 @@ export function pivots({ h, l, c }) {
 
 const last = list => list.at(-1) ?? null;
 const change = (closes, back) => (closes.length > back && closes.at(-1 - back) > 0 ? closes.at(-1) / closes.at(-1 - back) - 1 : null);
-const DAYS_A_YEAR = 248;
+export const DAYS_A_YEAR = 248;
 
 /**
  * What a scan needs from a share's own past. `bars` ends with the last finished day, so today's

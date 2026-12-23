@@ -22,6 +22,7 @@ Without a token you still get prices from NSE's own feed, a few minutes late, bu
 | Why is yesterday missing in a minute chart? | Only if Market_B was off that day. Upstox adds a day's minutes to its history some hours after midnight, and Market_B then gets them by itself. |
 | Do alerts work with the browser closed? | They are recorded, but pop-ups and sound need one Market_B page open. Phone alerts don't. |
 | Can alerts reach my phone? | Yes, through the free ntfy app. Turn it on in **Alerts > Channels** and follow the steps there. The PC has to be on. |
+| Would a scan have made money? | Open it in **Day trade > Scanners** or **Invest > Screener** and press **Test on past prices**. It uses daily prices, so conditions such as VWAP or P/E are left out. |
 
 ## Make it yours
 

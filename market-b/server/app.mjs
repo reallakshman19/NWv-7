@@ -17,6 +17,7 @@ import { createHistory, MINUTE_DAYS } from './history.mjs';
 import { createJobs } from './jobs.mjs';
 import { createLive, isListed } from './live.mjs';
 import { createOptions } from './options.mjs';
+import { createPast } from './past.mjs';
 import { createPhone } from './phone.mjs';
 import { createPortfolio } from './portfolio.mjs';
 import { createScans } from './scans.mjs';
@@ -55,6 +56,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
   const board = createBoard({ clock, store, live, symbols, upstox, nse, history, tokens, log });
   const portfolio = createPortfolio({ store, clock, symbols, live, history, funds, fundBook, companies, log });
   const scans = createScans({ store, clock, live, symbols, board, history, ratios: companies.figures, mine: portfolio.keys });
+  const past = createPast({ store, clock, scans, live, log });
   const phone = createPhone({ folder: paths.secrets, clock, fetchImpl, wait, log, onChange: () => live.tell('phone', {}) });
   const alerts = createAlerts({ store, clock, live, scans, symbols, mine: portfolio.keys, log, onFire: phone.tell });
   const exports = createExports({ store, clock, scans, portfolio, folder: paths.exports });
@@ -248,7 +250,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
   }
 
   const app = {
-    store, clock, health, upstox, nse, live, symbols, history, board, scans, alerts, phone, options, funds, fundBook, companies, portfolio, exports, world, jobs, tokens, paths, log,
+    store, clock, health, upstox, nse, live, symbols, history, board, scans, alerts, phone, past, options, funds, fundBook, companies, portfolio, exports, world, jobs, tokens, paths, log,
     keepLists, runBoard, backup, clean, fill,
     start() {
       live.start(); world.start(); jobs.start();
@@ -260,7 +262,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
     },
     async stop() {
       for (const timer of timers) { clearInterval(timer); clearTimeout(timer); }
-      timers.clear(); jobs.stop(); history.stopBackground(); companies.stop(); phone.stop(); world.stop(); live.stop();
+      timers.clear(); jobs.stop(); history.stopBackground(); companies.stop(); phone.stop(); world.stop(); await past.stop(); live.stop();
       for (const [what, work] of [['Source times', health.save], ['Last prices', live.saveBook], ['The database', store.close]]) { try { work(); } catch (error) { log(`${what} at the end: ${error.message}`); } }
     },
     /** Day figures and price levels for one symbol. */

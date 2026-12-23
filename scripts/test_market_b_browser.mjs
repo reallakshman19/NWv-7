@@ -167,6 +167,14 @@ async function use(browser, run) {
     await page.getByLabel('Scan rule').last().fill('CHANGE > 0.2 and PRICE > 50'); await page.getByRole('button', { name: 'Keep changes' }).click(); await until(() => app.store.docs('scan').some(scan => scan.rule === 'CHANGE > 0.2 and PRICE > 50'), 'the changed rule'); await settled(page);
     const before = app.store.doc('list', 'my-list').keys.length; await page.getByLabel('Send to a list').selectOption('my-list'); await until(() => app.store.doc('list', 'my-list').keys.length > before, 'the list to grow'); await shot(page, 'use-scan-mine');
   });
+  await step('a scan is tested on past prices, and conditions without a past are left out and named', async () => {
+    const text = () => page.locator('.mb').innerText(), box = page.getByRole('region', { name: 'Test on past prices' }); await go('tab=day&sub=scanners'); await settled(page); await page.locator('.mb-list button', { hasText: 'Volume burst' }).click(); await page.getByRole('button', { name: 'Test on past prices' }).click();
+    await until(async () => /the test leaves them out: /.test(await box.innerText()), 'what is left out'); await page.getByRole('button', { name: 'Write it yourself' }).click(); await page.getByLabel('Scan rule').last().fill('VWAP > 10'); await until(async () => /can't be tested/.test(await box.innerText()), 'the refusal');
+    await page.getByLabel('Scan rule').last().fill('CHANGE > 0.5'); await box.getByRole('button', { name: '3Y', exact: true }).click(); await box.getByLabel('Sell after').fill('5'); await box.getByLabel('Only shares that trade at least').fill('0');
+    for (const { key } of app.symbols.shares().slice(0, 25)) await app.history.fillDays(key);
+    await until(() => app.store.doc('view', 'past-test')?.least === '0', 'the settings to be kept'); await box.getByRole('button', { name: 'Test it' }).click(); await until(async () => /would have become Rs [\d,]+/.test(await box.innerText()), 'the result', 20_000);
+    assert.match(await text(), /Finished trades\s+[\d,]+, \d+% won/); assert.match(await text(), /Read this with care/); assert.ok(await box.locator('canvas').count()); assert.ok(!BROKEN.test(await text())); await shot(page, 'use-past-test');
+  });
   await step('an alert made on the page fires once, with a message, and is in the history', async () => {
     await go('tab=alerts&sub=rules'); await page.getByRole('button', { name: '+ New alert' }).click(); await page.getByRole('button', { name: 'Choose another' }).click(); await page.getByRole('dialog').getByRole('combobox', { name: 'Find a symbol' }).fill('infy');
     await until(() => page.locator('dialog [role=option]', { hasText: 'INFY' }).first().isVisible(), 'INFY'); await page.keyboard.press('Enter');

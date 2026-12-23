@@ -20,7 +20,7 @@ const idsOf = value => { const ids = Array.isArray(value) ? value.slice(0, 5_000
 const number = (value, least, most, otherwise) => { const parsed = value === null || value === undefined || value === '' ? NaN : Number(value); return Number.isFinite(parsed) ? Math.min(most, Math.max(least, Math.trunc(parsed))) : otherwise; };
 
 export function createApi(app) {
-  const { store, clock, live, symbols, history, board, scans, alerts, phone, options, world, jobs, health, upstox, tokens, companies, funds, fundBook, portfolio } = app;
+  const { store, clock, live, symbols, history, board, scans, alerts, phone, past, options, world, jobs, health, upstox, tokens, companies, funds, fundBook, portfolio } = app;
 
   /** Checks what is kept, so a broken file or an old page can't leave something the screens can't open. */
   function checkDoc(kind, body) {
@@ -70,6 +70,10 @@ export function createApi(app) {
       const result = scans.run({ rule: String(body.rule ?? ''), universe: String(body.universe ?? 'all'), columns: (body.columns ?? ['PRICE', 'CHANGE']).slice(0, 24).map(String), sort: body.sort ? String(body.sort) : null, down: body.down !== false, limit: number(body.limit, 1, 500, 200) });
       return { ...result, rows: result.rows.map(row => ({ ...row, since: body.id ? scans.since(body.id, row.key) : null })) };
     },
+    /** Would this rule have made money? The answer comes later, and the live line says when. */
+    'GET /past-test': () => past.status(),
+    'POST /past-test': ({ body }) => past.start(body),
+    'DELETE /past-test': () => past.stop(),
     'GET /scans': () => ({ scans: scans.list(), counts: scans.counts() }),
 
     'GET /docs/:kind': ({ kind }) => (DOC_KINDS.has(kind) ? store.docs(kind) : fail('There is no such thing to list', 404)),
@@ -201,7 +205,7 @@ export function createApi(app) {
     'POST /jobs/:id/run': async ({ id }) => jobs.runNow(id),
     'POST /fill': async ({ body }) => { const key = keysOf([body.key])[0]; if (!isListed(key)) fail('That has no history to fetch'); await history.fillDays(key, { background: false }); return history.coverage(key); },
     'POST /backup': () => ({ note: app.backup(clock.today() + '-' + String(clock.minutes()).padStart(4, '0')), backups: app.backups() }),
-    'POST /restore': ({ body }) => { app.restore(String(body.name)); live.tell('restored', {}); return { ok: true }; },
+    'POST /restore': async ({ body }) => { await past.stop(); app.restore(String(body.name)); live.tell('restored', {}); return { ok: true }; },
     /** The answer never holds the token, only whether it works. */
     'PUT /token': async ({ body }) => {
       tokens.save(body.token);

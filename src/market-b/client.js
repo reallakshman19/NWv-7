@@ -62,7 +62,7 @@ export function connect() {
   };
   source.addEventListener('prices', event => take(JSON.parse(event.data)));
   source.addEventListener('status', event => setLine({ status: JSON.parse(event.data) }));
-  for (const type of ['alert', 'scans', 'board', 'world', 'doc', 'job', 'company', 'funds', 'trades', 'phone', 'restored']) source.addEventListener(type, event => shout(type, JSON.parse(event.data)));
+  for (const type of ['alert', 'scans', 'board', 'world', 'doc', 'job', 'company', 'funds', 'trades', 'phone', 'past', 'restored']) source.addEventListener(type, event => shout(type, JSON.parse(event.data)));
 }
 export const useLine = () => useSyncExternalStore(listener => { lineListeners.add(listener); return () => lineListeners.delete(listener); }, () => line, () => line);
 
@@ -119,7 +119,9 @@ export function useData(path, { every = 0, on = '' } = {}) {
     if (Date.now() - slotOf(path).state.at > 2_000) reload(path);
     const again = () => { if (document.visibilityState !== 'hidden') reload(path); };
     const timer = every ? setInterval(again, every) : null;
-    const leave = [...on.split(' ').filter(Boolean), 'restored'].map(type => hear(type, again));
+    // News that comes while an answer is on its way may not be in that answer, so it is asked once more.
+    const news = () => { const { flight } = slotOf(path); if (flight) flight.then(again); else again(); };
+    const leave = [...on.split(' ').filter(Boolean), 'restored'].map(type => hear(type, news));
     return () => { clearInterval(timer); for (const stop of leave) stop(); };
   }, [path, every, on]);
   return state;

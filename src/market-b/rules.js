@@ -1,6 +1,7 @@
 /** Turns a written rule into rows you can click together, and back. */
 import { compile } from '../../market-b/server/calc/formula.mjs';
 import { FIELDS } from '../../market-b/server/calc/fields.mjs';
+import { untestable } from '../../market-b/server/calc/past.mjs';
 
 export { FIELDS };
 export const COMPARISONS = Object.freeze({ '>': 'above', '<': 'below', '>=': 'at least', '<=': 'at most', '=': 'equal to', '!=': 'not' });
@@ -46,4 +47,11 @@ export function inWords(text) {
   if (!parts) return text;
   const word = side => FIELDS.get(side)?.label.replace(/^./, first => first.toLowerCase()) ?? side;
   return parts.rows.map(row => `${word(row.left)} ${COMPARISONS[row.sign]} ${word(row.right)}`).join(` ${parts.join} `).replace(/^./, first => first.toUpperCase());
+}
+
+/** What a rule uses that has no known past, and the rule without those conditions when that is possible. */
+export function pastOfRule(text) {
+  const names = untestable(read(text).fields).map(name => FIELDS.get(name).label), parts = names.length ? toRows(text) : null;
+  const rows = parts?.join === 'and' ? parts.rows.filter(row => !untestable(read(`${row.left} ${row.sign} ${row.right}`).fields).length) : [];
+  return { names, rule: names.length ? (rows.length ? fromRows({ join: 'and', rows }) : null) : text };
 }
