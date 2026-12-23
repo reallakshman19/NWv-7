@@ -4,6 +4,8 @@ import { useRetailOffers } from '../../hooks/useRetailOffers.js';
 import { formatRetailPrice, retailOfferPlannerItem, selectRetailOffers } from '../../services/retailOffers.js';
 import { servesPlaces } from '../../services/upAheadLocation.js';
 import { matchesOfferFilters } from '../../services/offerFilters.js';
+import { mixShops } from '../../services/upAheadListOrder.js';
+import { useShowMore } from './ShowMore.jsx';
 import PlanButton from '../planner/PlanButton.jsx';
 import PlannableCard,{PlanMenuButton} from '../planner/PlannableCard.jsx';
 import './RetailOffersPanel.css';
@@ -73,10 +75,9 @@ function LoadedRetailOffersPanel(props){
   return <ActiveRetailOffersPanel {...props} state={state}/>;
 }
 
-function ActiveRetailOffersPanel({locations=['Chennai','Muscat'],channel='online',state,onAddToPlan,filters=null}){
+function ActiveRetailOffersPanel({locations=['Chennai','Muscat'],channel='online',state,onAddToPlan,filters=null,pageSize}){
   const {snapshot,loading,error,fromCache,refresh,now}=state;
   const [retailerId,setRetailerId]=useState('all');
-  const [limit,setLimit]=useState(40);
   const sources=policy.sources.filter(source=>servesPlaces(source.cities,locations));
   const allRows=useMemo(()=>{
     if(!snapshot)return [];
@@ -86,8 +87,9 @@ function ActiveRetailOffersPanel({locations=['Chennai','Muscat'],channel='online
   const lastUpdateExpired=snapshot&&allRows.length===0&&now-snapshot.fetchedAt>=policy.freshHours*3600000;
   const channelSources=sources.filter(source=>source.channels.includes(channel)||rows.some(row=>row.retailerId===source.id));
   const activeRetailer=channelSources.some(source=>source.id===retailerId)?retailerId:'all';
-  const items=activeRetailer==='all'?rows:rows.filter(row=>row.retailerId===activeRetailer);
-  const visible=items.slice(0,limit);
+  const items=mixShops(activeRetailer==='all'?rows:rows.filter(row=>row.retailerId===activeRetailer));
+  const {list,shown,buttons}=useShowMore(items.length,pageSize,{cards:'.ua-retail-card'});
+  const visible=items.slice(0,shown);
   const flyers=visible.filter(row=>row.kind==='flyer');
   const priced=visible.filter(row=>row.kind!=='flyer');
   return <section className="ua-retail-panel" aria-label="Retailer offers">
@@ -96,14 +98,14 @@ function ActiveRetailOffersPanel({locations=['Chennai','Muscat'],channel='online
     <p className="ua-retail-note">{channel==='online'?'Displayed prices come from retailer pages. Confirm delivery availability and checkout price for your address.':'When available, dated in-store flyers appear below. ClicOffer listings report store coverage; check branch terms in the flyer.'}</p>
     {channel==='offline'&&servesPlaces(['India'],locations)&&<p className="ua-retail-note">Indian cities: a current dated in-store feed is not available yet.</p>}
     {!filters&&<div className="ua-retail-tabs" role="group" aria-label="Filter offers by retailer">
-      <button type="button" aria-pressed={activeRetailer==='all'} onClick={()=>{setRetailerId('all');setLimit(40);}}>All ({rows.length})</button>
+      <button type="button" aria-pressed={activeRetailer==='all'} onClick={()=>setRetailerId('all')}>All ({rows.length})</button>
       {channelSources.map(source=><button type="button" key={source.id}
-        aria-pressed={activeRetailer===source.id} onClick={()=>{setRetailerId(source.id);setLimit(40);}}>{source.name} ({rows.filter(row=>row.retailerId===source.id).length})</button>)}
+        aria-pressed={activeRetailer===source.id} onClick={()=>setRetailerId(source.id)}>{source.name} ({rows.filter(row=>row.retailerId===source.id).length})</button>)}
     </div>}
     {error&&!lastUpdateExpired&&<p className="ua-retail-note" role="status">{rows.length?`The latest update is unavailable. Showing unexpired cached ${channel==='offline'?'offers':'prices'}.`:'The retailer update is unavailable. Please refresh later.'}</p>}
     {loading&&!snapshot?<p role="status">Loading retailer offers…</p>:<>
       <p className="ua-retail-count">{items.length} current offer{items.length===1?'':'s'}{fromCache?' · Cached update':''}</p>
-      {visible.length?<>{flyers.length>0&&<RetailFlyerCards items={flyers} onAddToPlan={onAddToPlan}/>} {priced.length>0&&<RetailOfferCards items={priced} onAddToPlan={onAddToPlan}/>}</>:<>
+      {visible.length?<div ref={list}>{flyers.length>0&&<RetailFlyerCards items={flyers} onAddToPlan={onAddToPlan}/>} {priced.length>0&&<RetailOfferCards items={priced} onAddToPlan={onAddToPlan}/>}</div>:<>
         {lastUpdateExpired?
           <p className="ua-retail-empty" role="status">The last verified retailer update has expired. Last update: <time dateTime={new Date(snapshot.fetchedAt).toISOString()}>{new Date(snapshot.fetchedAt).toLocaleString()}</time>.</p>:
           <p className="ua-retail-empty">No current {channel==='offline'?'in-store':'priced'} offers could be verified{filters&&(filters.type!=='all'||filters.store!=='all'||filters.category!=='all')?' with these filters':''} for {activeRetailer==='all'?'the selected locations':sources.find(source=>source.id===activeRetailer)?.name||'this retailer'}.</p>}
@@ -116,7 +118,7 @@ function ActiveRetailOffersPanel({locations=['Chennai','Muscat'],channel='online
                 {source.name} · {channel==='offline'?'Store offers':'Online offers'}</a></li>)}</ul>
           </aside>}
       </>}
-      {items.length>visible.length&&<button type="button" className="ua-cal-btn" onClick={()=>setLimit(value=>value+40)}>Show {items.length-visible.length} more offers</button>}
+      {buttons}
     </>}
     {snapshot&&<details className="ua-retail-status"><summary>Retailer updates</summary><ul>{channelSources.map(source=>{
       const parent=snapshot.retailers?.[source.id];

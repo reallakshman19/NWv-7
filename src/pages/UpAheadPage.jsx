@@ -1,8 +1,9 @@
-import React, { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Fragment, useDeferredValue, useMemo, useState } from 'react';
 import Header, { DataStatePill } from '../components/Header';
 import { ImageCard } from '../components/ImageCard';
 import ProgressBar from '../components/ProgressBar';
 import RetailOffersPanel, { RetailFlyerCards, RetailOfferCards } from '../components/up-ahead/RetailOffersPanel.jsx';
+import { useShowMore } from '../components/up-ahead/ShowMore.jsx';
 import CardPicture from '../components/up-ahead/CardPicture.jsx';
 import { UpAheadSearchBox, UpAheadSearchResults } from '../components/up-ahead/UpAheadSearch.jsx';
 import { searchUpAhead, searchWords } from '../services/upAheadSearch.js';
@@ -34,6 +35,7 @@ import { ALL_OFFERS, UNPRICED_TYPES, matchesOfferFilters } from '../services/off
 import PlaceBar from '../components/up-ahead/PlaceBar.jsx';
 import { tabPlaces } from '../services/upAheadTabPlaces.js';
 import { eventOrder, orderEvents } from '../services/upAheadEventOrder.js';
+import { orderAlerts } from '../services/upAheadListOrder.js';
 import HorizonSection from '../components/up-ahead/HorizonSection.jsx';
 import './UpAhead.css';
 import {useCivicNotices} from '../features/civic/useCivicNotices.js';
@@ -46,6 +48,8 @@ const {
 } = __upAheadPageViewModelInternalsForTest;
 
 const EVENTS_PER_PAGE = 20;
+const OFFERS_PER_PAGE = 10;
+const ALERTS_PER_PAGE = 6;
 
 function UpAheadEvidencePanel({ evidence }) {
   if (!evidence) return null;
@@ -194,15 +198,7 @@ function GridSection({
   runningFrom = -1,
 }) {
   const related=useMemo(()=>showRelated?upAheadRelatedListingIndex(items):null,[items,showRelated]);
-  const [limit, setLimit] = useState(pageSize);
-  const grid = useRef(null);
-  const firstNew = useRef(null);
-  // The button can disappear after its last use, so keyboard users continue at the first added card.
-  useEffect(() => {
-    if (firstNew.current === null) return;
-    grid.current?.querySelectorAll(':scope > :not(h2)')[firstNew.current]?.querySelector('a[href], button')?.focus({ preventScroll: true });
-    firstNew.current = null;
-  }, [limit]);
+  const { list, shown, buttons } = useShowMore(items?.length || 0, pageSize, { cards: ':scope > :not(h2)' });
   if (!items || items.length === 0) {
     return (
       <div className="modern-card empty-state" style={{ borderStyle: 'dashed', padding: '40px' }}>
@@ -212,8 +208,8 @@ function GridSection({
   }
 
   return (<>
-    <div ref={grid} className="dashboard-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}>
-      {items.slice(0, limit).map((item, i) => {
+    <div ref={list} className="dashboard-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}>
+      {items.slice(0, shown).map((item, i) => {
         const key = item.occurrenceKey || item.id || i;
         const details = <a href={item.link} target="_blank" rel="noopener noreferrer" className="ua-source-link">Details ↗</a>;
         const body = <>
@@ -250,9 +246,7 @@ function GridSection({
         return <Fragment key={key}>{heading}<PlannableCard item={item} onAddToPlan={onAddToPlan} className="modern-card" footerStart={details}>{body}</PlannableCard></Fragment>;
       })}
     </div>
-    {items.length > limit && <button type="button" className="nw-btn nw-btn--block ua-more"
-      onClick={() => { firstNew.current = limit; setLimit(limit + pageSize); }}>Show more ({items.length - limit})</button>}
-    {limit > pageSize && items.length > pageSize && <button type="button" className="nw-btn nw-btn--block ua-more" onClick={() => setLimit(pageSize)}>Show fewer</button>}
+    {buttons}
   </>);
 }
 
@@ -377,6 +371,9 @@ function UpAheadPage() {
   const events=filterTab('events',eventItems,laterItems?.events);
   const order=eventOrder(upAheadSettings);
   const alerts=filterTab('alerts',civicView.alerts);
+  const orderedAlerts=orderAlerts(alerts.lists[0],civicState.now);
+  // A list starts again at its first page when its places or filters change.
+  const offersKey=JSON.stringify([offerMode,offerPlaces,offerFilters]);
   const holidays=filterTab('holidays',festivalCards,laterItems?.festivals);
   const civics=filterTab('civics',civicView.civics);
   useHealthScope('up-ahead',{filters:{civic:civicState.scopeIds||[]},dependencies:view==='feed'?'civic-only':null});
@@ -593,14 +590,14 @@ function UpAheadPage() {
               </button>
             </div>
             <OfferFilters filters={offerFilters} locations={offerPlaces} onChange={offers=>updateUpAhead({...upAheadSettings,offers})} />
-            {!UNPRICED_TYPES.includes(offerFilters.type) && <RetailOffersPanel filters={offerFilters} enabled={shoppingEnabled} locations={offerPlaces} channel={offerMode} state={retailState} onAddToPlan={handleAddToPlan} />}
+            {!UNPRICED_TYPES.includes(offerFilters.type) && <RetailOffersPanel key={offersKey} pageSize={OFFERS_PER_PAGE} filters={offerFilters} enabled={shoppingEnabled} locations={offerPlaces} channel={offerMode} state={retailState} onAddToPlan={handleAddToPlan} />}
             {shownOffers(offerMode === 'online' ? onlineOffers : offlineOffers).length > 0 && <>
               <h3>Reported sale events</h3>
-              <GridSection items={shownOffers(offerMode === 'online' ? onlineOffers : offlineOffers)} colorClass="type-shopping" isOffer={true} onAddToPlan={handleAddToPlan} />
+              <GridSection key={offersKey} pageSize={OFFERS_PER_PAGE} items={shownOffers(offerMode === 'online' ? onlineOffers : offlineOffers)} colorClass="type-shopping" isOffer={true} onAddToPlan={handleAddToPlan} />
             </>}
             {shownOffers(laterItems?.[`${offerMode}Offers`]).length > 0 && <>
               <h3>Announced for later</h3>
-              <GridSection items={shownOffers(laterItems[`${offerMode}Offers`])} colorClass="type-shopping" isOffer={true} onAddToPlan={handleAddToPlan} />
+              <GridSection key={offersKey} pageSize={OFFERS_PER_PAGE} items={shownOffers(laterItems[`${offerMode}Offers`])} colorClass="type-shopping" isOffer={true} onAddToPlan={handleAddToPlan} />
             </>}
             <OfferDirectory filters={offerFilters} locations={offerPlaces} />
           </div>
@@ -616,7 +613,7 @@ function UpAheadPage() {
         {view === 'alerts' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />
           {placeBar('alerts')}
           {alerts.bar}
-          <CivicPanel items={alerts.lists[0]} filtered={alerts.active} state={civicStateFor('alerts')} channel="alerts" emptyMessage={alerts.empty(emptyMessages.alerts)} onAddToPlan={handleAddToPlan} />
+          <CivicPanel key={JSON.stringify([placesFor('alerts'), upAheadSettings?.filters?.alerts])} pageSize={ALERTS_PER_PAGE} alwaysShown={orderedAlerts.urgent} items={orderedAlerts.items} filtered={alerts.active} state={civicStateFor('alerts')} channel="alerts" emptyMessage={alerts.empty(emptyMessages.alerts)} onAddToPlan={handleAddToPlan} />
           <UpAheadSourceDirectory data={data} settings={upAheadSettings} locations={placesFor('alerts')} channel="alerts" /></div>}
 
         {view === 'festivals' && (
