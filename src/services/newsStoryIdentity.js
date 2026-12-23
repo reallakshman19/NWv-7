@@ -1,3 +1,5 @@
+import { rememberText } from '../utils/rememberText.js';
+
 // General-news identity only. Planner occurrence and Insight identity are separate contracts.
 const TRACKING_KEYS = new Set(['utm','at_campaign','at_medium','cmpid','fbclid','gclid','mc_cid','mc_eid']);
 const TN_CITIES = ['chennai','madurai','coimbatore','trichy','tiruchirappalli','tirunelveli','cuddalore','salem','nagapattinam','thanjavur','erode','vellore'];
@@ -79,13 +81,13 @@ function canonicalUrl(value, unwrapRedirect) {
   return url.href;
 }
 
-export function canonicalNewsUrl(value) {
+export const canonicalNewsUrl = rememberText(value => {
   try {
     return canonicalUrl(value, true);
   } catch {
     return '';
   }
-}
+});
 export const newsUrl = s => canonicalNewsUrl(s?.canonicalUrl || s?.canonical_url || s?.url || s?.link);
 export function newsIdentityKey(s = {}) {
   // URL must win over generated legacy IDs: the old producers erased semantic query parameters.
