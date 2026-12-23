@@ -45,7 +45,8 @@ export default defineConfig(({mode,command}) => {
     rollupOptions: {
       output: {
         manualChunks: {
-          'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+          // React's own files change far less often than ours, so a new release does not send them again.
+          'vendor-react': ['react', 'react-dom', 'react-dom/client', 'react-router-dom'],
           'vendor-ui': ['react-icons'],
           'utils-sentiment': ['sentiment', 'string-similarity']
         }
