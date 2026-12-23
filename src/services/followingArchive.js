@@ -6,6 +6,8 @@ export const FOLLOWING_ARCHIVE_KEY = 'newsapp.following.reports.v1';
 export const MAX_REPORTS_PER_TOPIC = 120;
 export const ARCHIVE_BUDGET = 1_500_000;
 const MAX_TOPICS = 24;
+const DAY = 86_400_000;
+const newestFirst = (a, b) => b.publishedAt - a.publishedAt || (a.url < b.url ? -1 : 1);
 
 /** Window and leave-out words can change without losing what was found. */
 export const archiveSignature = topic => JSON.stringify([followingText(topic?.query || topic?.name), (topic?.options?.includeTerms || []).map(followingText).sort(),
@@ -30,6 +32,26 @@ function toReport(raw, from, seenAt, lane = '') {
 /** Same page, or the same headline from the same publisher under another link. */
 const identities = row => (row.civicRevision ? [row.civicRevision] : [row.url, `${followingText(row.source)}|${followingText(row.title)}`]);
 
+/**
+ * When there are too many, at most half the places go to the last 24 hours if
+ * older reports need them, and earlier days share the rest evenly. Otherwise
+ * one busy day would push out the rest of the week.
+ */
+function fairShare(rows, now) {
+  if (rows.length <= MAX_REPORTS_PER_TOPIC) return rows;
+  const today = rows.filter(row => now - row.publishedAt < DAY);
+  const days = new Map();
+  for (const row of rows.slice(today.length)) {
+    const day = Math.floor(row.publishedAt / DAY);
+    days.set(day, [...(days.get(day) || []), row]);
+  }
+  const kept = today.slice(0, Math.max(MAX_REPORTS_PER_TOPIC / 2, MAX_REPORTS_PER_TOPIC - (rows.length - today.length)));
+  for (let place = 0; kept.length < MAX_REPORTS_PER_TOPIC; place += 1) {
+    kept.push(...[...days.values()].flatMap(day => day.slice(place, place + 1)).slice(0, MAX_REPORTS_PER_TOPIC - kept.length));
+  }
+  return kept.sort(newestFirst);
+}
+
 function combine(topic, rows, now) {
   const oldest = now - followingWindowMs(topic.options?.timeRange);
   const known = new Map();
@@ -49,7 +71,7 @@ function combine(topic, rows, now) {
     out.push(kept);
     keys.forEach(key => known.set(key, kept));
   }
-  return out.sort((a, b) => b.publishedAt - a.publishedAt || (a.url < b.url ? -1 : 1)).slice(0, MAX_REPORTS_PER_TOPIC);
+  return fairShare(out.sort(newestFirst), now);
 }
 
 /** A leave-out word added later also applies to what was already saved. */

@@ -9,6 +9,23 @@
  */
 import { inferTopicCountryEdition } from './topicCountryInference.js';
 
+export const SEARCH_COUNTRIES = ['IN', 'OM', 'LK', 'AE', 'US', 'GB', 'SG', 'AU'];
+export const SEARCH_LANGUAGES = ['en', 'ta', 'hi'];
+// Google News has no English edition for these and redirects to its US one.
+const NO_EDITION = new Set(['OM', 'LK', 'AE']);
+/** The country whose Google News edition answers a search. */
+export const editionCountry = (country, lang) => (lang !== 'en' ? 'IN' : NO_EDITION.has(country) ? 'US' : country);
+
+/** The words to search, with a topic's other names as alternatives. */
+export function searchPhrase(topic, { type = '', includeTerms = [] } = {}) {
+    // A name is one phrase: "Rohit Sharma", not any Rohit with any Sharma.
+    const plain = !/["()]|\sOR\s/.test(topic);
+    const main = ['person', 'team', 'company'].includes(type) && plain && /\s/.test(topic.trim()) ? `"${topic.trim()}"` : topic;
+    const names = (Array.isArray(includeTerms) ? includeTerms : []).map(name => `"${String(name).replace(/"/g, '')}"`);
+    return names.length ? `(${[plain || main !== topic ? main : `(${main})`, ...names].join(' OR ')})` : main;
+}
+export const leaveOut = term => `-${/\s/.test(term) ? `"${term}"` : term}`;
+
 export function buildTopicQuery(topic, options = {}) {
     const inferred = inferTopicCountryEdition(topic);
     const {
@@ -25,11 +42,7 @@ export function buildTopicQuery(topic, options = {}) {
     // However, if the user typed "A OR B", we want "A+OR+B". encodeURIComponent handles space as %20.
     // Google News accepts %20.
 
-    // A name is one phrase: "Rohit Sharma", not any Rohit with any Sharma.
-    const plain = !/["()]|\sOR\s/.test(topic);
-    const main = ['person', 'team', 'company'].includes(type) && plain && /\s/.test(topic.trim()) ? `"${topic.trim()}"` : topic;
-    const names = (Array.isArray(includeTerms) ? includeTerms : []).map(name => `"${String(name).replace(/"/g, '')}"`);
-    let query = encodeURIComponent(names.length ? `(${[plain || main !== topic ? main : `(${main})`, ...names].join(' OR ')})` : main);
+    let query = encodeURIComponent(searchPhrase(topic, { type, includeTerms }));
 
     // Add time constraint (e.g., when:7d for last 7 days)
     if (timeRange) {
@@ -39,7 +52,7 @@ export function buildTopicQuery(topic, options = {}) {
     // Add exclusion terms
     if (Array.isArray(excludeTerms)) {
         excludeTerms.forEach(term => {
-            query += `+-${encodeURIComponent(/\s/.test(term) ? `"${term}"` : term)}`;
+            query += `+${encodeURIComponent(leaveOut(term))}`;
         });
     }
 

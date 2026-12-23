@@ -20,6 +20,8 @@ html[data-layout-mode='desktop'] :is(.following-page__content, .following-topic)
 .following-page__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .following-button { min-height: 40px; padding: 0 calc(var(--u) * .95); border: 1px solid var(--border-default); border-radius: 999px; background: var(--bg-secondary); color: var(--text-primary); font-weight: 600; cursor: pointer; }
 .following-page .following-button { font-size: calc(var(--u) * .88); font-weight: 600; }
+a.following-button { display: inline-flex; align-items: center; text-decoration: none; }
+.following-list-text { width: 100%; padding: 10px; border: 1px solid var(--border-default); border-radius: 10px; background: var(--bg-tertiary); color: var(--text-primary); font: inherit; resize: vertical; }
 .following-button--main { background: var(--accent-primary); border-color: var(--accent-primary); color: #04231d; }
 .following-button[aria-pressed="true"] { border-color: var(--accent-primary); color: var(--accent-primary); }
 .following-button:disabled { opacity: .55; cursor: default; }

@@ -4,6 +4,9 @@ GitHub Pages cannot run code, so Following can search the web by itself only
 through a small service. This Netlify project holds that one function. The site
 itself stays on GitHub Pages.
 
+This is optional. `TOPIC_SEARCH_GITHUB.md` describes a scheduled job that needs no
+Netlify project. This service searches more often, but only while the app is open.
+
 ## Set up once
 
 1. In Netlify choose **Add new project**, then **Import an existing project**, and pick this repository.

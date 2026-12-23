@@ -1,15 +1,11 @@
 // Searches Google News for one followed topic. The address is fixed, topic
 // words arrive in the request body so they stay out of URLs, and nothing is
 // logged or stored here.
-import { buildTopicQuery } from '../../src/utils/topicQueryBuilder.js';
+import { SEARCH_COUNTRIES, SEARCH_LANGUAGES, buildTopicQuery, editionCountry } from '../../src/utils/topicQueryBuilder.js';
 
 const MAX_REQUEST = 2_000;
 const MAX_BYTES = 3 * 1024 * 1024;
 const MAX_ITEMS = 100;
-const EDITIONS = new Set(['IN', 'OM', 'LK', 'AE', 'US', 'GB', 'SG', 'AU']);
-// Google News has no English edition for these and redirects to its US one.
-const NO_EDITION = new Set(['OM', 'LK', 'AE']);
-const LANGUAGES = new Set(['en', 'ta', 'hi']);
 const TYPES = new Set(['', 'person', 'team', 'company', 'place', 'story']);
 const HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: HEADERS });
@@ -24,8 +20,8 @@ export function readSearchRequest(body) {
   const hours = /^(\d{1,3})(h|d)$/.exec(String(body?.timeRange || '7d'));
   if (query.length < 2 || !hours || Number(hours[1]) === 0 || (hours[2] === 'd' && Number(hours[1]) > 30)) return null;
   const { country = 'IN', lang = 'en', type = '' } = body;
-  if (!EDITIONS.has(country) || !LANGUAGES.has(lang) || !TYPES.has(type)) return null;
-  return { query, options: { country: lang !== 'en' ? 'IN' : NO_EDITION.has(country) ? 'US' : country, lang, type, timeRange: hours[0], includeTerms: terms(body.includeTerms), excludeTerms: terms(body.excludeTerms) } };
+  if (!SEARCH_COUNTRIES.includes(country) || !SEARCH_LANGUAGES.includes(lang) || !TYPES.has(type)) return null;
+  return { query, options: { country: editionCountry(country, lang), lang, type, timeRange: hours[0], includeTerms: terms(body.includeTerms), excludeTerms: terms(body.excludeTerms) } };
 }
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
