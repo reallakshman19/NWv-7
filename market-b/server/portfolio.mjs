@@ -58,7 +58,7 @@ export function createPortfolio({ store, clock, symbols, live, history, funds, f
   function find({ key, isin, code, symbol, exchange } = {}) {
     // A closed fund is on no list, but its number still finds its old NAVs.
     if (key && /^(?:NSE_EQ|BSE_EQ|FUND|GOLD|SILVER|CASH|COIN)\|/.test(key) && (symbols.get(key) || /^(?:FUND\|\d{3,8}|GOLD\|(?:24|22|18)|SILVER\|999)$/.test(key) || CURRENCIES[key.replace('CASH|', '')])) return key;
-    if (isin) { const share = symbols.byIsin(isin); if (share) return share.key; const fund = store.get('SELECT code FROM schemes WHERE isin=?', isin); if (fund) return 'FUND|' + fund.code; }
+    if (isin) { const share = symbols.byIsin(isin); if (share) return share.key; const fund = store.get('SELECT code FROM schemes WHERE isin=?1 OR isin2=?1', isin); if (fund) return 'FUND|' + fund.code; }
     const number = [code, exchange === 'FUND' ? symbol : null].find(text => /^\d{3,8}$/.test(text ?? ''));
     if (number && (exchange === 'FUND' || (!exchange && symbols.get('FUND|' + number)))) return 'FUND|' + number;
     const text = String(symbol ?? '').trim(), plain = text.toUpperCase().replace(/-(?:EQ|BE|BZ|SM|ST)$/, '').replace(/\.(?:NS|BO)$/, '');
@@ -300,14 +300,14 @@ export function createPortfolio({ store, clock, symbols, live, history, funds, f
   // ---- files ----
   const same = row => [row.account, row.day, row.kind, row.key, Number((row.qty ?? 0).toFixed(6)), Number((row.price ?? 0).toFixed(4))].join('|');
   /** Holds the file while you look at it. Nothing is kept until you say so. */
-  function open(name, text) { upload = { id: String(clock.now()), name: cleanText(name, 120) || 'File', ...readFile(name, text) }; return preview({ id: upload.id }); }
+  function open(name, text, account) { upload = { id: String(clock.now()), name: cleanText(name, 120) || 'File', ...readFile(name, text) }; return preview({ id: upload.id, account }); }
   function planned(options) {
     if (upload?.id !== String(options.id)) refuse('Choose the file again');
     const counts = new Map(); for (const row of rows()) counts.set(same(row), (counts.get(same(row)) ?? 0) + 1);
     let raw;
     if (upload.what === 'csv') raw = csvRows(upload, { map: { ...upload.map, ...options.map }, order: options.order ?? upload.order, account: cleanText(options.account, 40) || 'Main', charges: options.charges });
     else if (upload.what === 'lists') raw = (upload.lists.goldAndCash ?? []).map((item, at) => { const today = dayNumber(clock.today()), key = item.kind === 'gold' ? 'GOLD|' + item.karat : 'CASH|' + item.currency, price = item.paid ? item.paid / item.quantity : priceNow(describe(key)).price; return key === CASH ? { row: at + 1, account: 'Bank', day: today, kind: 'deposit', said: null, qty: 1, price: item.quantity, charges: 0, note: 'From the old Market page' } : { row: at + 1, account: item.kind === 'gold' ? 'Gold' : 'Foreign cash', day: today, kind: 'buy', said: { key }, qty: item.quantity, price: price ?? 0, charges: 0, note: item.paid ? 'From the old Market page, which kept no date' : 'From the old Market page, which kept no date or cost' }; });
-    else raw = upload.rows.map((row, at) => ({ row: at + 1, ...row }));
+    else raw = upload.rows.map((row, at) => ({ row: at + 1, ...row, ...(upload.what === 'statement' ? { account: cleanText(options.account, 40) || 'Main' } : {}) }));
     const bad = raw.filter(row => row.why), good = raw.filter(row => !row.why).flatMap(row => {
       const key = row.said ? find(row.said) : CASH, words = cleanText(row.said?.symbol || row.said?.isin || row.said?.code, 60), unknown = !key;
       try { const clean = check({ ...row, key: key ?? 'OWN|' + ((row.said?.exchange ? row.said.exchange + ':' : '') + words), name: words }); return [{ row: row.row, unknown, said: words, ...clean }]; } catch (error) { bad.push({ row: row.row, why: error.message.toLowerCase() }); return []; }
@@ -320,7 +320,7 @@ export function createPortfolio({ store, clock, symbols, live, history, funds, f
     const { list, bad } = planned(options), fresh = list.filter(row => !row.held), after = replay([...rows(), ...fresh.map((row, at) => ({ ...row, id: 'new-' + at }))].sort((a, b) => a.day - b.day || a.seq - b.seq)), before = new Set(book().problems.map(item => item.id));
     return {
       id: upload.id, name: upload.name, what: upload.what, accounts: [...new Set(list.map(row => row.account))], rows: list.slice(0, 300), count: list.length, fresh: fresh.length, held: list.length - fresh.length, unknown: [...new Set(list.filter(row => row.unknown).map(row => row.said))], bad: bad.filter(row => !row.quiet).slice(0, 60), left: bad.filter(row => !row.quiet).length, short: after.problems.filter(item => !before.has(item.id)).map(item => item.text).slice(0, 20),
-      ...(upload.what === 'csv' ? { headers: upload.headers, map: { ...upload.map, ...options.map }, order: options.order ?? upload.order, sample: upload.table[0] } : {}), ...(upload.what === 'lists' ? { lists: { stocks: upload.lists.stocks?.length ?? 0, funds: upload.lists.funds?.length ?? 0, notes: Object.keys(upload.lists.notes ?? {}).length, others: [...(upload.lists.pairs ?? []), ...(upload.lists.coins ?? [])].length, cashPlan: Boolean(upload.lists.cashPlan) } } : {}), prices: upload.prices?.length ?? 0,
+      ...(upload.what === 'csv' ? { headers: upload.headers, map: { ...upload.map, ...options.map }, order: options.order ?? upload.order, sample: upload.table[0] } : {}), ...(upload.what === 'lists' ? { lists: { stocks: upload.lists.stocks?.length ?? 0, funds: upload.lists.funds?.length ?? 0, notes: Object.keys(upload.lists.notes ?? {}).length, others: [...(upload.lists.pairs ?? []), ...(upload.lists.coins ?? [])].length, cashPlan: Boolean(upload.lists.cashPlan) } } : {}), prices: upload.prices?.length ?? 0, ...(upload.what === 'statement' ? { statement: upload.about } : {}),
     };
   }
   const batchName = () => 'i' + clock.now().toString(36);

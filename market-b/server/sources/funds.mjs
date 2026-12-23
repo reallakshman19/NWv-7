@@ -32,8 +32,8 @@ export function createFunds({ store, clock, health, live, fetchImpl = fetch, now
         for (const row of live_) {
           if (row.day < oldest) continue;
           count += 1;
-          store.run('INSERT INTO schemes VALUES (?,?,?,?,?,?,?) ON CONFLICT DO UPDATE SET name=excluded.name,house=excluded.house,category=excluded.category,isin=excluded.isin,nav=excluded.nav,day=excluded.day',
-            row.schemeCode, String(row.schemeName).replace(/\s+/g, ' ').trim(), String(row.fundHouse ?? '').replace(/\s+Mutual Fund$/i, '').trim(), String(row.schemeCategory ?? '').trim(), row.isinGrowth || null, Number(row.nav), dayNumber(row.day));
+          store.run('INSERT INTO schemes VALUES (?,?,?,?,?,?,?,?) ON CONFLICT DO UPDATE SET name=excluded.name,house=excluded.house,category=excluded.category,isin=excluded.isin,nav=excluded.nav,day=excluded.day,isin2=excluded.isin2',
+            row.schemeCode, String(row.schemeName).replace(/\s+/g, ' ').trim(), String(row.fundHouse ?? '').replace(/\s+Mutual Fund$/i, '').trim(), String(row.schemeCategory ?? '').trim(), row.isinGrowth || null, Number(row.nav), dayNumber(row.day), row.isinDivReinvestment || null);
           // After a longer break the days between are missing too, so `history` fetches them together.
           if (held.has(row.schemeCode) && row.day <= addDays(held.get(row.schemeCode), 5)) store.run('INSERT OR REPLACE INTO navs VALUES (?,?,?)', row.schemeCode, dayNumber(row.day), Number(row.nav));
         }
@@ -57,7 +57,7 @@ export function createFunds({ store, clock, health, live, fetchImpl = fetch, now
         store.together(() => {
           for (const row of fund.history) store.run('INSERT OR REPLACE INTO navs VALUES (?,?,?)', code, dayNumber(row.date), row.nav);
           store.run('INSERT OR REPLACE INTO coverage VALUES (?,?,?,?,1,?,NULL)', String(code), 'nav', dayNumber(fund.history[0].date), dayNumber(fund.history.at(-1).date), clock.now());
-          if (!scheme) store.run('INSERT OR IGNORE INTO schemes VALUES (?,?,?,?,?,?,?)', code, fund.name, fund.house, fund.category, fund.isin, fund.history.at(-1).nav, dayNumber(fund.history.at(-1).date));
+          if (!scheme) store.run('INSERT OR IGNORE INTO schemes VALUES (?,?,?,?,?,?,?,NULL)', code, fund.name, fund.house, fund.category, fund.isin, fund.history.at(-1).nav, dayNumber(fund.history.at(-1).date));
         });
         this.publish(code);
       }

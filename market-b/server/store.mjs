@@ -33,6 +33,8 @@ const MIGRATIONS = [`
 `, `
   ALTER TABLE instruments ADD COLUMN code TEXT;
   ALTER TABLE trades ADD COLUMN seq INTEGER NOT NULL DEFAULT 0;
+`, `
+  ALTER TABLE schemes ADD COLUMN isin2 TEXT;
 `];
 export const SCHEMA = MIGRATIONS.length;
 

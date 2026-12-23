@@ -60,6 +60,8 @@ const actionsOf = symbol => { const seed = seedOf(symbol), paid = Math.round(2 +
 const FUND_KINDS = [['Flexi Cap Fund', 'Equity Scheme - Flexi Cap Fund'], ['Flexi Cap Fund', 'Equity Schemes - Flexi Cap Fund'], ['Small Cap Fund', 'Equity Scheme - Small Cap Fund'], ['Liquid Fund', 'Debt Scheme - Liquid Fund'], ['Nifty 50 Index Fund', 'Index Funds - Equity Funds'], ['Arbitrage Fund', 'Hybrid Schemes - Arbitrage Fund'], ['Gold ETF', 'Exchange Traded Funds (ETFs) - Gold ETF']];
 const HOLD = ['Direct Plan - Growth', 'Regular Plan - Growth', 'Direct Plan - IDCW', 'Regular Plan - IDCW'];
 const fundList = Array.from({ length: 1_300 }, (_, index) => { const [kind, category] = FUND_KINDS[index < 24 ? index % 2 : 2 + index % (FUND_KINDS.length - 2)], house = 'House ' + letters(index).slice(0, 2) + (index > 675 ? 'B' : ''); return HOLD.map((way, way_) => ({ schemeCode: index === 4 && way_ === 0 ? 120716 : 100_001 + index * 4 + way_, schemeName: `${house} ${kind} - ${way}`, fundHouse: house + ' Mutual Fund', schemeCategory: category, isinGrowth: null })); }).flat();
+// Two of them carry the numbers printed in the made-up statement. The second is known only by its dividend number.
+fundList[0].isinGrowth = 'INF123A01AB7'; fundList[2].isinDivReinvestment = 'INF123A01CD3';
 const fundOf = new Map(fundList.map(row => [row.schemeCode, row]));
 /** Newest first. About one in four funds is younger than three years. */
 function navsOf(code, most = Infinity) {

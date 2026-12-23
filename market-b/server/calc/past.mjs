@@ -45,14 +45,18 @@ export function pastOf(bars) {
   return { item: { q, s, i: null, f: null, or: null, elapsed: SESSION }, look(at) { day.at = at; } };
 }
 
-/** What happened to a purchase after the signal of day `at`. A string says why there was none. A share without prices since `newest` no longer trades. */
-export function follow(bars, at, { hold, stop = 0, target = 0 }, newest = 0) {
+/** Why nobody could buy after the signal of day `at`, or null. */
+function refusal(bars, at) {
   const first = bars[at + 1];
   if (!first) return 'waiting';
   // A jump like that is nearly always a split or demerger the source has not worked into its prices.
   if (Math.abs(bars[at].c / bars[at - 1].c - 1) > JUMP) return 'jump';
   // One price all day means it was locked at its limit, or hardly traded. Nobody could count on buying it.
-  if (!(first.o > 0) || !(first.v > 0) || first.h === first.l) return 'locked';
+  return !(first.o > 0) || !(first.v > 0) || first.h === first.l ? 'locked' : null;
+}
+/** What happened to a purchase after the signal of day `at`. A string says why there was none. A share without prices since `newest` no longer trades. */
+export function follow(bars, at, { hold, stop = 0, target = 0 }, newest = 0) {
+  const first = bars[at + 1], none = refusal(bars, at); if (none) return none;
   const floor = stop > 0 ? first.o * (1 - stop / 100) : 0, roof = target > 0 ? first.o * (1 + target / 100) : Infinity;
   const done = (index, price, why) => ({ first: at + 1, last: index, in: first.o, out: price, why });
   for (let index = at + 1, left = hold; index < bars.length; index += 1) {
@@ -85,12 +89,12 @@ export function createTest(spec, index) {
   let looked = 0, signals = 0, locked = 0, jumps = 0, waiting = 0, open = 0;
 
   /** On a day with many hits only the first in order can be bought, so no more than that are remembered. */
-  function remember(day, make, value) {
+  const before = (value, other) => (value === null ? false : other === null ? true : spec.down === false ? value < other : value > other);
+  const wanted = (day, value) => { const list = entries.get(day); return !list || list.length < room || before(value, list.at(-1).value); };
+  function remember(day, entry) {
     if (!entries.has(day)) entries.set(day, []);
-    const list = entries.get(day), before = other => (value === null ? false : other.value === null ? true : spec.down === false ? value < other.value : value > other.value);
-    let place = list.length; while (place > 0 && before(list[place - 1])) place -= 1;
-    if (place >= room) return;
-    list.splice(place, 0, { value, ...make() }); if (list.length > room) list.pop();
+    const list = entries.get(day); let place = list.length; while (place > 0 && before(entry.value, list[place - 1].value)) place -= 1;
+    list.splice(place, 0, entry); if (list.length > room) list.pop();
   }
   return {
     share({ key, symbol }, bars) {
@@ -106,12 +110,15 @@ export function createTest(spec, index) {
         if (later && next.o > 0 && next.v > 0 && next.h !== next.l && breaks[at + hold] === breaks[at]) { any.sum += net(next.o, later.c, cost); any.count += 1; }
         if (test.run(read) !== true) continue;
         signals += 1;
-        const trade = follow(bars, at, spec, newest);
-        if (typeof trade === 'string') { if (trade === 'locked') locked += 1; else if (trade === 'jump') jumps += 1; else waiting += 1; continue; }
+        const none = refusal(bars, at);
+        if (none) { if (none === 'locked') locked += 1; else if (none === 'jump') jumps += 1; else waiting += 1; continue; }
+        // Following a purchase to its end takes time, so it is done only for one that counts somewhere.
+        const value = order.run(read), kept = wanted(next.day, value); if (!kept && at < free) continue;
+        const trade = follow(bars, at, spec, newest); if (trade === 'jump') { jumps += 1; continue; }
         const gain = net(trade.in, trade.out, cost);
         // The same share is not bought again while it is held.
         if (at >= free) { free = trade.last; if (trade.why === 'open') open += 1; else { const a = nifty.get(bars[trade.first].day), b = nifty.get(bars[trade.last].day); single.push([bars[trade.first].day, gain, trade.last - trade.first + 1, a?.o > 0 && b ? b.c / a.o - 1 : null]); } }
-        remember(bars[trade.first].day, () => ({ key, symbol, gain, in: trade.in, out: trade.out, why: trade.why, from: bars[trade.first].day, to: bars[trade.last].day, series, first: trade.first, last: trade.last }), order.run(read));
+        if (kept) remember(next.day, { value, key, symbol, gain, in: trade.in, out: trade.out, why: trade.why, from: next.day, to: bars[trade.last].day, series, first: trade.first, last: trade.last });
       }
       for (let at = start; at < bars.length; at += 1) days.add(bars[at].day);
     },

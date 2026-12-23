@@ -18,6 +18,7 @@ import { createAuth, createTokenBox } from '../market-b/server/auth.mjs';
 import { paths } from '../market-b/server/config.mjs';
 import { createServer, listen } from '../market-b/server/server.mjs';
 import { madeUpMarket, START } from '../market-b/test/madeUpMarket.mjs';
+import { FLEXI, makePdf, PAYER, statementPages } from '../market-b/test/statementPdf.mjs';
 
 const option = name => { const at = process.argv.indexOf('--' + name); return at > 0 ? process.argv[at + 1] : null; };
 const SHOTS = option('shots'), ONLY = option('only'), SERVE = process.argv.includes('--serve');
@@ -289,6 +290,14 @@ async function own(browser, run) {
     let room = { free: 80 * 1024 * 1024, full: false }; await page.route('**/api/mb/v1/state', async route => { const reply = await route.fetch(), json = await reply.json(); return route.fulfill({ response: reply, json: { ...json, room } }); });
     await go('tab=data&sub=backup'); await page.reload(); await until(async () => /Only 80 MB left on the disk/.test(await words()), 'the warning'); room = { free: 0, full: true }; await page.reload(); await until(async () => /The disk is full, so nothing new is kept/.test(await words()), 'the notice'); await shot(page, 'own-full-disk'); await page.unroute('**/api/mb/v1/state');
     await page.reload(); await settled(page); assert.ok(!/disk is full|left on the disk/.test(await words())); await button('Import from the old Market page').click(); await until(() => dialog.isVisible(), 'the import form');
+  });
+  await step('a mutual fund statement is opened in the page with its password, checked and taken in', async () => {
+    const pdf = makePdf(statementPages([FLEXI, PAYER]), 'Secret-word-7'), said = []; const note = request => said.push(request.url() + ' ' + (request.postData() ?? '')); page.on('request', note); await app.funds.refreshAll();
+    await go('tab=portfolio&sub=trades'); await settled(page); await page.getByRole('button', { name: /^Import( a file)?$/ }).click(); await dialog.getByText('How to get all your mutual funds in one file').click(); await shot(page, 'own-statement-help'); await dialog.getByLabel('File to import').setInputFiles({ name: 'cas.pdf', mimeType: 'application/pdf', buffer: pdf });
+    await until(async () => /This file has a password/.test(await dialog.innerText()), 'the question'); await dialog.getByLabel('Password of the file').fill('nonsense'); await dialog.getByRole('button', { name: 'Open it' }).click(); await until(async () => /does not open this file/.test(await dialog.innerText()), 'the refusal');
+    await dialog.getByLabel('Password of the file').fill('Secret-word-7'); await dialog.getByRole('button', { name: 'Open it' }).click(); await until(async () => /was checked and adds up/.test(await dialog.innerText()), 'the check'); assert.match(await dialog.innerText(), /2 funds in 1 folio/); assert.match(await dialog.innerText(), /1 transaction that the fund house reversed/); assert.ok(!BROKEN.test(await dialog.innerText())); await shot(page, 'own-statement');
+    const before = app.portfolio.trades().length; await dialog.getByRole('button', { name: 'Add 7 rows' }).click(); await until(() => app.portfolio.trades().length === before + 7, 'the rows'); page.off('request', note);
+    assert.ok(said.some(text => text.includes('INF123A01AB7'))); for (const secret of ['Secret-word-7', 'nonsense', 'ABCDE1234F', 'someone@example', 'Someone Invented']) assert.ok(!said.some(text => text.includes(secret)), secret + ' left the page');
   });
   await step('a bank transfer is set against the rate of its day', async () => {
     await go('tab=currency&sub=converter'); await settled(page); await page.getByLabel('Amount', { exact: true }).fill('250'); await until(async () => /59,4\d\d/.test(await page.locator('.ms-big').innerText()), 'the sum');

@@ -5,6 +5,7 @@ import { parseCatalogueCsv } from '../../../src/market/features/catalog/instrume
 import { normalizeListingIdentity, parsePortfolioPositionKey } from '../../../src/market/features/portfolio/listingIdentity.js';
 import { decodeAccountBackup, UNIFIED_FORMAT } from '../../../src/market/features/portfolio/portfolioUnifiedBackup.js';
 import { dayNumber } from '../clock.mjs';
+import { STATEMENT_FORMAT } from './statement.mjs';
 
 const WORKSPACE_FORMAT = 'nw-market-workspace-backup-v1', MONTHS = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
 const refuse = message => { throw Object.assign(new Error(message), { status: 400 }); };
@@ -37,7 +38,15 @@ function readJson(text) {
     return { what: 'workspace', madeAt: file.payload.createdAt ?? null, ...accountsOf((file.payload.accounts ?? []).map(account => ({ format: UNIFIED_FORMAT, ...account }))) };
   }
   if (file?.schema === 'market-lists-v1') { try { return { what: 'lists', ...parseMarketLists(text) }; } catch (error) { refuse(error.message); } }
+  if (file?.format === STATEMENT_FORMAT) return readFunds(file);
   return refuse('This page knows the old Market backups, the market lists file, and CSV files. This is something else');
+}
+/** What the page read from a CAMS or KFintech statement. Only trades and fund names come here, not the file and nothing personal. */
+function readFunds({ rows, funds, folios, from, to, warnings, opening, undone, tax, stray }) {
+  if (!Array.isArray(rows) || rows.length > 100_000) refuse('That statement could not be read');
+  const text = value => String(value ?? '').slice(0, 160), list = value => (Array.isArray(value) ? value : []);
+  return { what: 'statement', rows: rows.map(row => ({ day: row?.day, seq: Number(row?.seq) || 0, kind: text(row?.kind), qty: row?.qty, price: row?.price, charges: row?.charges, note: text(row?.note), said: { isin: text(row?.said?.isin) || null, symbol: text(row?.said?.symbol) } })),
+    about: { funds, folios, from, to, undone, tax, stray, warnings: list(warnings).slice(0, 40).map(item => ({ name: text(item.name), day: item.day, off: item.off })), opening: list(opening).slice(0, 40).map(item => ({ name: text(item.name), units: item.units })) } };
 }
 /** The old page's order of a day is kept, because its totals depend on it. */
 function accountsOf(files) {
