@@ -8,6 +8,9 @@ const SOURCE_URLS = {
   'oman-calendar': 'https://experienceoman.om/events',
   'imd-nowcast': 'https://mausam.imd.gov.in/chennai/mcdata/nowcast.pdf',
   'tneb-shutdowns': 'https://tneb.tnebnet.org/cpro/today.html',
+  'lamakaan-calendar': 'https://lamakaan.com/index.php/upcoming-events/',
+  'delhi-traffic': 'https://traffic.delhipolice.gov.in/en',
+  'ndma-sachet': 'https://sachet.ndma.gov.in/',
   'oman-warnings': 'https://met.caa.gov.om/en/warnings/',
 };
 
@@ -39,10 +42,10 @@ export function getUpAheadLocalCoverage({ data, categories = [], locations = ['C
     return { city, status, attempted, succeeded, failed };
   });
   const bulletins = Object.entries(data?.sourceStatuses || {}).flatMap(([id, row]) => {
-    if (!SOURCE_URLS[id] || !locations.some(city => (findPlace(city)?.name || city) === row?.city) || !enabled.includes(row.category)) return [];
+    if (!SOURCE_URLS[id] || !locations.some(city => (row?.city ? (findPlace(city)?.name || city) === row.city : findPlace(city)?.country === 'India')) || !enabled.includes(row.category)) return [];
     const validUntil = upAheadTimeMs(row.validUntil);
     const fresh = recent(row.checkedAt, now, STATUS_AGE) && (!validUntil || now < validUntil);
-    return [{ id, city: row.city, source: row.source, url: SOURCE_URLS[id],
+    return [{ id, city: row.city || 'India', source: row.source, url: SOURCE_URLS[id],
       checkedAt: upAheadTimeMs(row.checkedAt), issuedAt: upAheadTimeMs(row.issuedAt), validUntil,
       status: !fresh ? 'stale' : row.ok ? row.status : 'unavailable',
       message: !fresh ? 'The last source check has expired; current coverage is unverified.'

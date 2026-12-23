@@ -203,6 +203,10 @@ function generateWeeklyPlan(timeline = []) {
   return plan;
 }
 
+// Published facts that the tabs filter by.
+const FILTER_FIELDS = ['severity', 'hazard', 'filmLanguage', 'releaseFormats', 'platforms', 'eventType', 'posterUrl'];
+const filterFacts = item => Object.fromEntries(FILTER_FIELDS.filter(key => item[key]).map(key => [key, item[key]]));
+
 function buildLegacyDisplayFromRanked(items = [], meta = {}) {
   const sections = {
     movies: [],
@@ -236,6 +240,7 @@ function buildLegacyDisplayFromRanked(items = [], meta = {}) {
       category: sectionKey,
       source: item.sourceDomain || item.source || sectionKey,
       sourceGroup: item.sourceGroup ?? null,
+      ...filterFacts(item),
       ...(item.sourceObservationId && { sourceObservationId: item.sourceObservationId }),
       sourceMode: item.sourceMode || null,
       retailerId: item.retailerId || null,
@@ -361,7 +366,7 @@ function transformPythonItemsToDisplay(items = []) {
         ...(typeof (it.organizerName || it.organizer) === 'string' && (it.organizerName || it.organizer).trim()
           && {organizerName: (it.organizerName || it.organizer).trim()}),
         eventEndPrecision: it.eventEndPrecision || null,
-        posterUrl:         it.posterUrl || null,
+        ...filterFacts(it),
         eventStartAt:      it.eventStartAt || null,
         eventEndAt:        it.eventEndAt || null,
         eventDateEndKey:   it.eventDateEndKey || null,
@@ -468,10 +473,13 @@ function normalizeUpAheadData(data) {
   return { ...data, pendingItems: [], timeline, sections };
 }
 
+// Official warning feeds whose messages can cancel or replace earlier ones.
+const CAP_SOURCES = ['oman-warnings', 'ndma-sachet'];
+
 function publishedRetirements(data, now = Date.now()) {
   const rows = Array.isArray(data?.retiredOccurrences) ? data.retiredOccurrences.slice(0, 4000) : [];
-  return rows.filter(row => row && row.source === 'oman-warnings' && row.category === 'weather_alerts'
-    && String(row.occurrenceId || '').startsWith('oman-warnings:')
+  return rows.filter(row => row && CAP_SOURCES.includes(row.source) && row.category === 'weather_alerts'
+    && String(row.occurrenceId || '').startsWith(`${row.source}:`)
     && upAheadTimeMs(row.observedAt) > 0 && now >= upAheadTimeMs(row.observedAt)
     && now - upAheadTimeMs(row.observedAt) <= UP_AHEAD_SOURCE_LOOKBACK_MS);
 }

@@ -5,6 +5,10 @@ const normalize = value => String(value || '').toLowerCase().trim();
 const itemText = item => `${item?.title || ''} ${item?.description || item?.summary || ''}`;
 const hasWord = (text, word) => new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text);
 
+// Collected directly from the authority, so its own wording is the evidence.
+const OFFICIAL_NOTICES = new Set(['ndma-sachet', 'delhi-traffic']);
+export const isOfficialNotice = item => OFFICIAL_NOTICES.has(item?.sourceGroup);
+
 function host(value) {
   try { return new URL(value).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; }
 }
@@ -25,7 +29,7 @@ export function matchesLocalAlert(item, locations) {
   if (matchesUpAheadLocationText(item, locations)) return true;
   if (Array.isArray(item?.affectedLocations) && item.affectedLocations.some(cityName =>
     locations.some(location => normalize(cityName) === normalize(location)))) return true;
-  return item?.affectedScope === 'countrywide'
+  return ['countrywide', 'statewide'].includes(item?.affectedScope)
     && matchesUpAheadLocation(item, locations, { allowUnknown: false });
 }
 
@@ -35,7 +39,7 @@ export function getAlertProvenance(item) {
     const domain = host(row.url);
     return sourceHost === domain || sourceHost.endsWith(`.${domain}`);
   });
-  return official ? 'Official notice' : 'News report · verify with authority';
+  return official || isOfficialNotice(item) ? 'Official notice' : 'News report · verify with authority';
 }
 
 // News articles about an individual rescue or evacuation are not notices
@@ -54,6 +58,7 @@ export function isActionableLocalAlert(item) {
 // Retained public records are subject to the same current admission rules.
 // Neither court notices nor long-term water-supply projects are civic actions.
 export function isActionableCivicNotice(item) {
+  if (isOfficialNotice(item)) return true;
   const text = itemText(item);
   const utility = /\bwater supply\b.{0,60}\b(interrupt\w*|suspend\w*|cut|disrupt\w*|halt\w*|reduc\w*|restor\w*|notice|advisory)\b|\b(interrupt\w*|suspend\w*|cut|disrupt\w*|halt\w*|reduc\w*|restor\w*|notice|advisory)\b.{0,60}\bwater supply\b/i;
   return utility.test(text) || /\b(power (cut|shutdown)|shutdown|water interruption|traffic (diversion|restriction|ban)|truck (traffic|movement).{0,40}(restrict\w*|suspend\w*|ban)|road (closure|closed)|service disruption|(property|municipal|water) tax|(public|civic|municipal) (notice|advisory)|(apply|application|registration|payment).{0,35}deadline|deadline.{0,35}(apply|application|registration|payment))\b/i.test(text);
