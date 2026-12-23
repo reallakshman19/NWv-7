@@ -1,10 +1,11 @@
 // When each followed topic is searched again. Pure, so the timing is testable.
 /** This app's own search service: on the same site when Netlify hosts the app,
- *  or the address given at build time when GitHub Pages does. Empty when there is none. */
-export function topicSearchUrl(env = import.meta.env) {
-  if (env.VITE_STATIC_FRONTEND === 'true') return '/api/public/topic-search';
+ *  or the address given at build time when GitHub Pages does. Empty when there is none.
+ *  Each setting is read by name: the build would copy a whole `import.meta.env` into the public files. */
+export function topicSearchUrl(sameSite = import.meta.env.VITE_STATIC_FRONTEND, address = import.meta.env.VITE_TOPIC_SEARCH_URL) {
+  if (sameSite === 'true') return '/api/public/topic-search';
   try {
-    const url = new URL(String(env.VITE_TOPIC_SEARCH_URL || '').trim());
+    const url = new URL(String(address || '').trim());
     return url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash ? url.href : '';
   } catch { return ''; }
 }

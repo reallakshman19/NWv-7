@@ -80,9 +80,9 @@ describe('topic search for the GitHub Pages site', () => {
     expect((await searchOnly(new Request('https://search.example/', { method: 'POST', headers: { origin: 'https://other.example' } }))).status).toBe(403);
   });
   it('uses the address given at build time only when it is a plain https one', () => {
-    const at = url => topicSearchUrl({ VITE_TOPIC_SEARCH_URL: url });
-    expect(topicSearchUrl({ VITE_STATIC_FRONTEND: 'true' })).toBe('/api/public/topic-search');
+    const at = url => topicSearchUrl('', url);
+    expect(topicSearchUrl('true')).toBe('/api/public/topic-search');
     expect(at(' https://search.example/api/public/topic-search ')).toBe('https://search.example/api/public/topic-search');
-    for (const url of [undefined, '', 'search.example', 'http://search.example/x', 'https://a:b@search.example/x', 'https://search.example/x?key=1']) expect(at(url)).toBe('');
+    for (const url of [null, '', 'search.example', 'http://search.example/x', 'https://a:b@search.example/x', 'https://search.example/x?key=1']) expect(at(url)).toBe('');
   });
 });
