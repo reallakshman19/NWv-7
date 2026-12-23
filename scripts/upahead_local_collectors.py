@@ -12,7 +12,7 @@ import json
 import re
 from email.utils import parsedate_to_datetime
 from xml.etree import ElementTree
-from urllib.parse import parse_qs, urlencode, urljoin, urlparse
+from urllib.parse import parse_qs, quote, urlencode, urljoin, urlparse, urlunparse
 from urllib.request import Request, urlopen
 
 from upahead_dates import event_day_boundary, event_zone, extract_event_dates, MONTH_MAP
@@ -118,6 +118,21 @@ def base_item(source_id, title, url, city, category, ts):
                 actionabilityScore=0.8, language='en')
 
 
+def listing_image(nodes, source_id, folder, size=None):
+    """The listing's own small picture, from the listing's own site only."""
+    base = SOURCES[source_id][3]
+    for node in nodes:
+        src = node.attrs.get('src', '') if node.tag == 'img' else ''
+        if not src:
+            continue
+        parts = urlparse(urljoin(base, src))
+        # Pictures outside the folder are the site's stock art, not this event.
+        if parts.scheme != 'https' or parts.netloc != urlparse(base).netloc or not parts.path.startswith(folder):
+            continue
+        return urlunparse(parts._replace(path=quote(parts.path, safe="/%:@!$&'()*+,;=~"), query=size or parts.query, fragment=''))
+    return None
+
+
 def parse_chennai_calendar(value, ts):
     nodes = [node for node in Document(value).root.walk() if node.attrs.get('data-ev')]
     if not nodes:
@@ -148,6 +163,8 @@ def parse_chennai_calendar(value, ts):
                 continue
             link = next(n.attrs['href'] for n in node.walk()
                         if n.tag == 'a' and n.attrs.get('href', '').startswith('/event/'))
+            price = attrs.get('data-price', '')
+            cost = 'Free entry. ' if price == '0' else f'Tickets from ₹{int(price):,}. ' if re.fullmatch(r'[1-9]\d{0,5}', price) else ''
             item = base_item('chennai-calendar', title, urljoin(SOURCES['chennai-calendar'][3], link), 'Chennai', 'events', ts)
             item.update(eventStartAt=start, eventEndAt=until if end_day else None, expiryAt=until,
                         eventDateKey=day.date().isoformat(), datePrecision='time' if timed else 'day',
@@ -155,7 +172,8 @@ def parse_chennai_calendar(value, ts):
                         eventDateEndExclusiveKey=(end_day+timedelta(days=1)).date().isoformat() if end_day else None,
                         eventEndPrecision='day',
                         expirySource='event_day_display_boundary', venue=venue,
-                        summary=clean(f"{venue}, Chennai. {attrs.get('data-clock') or 'Time not provided'}. {span[0]+'.' if span else ''} Confirm availability with the organiser; end time not provided."),
+                        summary=clean(f"{venue}, Chennai. {attrs.get('data-clock') or 'Time not provided'}. {span[0]+'.' if span else ''} {cost}Confirm availability with the organiser; end time not provided."),
+                        imageUrl=listing_image(node.walk(), 'chennai-calendar', '/img/'),
                         plannerEligible=start >= ts - 6 * HOUR or bool(end_day and start <= ts < until))
             items.append(item)
         except (KeyError, ValueError, StopIteration):
@@ -194,7 +212,8 @@ def parse_oman_calendar(value, ts, muscat_only=False):
             item = base_item('oman-calendar', title, urljoin(SOURCES['oman-calendar'][3], link), 'Muscat', 'events', ts)
             item.update(eventStartAt=start, eventEndAt=end, expiryAt=end, datePrecision='time',
                         eventDateKey=datetime.fromtimestamp(start / 1000, event_zone('Muscat')).date().isoformat(),
-                        venue=clean(venue), summary=clean(params.get('details', [''])[0]), plannerEligible=True)
+                        venue=clean(venue), summary=clean(params.get('details', [''])[0]), plannerEligible=True,
+                        imageUrl=listing_image(nodes, 'oman-calendar', '/media/', 'width=320'))
             items.append(item)
         except (KeyError, ValueError, StopIteration):
             continue

@@ -38,6 +38,7 @@ from urllib.parse import urlencode, urlsplit
 from fetch_tmdb_releases import fetch_tmdb_releases
 from enrich_upahead_contract import RETENTION_POLICY, merge_upahead_snapshot
 from upahead_place_files import HOME_CITIES, in_main_file, publish_place_files
+from story_media import safe_image
 from upahead_places import CITIES, STATE_CODES, find_place, places_named_in, region_code
 from upahead_local_policy import announces_fare_sale, classify_retail_offer, explicit_city, source_authority
 from upahead_disaster_alerts import SOURCE_ID as DISASTER_SOURCE, collect_disaster_alerts
@@ -420,6 +421,18 @@ def with_last_checks(rows, previous, ts):
     return {**kept, **{key: row for key, row in rows.items() if key not in kept or not was_skipped(row)}}
 
 
+def feed_image(entry):
+    """A small picture the feed itself offers, or None. Large ones are left out."""
+    for row in [*(entry.get('media_thumbnail') or []), *(entry.get('media_content') or [])]:
+        url = str(row.get('url') or '')
+        # This publisher serves the same picture at 400 pixels wide.
+        small = re.sub(r'^(https://www\.hindustantimes\.com/ht-img/img/\d{4}/\d\d/\d\d)/1600x900/(?:logo/)?', r'\1/400x225/', url)
+        width = str(row.get('width') or '')
+        if small != url or (width.isdigit() and int(width) <= 640):
+            return safe_image(small) or None
+    return None
+
+
 def fetch_category_items(category: str, location: str, feeds: list, ts: int) -> tuple[list, dict]:
     results, source_health = [], {}
     locality_meta = LOCATION_LOCALITY.get(location, {'city': None, 'region': None, 'localityScore': 0.3})
@@ -503,6 +516,8 @@ def fetch_category_items(category: str, location: str, feeds: list, ts: int) -> 
                     'localityScore': locality_meta['localityScore'],
                     'language':     'en',
                 }
+                if image := feed_image(entry):
+                    item['imageUrl'] = image
                 if retail_scope:
                     item.update(retail_scope)
                 item['id'] = make_story_id(item)

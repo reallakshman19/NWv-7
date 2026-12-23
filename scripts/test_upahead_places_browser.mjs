@@ -51,7 +51,7 @@ async function check(name, options, theme) {
   const tab = label => page.locator('.ua-view-toggle button', { hasText: label }).first().click();
   const card = title => page.locator('.ua-tab-view h3', { hasText: title });
   const button = label => page.getByRole('button', { name: label, exact: true });
-  const pick = async (search, city) => { await page.getByRole('searchbox').fill(search); await page.getByRole('checkbox', { name: new RegExp(`^${city}`) }).click(); };
+  const pick = async (search, city) => { await page.getByRole('searchbox', { name: 'Find a city or state' }).fill(search); await page.getByRole('checkbox', { name: new RegExp(`^${city}`) }).click(); };
   const fits = async label => {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} ${label}: sideways scroll`);
     const small = await page.evaluate(() => [...document.querySelectorAll('.nw-chips button, .nw-sheet button, .nw-place-search input, .nw-place-list label')]
@@ -67,7 +67,7 @@ async function check(name, options, theme) {
   await button('Change cities').click();
   await button('Choose for Events only').click();
   await pick('bombay', 'Mumbai');
-  await page.getByRole('searchbox').fill('');
+  await page.getByRole('searchbox', { name: 'Find a city or state' }).fill('');
   await fits('city sheet');
   await shot('city-sheet');
   await page.getByRole('checkbox', { name: /^Chennai/ }).click();

@@ -1,17 +1,24 @@
-import * as marketDataset from './marketDataset.js';
-import * as qualityDashboardDataset from './qualityDashboardDataset.js';
-import * as sourceHealthDataset from './sourceHealthDataset.js';
-import * as weatherDataset from './weatherDataset.js';
+// Each loader's code is downloaded when it is first used. Every page header
+// reaches this list, so importing the loaders here would put the Insight
+// engine, the Planner and the market code into every first visit.
+const onDemand = importLoader => Object.freeze({
+  load: async (...args) => (await importLoader()).load(...args),
+});
 
-import * as sectionsDataset from './sectionsDataset.js';
-import * as buzzDataset from './buzzDataset.js';
-import * as upAheadDataset from './upAheadDataset.js';
-import * as newspaperDataset from './newspaperDataset.js';
-import * as plannerDataset from './plannerDataset.js';
-import * as followingDataset from './followingDataset.js';
-import * as insightDataset from './insightDataset.js';
-import * as mainDataset from './mainDataset.js';
-import * as dailyDigestDataset from './dailyDigestDataset.js';
+const marketDataset = onDemand(() => import('./marketDataset.js'));
+const qualityDashboardDataset = onDemand(() => import('./qualityDashboardDataset.js'));
+const sourceHealthDataset = onDemand(() => import('./sourceHealthDataset.js'));
+const weatherDataset = onDemand(() => import('./weatherDataset.js'));
+
+const sectionsDataset = onDemand(() => import('./sectionsDataset.js'));
+const buzzDataset = onDemand(() => import('./buzzDataset.js'));
+const upAheadDataset = onDemand(() => import('./upAheadDataset.js'));
+const newspaperDataset = onDemand(() => import('./newspaperDataset.js'));
+const plannerDataset = onDemand(() => import('./plannerDataset.js'));
+const followingDataset = onDemand(() => import('./followingDataset.js'));
+const insightDataset = onDemand(() => import('./insightDataset.js'));
+const mainDataset = onDemand(() => import('./mainDataset.js'));
+const dailyDigestDataset = onDemand(() => import('./dailyDigestDataset.js'));
 
 export const DATASET_LOADERS = Object.freeze({
   market: marketDataset,

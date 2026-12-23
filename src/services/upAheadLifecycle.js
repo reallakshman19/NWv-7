@@ -2,6 +2,7 @@ import noticePolicy from '../../config/upahead_retention_policy.json' with { typ
 import { addCalendarDays, isCalendarDateKey, parsePublicationDate, toLocalDateKey, toUtcCalendarDateKey } from '../utils/dateKey.js';
 import { upAheadCityLocation, upAheadRegionPlace } from './upAheadLocation.js';
 import { findPlace, placeOffsetMinutes } from './upAheadPlaces.js';
+import { rememberText } from '../utils/rememberText.js';
 import { OFFER_FALLBACK_HOURS, UPAHEAD_MAX_ACTIVE_HOURS } from '../config/horizonPolicy.js';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -220,7 +221,7 @@ export function isUpAheadItemActive(item, now = Date.now()) {
   return now < upAheadExpiryMs(item);
 }
 
-export function occurrenceLink(value) {
+export const occurrenceLink = rememberText(value => {
   try {
     const url = new URL(value);
     if (!['http:', 'https:'].includes(url.protocol)) return '';
@@ -233,7 +234,7 @@ export function occurrenceLink(value) {
   } catch {
     return '';
   }
-}
+});
 
 function listingLink(item, exact = Boolean(item.sourceObservationId)) {
   const url = item.link || item.url;
@@ -241,7 +242,7 @@ function listingLink(item, exact = Boolean(item.sourceObservationId)) {
   return canonical && exact ? new URL(url).href : canonical;
 }
 
-const textKey = value => String(value || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const textKey = rememberText(value => String(value || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim());
 const locationKey = item => JSON.stringify([textKey(item.locationCanonical || item.city || item.region), textKey(item.venue || item.venueName || item.address)]);
 const startKey = item => item.eventStartAt && !['day','range'].includes(item.datePrecision) && !/^\d{4}-\d{2}-\d{2}$/.test(String(item.eventStartAt)) ? String(upAheadTimeMs(item.eventStartAt)) : '';
 const categoryKey = item => ['event','events','sports'].includes(item.category) ? 'event' : item.category || '';
