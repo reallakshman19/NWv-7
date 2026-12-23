@@ -31,9 +31,11 @@ test('every collector that finishes on Main also triggers the overdue check',asy
  const obs=await readFile(new URL('../.github/workflows/observability-history.yml',import.meta.url),'utf8');
  const listed=obs.split('workflow_run:')[1].split('branches:')[0].match(/(?<=- ).+/g).sort();
  const names=await Promise.all(policy.producers.map(async p=>(await readFile(new URL('../.github/workflows/'+p.workflow,import.meta.url),'utf8')).match(/^name: (.+)$/m)[1].trim()));
- assert.deepEqual(listed,names.sort());
+ assert.deepEqual(listed,[...names,'Deploy web app to GitHub Pages'].sort());
  assert.doesNotMatch(listed.join(),/observability/i,'it must not trigger itself');
  assert.match(obs,/workflow_run\.head_repository\.full_name == github\.repository/);
+ assert.match(obs,/workflow_run\.event != 'workflow_run'/,'Insight follows this workflow; no mutual loop');
+ assert.match(obs,/env\.RECOVERY_STARTED != ''[\s\S]+node scripts\/publish_recovered_data\.mjs/);
 });
 test('G1: stale Travel or Civic city or missing timestamp is not hidden by other fresh cities',()=>{
  const travel=policy.producers.find(p=>p.workflow==='travel-local-news.yml');

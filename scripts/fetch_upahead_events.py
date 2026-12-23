@@ -53,13 +53,15 @@ THIS_YEAR = datetime.now().year
 # Public feeds are asked gently: one request at a time per host with a pause, each
 # address once per run, and nothing more from a host that asks us to stop.
 HOST_PAUSE_SECONDS = 1.2
+# No answer or a server error this often in a row counts as a refusal too.
+HOST_FAILURE_LIMIT = 3
 SKIPPED = 'Skipped: this source asked for fewer requests'
 _feeds, _hosts, _hosts_lock = {}, {}, threading.Lock()
 
 
 def _host_state(url):
     with _hosts_lock:
-        return _hosts.setdefault(urlsplit(url).netloc, dict(lock=threading.Lock(), last=0.0, refused=False))
+        return _hosts.setdefault(urlsplit(url).netloc, dict(lock=threading.Lock(), last=0.0, refused=False, failures=0))
 
 
 def _safe_feed_parse(url, timeout=8):
@@ -76,16 +78,20 @@ def _request_feed(url, timeout, host):
     """The parsed feed, or the error that every user of this address should report."""
     error = RuntimeError(SKIPPED)
     for attempt in range(2):
-        if host['refused']:
+        if host['refused'] or host['failures'] >= HOST_FAILURE_LIMIT:
             return error
         time.sleep(max(0, host['last'] + HOST_PAUSE_SECONDS - time.monotonic()))
+        host['failures'] += 1  # Until the source answers.
         try:
             # Per-request timeout; do not mutate the process-wide socket timeout.
             response = requests.get(url, timeout=timeout, headers={
                 'User-Agent': 'NewsWeather-UpAhead/1.0 (public RSS planner)',
                 'Accept': 'application/rss+xml, application/atom+xml, application/xml, text/xml',
             })
-            host['refused'] = getattr(response, 'status_code', 200) == 429
+            status = getattr(response, 'status_code', 200)
+            host['refused'] = status == 429
+            if status < 500:
+                host['failures'] = 0
             response.raise_for_status()
             feed = feedparser.parse(response.content)
             if not feed.entries and (feed.get('bozo') or not feed.get('version')):

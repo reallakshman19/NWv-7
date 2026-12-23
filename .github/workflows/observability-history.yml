@@ -3,13 +3,16 @@ on:
   schedule:
     - cron: '17,47 * * * *'
   # GitHub skips most scheduled starts of a busy repository. Every collector
-  # that does run therefore also checks whether another one is overdue.
+  # that does run therefore also checks whether another one is overdue, and so
+  # does a site deploy. Runs that merely follow another run are left out: Insight
+  # also follows this workflow, and the two must not keep starting each other.
   workflow_run:
     workflows:
       - Breaking Refresh
       - Buzz Rolling Retention
       - Civic notices refresh
       - Daily News Brief
+      - Deploy web app to GitHub Pages
       - Insight Refresh
       - Market Economy News Refresh
       - Retail Offers Refresh
@@ -33,6 +36,7 @@ jobs:
       github.ref == 'refs/heads/main' &&
       (github.event_name != 'workflow_run' ||
         (github.event.workflow_run.conclusion != 'skipped' &&
+         github.event.workflow_run.event != 'workflow_run' &&
          github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -95,3 +99,12 @@ jobs:
             git -C "$OBS_STORE" commit -m 'diagnostics: update producer run history'
             git -C "$OBS_STORE" push origin HEAD:refs/heads/observability-history
           fi
+      - name: Publish what the started collectors deliver (advisory)
+        # GitHub starts no follow-up workflow after a run that its own token
+        # started, so the site would not pick up this data until another deploy.
+        if: ${{ !cancelled() && env.RECOVERY_STARTED != '' }}
+        continue-on-error: true
+        timeout-minutes: 9
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publish_recovered_data.mjs
