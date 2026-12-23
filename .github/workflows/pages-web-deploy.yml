@@ -82,6 +82,8 @@ jobs:
       VITE_SECTIONS_LIVE_RELAY_URL: ${{ vars.VITE_SECTIONS_LIVE_RELAY_URL }}
       VITE_SECTIONS_LIVE_RELAY_KIND: ${{ vars.VITE_SECTIONS_LIVE_RELAY_KIND }}
       VITE_SECTIONS_LIVE_BUDGET_MS: ${{ vars.VITE_SECTIONS_LIVE_BUDGET_MS }}
+      # Optional own topic search, docs/operations/TOPIC_SEARCH_NETLIFY.md. Without it, topics are searched only on request.
+      VITE_TOPIC_SEARCH_URL: ${{ vars.VITE_TOPIC_SEARCH_URL }}
     outputs:
       entry: ${{ steps.release.outputs.entry }}
       sha256: ${{ steps.release.outputs.sha256 }}

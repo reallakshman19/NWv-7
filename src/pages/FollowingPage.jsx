@@ -17,7 +17,7 @@ function SearchNotice({ onChoose }) {
     return (
         <section className="following-notice" aria-label="Automatic search">
             <h2>Keep your topics up to date automatically?</h2>
-            <p>While the app is open, your topic words are sent to Google News through this site about every 30 minutes. This site does not keep them, and nothing is sent until you choose.</p>
+            <p>While the app is open, your topic words are sent to Google News through this app’s own search service about every 30 minutes. The service does not keep them, and nothing is sent until you choose.</p>
             <div>
                 <button type="button" className="following-button following-button--main" onClick={() => onChoose(false)}>Search automatically</button>
                 <button type="button" className="following-button" onClick={() => onChoose(true)}>Only when I ask</button>
