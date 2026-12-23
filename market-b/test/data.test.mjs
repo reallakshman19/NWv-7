@@ -14,7 +14,7 @@ const [AAA, BBB, CCC, DDD] = SHARES.map(row => row.instrument_key), NIFTY = 'NSE
 
 /** A whole program with made-up services, not started: each test moves it by hand. */
 async function program(t, moment, { token = TOKEN, historyTo } = {}) {
-  const places = tempFolder(t), time = handClock(moment), services = fakeServices({ token: TOKEN, historyTo });
+  const places = tempFolder(), time = handClock(moment), services = fakeServices({ token: TOKEN, historyTo });
   const tokens = createTokenBox({ folder: places.secrets, now: time.now });
   if (token) tokens.save(token);
   services.state.symbols = undefined;
@@ -173,7 +173,7 @@ test('options: chain, figures, five-minute copies and an earlier look', async t 
 });
 
 test('timetable: a missed job runs once at the next start, a failed one is tried again', async t => {
-  const places = tempFolder(t), time = handClock('2026-12-22 19:30'), store = createStore(places.database, { now: time.now }), clock = createClock({ now: time.now });
+  const places = tempFolder(), time = handClock('2026-12-22 19:30'), store = createStore(places.database, { now: time.now }), clock = createClock({ now: time.now });
   t.after(() => store.close());
   let runs = 0, broken = true, tries = 0;
   const jobs = createJobs({ store, clock, jobs: [
@@ -190,7 +190,7 @@ test('timetable: a missed job runs once at the next start, a failed one is tried
 });
 
 function streaming(t, moment = '2026-12-22 10:00') {
-  const places = tempFolder(t), time = handClock(moment), store = createStore(places.database, { now: time.now }), clock = createClock({ now: time.now }), { Socket, sockets } = fakeSocket();
+  const places = tempFolder(), time = handClock(moment), store = createStore(places.database, { now: time.now }), clock = createClock({ now: time.now }), { Socket, sockets } = fakeSocket();
   let state = 'ready';
   const tokens = { read: () => (state === 'ready' ? TOKEN : ''), status: () => ({ state }) };
   const live = createLive({ clock, store, tokens, upstox: { feedAddress: async () => 'wss://feed.upstox.com/x' }, health: { ok() {}, failed() {} }, WebSocketImpl: Socket, setTimer: time.setTimer, clearTimer: time.clearTimer, random: () => 0.5 });

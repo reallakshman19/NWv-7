@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { after } from 'node:test';
 import zlib from 'node:zlib';
 import { paths } from '../server/config.mjs';
 
@@ -32,11 +33,13 @@ export function handClock(start) {
     settle,
   };
 }
-export function tempFolder(t) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'market-b-test-'));
-  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+const folders = [];
+export function tempFolder() {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'market-b-test-')); folders.push(folder);
   return paths(folder);
 }
+// Not after each test: the program closes its files a little later, and Windows doesn't delete a file that is open.
+after(() => { for (const folder of folders) fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); });
 
 export const SHARES = [['AAA', 'INE000A01011'], ['BBB', 'INE000B01019'], ['CCC', 'INE000C01017'], ['DDD', 'INE000D01015']].map(([symbol, isin], index) => ({
   segment: 'NSE_EQ', name: symbol + ' LIMITED', exchange: 'NSE', isin, instrument_type: 'EQ', instrument_key: 'NSE_EQ|' + isin, lot_size: 1, trading_symbol: symbol, cas_eligible: index < 2,

@@ -118,7 +118,7 @@ test('stream messages survive a round trip, and damaged ones are refused', () =>
 });
 
 test('the store writes all or nothing, and a restored backup is identical', t => {
-  const places = tempFolder(t), store = createStore(places.database);
+  const places = tempFolder(), store = createStore(places.database);
   store.putDays('K', [[20261221, 1, 2, 0.5, 1.5, 10, 0], [20261222, 1, 2, 0.5, 1.6, 10, 0]]);
   assert.throws(() => store.together(() => { store.putDays('K', [[20261223, 1, 1, 1, 1, 1, 0]]); throw new Error('stop'); }));
   assert.equal(store.days('K').length, 2);
@@ -137,7 +137,7 @@ test('the store writes all or nothing, and a restored backup is identical', t =>
 });
 
 test('the token is checked, hidden and kept only in its own private file', t => {
-  const places = tempFolder(t), expires = at('2027-12-22 03:30');
+  const places = tempFolder(), expires = at('2027-12-22 03:30');
   const token = ['a'.repeat(12), Buffer.from(JSON.stringify({ exp: expires / 1000 })).toString('base64url'), 'c'.repeat(20)].join('.');
   let now = at('2026-12-22 10:00');
   const box = createTokenBox({ folder: places.secrets, now: () => now });
@@ -154,7 +154,7 @@ test('the token is checked, hidden and kept only in its own private file', t => 
   box.remove(); assert.equal(createTokenBox({ folder: places.secrets }).status().state, 'missing');
 });
 test('only this PC, this address and a signed-in page are let in', t => {
-  const auth = createAuth({ folder: tempFolder(t).secrets, port: 4310 });
+  const auth = createAuth({ folder: tempFolder().secrets, port: 4310 });
   const ask = (headers, method = 'GET') => ({ method, headers: { host: '127.0.0.1:4310', ...headers } });
   assert.equal(auth.hostOk(ask({})), true); assert.equal(auth.hostOk(ask({ host: 'evil.example:4310' })), false); assert.equal(auth.hostOk(ask({ host: '127.0.0.1:80' })), false);
   assert.equal(auth.fromHere(ask({ origin: 'https://evil.example' })), false); assert.equal(auth.fromHere(ask({ 'sec-fetch-site': 'cross-site' })), false); assert.equal(auth.fromHere(ask({ 'sec-fetch-site': 'same-site' })), false);

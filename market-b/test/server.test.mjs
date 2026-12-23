@@ -12,7 +12,7 @@ import { fakeServices, fakeSocket, handClock, NSE_FILE, quietWorld, SHARES, temp
 const TOKEN = 'made-up-token-for-tests-0123456789', AAA = SHARES[0].instrument_key, NIFTY = 'NSE_INDEX|Nifty 50';
 
 async function running(t) {
-  const places = tempFolder(t), time = handClock('2026-12-22 11:00'), services = fakeServices({ token: TOKEN }), lines = [];
+  const places = tempFolder(), time = handClock('2026-12-22 11:00'), services = fakeServices({ token: TOKEN }), lines = [];
   services.state.symbols = [...NSE_FILE, ...Array.from({ length: 5_000 }, (_, index) => ({ segment: 'NSE_FO', name: 'OLD', instrument_type: 'CE', instrument_key: 'NSE_FO|old' + index, underlying_key: 'x', expiry: 1, strike_price: 1, trading_symbol: 'OLD' }))];
   services.state.quotes = new Map([[AAA, { last_price: 150, prev_close_price: 100, ohlc: { open: 100, high: 150, low: 99 }, volume: 5, last_trade_time: String(time.now()) }]]);
   const tokens = createTokenBox({ folder: places.secrets, now: time.now }), log = line => lines.push(tokens.hide(line));

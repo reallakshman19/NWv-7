@@ -28,7 +28,7 @@ const fillUp = store => { let id = 0; for (const size of [3_000, 300, 20, 1]) { 
 const stuff = (store, row) => { for (let count = 1; count < 5_000; count += 1) { try { row(count); } catch { return; } } assert.fail('the table never filled'); };
 /** The stream and nothing else, on a clock moved by hand. */
 async function streamAlone(t, start) {
-  const time = handClock(start), places = tempFolder(t), { Socket, sockets } = fakeSocket(), store = createStore(places.database, { now: time.now }), clock = createClock({ now: time.now });
+  const time = handClock(start), places = tempFolder(), { Socket, sockets } = fakeSocket(), store = createStore(places.database, { now: time.now }), clock = createClock({ now: time.now });
   const live = createLive({ clock, store, health: createHealth({ store, clock }), upstox: { feedAddress: async () => 'wss://stream.upstox.com/made-up' }, tokens: { read: () => 'x', status: () => ({ state: 'ready' }) }, WebSocketImpl: Socket, setTimer: time.setTimer, clearTimer: time.clearTimer, random: () => 0.5 });
   t.after(() => { live.stop(); store.close(); }); return { time, store, live, sockets };
 }
@@ -87,13 +87,13 @@ test('one-minute bars wait for room on a full disk, and are written once there i
   freeDisk(store); await time.pass(11_000); assert.equal(store.minutes(INFY, 0).length, 2);
 });
 test('killed in the middle of writing: the data opens, and no batch is half there', async t => {
-  const places = tempFolder(t), work = `import { createStore } from ${JSON.stringify(new URL('../server/store.mjs', import.meta.url).href)}; const store = createStore(process.argv[1]); let batch = 0; for (;;) { batch += 1; store.together(() => { for (let row = 0; row < 50; row += 1) store.putDoc('batch', batch + '-' + row, { batch }); }); if (batch === 40) process.stdout.write('going'); }`;
+  const places = tempFolder(), work = `import { createStore } from ${JSON.stringify(new URL('../server/store.mjs', import.meta.url).href)}; const store = createStore(process.argv[1]); let batch = 0; for (;;) { batch += 1; store.together(() => { for (let row = 0; row < 50; row += 1) store.putDoc('batch', batch + '-' + row, { batch }); }); if (batch === 40) process.stdout.write('going'); }`;
   const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', '--input-type=module', '-e', work, places.database], { stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise(resolve => child.stdout.once('data', resolve)); const gone = new Promise(resolve => child.once('exit', resolve)); child.kill('SIGKILL'); await gone;
   const store = createStore(places.database); t.after(() => store.close()); assert.equal(store.get('PRAGMA integrity_check').integrity_check, 'ok');
   const batches = store.all("SELECT json_extract(json,'$.batch') AS batch, COUNT(*) AS rows FROM docs WHERE kind='batch' GROUP BY batch"); assert.ok(batches.length >= 40); assert.ok(batches.every(row => row.rows === 50));
 });
 test('stopped and started again: the same lists, prices, alerts and jobs', async t => {
-  const places = tempFolder(t); let time = at('2026-12-22 11:00'); const now = () => time, token = 'made-up-token-for-tests-0123456789', tokens = createTokenBox({ folder: places.secrets, now }); tokens.save(token);
+  const places = tempFolder(); let time = at('2026-12-22 11:00'); const now = () => time, token = 'made-up-token-for-tests-0123456789', tokens = createTokenBox({ folder: places.secrets, now }); tokens.save(token);
   const market = madeUpMarket({ token, now }), start = () => createApp({ paths: places, tokens, now, fetchImpl: market.fetchImpl, WebSocketImpl: class { close() {} send() {} }, makeWorld: market.makeWorld, wait: (work, ms) => { time += ms; setImmediate(work); } });
   const first = start(); await first.symbols.refresh(); await first.board.pull(); const api = createApi(first); await api.answer('POST', '/trades', new URLSearchParams(), { kind: 'buy', key: INFY, day: '2026-02-03', qty: 10, price: 1500, account: 'Main' }); await api.answer('PUT', '/alerts/a1', new URLSearchParams(), { scope: 'symbol', target: INFY, rule: 'PRICE > 1', repeat: 'once' }); await first.jobs.check(); const asked = market.asked.length, price = first.live.get(INFY).ltp, count = first.symbols.count(); await first.stop();
   time += 60_000; const second = start(); t.after(() => second.stop()); assert.equal(second.symbols.count(), count); assert.equal(second.live.get(INFY).ltp, price); assert.equal(second.portfolio.overview().holdings[0].qty, 10); await second.jobs.check(); assert.ok(market.asked.length - asked < 20, 'what was fetched is not fetched again'); assert.equal(second.alerts.log().length, 0);

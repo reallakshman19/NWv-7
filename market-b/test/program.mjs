@@ -8,7 +8,7 @@ import { madeUpMarket, START } from './madeUpMarket.mjs';
 
 const TOKEN = 'made-up-token-for-tests-0123456789';
 export async function program(t, { token = TOKEN, pull = true } = {}) {
-  const places = tempFolder(t); let time = START;
+  const places = tempFolder(); let time = START;
   const now = () => time, market = madeUpMarket({ token: TOKEN, now }), tokens = createTokenBox({ folder: places.secrets, now });
   if (token) tokens.save(token);
   // The clock jumps over every wait inside a rate limit.
