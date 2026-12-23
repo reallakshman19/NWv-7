@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { R21_MARKET_WORKSPACES } from '../src/market/registry/workspaceRegistry.js';
 
 const base = new URL(process.env.MARKET_PREVIEW_URL || 'http://127.0.0.1:4173/');
-base.hash = '/markets';
+base.hash = '/market-classic';
 const directMobileLabels = { overview: 'Overview', indices: 'Indices & sectors', equity: 'Stocks', funds: 'Funds' };
 const layoutFailures = [];
 const browsers = [

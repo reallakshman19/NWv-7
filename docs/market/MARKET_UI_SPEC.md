@@ -21,6 +21,21 @@ The agreed look of every tab and sub-tab. All figures are made-up samples.
 
 Reports and Instrument catalogue are file tools, so they move to Market_B. Addresses look like `#/market-s?tab=funds&sub=find&key=122639`. Every sub-tab is drawn below.
 
+## Old Market addresses
+
+Market and Market_New are no longer in the menu. Their links and bookmarks open the matching Market_S tab, and a link to one stock or fund keeps it.
+
+| Old view (`#/markets` or `#/market-new`) | Opens |
+|---|---|
+| overview, indices, equity, funds, portfolio | Today, Indices, Stocks, Funds, Portfolio |
+| currency-macro, currency | Currency |
+| ipo-events | News > IPO |
+| lab | Portfolio > Calculators |
+| health | Status |
+| reports, catalog | Settings > Market records |
+
+Both old pages stay at `#/market-old` and `#/market-classic` until Market_B replaces their report tools.
+
 ## Market_S layout rules
 
 - **Numbers first.** The first phone screen shows three rates from the page itself and NIFTY, Bank NIFTY and VIX in the widget.
@@ -97,7 +112,7 @@ KEY   [Button]   *Selected*   (o) on   ( ) off   ~~~ trend line   > opens more  
 |    Smallcap 250 17,000.00 -1.0% |---------------------------------|  |  ...4 more                   |
 |    NIFTY 500    23,000.00 -0.6% | SESSION                         |  +------------------------------+
 |    NIFTY IT     32,000.00 -0.2% | Pre-open 09:00, open 09:15      |  | W: SENSEX, last close        |
-|    Financials   28,000.00 -0.6% | Close 15:30                     |  |      /\   /\/\               |
+|    Financials   28,000.00 -0.6% | Close 15:30, auction to 15:40   |  |      /\   /\/\               |
 | [Choose up to 8]                | Next holiday Fri 25 Dec         |  |  /\_/  \_/    \_             |
 +---------------------------------+---------------------------------+  |  [1D] [1M] [1Y] [5Y]         |
 | Blank or wrong?  [Try another source]  [Open NSE page]            |  +------------------------------+

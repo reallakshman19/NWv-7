@@ -1,6 +1,6 @@
 /* eslint-disable */
 import React, { Suspense, useState, useEffect, useLayoutEffect } from 'react';
-import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { HashRouter, Navigate, Routes, Route, useLocation } from 'react-router-dom';
 import ErrorBoundary from './components/ErrorBoundary';
 import {beginProductionActivity,markProductionStartupSettled,noteProductionInteraction} from './data/observability/runtime.js';
 import { loadLazyRoute } from './runtime/routeChunkRecovery.js';
@@ -12,6 +12,7 @@ import { useOnThisDayVisibilityViewModel } from './viewModels/useOnThisDayVisibi
 import { WeatherProvider, useWeather } from './context/WeatherContext';
 import { NewsProvider, useNews } from './context/NewsContext';
 import { MarketProvider } from './context/MarketContext';
+import { mapOldMarketAddress } from './market-s/registry.js';
 import { needsGlobalSections, homeRouteScope } from './features/home/newsDemand.js';
 import {HomeExecutionProvider} from './features/home/HomeExecutionContext.jsx';
 import {useHomeExecution} from './features/home/useHomeExecution.js';
@@ -129,6 +130,12 @@ function RouteNewsProvider({ children }) {
   return <NewsDemandBoundary path={homeRouteScope(pathname)} settings={settings}>{children}</NewsDemandBoundary>;
 }
 
+/** Links and bookmarks to the two retired Market pages open the matching Market_S tab. */
+function OldMarketAddress() {
+  const { search } = useLocation();
+  return <Navigate to={mapOldMarketAddress(search)} replace />;
+}
+
 function RouteLoadingFallback(){
   useLayoutEffect(()=>beginProductionActivity('route-suspense','navigation'),[]);
   return <div className="route-loader" role="status" aria-label="Loading page" />;
@@ -181,23 +188,8 @@ function App() {
                           }
                         />
 
-                        <Route
-                          path="/markets"
-                          element={
-                            <ErrorBoundary label="Markets">
-                              <MarketPage />
-                            </ErrorBoundary>
-                          }
-                        />
-
-                        <Route
-                          path="/market-new"
-                          element={
-                            <ErrorBoundary label="Market_NEW">
-                              <MarketNewPage />
-                            </ErrorBoundary>
-                          }
-                        />
+                        <Route path="/markets" element={<OldMarketAddress />} />
+                        <Route path="/market-new" element={<OldMarketAddress />} />
 
                         {/* The old pages keep their own address until Market_B replaces their report tools. */}
                         <Route

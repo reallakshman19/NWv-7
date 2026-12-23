@@ -4,8 +4,9 @@
  *   2. Every source blocked, silent, corrupted and wrongly dated in turn: the next
  *      source appears, or the old value stays.
  *   3. Provider boxes that stay blank are replaced.
+ *   4. Links to the two retired Market pages land on the matching tab.
  * No outside site is contacted. Every reply is made here and every price is made up.
- * Run `npm run build` first. Options: --shots <folder>, --only <views|faults|boxes>.
+ * Run `npm run build` first. Options: --shots <folder>, --only <views|faults|boxes|links>.
  */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -28,6 +29,17 @@ const VIEWS = [
   ['headlines', '?tab=news'], ['ipo', '?tab=news&sub=ipo'], ['calendar', '?tab=news&sub=calendar'],
   ['holdings', '?tab=portfolio'], ['calculators', '?tab=portfolio&sub=calculators'], ['cash-plan', '?tab=portfolio&sub=calculators&key=cash'],
   ['status', '?status=1'],
+];
+/** Old address after #/markets or #/market-new, and where it must land. */
+const OLD_LINKS = [
+  ['', '/market-s'], ['?view=overview', '/market-s'], ['?view=overview&preview=today', '/market-s'], ['?view=nonsense', '/market-s'],
+  ['?view=indices', '/market-s?tab=indices'], ['?view=indices&key=nifty-50', '/market-s?tab=indices'],
+  ['?view=equity', '/market-s?tab=stocks'], ['?view=equity&key=NSE%3ARELIANCE', '/market-s?tab=stocks&sub=research&key=RELIANCE'],
+  ['?view=funds', '/market-s?tab=funds'], ['?view=funds&key=FUND%3A122639', '/market-s?tab=funds&sub=find&key=122639'],
+  ['?view=portfolio', '/market-s?tab=portfolio'], ['?view=lab', '/market-s?tab=portfolio&sub=calculators'],
+  ['?view=currency', '/market-s?tab=currency'], ['?view=currency-macro&pair=USD%2FINR', '/market-s?tab=currency'],
+  ['?view=ipo-events', '/market-s?tab=news&sub=ipo'], ['?view=health', '/market-s?status=1'],
+  ['?view=reports', '/settings?section=market-records'], ['?view=catalog', '/settings?section=market-records'],
 ];
 const SIZES = [
   { name: 'phone', width: 390, height: 844, phone: true }, { name: 'small-phone', width: 360, height: 740, phone: true },
@@ -258,6 +270,38 @@ async function checkBoxes(browser) {
   return problems;
 }
 
+async function checkLinks(browser) {
+  const { context, page, errors } = await open(browser, SIZES[3]), problems = [];
+  const move = hash => page.evaluate(value => { location.hash = value; }, hash);
+  await page.goto(BASE + '#/more', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('heading', { name: 'More', exact: true }).waitFor();
+  for (const old of ['#/markets', '#/market-new']) for (const [search, target] of OLD_LINKS) {
+    await move(old + search);
+    try {
+      await page.waitForFunction(value => location.hash === value, '#' + target, { timeout: 10_000 });
+      if (target.startsWith('/settings')) await page.getByRole('heading', { name: 'Market records' }).waitFor({ timeout: 10_000 });
+      else await settled(page);
+      if (await page.evaluate(() => location.hash) !== '#' + target) throw new Error('moved on');
+    } catch { problems.push(`${old}${search} landed on ${await page.evaluate(() => location.hash)}, expected #${target}`); }
+  }
+  // Back must leave the old address behind, not return to it.
+  await move('#/more');
+  await page.getByRole('heading', { name: 'More', exact: true }).waitFor();
+  await move('#/markets?view=funds');
+  await settled(page);
+  await page.goBack();
+  await page.getByRole('heading', { name: 'More', exact: true }).waitFor({ timeout: 10_000 }).catch(() => problems.push('Back from a redirected link did not leave Market_S'));
+  // The old pages themselves stay reachable for their report tools.
+  for (const [hash, selector] of [['#/market-old?view=reports', '.market-new'], ['#/market-classic', '#market-workspace']]) {
+    await move(hash);
+    await page.locator(selector).first().waitFor({ timeout: 20_000 }).catch(() => problems.push(`${hash} did not open`));
+    if (await page.evaluate(() => location.hash.split('?')[0]) !== hash.split('?')[0]) problems.push(`${hash} was redirected`);
+  }
+  if (errors.length) problems.push(`links: ${[...new Set(errors)].slice(0, 3).join(' | ')}`);
+  await context.close();
+  return problems;
+}
+
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort', '--base', '/'], { stdio: 'ignore' });
 let browser;
 try {
@@ -271,13 +315,14 @@ try {
   if (!ONLY || ONLY === 'views') jobs.push(...SIZES.map(size => () => checkViews(browser, size)));
   if (!ONLY || ONLY === 'faults') jobs.push(...['blocked', 'silent', 'corrupt', 'old', 'future'].map(mode => () => checkFault(browser, mode)));
   if (!ONLY || ONLY === 'boxes') jobs.push(() => checkBoxes(browser));
+  if (!ONLY || ONLY === 'links') jobs.push(() => checkLinks(browser));
   // Four windows at a time.
   const problems = [], queue = [...jobs];
   const run = async job => { try { return await job(); } catch (error) { return [String(error.message).slice(0, 400)]; } };
   await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) problems.push(...await run(queue.shift())); }));
   for (const problem of problems) console.error('FAIL ' + problem);
   assert.equal(problems.length, 0, `${problems.length} problems`);
-  console.log(`Market_S browser check passed: ${VIEWS.length} views at ${SIZES.length} sizes, 5 kinds of source failure, provider boxes.`);
+  console.log(`Market_S browser check passed: ${VIEWS.length} views at ${SIZES.length} sizes, 5 kinds of source failure, provider boxes, ${OLD_LINKS.length * 2} old links.`);
 } finally {
   await browser?.close();
   server.kill();
