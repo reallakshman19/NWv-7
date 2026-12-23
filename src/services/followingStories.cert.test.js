@@ -38,7 +38,8 @@ describe('story grouping on hand-labelled web searches', () => {
   // Harder subjects, kept so a change cannot quietly undo what was gained. Floors are what the rules reach, not a target met.
   it.each([['isro', 0.95, 0.75], ['hyundai', 0.95, 0.8], ['real-madrid', 0.95, 0.4], ['chelsea', 0.95, 0.5], ['pakistan-cricket', 0.95, 0.65],
     ['karnataka', 0.9, 0.6], ['kerala', 0.9, 0.6], ['apple-iphone', 0.9, 0.5], ['mumbai', 0.9, 0.45], ['tata-motors', 0.9, 0.7], ['virat-kohli', 0.92, 0.65],
-    ['samsung', 0.92, 0.5], ['liverpool', 0.95, 0.55], ['oneplus', 0.83, 0.33], ['manchester-city', 0.95, 0.65]])('%s: holds its measured level', (id, right, found) => {
+    ['samsung', 0.92, 0.5], ['liverpool', 0.95, 0.55], ['oneplus', 0.95, 0.58], ['xiaomi', 0.88, 0.78], ['realme', 0.9, 0.75], ['vivo', 0.95, 0.85],
+    ['oppo', 0.7, 0.48], ['manchester-city', 0.95, 0.65]])('%s: holds its measured level', (id, right, found) => {
     const score = pairScore([], [hard.topics[id]]);
     expect(score.precision).toBeGreaterThanOrEqual(right);
     expect(score.recall).toBeGreaterThanOrEqual(found);
@@ -75,6 +76,19 @@ describe('story grouping on hand-labelled web searches', () => {
     expect(together([['Erling Haaland'], ['Erling Haaland brace beats Hull'], ['Erling Haaland brace beats stubborn Hull']], 'Manchester City')).toEqual([1, 2]);
     // Runs scored against a team are not a comparison.
     expect(together([['Rohit Sharma opens up after 179 vs Sri Lanka in Bengaluru'], ['Rohit Sharma opens up on 179 against Sri Lanka in Bengaluru']], 'Rohit')).toEqual([2]);
+  });
+  it('gathers one launch however each headline describes it', () => {
+    expect(together([['OnePlus Turbo 7 Pro gaming phone debuts in China'], ['OnePlus launches Turbo 7 Pro with a cooling fan and 9,000mAh battery'], ['OnePlus Turbo 7 is official with a 185Hz display']], 'OnePlus')).toEqual([3]);
+    const apart = (query, ...titles) => expect(together(titles.map(title => [title]), query)).toEqual(titles.map(() => 1));
+    // What may come, another model, another country.
+    apart('OnePlus', 'OnePlus Turbo 7 Pro launched in China with cooling fan', 'OnePlus Turbo 7 Pro may launch in India with cooling fan, tipster claims');
+    apart('Xiaomi', 'Redmi Note 18 Pro Max launched with bigger battery and new chip', 'Xiaomi 18 Pro Max launched with bigger battery and new chip');
+    apart('OnePlus', 'OnePlus Turbo 7 Pro launched in China with cooling fan', 'OnePlus Turbo 7 Pro launched in India with cooling fan');
+    // A launch date is not a launch.
+    apart('Vivo', 'Vivo V80 FE launched in India with 7,000mAh battery', 'Vivo V80 FE launch today: expected price, 7,000mAh battery');
+  });
+  it('joins a comparison only with the same comparison', () => {
+    expect(together([['Compare OnePlus 13s vs. Xiaomi 13T'], ['Compare Xiaomi 13T vs. OnePlus 13s'], ['Compare OnePlus 13s vs. Vivo X500']], 'Phones')).toEqual([1, 2]);
   });
   it('splits a later event from an earlier one on the same subject', () => {
     const { reports, query } = hard.topics.isro;
