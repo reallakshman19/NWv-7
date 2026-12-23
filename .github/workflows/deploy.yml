@@ -23,7 +23,23 @@ permissions:
   contents: read
 
 concurrency:
-  group: netlify-data-publication
+  # GitHub keeps only one waiting run per group, and a newer run replaces it even
+  # when the newer run then does nothing. A run that will not publish therefore
+  # gets a group of its own. Keep this condition equal to the "refresh" job's "if".
+  group: >-
+    ${{ (
+    github.ref == 'refs/heads/main' &&
+    (github.event_name == 'workflow_dispatch' ||
+    (github.event_name == 'workflow_run' &&
+    github.event.workflow_run.conclusion == 'success' &&
+    github.event.workflow_run.head_repository.full_name == github.repository &&
+    github.event.workflow_run.head_branch == 'main' &&
+    (contains(fromJSON('["schedule","workflow_dispatch"]'), github.event.workflow_run.event) ||
+    (github.event.workflow_run.name == 'Insight Refresh' &&
+    contains(fromJSON('["push","workflow_run"]'), github.event.workflow_run.event)) ||
+    (github.event.workflow_run.name == 'Sections Snapshot Recovery' &&
+    github.event.workflow_run.event == 'workflow_run'))))
+    ) && 'netlify-data-publication' || format('netlify-data-idle-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
