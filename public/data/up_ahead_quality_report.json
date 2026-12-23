@@ -1,20 +1,22 @@
 {
-  "activeBytes": 214241,
+  "activeBytes": 232623,
   "categoryCounts": {
     "alerts": 1,
-    "events": 76,
+    "events": 84,
     "movies": 32,
+    "shopping": 1,
     "weather_alerts": 4
   },
   "contentClassCounts": {
     "upahead_alert": 5,
-    "upahead_event": 108
+    "upahead_event": 116,
+    "upahead_offer": 1
   },
-  "contentHash": "8755053a39e3",
+  "contentHash": "5de0144b074b",
   "contractVersion": "upahead-lifecycle-v1",
   "errors": [],
-  "fetchedAt": 1798052612469,
-  "generatedAt": 1798052665608,
+  "fetchedAt": 1798067249689,
+  "generatedAt": 1798067302391,
   "horizon": {
     "alertFallbackHours": 36,
     "eventPastGraceHours": 24,
@@ -22,30 +24,32 @@
     "offerFallbackHours": 48,
     "plannerPastGraceHours": 6
   },
-  "itemCount": 113,
+  "itemCount": 122,
   "lifecycleSummary": {
     "categoryCounts": {
       "alerts": 1,
-      "events": 76,
+      "events": 84,
       "movies": 32,
+      "shopping": 1,
       "weather_alerts": 4
     },
     "contentClassCounts": {
       "upahead_alert": 5,
-      "upahead_event": 108
+      "upahead_event": 116,
+      "upahead_offer": 1
     },
     "horizonViolationCount": 0,
     "horizonViolationSample": [],
-    "itemCount": 113,
-    "plannerEligibleByLifecycleCount": 98,
-    "visibleItemCount": 113
+    "itemCount": 122,
+    "plannerEligibleByLifecycleCount": 106,
+    "visibleItemCount": 122
   },
   "pendingItemCount": 40,
-  "plannerEligibleByLifecycleCount": 98,
-  "publishedSnapshotBytes": 518079,
+  "plannerEligibleByLifecycleCount": 106,
+  "publishedSnapshotBytes": 538248,
   "retention": {
-    "activeBytes": 214241,
-    "activeItemCount": 113,
+    "activeBytes": 232623,
+    "activeItemCount": 122,
     "futureAdmissionDays": 180,
     "historyDays": 7,
     "maxActiveBytes": 3000000,
@@ -76,10 +80,9 @@
     "minVisibleItems": 3,
     "plannerPastGraceHours": 6
   },
-  "visibleItemCount": 113,
+  "visibleItemCount": 122,
   "warnings": [
-    "2 acquisition sources failed; coverage is partial",
-    "shopping: no currently active items",
+    "3 acquisition sources failed; coverage is partial",
     "airlines: no currently active items",
     "sports: no currently active items",
     "civic: no currently active items"

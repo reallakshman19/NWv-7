@@ -1,35 +1,35 @@
 {
-  "lastChecked": 1798052612469,
+  "lastChecked": 1798067249689,
   "sources": {
     "movies:India:https://www.hindustantimes.com/feeds/rss/entertainment/tamil-cinema/rssfeed.xml": {
       "category": "movies",
       "source": "Hindustan Times Tamil",
       "city": "India",
       "url": "https://www.hindustantimes.com/feeds/rss/entertainment/tamil-cinema/rssfeed.xml",
-      "checkedAt": 1798052612469,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 1,
-      "lastSuccess": 1798052612469
+      "lastSuccess": 1798067249689
     },
     "movies:India:https://www.hindustantimes.com/feeds/rss/entertainment/bollywood/rssfeed.xml": {
       "category": "movies",
       "source": "Hindustan Times Bollywood",
       "city": "India",
       "url": "https://www.hindustantimes.com/feeds/rss/entertainment/bollywood/rssfeed.xml",
-      "checkedAt": 1798052612469,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 2,
-      "lastSuccess": 1798052612469
+      "lastSuccess": 1798067249689
     },
     "movies:India:https://news.google.com/rss/search?q=%28Tamil+movie+OR+Tamil+OTT%29+%28release+OR+releasing+OR+premiere%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "movies",
       "source": "Google News Tamil Releases",
       "city": "India",
       "url": "https://news.google.com/rss/search?q=%28Tamil+movie+OR+Tamil+OTT%29+%28release+OR+releasing+OR+premiere%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798039732621,
-      "ok": true,
-      "items": 64,
-      "lastSuccess": 1798039732621
+      "checkedAt": 1798067249689,
+      "ok": false,
+      "error": "429 Client Error: Too Many Requests for url: https://news.google.com/rss/search?q=%28Tamil+movie+OR+Tamil+OTT%29+%28release+OR+releasing+OR+premiere%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
+      "items": 0
     },
     "movies:India:https://news.google.com/rss/search?q=%28Hindi+movie+OR+Hindi+OTT%29+%28release+OR+releasing+OR+premiere%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "movies",
@@ -46,30 +46,30 @@
       "source": "India online retailer discovery",
       "city": "online-india",
       "url": "https://news.google.com/rss/search?q=%28Amazon+India+OR+Flipkart%29+%28sale+OR+discount+OR+offer%29+%28India+OR+Indian%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798026839670,
+      "checkedAt": 1798067249689,
       "ok": true,
-      "items": 0,
-      "lastSuccess": 1798026839670
+      "items": 1,
+      "lastSuccess": 1798067249689
     },
     "shopping:online-india:https://news.google.com/rss/search?q=%28intitle%3ACroma+OR+intitle%3A%22Reliance+Digital%22+OR+intitle%3A%22Vijay+Sales%22+OR+intitle%3AMyntra%29+%28intitle%3Asale+OR+intitle%3Adiscount+OR+intitle%3A%22%25+off%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "shopping",
       "source": "India store chain sales",
       "city": "online-india",
       "url": "https://news.google.com/rss/search?q=%28intitle%3ACroma+OR+intitle%3A%22Reliance+Digital%22+OR+intitle%3A%22Vijay+Sales%22+OR+intitle%3AMyntra%29+%28intitle%3Asale+OR+intitle%3Adiscount+OR+intitle%3A%22%25+off%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798026839670,
+      "checkedAt": 1798067249689,
       "ok": true,
-      "items": 0,
-      "lastSuccess": 1798026839670
+      "items": 1,
+      "lastSuccess": 1798067249689
     },
     "shopping:online-oman:https://news.google.com/rss/search?q=%28Lulu+OR+Hypermax%29+Oman+%28online+OR+app+OR+delivery%29+%28sale+OR+discount+OR+offer%29+when%3A7d&hl=en-US&gl=US&ceid=US%3Aen": {
       "category": "shopping",
       "source": "Oman online retailer discovery",
       "city": "online-oman",
       "url": "https://news.google.com/rss/search?q=%28Lulu+OR+Hypermax%29+Oman+%28online+OR+app+OR+delivery%29+%28sale+OR+discount+OR+offer%29+when%3A7d&hl=en-US&gl=US&ceid=US%3Aen",
-      "checkedAt": 1798026839670,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798026839670
+      "lastSuccess": 1798067249689
     },
     "shopping:Chennai:https://news.google.com/rss/search?q=Chennai+Lulu+%28sale+OR+discount+OR+offer%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "shopping",
@@ -146,10 +146,10 @@
       "source": "Times of India Chennai",
       "city": "Chennai",
       "url": "https://timesofindia.indiatimes.com/rssfeeds/2950623.cms",
-      "checkedAt": 1798052612469,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798052612469
+      "lastSuccess": 1798067249689
     },
     "alerts:Trichy:https://news.google.com/rss/search?q=Trichy+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+advisory%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "alerts",
@@ -176,10 +176,10 @@
       "source": "Times of Oman",
       "city": "Muscat",
       "url": "https://timesofoman.com/feed",
-      "checkedAt": 1798052612469,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798052612469
+      "lastSuccess": 1798067249689
     },
     "weather_alerts:Chennai:https://news.google.com/rss/search?q=Chennai+%28%22weather+warning%22+OR+%22rain+alert%22+OR+cyclone+OR+%22heavy+rain%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "weather_alerts",
@@ -196,10 +196,10 @@
       "source": "Times of India Chennai",
       "city": "Chennai",
       "url": "https://timesofindia.indiatimes.com/rssfeeds/2950623.cms",
-      "checkedAt": 1798052612469,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798052612469
+      "lastSuccess": 1798067249689
     },
     "weather_alerts:Trichy:https://news.google.com/rss/search?q=Trichy+%28%22weather+warning%22+OR+%22rain+alert%22+OR+cyclone+OR+%22heavy+rain%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "weather_alerts",
@@ -226,10 +226,10 @@
       "source": "Times of Oman",
       "city": "Muscat",
       "url": "https://timesofoman.com/feed",
-      "checkedAt": 1798052612469,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798052612469
+      "lastSuccess": 1798067249689
     },
     "sports:Chennai:https://news.google.com/rss/search?q=Chennai+%28fixture+OR+tournament+OR+%22match+schedule%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "sports",
@@ -256,70 +256,70 @@
       "source": "Google News Muscat Sports",
       "city": "Muscat",
       "url": "https://news.google.com/rss/search?q=Muscat+%28fixture+OR+tournament+OR+%22match+schedule%22%29+when%3A7d&hl=en-US&gl=US&ceid=US%3Aen",
-      "checkedAt": 1798026839670,
+      "checkedAt": 1798067249689,
       "ok": true,
-      "items": 0,
-      "lastSuccess": 1798026839670
+      "items": 1,
+      "lastSuccess": 1798067249689
     },
     "civic:Chennai:https://news.google.com/rss/search?q=Chennai+%28shutdown+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22truck+traffic%22+OR+%22traffic+ban%22+OR+%22water+interruption%22+OR+%22public+notice%22+OR+deadline%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "civic",
       "source": "Google News Chennai Civic",
       "city": "Chennai",
       "url": "https://news.google.com/rss/search?q=Chennai+%28shutdown+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22truck+traffic%22+OR+%22traffic+ban%22+OR+%22water+interruption%22+OR+%22public+notice%22+OR+deadline%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798026839670,
+      "checkedAt": 1798067249689,
       "ok": true,
-      "items": 32,
-      "lastSuccess": 1798026839670
+      "items": 34,
+      "lastSuccess": 1798067249689
     },
     "civic:Chennai:https://timesofindia.indiatimes.com/rssfeeds/2950623.cms": {
       "category": "civic",
       "source": "Times of India Chennai",
       "city": "Chennai",
       "url": "https://timesofindia.indiatimes.com/rssfeeds/2950623.cms",
-      "checkedAt": 1798052612469,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798052612469
+      "lastSuccess": 1798067249689
     },
     "civic:Trichy:https://news.google.com/rss/search?q=Trichy+%28shutdown+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22truck+traffic%22+OR+%22traffic+ban%22+OR+%22water+interruption%22+OR+%22public+notice%22+OR+deadline%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "civic",
       "source": "Google News Trichy Civic",
       "city": "Trichy",
       "url": "https://news.google.com/rss/search?q=Trichy+%28shutdown+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22truck+traffic%22+OR+%22traffic+ban%22+OR+%22water+interruption%22+OR+%22public+notice%22+OR+deadline%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798026839670,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798026839670
+      "lastSuccess": 1798067249689
     },
     "civic:Muscat:https://news.google.com/rss/search?q=Muscat+%28shutdown+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22truck+traffic%22+OR+%22traffic+ban%22+OR+%22water+interruption%22+OR+%22public+notice%22+OR+deadline%29+when%3A7d&hl=en-US&gl=US&ceid=US%3Aen": {
       "category": "civic",
       "source": "Google News Muscat Civic",
       "city": "Muscat",
       "url": "https://news.google.com/rss/search?q=Muscat+%28shutdown+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22truck+traffic%22+OR+%22traffic+ban%22+OR+%22water+interruption%22+OR+%22public+notice%22+OR+deadline%29+when%3A7d&hl=en-US&gl=US&ceid=US%3Aen",
-      "checkedAt": 1798026839670,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798026839670
+      "lastSuccess": 1798067249689
     },
     "civic:Muscat:https://timesofoman.com/feed": {
       "category": "civic",
       "source": "Times of Oman",
       "city": "Muscat",
       "url": "https://timesofoman.com/feed",
-      "checkedAt": 1798052612469,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798052612469
+      "lastSuccess": 1798067249689
     },
     "civic:Muscat:https://www.omanobserver.om/rssFeed/1/47": {
       "category": "civic",
       "source": "Oman Observer ROP",
       "city": "Muscat",
       "url": "https://www.omanobserver.om/rssFeed/1/47",
-      "checkedAt": 1798052612469,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798052612469
+      "lastSuccess": 1798067249689
     },
     "events:Mumbai:https://news.google.com/rss/search?q=Mumbai+%28event+OR+concert+OR+exhibition+OR+workshop+OR+expo+OR+fair%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "events",
@@ -426,40 +426,40 @@
       "source": "Google News Hyderabad Notices",
       "city": "Hyderabad",
       "url": "https://news.google.com/rss/search?q=Hyderabad+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798017433333,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 5,
-      "lastSuccess": 1798017433333
+      "lastSuccess": 1798067249689
     },
     "alerts:Kolkata:https://news.google.com/rss/search?q=Kolkata+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "alerts",
       "source": "Google News Kolkata Notices",
       "city": "Kolkata",
       "url": "https://news.google.com/rss/search?q=Kolkata+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798017433333,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798017433333
+      "lastSuccess": 1798067249689
     },
     "alerts:Pune:https://news.google.com/rss/search?q=Pune+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "alerts",
       "source": "Google News Pune Notices",
       "city": "Pune",
       "url": "https://news.google.com/rss/search?q=Pune+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
-      "items": 5,
-      "lastSuccess": 1798020861310
+      "items": 7,
+      "lastSuccess": 1798067249689
     },
     "alerts:Kochi:https://news.google.com/rss/search?q=Kochi+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "alerts",
       "source": "Google News Kochi Notices",
       "city": "Kochi",
       "url": "https://news.google.com/rss/search?q=Kochi+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798020861310
+      "lastSuccess": 1798067249689
     },
     "weather_alerts:Mumbai:https://news.google.com/rss/search?q=Mumbai+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "weather_alerts",
@@ -496,40 +496,40 @@
       "source": "Google News Hyderabad Notices",
       "city": "Hyderabad",
       "url": "https://news.google.com/rss/search?q=Hyderabad+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798017433333,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 1,
-      "lastSuccess": 1798017433333
+      "lastSuccess": 1798067249689
     },
     "weather_alerts:Kolkata:https://news.google.com/rss/search?q=Kolkata+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "weather_alerts",
       "source": "Google News Kolkata Notices",
       "city": "Kolkata",
       "url": "https://news.google.com/rss/search?q=Kolkata+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798017433333,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798017433333
+      "lastSuccess": 1798067249689
     },
     "weather_alerts:Pune:https://news.google.com/rss/search?q=Pune+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "weather_alerts",
       "source": "Google News Pune Notices",
       "city": "Pune",
       "url": "https://news.google.com/rss/search?q=Pune+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 3,
-      "lastSuccess": 1798020861310
+      "lastSuccess": 1798067249689
     },
     "weather_alerts:Kochi:https://news.google.com/rss/search?q=Kochi+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "weather_alerts",
       "source": "Google News Kochi Notices",
       "city": "Kochi",
       "url": "https://news.google.com/rss/search?q=Kochi+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798020861310
+      "lastSuccess": 1798067249689
     },
     "civic:Mumbai:https://news.google.com/rss/search?q=Mumbai+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "civic",
@@ -566,200 +566,200 @@
       "source": "Google News Hyderabad Notices",
       "city": "Hyderabad",
       "url": "https://news.google.com/rss/search?q=Hyderabad+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798017433333,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 14,
-      "lastSuccess": 1798017433333
+      "lastSuccess": 1798067249689
     },
     "civic:Kolkata:https://news.google.com/rss/search?q=Kolkata+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "civic",
       "source": "Google News Kolkata Notices",
       "city": "Kolkata",
       "url": "https://news.google.com/rss/search?q=Kolkata+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798017433333,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798017433333
+      "lastSuccess": 1798067249689
     },
     "civic:Pune:https://news.google.com/rss/search?q=Pune+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "civic",
       "source": "Google News Pune Notices",
       "city": "Pune",
       "url": "https://news.google.com/rss/search?q=Pune+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 3,
-      "lastSuccess": 1798020861310
+      "lastSuccess": 1798067249689
     },
     "civic:Kochi:https://news.google.com/rss/search?q=Kochi+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "civic",
       "source": "Google News Kochi Notices",
       "city": "Kochi",
       "url": "https://news.google.com/rss/search?q=Kochi+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798020861310
+      "lastSuccess": 1798067249689
     },
     "events:Gujarat:https://news.google.com/rss/search?q=%28%22Ahmedabad%22+OR+%22Surat%22+OR+%22Vadodara%22+OR+%22Rajkot%22%29+%28event+OR+concert+OR+exhibition+OR+workshop+OR+expo+OR+fair%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "events",
       "source": "Google News Gujarat Events",
       "city": "Gujarat",
       "url": "https://news.google.com/rss/search?q=%28%22Ahmedabad%22+OR+%22Surat%22+OR+%22Vadodara%22+OR+%22Rajkot%22%29+%28event+OR+concert+OR+exhibition+OR+workshop+OR+expo+OR+fair%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
-      "items": 33,
-      "lastSuccess": 1798020861310
+      "items": 35,
+      "lastSuccess": 1798067249689
     },
     "alerts:Gujarat:https://news.google.com/rss/search?q=%28%22Ahmedabad%22+OR+%22Surat%22+OR+%22Vadodara%22+OR+%22Rajkot%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "alerts",
       "source": "Google News Gujarat Notices",
       "city": "Gujarat",
       "url": "https://news.google.com/rss/search?q=%28%22Ahmedabad%22+OR+%22Surat%22+OR+%22Vadodara%22+OR+%22Rajkot%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798020861310
+      "lastSuccess": 1798067249689
     },
     "weather_alerts:Gujarat:https://news.google.com/rss/search?q=%28%22Ahmedabad%22+OR+%22Surat%22+OR+%22Vadodara%22+OR+%22Rajkot%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "weather_alerts",
       "source": "Google News Gujarat Notices",
       "city": "Gujarat",
       "url": "https://news.google.com/rss/search?q=%28%22Ahmedabad%22+OR+%22Surat%22+OR+%22Vadodara%22+OR+%22Rajkot%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798020861310
+      "lastSuccess": 1798067249689
     },
     "civic:Gujarat:https://news.google.com/rss/search?q=%28%22Ahmedabad%22+OR+%22Surat%22+OR+%22Vadodara%22+OR+%22Rajkot%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "civic",
       "source": "Google News Gujarat Notices",
       "city": "Gujarat",
       "url": "https://news.google.com/rss/search?q=%28%22Ahmedabad%22+OR+%22Surat%22+OR+%22Vadodara%22+OR+%22Rajkot%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798020861310
+      "lastSuccess": 1798067249689
     },
     "events:Rajasthan:https://news.google.com/rss/search?q=%28%22Jaipur%22+OR+%22Jodhpur%22+OR+%22Kota%22%29+%28event+OR+concert+OR+exhibition+OR+workshop+OR+expo+OR+fair%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "events",
       "source": "Google News Rajasthan Events",
       "city": "Rajasthan",
       "url": "https://news.google.com/rss/search?q=%28%22Jaipur%22+OR+%22Jodhpur%22+OR+%22Kota%22%29+%28event+OR+concert+OR+exhibition+OR+workshop+OR+expo+OR+fair%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
-      "items": 18,
-      "lastSuccess": 1798020861310
+      "items": 17,
+      "lastSuccess": 1798067249689
     },
     "alerts:Rajasthan:https://news.google.com/rss/search?q=%28%22Jaipur%22+OR+%22Jodhpur%22+OR+%22Kota%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "alerts",
       "source": "Google News Rajasthan Notices",
       "city": "Rajasthan",
       "url": "https://news.google.com/rss/search?q=%28%22Jaipur%22+OR+%22Jodhpur%22+OR+%22Kota%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 1,
-      "lastSuccess": 1798020861310
+      "lastSuccess": 1798067249689
     },
     "weather_alerts:Rajasthan:https://news.google.com/rss/search?q=%28%22Jaipur%22+OR+%22Jodhpur%22+OR+%22Kota%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "weather_alerts",
       "source": "Google News Rajasthan Notices",
       "city": "Rajasthan",
       "url": "https://news.google.com/rss/search?q=%28%22Jaipur%22+OR+%22Jodhpur%22+OR+%22Kota%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798020861310
+      "lastSuccess": 1798067249689
     },
     "civic:Rajasthan:https://news.google.com/rss/search?q=%28%22Jaipur%22+OR+%22Jodhpur%22+OR+%22Kota%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "civic",
       "source": "Google News Rajasthan Notices",
       "city": "Rajasthan",
       "url": "https://news.google.com/rss/search?q=%28%22Jaipur%22+OR+%22Jodhpur%22+OR+%22Kota%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 1,
-      "lastSuccess": 1798020861310
+      "lastSuccess": 1798067249689
     },
     "events:Uttar Pradesh:https://news.google.com/rss/search?q=%28%22Lucknow%22+OR+%22Kanpur%22+OR+%22Ghaziabad%22+OR+%22Agra%22+OR+%22Meerut%22+OR+%22Varanasi%22+OR+%22Prayagraj%22%29+%28event+OR+concert+OR+exhibition+OR+workshop+OR+expo+OR+fair%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "events",
       "source": "Google News Uttar Pradesh Events",
       "city": "Uttar Pradesh",
       "url": "https://news.google.com/rss/search?q=%28%22Lucknow%22+OR+%22Kanpur%22+OR+%22Ghaziabad%22+OR+%22Agra%22+OR+%22Meerut%22+OR+%22Varanasi%22+OR+%22Prayagraj%22%29+%28event+OR+concert+OR+exhibition+OR+workshop+OR+expo+OR+fair%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
-      "items": 29,
-      "lastSuccess": 1798020861310
+      "items": 27,
+      "lastSuccess": 1798067249689
     },
     "alerts:Uttar Pradesh:https://news.google.com/rss/search?q=%28%22Lucknow%22+OR+%22Kanpur%22+OR+%22Ghaziabad%22+OR+%22Agra%22+OR+%22Meerut%22+OR+%22Varanasi%22+OR+%22Prayagraj%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "alerts",
       "source": "Google News Uttar Pradesh Notices",
       "city": "Uttar Pradesh",
       "url": "https://news.google.com/rss/search?q=%28%22Lucknow%22+OR+%22Kanpur%22+OR+%22Ghaziabad%22+OR+%22Agra%22+OR+%22Meerut%22+OR+%22Varanasi%22+OR+%22Prayagraj%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
-      "items": 0,
-      "lastSuccess": 1798020861310
+      "items": 1,
+      "lastSuccess": 1798067249689
     },
     "weather_alerts:Uttar Pradesh:https://news.google.com/rss/search?q=%28%22Lucknow%22+OR+%22Kanpur%22+OR+%22Ghaziabad%22+OR+%22Agra%22+OR+%22Meerut%22+OR+%22Varanasi%22+OR+%22Prayagraj%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "weather_alerts",
       "source": "Google News Uttar Pradesh Notices",
       "city": "Uttar Pradesh",
       "url": "https://news.google.com/rss/search?q=%28%22Lucknow%22+OR+%22Kanpur%22+OR+%22Ghaziabad%22+OR+%22Agra%22+OR+%22Meerut%22+OR+%22Varanasi%22+OR+%22Prayagraj%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798020861310
+      "lastSuccess": 1798067249689
     },
     "civic:Uttar Pradesh:https://news.google.com/rss/search?q=%28%22Lucknow%22+OR+%22Kanpur%22+OR+%22Ghaziabad%22+OR+%22Agra%22+OR+%22Meerut%22+OR+%22Varanasi%22+OR+%22Prayagraj%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "civic",
       "source": "Google News Uttar Pradesh Notices",
       "city": "Uttar Pradesh",
       "url": "https://news.google.com/rss/search?q=%28%22Lucknow%22+OR+%22Kanpur%22+OR+%22Ghaziabad%22+OR+%22Agra%22+OR+%22Meerut%22+OR+%22Varanasi%22+OR+%22Prayagraj%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
-      "items": 0,
-      "lastSuccess": 1798020861310
+      "items": 1,
+      "lastSuccess": 1798067249689
     },
     "events:Maharashtra:https://news.google.com/rss/search?q=%28%22Nagpur%22+OR+%22Thane%22+OR+%22Nashik%22+OR+%22Aurangabad%22+OR+%22Navi+Mumbai%22%29+%28event+OR+concert+OR+exhibition+OR+workshop+OR+expo+OR+fair%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "events",
       "source": "Google News Maharashtra Events",
       "city": "Maharashtra",
       "url": "https://news.google.com/rss/search?q=%28%22Nagpur%22+OR+%22Thane%22+OR+%22Nashik%22+OR+%22Aurangabad%22+OR+%22Navi+Mumbai%22%29+%28event+OR+concert+OR+exhibition+OR+workshop+OR+expo+OR+fair%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 27,
-      "lastSuccess": 1798020861310
+      "lastSuccess": 1798067249689
     },
     "alerts:Maharashtra:https://news.google.com/rss/search?q=%28%22Nagpur%22+OR+%22Thane%22+OR+%22Nashik%22+OR+%22Aurangabad%22+OR+%22Navi+Mumbai%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "alerts",
       "source": "Google News Maharashtra Notices",
       "city": "Maharashtra",
       "url": "https://news.google.com/rss/search?q=%28%22Nagpur%22+OR+%22Thane%22+OR+%22Nashik%22+OR+%22Aurangabad%22+OR+%22Navi+Mumbai%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 1,
-      "lastSuccess": 1798020861310
+      "lastSuccess": 1798067249689
     },
     "weather_alerts:Maharashtra:https://news.google.com/rss/search?q=%28%22Nagpur%22+OR+%22Thane%22+OR+%22Nashik%22+OR+%22Aurangabad%22+OR+%22Navi+Mumbai%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "weather_alerts",
       "source": "Google News Maharashtra Notices",
       "city": "Maharashtra",
       "url": "https://news.google.com/rss/search?q=%28%22Nagpur%22+OR+%22Thane%22+OR+%22Nashik%22+OR+%22Aurangabad%22+OR+%22Navi+Mumbai%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798020861310
+      "lastSuccess": 1798067249689
     },
     "civic:Maharashtra:https://news.google.com/rss/search?q=%28%22Nagpur%22+OR+%22Thane%22+OR+%22Nashik%22+OR+%22Aurangabad%22+OR+%22Navi+Mumbai%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "civic",
       "source": "Google News Maharashtra Notices",
       "city": "Maharashtra",
       "url": "https://news.google.com/rss/search?q=%28%22Nagpur%22+OR+%22Thane%22+OR+%22Nashik%22+OR+%22Aurangabad%22+OR+%22Navi+Mumbai%22%29+%28%22power+cut%22+OR+%22power+shutdown%22+OR+%22water+supply%22+OR+%22road+closure%22+OR+%22traffic+diversion%22+OR+%22traffic+restriction%22+OR+%22weather+warning%22+OR+%22heavy+rain%22+OR+cyclone+OR+%22public+notice%22%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen",
-      "checkedAt": 1798020861310,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798020861310
+      "lastSuccess": 1798067249689
     },
     "events:Madhya Pradesh:https://news.google.com/rss/search?q=%28%22Indore%22+OR+%22Bhopal%22+OR+%22Jabalpur%22+OR+%22Gwalior%22%29+%28event+OR+concert+OR+exhibition+OR+workshop+OR+expo+OR+fair%29+when%3A7d&hl=en-IN&gl=IN&ceid=IN%3Aen": {
       "category": "events",
@@ -1326,11 +1326,11 @@
       "city": "Chennai",
       "source": "chennai2go",
       "url": "https://chennai2go.in/this-week",
-      "checkedAt": 1798052612469,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 32,
-      "bodySha256": "f7d61746ad26246832601df20053258bf03f6e3cb13a94a97fe5ddc13a59da20",
-      "lastSuccess": 1798052612469,
+      "bodySha256": "8b6bcd3251d66a79b30483059aad908ed155fdfabedf80e8ae97dad62846448c",
+      "lastSuccess": 1798067249689,
       "status": "active",
       "message": "32 current dated event listing(s)."
     },
@@ -1338,12 +1338,12 @@
       "category": "events",
       "city": "Muscat",
       "source": "Experience Oman",
-      "url": "https://experienceoman.om/events?governorate=1519&startDate=2026-12-23&endDate=2027-03-23",
-      "checkedAt": 1798052612469,
+      "url": "https://experienceoman.om/events?governorate=1519&startDate=2026-12-24&endDate=2027-03-24",
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 8,
-      "bodySha256": "70b127d0eabd8b1ce69e44f981b788fa6b535eb747d001483e5ad5c1027582db",
-      "lastSuccess": 1798052612469,
+      "bodySha256": "5324b0327ec7c73272b4004b72f61a2a176c4b77765e3465613ef7d2f44b1ab7",
+      "lastSuccess": 1798067249689,
       "status": "active",
       "message": "8 current dated event listing(s)."
     },
@@ -1352,7 +1352,7 @@
       "city": "Chennai",
       "source": "IMD Chennai",
       "url": "https://mausam.imd.gov.in/chennai/mcdata/nowcast.pdf",
-      "checkedAt": 1798052612469,
+      "checkedAt": 1798067249689,
       "ok": false,
       "items": 0,
       "bodySha256": "292c5d3d26185cf1ef3a64d2aea3666c80ecd0e03c6192988418b49bf4c94bf5",
@@ -1365,7 +1365,7 @@
       "city": "Chennai",
       "source": "TNEB",
       "url": "https://tneb.tnebnet.org/cpro/today.html",
-      "checkedAt": 1798052612469,
+      "checkedAt": 1798067249689,
       "ok": false,
       "items": 0,
       "status": "unavailable",
@@ -1377,11 +1377,11 @@
       "city": "Hyderabad",
       "source": "Lamakaan",
       "url": "https://lamakaan.com/events.json",
-      "checkedAt": 1798052612469,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 16,
       "bodySha256": "4d82314ade3aa6cefdf7bb1a59743f78c6cfa2598f23894caeafe118cbf45082",
-      "lastSuccess": 1798052612469,
+      "lastSuccess": 1798067249689,
       "status": "active",
       "message": "16 current dated event listing(s)."
     },
@@ -1390,12 +1390,12 @@
       "city": "Delhi",
       "source": "Delhi Traffic Police",
       "url": "https://traffic.delhipolice.gov.in/en/rss.xml",
-      "checkedAt": 1798052612469,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 5,
       "bodySha256": "d5de7a1b3f2171937f8eb950404073a264b78af7eae721ebaf6e431b17bd9236",
       "message": "5 current traffic notice(s).",
-      "lastSuccess": 1798052612469,
+      "lastSuccess": 1798067249689,
       "status": "active"
     },
     "oman-warnings": {
@@ -1403,26 +1403,26 @@
       "city": "Muscat",
       "source": "Oman CAA Meteorology",
       "url": "https://met.caa.gov.om/en/home/",
-      "checkedAt": 1798052612469,
+      "checkedAt": 1798067249689,
       "ok": true,
       "items": 1,
-      "bodySha256": "ed2b3e476ed0123a768bc31845ef89c5b123dd5094ba96ed91e9e7aa905db441",
+      "bodySha256": "3260fedf1b8bda77be077b4ab25f20c912ebb6ada8725e8d42e349ce192c0f95",
       "status": "active",
       "message": "1 current dated Muscat warning(s) in the CAA public feed.",
-      "lastSuccess": 1798052612469
+      "lastSuccess": 1798067249689
     },
     "ndma-sachet": {
       "category": "weather_alerts",
       "city": null,
       "source": "NDMA SACHET",
       "url": "https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml",
-      "checkedAt": 1798052612469,
+      "checkedAt": 1798067249689,
       "ok": true,
-      "items": 10,
-      "lastSuccess": 1798052612469,
+      "items": 11,
+      "lastSuccess": 1798067249689,
       "status": "active",
       "unreadable": 0,
-      "message": "10 current warning(s) for listed cities and states, from 65 recent notices."
+      "message": "11 current warning(s) for listed cities and states, from 67 recent notices."
     }
   }
 }
