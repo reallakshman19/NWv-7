@@ -40,6 +40,7 @@ from enrich_upahead_contract import RETENTION_POLICY, merge_upahead_snapshot
 from upahead_place_files import HOME_CITIES, in_main_file, publish_place_files
 from upahead_places import CITIES, STATE_CODES, find_place, places_named_in, region_code
 from upahead_local_policy import announces_fare_sale, classify_retail_offer, explicit_city, source_authority
+from upahead_disaster_alerts import SOURCE_ID as DISASTER_SOURCE, collect_disaster_alerts
 from upahead_local_collectors import SOURCES as LOCAL_SOURCES, collect_local_source
 from prefetch_common import (
     H_MS, DAY_MS, now_ms, read_json, write_json,
@@ -52,6 +53,7 @@ THIS_YEAR = datetime.now().year
 # Public feeds are asked gently: one request at a time per host with a pause, each
 # address once per run, and nothing more from a host that asks us to stop.
 HOST_PAUSE_SECONDS = 1.2
+SKIPPED = 'Skipped: this source asked for fewer requests'
 _feeds, _hosts, _hosts_lock = {}, {}, threading.Lock()
 
 
@@ -72,7 +74,7 @@ def _safe_feed_parse(url, timeout=8):
 
 def _request_feed(url, timeout, host):
     """The parsed feed, or the error that every user of this address should report."""
-    error = RuntimeError('Skipped: this source asked for fewer requests')
+    error = RuntimeError(SKIPPED)
     for attempt in range(2):
         if host['refused']:
             return error
@@ -165,20 +167,44 @@ for _category in ('alerts', 'weather_alerts', 'civic'):
 CATEGORY_FEEDS['civic']['Muscat'].append((
     'https://www.omanobserver.om/rssFeed/1/47', 'Oman Observer ROP', 'oman_observer'))
 
-# The other cities share one search per state. A third of the states is searched
-# in each three-hourly run, so each is checked at least every nine hours.
-STATE_ROTATION = 3
+# The other cities share one search per state.
 STATE_GROUPS = {}
 for _row in CITIES.values():
     if _row['coverage'] == 'basic':
         STATE_GROUPS.setdefault(_row['state'], []).append(_row['name'])
 
 
-def state_jobs(ts):
-    turn = ts // (3 * H_MS) % STATE_ROTATION
-    return [(category, state, [city_feed(category, state, '(' + ' OR '.join(f'"{city}"' for city in cities) + ')', shared_notices=True)])
-            for index, (state, cities) in enumerate(STATE_GROUPS.items()) if index % STATE_ROTATION == turn
-            for category in CITY_QUERIES if category != 'sports']
+def all_searches():
+    return [(category, location, feed) for category, places in CATEGORY_FEEDS.items()
+            for location, feeds in places.items() for feed in feeds] + [
+        (category, state, city_feed(category, state, '(' + ' OR '.join(f'"{city}"' for city in cities) + ')', shared_notices=True))
+        for state, cities in STATE_GROUPS.items() for category in CITY_QUERIES if category != 'sports']
+
+
+# Google News refused the 25th search of a run (2026-12-22). A run therefore sends
+# 20, always those checked longest ago, so that no city waits forever. National
+# searches and the home cities have their own share. Other feeds are read each time.
+SEARCHES_PER_RUN = {'home': 8, 'other': 12}
+
+
+def was_skipped(row):
+    return str(row.get('error', '')).startswith('Skipped')
+
+
+def jobs_for_run(previous):
+    checked = {}
+    for row in previous.values():
+        if not was_skipped(row):
+            checked[row.get('url')] = max(checked.get(row.get('url'), 0), row.get('checkedAt', 0))
+    searches = {'home': {}, 'other': {}}
+    for _, location, (url, _, group) in all_searches():
+        if group == 'google_news':
+            other = location in STATE_GROUPS or location in FULL_CITIES and location not in HOME_CITIES
+            searches['other' if other else 'home'][url] = checked.get(url, 0)
+    chosen = {url for share, urls in searches.items() for url in sorted(urls, key=urls.get)[:SEARCHES_PER_RUN[share]]}
+    # Longest waiting first, in case the source stops us earlier than expected.
+    return sorted(((category, location, [feed]) for category, location, feed in all_searches()
+                   if feed[2] != 'google_news' or feed[0] in chosen), key=lambda job: checked.get(job[2][0][0], 0))
 
 
 # ── Locality config ───────────────────────────────────────────────────────────
@@ -363,11 +389,13 @@ def acquisition_summary(health, ts):
         totals['successfulSources'] += int(row['ok'])
         totals['failedSources'] += int(not row['ok'])
         totals['returnedItems'] += row.get('items', 0)
-        totals['checkedAt'] = ts
+        checked = row.get('checkedAt', ts)
+        totals['checkedAt'] = max(checked, totals.get('checkedAt', 0))
         # A state search checks each of its cities.
         for city in STATE_GROUPS.get(row.get('city'), [row['city']] if row.get('city') else []):
             local = totals.setdefault('byLocation', {}).setdefault(city, dict(
-                attemptedSources=0, successfulSources=0, failedSources=0, returnedItems=0, checkedAt=ts))
+                attemptedSources=0, successfulSources=0, failedSources=0, returnedItems=0, checkedAt=checked))
+            local['checkedAt'] = min(checked, local['checkedAt'])
             local['attemptedSources'] += 1
             local['successfulSources'] += int(row['ok'])
             local['failedSources'] += int(not row['ok'])
@@ -378,14 +406,12 @@ def acquisition_summary(health, ts):
                 status='failed' if not totals['successfulSources'] else 'partial' if totals['failedSources'] else 'success')
 
 
-def carry_city_checks(summary, previous, ts):
-    """Keep the last check of cities whose state was not searched in this run."""
-    for category, row in (previous.get('acquisitionSummary') or {}).get('byCategory', {}).items():
-        current = summary['byCategory'].get(category)
-        for city, counts in row.get('byLocation', {}).items():
-            if current and ts - counts.get('checkedAt', 0) <= 12 * H_MS:
-                current.setdefault('byLocation', {}).setdefault(city, counts)
-    return summary
+def with_last_checks(rows, previous, ts):
+    """This run's evidence, plus the last check of each search that waits its turn."""
+    configured = {f'{category}:{location}:{feed[0]}' for category, location, feed in all_searches()}
+    kept = {key: row for key, row in previous.items()
+            if key in configured and not was_skipped(row) and ts - row.get('checkedAt', 0) <= 48 * H_MS}
+    return {**kept, **{key: row for key, row in rows.items() if key not in kept or not was_skipped(row)}}
 
 
 def fetch_category_items(category: str, location: str, feeds: list, ts: int) -> tuple[list, dict]:
@@ -501,7 +527,7 @@ def still_admitted(item):
         return False
     if category == 'movies':
         return item.get('sourceGroup') == 'tmdb' or announces_release(item.get('title', ''))
-    if category in ('alerts', 'civic'):
+    if category in ('alerts', 'civic') and item.get('sourceGroup') not in LOCAL_SOURCES:
         return has_category_intent(category, f"{item.get('title', '')} {item.get('summary', '')}")
     return True
 
@@ -515,38 +541,38 @@ def main():
     all_health = {}
     new_items = []
 
-    jobs = [(category, location, feeds) for category, location_map in CATEGORY_FEEDS.items()
-            for location, feeds in location_map.items()] + state_jobs(ts)
-    # Home cities and national searches first, in case a source limits us midway.
-    jobs.sort(key=lambda job: job[1] in FULL_CITIES and job[1] not in HOME_CITIES or job[1] in STATE_GROUPS)
+    previous_health = read_json(SOURCE_HEALTH_PATH, {}).get('sources', {})
     # Fixed public-source set, at most six concurrent requests and no browser
     # service. One slow city/category cannot starve the other categories.
     with ThreadPoolExecutor(max_workers=6) as pool:
-        for items, health in pool.map(lambda args: fetch_category_items(*args, ts), jobs):
+        for items, health in pool.map(lambda args: fetch_category_items(*args, ts), jobs_for_run(previous_health)):
             all_health.update(health)
             new_items.extend(items)
         for items, health in pool.map(lambda source_id: collect_local_source(source_id, ts), LOCAL_SOURCES):
             all_health.update(health)
             new_items.extend(items)
-
-    # Augment movies section with TMDB structured release data (real dates)
-    tmdb_items = fetch_tmdb_releases(ts)
-    if tmdb_items:
-        new_items.extend(tmdb_items)
-        print(f'  [tmdb] added {len(tmdb_items)} releases to movies section')
-        all_health['tmdb'] = {'category': 'movies', 'ok': True, 'items': len(tmdb_items), 'lastSuccess': ts}
+        films = pool.submit(fetch_tmdb_releases, ts)
+        alerts, health = collect_disaster_alerts(ts)
+        all_health.update(health)
+        new_items.extend(alerts)
+        releases, health = films.result()
+        new_items.extend(releases)
+        if health:
+            all_health['tmdb'] = health
 
     # The combined file serves the home cities; their evidence must not be
     # weakened by a failed search for a city it does not carry.
+    fetched = any(row['ok'] for row in all_health.values() if row.get('city') in HOME_CITIES)
+    all_health = with_last_checks(all_health, previous_health, ts)
     main_health = {key: row for key, row in all_health.items()
                    if row.get('city') in HOME_CITIES or not (row.get('city') in FULL_CITIES or row.get('city') in STATE_GROUPS)}
     snapshot = merge_upahead_snapshot(existing, [item for item in new_items if in_main_file(item)], ts,
-                                      fetched=any(row['ok'] for row in main_health.values()))
+                                      fetched=fetched)
     snapshot['acquisitionSummary'] = acquisition_summary(main_health, ts)
-    snapshot['sourceStatuses'] = {key: value for key, value in all_health.items() if key in LOCAL_SOURCES}
+    snapshot['sourceStatuses'] = {key: value for key, value in all_health.items() if key in LOCAL_SOURCES or key == DISASTER_SOURCE}
     places = publish_place_files(
         new_items, ts, statuses=snapshot['sourceStatuses'], admitted=still_admitted, seed=existing,
-        acquisition=carry_city_checks(acquisition_summary(all_health, ts), read_json('public/data/up_ahead/manifest.json', {}), ts))
+        acquisition=acquisition_summary(all_health, ts))
     print(f"Place files: {sum(row['itemCount'] > 0 for row in places['places'])} of {len(places['places'])} have items")
     for category, row in snapshot['acquisitionSummary']['byCategory'].items():
         row['activeItems'] = snapshot['lifecycleSummary']['categoryCounts'].get(category, 0)
@@ -554,7 +580,7 @@ def main():
     write_json(UP_AHEAD_PATH, snapshot)
 
     # Update source health
-    # Keep only this bounded run's evidence; no unbounded history table/service.
+    # One row per configured source; no unbounded history table/service.
     existing_health = {'lastChecked': ts, 'sources': all_health}
     write_json(SOURCE_HEALTH_PATH, existing_health)
 

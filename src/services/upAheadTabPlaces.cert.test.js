@@ -58,10 +58,10 @@ describe('places for each tab', () => {
 
   it('says honestly what each tab has for a city', () => {
     expect([placeCoverage('events', 'Mumbai'), placeCoverage('events', 'Jaipur'), placeCoverage('holidays', 'Coimbatore'), placeCoverage('holidays', 'Mumbai'), placeCoverage('offers', 'Mumbai'), placeCoverage('offers', 'Muscat')])
-      .toEqual(['Full', 'Basic', 'Full', 'No calendar yet', 'Online only', 'No local source yet']);
+      .toEqual(['Full', 'Basic', 'Full', 'Bank holidays', 'Online only', 'No local source yet']);
   });
 
-  it('gives Tamil Nadu cities the Tamil Nadu calendar and others none', () => {
+  it('gives Tamil Nadu cities the Tamil Nadu gazette, never another state\'s', () => {
     expect(isHolidayPlace('Chennai', ['Coimbatore'])).toBe(true);
     expect(isHolidayPlace('Chennai', ['Mumbai'])).toBe(false);
     expect(isHolidayPlace('Muscat', ['Oman'])).toBe(true);

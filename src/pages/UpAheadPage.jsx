@@ -22,6 +22,10 @@ import PlannableCard from '../components/planner/PlannableCard.jsx';
 import PlanChoiceSheet from '../components/planner/PlanChoiceSheet.jsx';
 import ActionToast from '../components/planner/ActionToast.jsx';
 import { PlanActionsContext } from '../components/planner/planActions.js';
+import TabFilters from '../components/up-ahead/TabFilters.jsx';
+import TmdbCredit from '../components/up-ahead/TmdbCredit.jsx';
+import { applyTabFilters, tabFilters } from '../services/tabFilters.js';
+import { unpublishedHolidayLists } from '../services/holidayCalendar.js';
 import OfferFilters,{OfferDirectory} from '../components/up-ahead/OfferFilters.jsx';
 import { ALL_OFFERS, UNPRICED_TYPES, matchesOfferFilters } from '../services/offerFilters.js';
 import PlaceBar from '../components/up-ahead/PlaceBar.jsx';
@@ -320,6 +324,17 @@ function UpAheadPage() {
   const offerPlaces=useMemo(()=>tabPlaces(upAheadSettings,'offers'),[upAheadSettings]);
   const offerFilters=useMemo(()=>({...ALL_OFFERS,...upAheadSettings?.offers}),[upAheadSettings]);
   const shownOffers=items=>(items||[]).filter(item=>matchesOfferFilters(item,offerFilters));
+  // Each tab's saved filters: the bar, the matching rows and the empty message.
+  const filterTab=(tab,...lists)=>{
+    const filters=tabFilters(upAheadSettings,tab);
+    const active=Object.values(filters).some(value=>value!=='all');
+    const results=lists.map(items=>applyTabFilters(tab,items,filters));
+    const unstated={};
+    for(const row of results)for(const [what,count] of Object.entries(row.unstated))unstated[what]=(unstated[what]||0)+count;
+    return {active,lists:results.map(row=>row.items),empty:message=>active?'Nothing matches these filters.':message,
+      bar:<TabFilters tab={tab} filters={filters} unstated={unstated} periods={lists.length>1}
+        onChange={next=>updateUpAhead({...upAheadSettings,filters:{...upAheadSettings?.filters,[tab]:next}})}/>};
+  };
   const placeBar=(tab,children)=><PlaceBar key={tab||'main'} tab={tab} upAhead={upAheadSettings} onChange={updateUpAhead}>{children}</PlaceBar>;
   // Alerts and Civics may use different cities; load both and split by city.
   const civicState=useCivicNotices({locations:[...new Set([...placesFor('alerts'),...placesFor('civics')])],enabled:view==='feed'||view==='alerts'});
@@ -328,6 +343,11 @@ function UpAheadPage() {
   const civicView={alerts:civicsFor('alerts'),civics:civicsFor('civics')};
   const civicStateFor=tab=>({...civicState,coverage:inPlaces(civicState.coverage,tab,'name')});
   const civicActive=view==='feed'||view==='alerts';
+  const releases=filterTab('releases',movieCards,laterItems?.movies);
+  const events=filterTab('events',eventItems,laterItems?.events);
+  const alerts=filterTab('alerts',civicView.alerts);
+  const holidays=filterTab('holidays',festivalCards,laterItems?.festivals);
+  const civics=filterTab('civics',civicView.civics);
   useHealthScope('up-ahead',{filters:{civic:civicState.scopeIds||[]},dependencies:view==='feed'?'civic-only':null});
 
   const shoppingEnabled=upAheadSettings?.categories?.shopping!==false;
@@ -493,9 +513,11 @@ function UpAheadPage() {
 
         {view === 'movies' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />
           {placeBar('releases')}
-          <HorizonSection category="movies" items={movieCards} later={laterItems?.movies} beyond={beyondCounts?.movies}>
-            {items => <EntertainmentStyleGrid items={items} emptyMessage={emptyMessages.movies} onAddToPlan={handleAddToPlan} />}
-          </HorizonSection></div>}
+          {releases.bar}
+          <HorizonSection category="movies" items={releases.lists[0]} later={releases.lists[1]} beyond={releases.active ? 0 : beyondCounts?.movies}>
+            {items => <EntertainmentStyleGrid items={items} emptyMessage={releases.empty(emptyMessages.movies)} onAddToPlan={handleAddToPlan} />}
+          </HorizonSection>
+          {[movieCards, laterItems?.movies].flat().some(item => item?.sourceGroup === 'tmdb') && <TmdbCredit />}</div>}
         {view === 'offers' && (
           <div className="ua-tab-view">
             <ProgressBar active={loading || isRefreshing} />
@@ -532,21 +554,26 @@ function UpAheadPage() {
         {view === 'events' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />
           {placeBar('events')}
           <LocalCoverage data={data} settings={upAheadSettings} locations={placesFor('events')} categories={['events']} />
-          <HorizonSection category="events" items={eventItems} later={laterItems?.events} beyond={beyondCounts?.events}>
-            {items => <GridSection items={items} showRelated colorClass="type-event" emptyMessage={emptyMessages.events} onAddToPlan={handleAddToPlan} />}
+          {events.bar}
+          <HorizonSection category="events" items={events.lists[0]} later={events.lists[1]} beyond={events.active ? 0 : beyondCounts?.events}>
+            {items => <GridSection items={items} showRelated colorClass="type-event" emptyMessage={events.empty(emptyMessages.events)} onAddToPlan={handleAddToPlan} />}
           </HorizonSection></div>}
         {view === 'alerts' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />
           {placeBar('alerts')}
-          <CivicPanel items={civicView.alerts} state={civicStateFor('alerts')} channel="alerts" emptyMessage={emptyMessages.alerts} onAddToPlan={handleAddToPlan} />
+          {alerts.bar}
+          <CivicPanel items={alerts.lists[0]} filtered={alerts.active} state={civicStateFor('alerts')} channel="alerts" emptyMessage={alerts.empty(emptyMessages.alerts)} onAddToPlan={handleAddToPlan} />
           <UpAheadSourceDirectory data={data} settings={upAheadSettings} locations={placesFor('alerts')} channel="alerts" /></div>}
 
         {view === 'festivals' && (
           <div className="ua-tab-view">
             <ProgressBar active={loading || isRefreshing} />
-            <p className="ua-source-context">Official 2026–2027 calendars for Tamil Nadu and Oman. Oman 2027 dates are provisional until announced; check the source before booking.</p>
+            <p className="ua-source-context">Tamil Nadu dates come from the government gazette. Other Indian states show the Reserve Bank of India’s bank holiday lists, in RBI’s own wording, so one entry can name festivals of several states. RBI leaves out holidays that fall on a Sunday. Oman 2027 dates are provisional until announced. Check the source before booking.</p>
             {placeBar('holidays', <button type="button" className="nw-btn" onClick={() => loadData({ forceRefresh: true })}>Refresh holidays</button>)}
-            <HorizonSection category="festivals" items={festivalCards} later={laterItems?.festivals} beyond={beyondCounts?.festivals}>
-              {items => <EntertainmentStyleGrid items={items} emptyMessage={emptyMessages.festivals} onAddToPlan={handleAddToPlan} />}
+            {unpublishedHolidayLists(placesFor('holidays')).map(row => <p key={row.year} className="ua-source-context" role="note">
+              The app does not have an RBI {row.year} list for {row.places.join(', ')} yet, so those dates are missing here.</p>)}
+            {holidays.bar}
+            <HorizonSection category="festivals" items={holidays.lists[0]} later={holidays.lists[1]} beyond={holidays.active ? 0 : beyondCounts?.festivals}>
+              {items => <EntertainmentStyleGrid items={items} emptyMessage={holidays.empty(emptyMessages.festivals)} onAddToPlan={handleAddToPlan} />}
             </HorizonSection>
           </div>
         )}
@@ -556,7 +583,8 @@ function UpAheadPage() {
             <ProgressBar active={loading || isRefreshing} />
             {placeBar('civics')}
             <LocalCoverage data={data} settings={upAheadSettings} locations={placesFor('civics')} categories={['civic']} />
-            <CivicPanel items={civicView.civics} state={civicStateFor('civics')} channel="civics" emptyMessage={emptyMessages.civic} onAddToPlan={handleAddToPlan} />
+            {civics.bar}
+            <CivicPanel items={civics.lists[0]} filtered={civics.active} state={civicStateFor('civics')} channel="civics" emptyMessage={civics.empty(emptyMessages.civic)} onAddToPlan={handleAddToPlan} />
           </div>
         )}
       </main>

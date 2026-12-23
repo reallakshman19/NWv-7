@@ -54,6 +54,8 @@ MAX_QUARANTINE_BYTES = int(RETENTION_POLICY["quarantine"]["maxBytes"])
 
 EVENT_CATEGORIES = {"events", "movies", "festivals", "sports"}
 ALERT_CATEGORIES = {"alerts", "weather_alerts", "civic"}
+# Official warning feeds whose messages can cancel or replace earlier ones.
+CAP_SOURCES = ("oman-warnings", "ndma-sachet")
 OFFER_CATEGORIES = {"shopping", "airlines"}
 
 
@@ -589,13 +591,14 @@ def merge_upahead_snapshot(existing: dict, incoming: list[dict], ts: int, *, fet
     # CAP identifiers name unique messages. Preserve explicit cancellations for
     # seven days so a browser holding an older snapshot cannot revive them.
     retired = {row['occurrenceId']: row for row in existing.get('retiredOccurrences', [])
-               if row.get('source') == 'oman-warnings' and row.get('category') == 'weather_alerts'
-               and str(row.get('occurrenceId', '')).startswith('oman-warnings:')
+               if row.get('source') in CAP_SOURCES and row.get('category') == 'weather_alerts'
+               and str(row.get('occurrenceId', '')).startswith(row['source'] + ':')
                and ts-7*DAY_MS <= (_ms(row.get('observedAt')) or 0) <= ts}
     for item in incoming:
-        retired_id = item.get('retireOccurrenceId')
-        if item.get('category') == 'weather_alerts' and str(retired_id or '').startswith('oman-warnings:'):
-            retired[retired_id] = dict(occurrenceId=retired_id, category='weather_alerts', source='oman-warnings', observedAt=ts)
+        retired_id = str(item.get('retireOccurrenceId') or '')
+        source = retired_id.split(':')[0]
+        if item.get('category') == 'weather_alerts' and source in CAP_SOURCES:
+            retired[retired_id] = dict(occurrenceId=retired_id, category='weather_alerts', source=source, observedAt=ts)
     active = []
     for row in by_id.values():
         lifecycle = lifecycle_for_item(row, ts)

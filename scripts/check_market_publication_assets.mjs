@@ -124,6 +124,20 @@ export function validateQuoteFreeFinancialAsset(name, payload, raw = '') {
   return errors;
 }
 
+// "nav" in the financial names also matches Navi Mumbai. Only this exact Up
+// Ahead city file is let through, and only while it holds that city's items.
+const CITY_FILE = 'up_ahead/navi-mumbai.json';
+function isCityFile(directory, name) {
+  if (name !== CITY_FILE) return false;
+  try {
+    const payload = JSON.parse(fs.readFileSync(path.join(directory, name), 'utf8'));
+    return payload.place === 'navi-mumbai' && Array.isArray(payload.items) &&
+      payload.items.every(item => note(item.title) && note(item.category));
+  } catch {
+    return false;
+  }
+}
+
 function listJson(directory) {
   return fs.readdirSync(directory, { recursive: true, withFileTypes: true })
     .filter(entry => (entry.isFile() || entry.isSymbolicLink()) && /\.json$/i.test(entry.name))
@@ -143,11 +157,10 @@ export function auditMarketPublicationRoot(root, { required = true } = {}) {
   for (const name of forbiddenAssetNames) errors.push('FORBIDDEN_PUBLIC_FX_ASSET:' + name);
   // A new financial JSON filename must undergo its own licensing and data
   // contract review; otherwise a renamed exporter bypasses fixed-file checks.
-  // "nav" means a fund price, except in the name of the city Navi Mumbai.
-  const financialNames = /(?:market|fx|forex|nav(?!i-mumbai)|fund|equity|stocks?|indices|quotes?|bhavcopy|^nse|^bse|^yahoo)/i;
+  const financialNames = /(?:market|fx|forex|nav|fund|equity|stocks?|indices|quotes?|bhavcopy|^nse|^bse|^yahoo)/i;
   for (const name of files) {
     if (name.split('/').some(part => financialNames.test(part)) && !QUOTE_FREE_ASSETS.includes(name) &&
-        name !== ECONOMY_NEWS_ASSET && !forbiddenAssetNames.includes(name)) {
+        name !== ECONOMY_NEWS_ASSET && !forbiddenAssetNames.includes(name) && !isCityFile(directory, name)) {
       errors.push('UNREVIEWED_FINANCIAL_PUBLIC_ASSET:' + name);
     }
   }

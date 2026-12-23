@@ -269,6 +269,14 @@
 .ua-offer-types .nw-btn[aria-pressed='true'] { border-color: var(--nw-accent-text); color: var(--nw-accent-text); font-weight: 700; }
 .ua-offer-filters label { display: grid; flex: 1 1 140px; gap: 4px; max-width: 260px; color: var(--text-secondary); font-size: var(--nw-small); }
 .ua-offer-filters select { min-width: 0; width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--border-default); border-radius: 10px; background: var(--bg-secondary); color: var(--text-primary); font-size: 16px; }
+.ua-filter-toggle { display: none; margin: 0 0 12px; }
+@media (max-width: 599px) {
+  .ua-filter-toggle { display: inline-flex; }
+  .ua-tab-filters:not(.is-open) { display: none; }
+}
+.ua-filter-note { flex: 1 1 100%; color: var(--text-secondary); font-size: var(--nw-small); }
+.ua-tmdb-credit { display: flex; align-items: center; gap: 12px; margin: 16px 0; color: var(--text-secondary); }
+.ua-tmdb-credit a { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; }
 .ua-offer-directory p { color: var(--text-secondary); font-size: var(--nw-small); }
 .ua-offer-directory h4 { margin: 12px 0 6px; font-size: var(--nw-control); }
 .ua-offer-directory ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
