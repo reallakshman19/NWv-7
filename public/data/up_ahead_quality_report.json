@@ -1,21 +1,21 @@
 {
-  "activeBytes": 186768,
+  "activeBytes": 210676,
   "categoryCounts": {
     "alerts": 2,
     "civic": 3,
-    "events": 67,
+    "events": 80,
     "movies": 26,
     "weather_alerts": 3
   },
   "contentClassCounts": {
     "upahead_alert": 8,
-    "upahead_event": 93
+    "upahead_event": 106
   },
-  "contentHash": "a1e38a8cef2b",
+  "contentHash": "e8d45633df1c",
   "contractVersion": "upahead-lifecycle-v1",
   "errors": [],
-  "fetchedAt": 1797967459582,
-  "generatedAt": 1797967500420,
+  "fetchedAt": 1797989814295,
+  "generatedAt": 1797989864497,
   "horizon": {
     "alertFallbackHours": 36,
     "eventPastGraceHours": 24,
@@ -23,31 +23,31 @@
     "offerFallbackHours": 48,
     "plannerPastGraceHours": 6
   },
-  "itemCount": 101,
+  "itemCount": 114,
   "lifecycleSummary": {
     "categoryCounts": {
       "alerts": 2,
       "civic": 3,
-      "events": 67,
+      "events": 80,
       "movies": 26,
       "weather_alerts": 3
     },
     "contentClassCounts": {
       "upahead_alert": 8,
-      "upahead_event": 93
+      "upahead_event": 106
     },
     "horizonViolationCount": 0,
     "horizonViolationSample": [],
-    "itemCount": 101,
-    "plannerEligibleByLifecycleCount": 90,
-    "visibleItemCount": 101
+    "itemCount": 114,
+    "plannerEligibleByLifecycleCount": 103,
+    "visibleItemCount": 114
   },
-  "pendingItemCount": 31,
-  "plannerEligibleByLifecycleCount": 90,
-  "publishedSnapshotBytes": 471308,
+  "pendingItemCount": 39,
+  "plannerEligibleByLifecycleCount": 103,
+  "publishedSnapshotBytes": 519986,
   "retention": {
-    "activeBytes": 186768,
-    "activeItemCount": 101,
+    "activeBytes": 210676,
+    "activeItemCount": 114,
     "futureAdmissionDays": 180,
     "historyDays": 7,
     "maxActiveBytes": 3000000,
@@ -57,8 +57,8 @@
     "maxPendingItems": 500,
     "maxTotalPublishedBytes": 8000000,
     "oversizedOrByteRejectedCount": 0,
-    "pendingBytes": 45714,
-    "pendingItemCount": 31,
+    "pendingBytes": 58873,
+    "pendingItemCount": 39,
     "rejectedActiveByCategory": {},
     "rejectedActiveCount": 0,
     "rejectedFutureCount": 0,
@@ -78,7 +78,7 @@
     "minVisibleItems": 3,
     "plannerPastGraceHours": 6
   },
-  "visibleItemCount": 101,
+  "visibleItemCount": 114,
   "warnings": [
     "3 acquisition sources failed; coverage is partial",
     "shopping: no currently active items",

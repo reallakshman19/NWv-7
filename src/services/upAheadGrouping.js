@@ -98,7 +98,10 @@ function prepare(item) {
   return null;
 }
 
-// Prefer the listing that says most: a full date range or time, then a venue,
+// Weakest first; anything else counts as not stated.
+export const SEVERITIES = ['Minor', 'Moderate', 'Severe', 'Extreme'];
+
+// Lead with the most severe warning. Then prefer the listing that says most: a full date range or time, then a venue,
 // then an official source, then the newest report. The ID settles ties.
 function detail(item) {
   const { end } = upAheadEventBounds(item);
@@ -107,7 +110,7 @@ function detail(item) {
     + Number(item.sourceAuthority === 'official');
 }
 function byDetail(a, b) {
-  return detail(b) - detail(a) || upAheadTimeMs(b.publishedAt) - upAheadTimeMs(a.publishedAt)
+  return SEVERITIES.indexOf(b.severity) - SEVERITIES.indexOf(a.severity) || detail(b) - detail(a) || upAheadTimeMs(b.publishedAt) - upAheadTimeMs(a.publishedAt)
     || String(a.id || '').localeCompare(String(b.id || ''));
 }
 

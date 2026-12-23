@@ -13,6 +13,12 @@ describe('Civic panel',()=>{
   fireEvent.click(screen.getByRole('button',{name:'Refresh notices'}));expect(refresh).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole('button',{name:'+ Plan'}));expect(save.mock.calls[0][0].eventDateKey).toBe('2026-12-05');
  });
+ it('states the official severity and the end of a warning in the city\'s time',()=>{
+  const warning={id:'w',category:'weather_alerts',title:'Rain warning for Chennai',city:'Chennai',severity:'Severe',datePrecision:'time',eventEndAt:now+3600000};
+  const show=row=>render(<CivicPanel items={[row]} state={{now,refresh:vi.fn(),loading:false,errors:[]}} channel="alerts"/>).container.textContent;
+  expect(show(warning)).toMatch(/Severe severity · Until 4 Dec,? 21:30/);
+  expect(show({...warning,severity:'Unknown',datePrecision:'day'})).not.toMatch(/severity|Until/);
+ });
  it('keeps partial data visible on refresh failure',()=>{
   render(<CivicPanel items={[row]} state={{now,refresh:vi.fn(),loading:false,errors:['timeout']}} channel="civics"/>);
   expect(screen.getByText('Traffic diversions')).toBeTruthy();expect(screen.getByRole('status')).toBeTruthy();
