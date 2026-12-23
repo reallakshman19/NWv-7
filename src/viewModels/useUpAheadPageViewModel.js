@@ -24,6 +24,7 @@ import { buildExplicitPlannerSave } from '../utils/plannerIntelligenceBridge.js'
 import { plannerDayInText } from '../services/plannerWeek.js';
 import { allPlaces, tabPlaces } from '../services/upAheadTabPlaces.js';
 import { groupMembers } from '../services/upAheadGrouping.js';
+import { getUpAheadCoverageNote } from '../services/upAheadCoverage.js';
 
 function normalizePlanDate(dateStr) {
   // Local-calendar keys, consistent with dateAware/plannerStorage; UTC
@@ -508,7 +509,8 @@ export function useUpAheadPageViewModel() {
   return {
     data,
     envelope,
-    error: error || (effectiveAcquisition?.status === 'partial' ? 'Some sources could not be checked; coverage is incomplete.' : null),
+    error,
+    coverageNote: getUpAheadCoverageNote(effectiveAcquisition, data?.sourceStatuses, upAheadSettings),
     emptyMessages,
     loading,
     isRefreshing,

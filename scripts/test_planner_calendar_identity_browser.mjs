@@ -64,6 +64,8 @@ try {
     const inspector = page.getByRole('dialog', { name: 'Planner item inspector' });
     const fromInspector = await download(() => inspector.getByRole('button', { name: 'Export calendar', exact: true }).click());
     assert.equal(uid(first), uid(fromInspector));
+    assert.match(fromInspector, /BEGIN:VALARM[\s\S]*TRIGGER:-PT6H[\s\S]*END:VALARM/);
+    await inspector.getByText('6 pm the evening before').waitFor();
     await page.keyboard.press('Escape');
     await inspector.waitFor({ state: 'hidden' });
     await page.getByRole('button', { name: 'Search', exact: true }).click();

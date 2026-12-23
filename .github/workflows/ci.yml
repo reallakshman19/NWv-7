@@ -57,7 +57,7 @@ jobs:
         run: python3 scripts/test_publish_data_commit.py -v
 
       - name: Dataset recovery policy regression
-        run: node --test scripts/test_dataset_recovery.mjs scripts/test_shared_publication.mjs scripts/test_independent_edition.mjs cloudflare/freshness-relay/recovery.test.mjs
+        run: node --test scripts/test_dataset_recovery.mjs scripts/test_publication_alerts.mjs scripts/test_shared_publication.mjs scripts/test_independent_edition.mjs cloudflare/freshness-relay/recovery.test.mjs
       - name: Refresh decision counterexamples
         run: npx vitest run --config vitest.config.js src/services/freshnessSelection.test.js src/services/sectionEditionRecovery.test.js
 
