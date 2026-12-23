@@ -137,6 +137,7 @@ describe('provider boxes', () => {
       near(true);
       expect(frame().src).toBe(first.src);
       expect(frame().getAttribute('referrerpolicy')).toBe('no-referrer');
+      act(() => { fireEvent.load(frame()); });
       act(() => vi.advanceTimersByTime(12_500));
       expect(frame().src).toBe(second.src);
     });
@@ -167,7 +168,7 @@ describe('provider boxes', () => {
       expect(isSlow(first.sourceId)).toBe(false);
     });
     it('keeps the second source when the first never draws, says why, and starts both at once next time', () => {
-      show(); near(true); pass(3_100);
+      show(); near(true); act(() => { fireEvent.load(frames()[0]); }); pass(3_100);
       const kept = frames()[1]; act(() => { fireEvent.load(kept); }); pass(10_000);
       expect(frames()).toEqual([kept]); expect(visible()).toEqual([second.src]); expect(screen.getByText(/because Plenitude did not answer/)).toBeTruthy();
       expect(isSlow(first.sourceId)).toBe(true);
@@ -179,17 +180,34 @@ describe('provider boxes', () => {
     it('reloads one box alone, and keeps its picture until the new one is there', () => {
       show(); near(true); draw(frames()[0]); pass(1);
       const old = frames()[0]; fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
-      expect(frames()).toHaveLength(2); expect(old.hasAttribute('data-waiting')).toBe(false);
+      expect(frames()).toHaveLength(2); act(() => { fireEvent.load(frames()[1]); }); expect(old.hasAttribute('data-waiting')).toBe(false);
       pass(4_000); expect(sources()).toEqual([first.src, first.src]);
       pass(9_000); expect(frames()).toEqual([old]); expect(screen.getByText(/loaded \d/)).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'Try another source' }));
       expect(sources()).toEqual([first.src, second.src]); act(() => { fireEvent.load(frames()[1]); }); pass(1_600);
       expect(sources()).toEqual([second.src]); expect(screen.queryByText(/did not answer/)).toBeNull();
     });
+    it('waits for a slow source, and shows its figures when they come after 20 seconds', () => {
+      render(<MarketSContext.Provider value={{ now: NOW, refreshCount: 0 }}><WidgetBox title="SENSEX" sources={[second]} /></MarketSContext.Provider>);
+      near(true); expect(screen.getByRole('button', { name: 'Reload' }).disabled).toBe(true);
+      pass(20_000); expect(sources()).toEqual([second.src]); expect(screen.getByText('Still loading from TradingView')).toBeTruthy(); expect(screen.getByRole('button', { name: 'Reload' }).disabled).toBe(false);
+      act(() => { fireEvent.load(frames()[0]); }); pass(1);
+      expect(visible()).toEqual([second.src]); expect(screen.queryByText(/loading/i)).toBeNull();
+      cleanup(); show(); near(true); pass(20_000); draw(frames()[0]); pass(1);
+      expect(visible()).toEqual([first.src]); expect(isSlow(first.sourceId)).toBe(true);
+    });
+    it('starts a last resort only after the source before it has failed', () => {
+      const last = { ...first, title: 'Commodities', lastResort: true };
+      render(<MarketSContext.Provider value={{ now: NOW, refreshCount: 0 }}><WidgetBox title="World prices" sources={[second, last]} /></MarketSContext.Provider>);
+      near(true); pass(44_000); expect(sources()).toEqual([second.src]); expect(screen.getByText('World prices')).toBeTruthy();
+      pass(1_100); expect(sources()).toEqual([first.src]); draw(frames()[0]); pass(1);
+      expect(screen.getByText('Commodities')).toBeTruthy(); expect(screen.getByText(/because TradingView did not answer/)).toBeTruthy();
+    });
     it('ignores a message from any other page', () => {
       show();
       near(true);
       act(() => window.dispatchEvent(new MessageEvent('message', { origin: 'https://example.com', source: frame().contentWindow, data: { source: 'plenitude-embed', type: 'resize', height: 412 } })));
+      act(() => { fireEvent.load(frame()); });
       act(() => vi.advanceTimersByTime(12_500));
       expect(frame().src).toBe(second.src);
     });

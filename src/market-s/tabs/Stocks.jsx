@@ -5,14 +5,14 @@ import { resolveNseResearchKey } from '../../market/features/equity/equityResear
 import { useWatchlist } from '../../market/features/equity/watchlistStore.js';
 import { stockName } from '../data/nseNames.js';
 import { targetIn } from '../data/notes.js';
-import { bseSymbol, plenitude, priceChart, quotesList, tradingView, trendlyne } from '../data/widgets.js';
+import { bseSymbol, plenitude, quotesList, smallChart, tradingView, trendlyne } from '../data/widgets.js';
 import { useMarketS } from '../ui/context.js';
 import { FindStock } from '../ui/FindStock.jsx';
 import { formatNumber } from '../ui/format.js';
 import { Choice } from '../ui/parts.jsx';
 import { useWide } from '../ui/useWide.js';
 import { WidgetBox } from '../ui/WidgetBox.jsx';
-import { MoversBox } from './boxes.jsx';
+import { ChartBox, MoversBox } from './boxes.jsx';
 
 const symbolOf = key => key.replace(/^NSE:/, '');
 
@@ -20,7 +20,7 @@ function PriceBox({ symbol }) {
   const { theme } = useMarketS();
   return <WidgetBox key={symbol} title={`${symbol}, NSE`} links={[['NSE page', getNseQuoteUrl(symbol)]]} sources={[
     plenitude('stock', { symbol }, theme, 480, 410),
-    { ...priceChart(symbol, bseSymbol(symbol), theme, 320), title: `${symbol}, BSE`, note: 'Blank for a stock listed only on NSE.' },
+    { ...smallChart(bseSymbol(symbol), '12M', theme, 240), title: `${symbol}, BSE`, note: 'Blank for a stock listed only on NSE.' },
   ]} note="Can run an hour or two behind. The box shows its own time." />;
 }
 
@@ -80,7 +80,7 @@ const REVIEWS = [['qvt', 'Scores'], ['swot', 'SWOT'], ['checklist', 'Checks'], [
 const REVIEW_TITLES = { qvt: 'Scores', swot: 'Strengths and weaknesses', checklist: 'Check before you buy', technical: 'Technicals, end of day' };
 
 function Research({ itemKey }) {
-  const { theme, go } = useMarketS();
+  const { go } = useMarketS();
   const wide = useWide();
   const { keys, addKey, removeKey } = useWatchlist();
   const [review, setReview] = useState('qvt');
@@ -101,7 +101,7 @@ function Research({ itemKey }) {
     </div>
     <div className="ms-columns">
       <PriceBox symbol={symbol} />
-      <WidgetBox key={symbol} title="Chart, BSE" sources={[priceChart(symbol, bseSymbol(symbol), theme, 340, 410)]} note="Blank for a stock listed only on NSE." />
+      <ChartBox key={symbol} title="Chart, BSE" name={symbol} symbol={bseSymbol(symbol)} note="Blank for a stock listed only on NSE." />
       {wide && REVIEWS.map(([kind]) => box(kind))}
     </div>
     {!wide && <><Choice label="Review" value={review} onChange={setReview} options={REVIEWS} />{box(review)}</>}

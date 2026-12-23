@@ -57,7 +57,7 @@ KEY   [Button]   *Selected*   (o) on   ( ) off   ~~~ trend line   > opens more  
       Desktop on the left, phone on the right. All figures are samples.
 ```
 
-**A0. Frame around every tab.** The top line says whether NSE is open and when it opens next. The bottom line names any number that is older than it should be. The tab row and [@], the one Refresh button, stay in view while the page scrolls. It renews only the open view and turns until the new figures are there. Each provider box also has its own [Reload].
+**A0. Frame around every tab.** The top line says whether NSE is open and when it opens next. The bottom line names any number that is older than it should be. The tab row and [@], the one Refresh button, stay in view while the page scrolls. It renews only the open view and turns until the new figures are there. Each provider box also has its own [Reload]. A slow box says "Still loading" and shows its figures even when they need up to 45 seconds.
 
 ```text
 +-------------------------------------------------------------------+  +------------------------------+
@@ -114,7 +114,7 @@ KEY   [Button]   *Selected*   (o) on   ( ) off   ~~~ trend line   > opens more  
 |    NIFTY IT     32,000.00 -0.2% | Pre-open 09:00, open 09:15      |  | W: SENSEX, last close        |
 |    Financials   28,000.00 -0.6% | Close 15:30, auction to 15:40   |  |      /\   /\/\               |
 | [Choose up to 8]                | Next holiday Fri 25 Dec         |  |  /\_/  \_/    \_             |
-+---------------------------------+---------------------------------+  |  [1D] [1M] [1Y] [5Y]         |
++---------------------------------+---------------------------------+  |  [3M] [1Y] [5Y] [All]        |
 | Blank or wrong?  [Try another source]  [Open NSE page]            |  +------------------------------+
 +-------------------------------------------------------------------+  | Next holiday Fri 25 Dec      |
                                                                        | [Other source] [NSE page]    |
@@ -142,7 +142,7 @@ KEY   [Button]   *Selected*   (o) on   ( ) off   ~~~ trend line   > opens more  
                                                                        +------------------------------+
 ```
 
-**A4. Indices > World.** US and UK prices come from a broker's feed, so they can differ slightly from the exchange's own.
+**A4. Indices > World.** US and UK prices come from a broker's feed, so they can differ slightly from the exchange's own. If TradingView does not answer, the box shows Plenitude's commodities and says so.
 
 ```text
 +-------------------------------------------------------------------+  +------------------------------+
@@ -196,7 +196,7 @@ KEY   [Button]   *Selected*   (o) on   ( ) off   ~~~ trend line   > opens more  
 | W: SCORES                       | W: CHECK BEFORE YOU BUY         |  | W: CHART, BSE                |
 |    Quality 60 Value 45 Trend 50 |  12 good, 11 bad                |  |       /\    /\/\             |
 | W: STRENGTHS, WEAKNESSES        | W: TECHNICALS, end of day       |  |    /\/  \__/    \            |
-|    10 S    6 W    3 O    1 T    |  RSI 45, below 50-day line      |  |  [1M] [1Y] [5Y]              |
+|    10 S    6 W    3 O    1 T    |  RSI 45, below 50-day line      |  |  [3M] [1Y] [5Y] [All]        |
 +---------------------------------+---------------------------------+  +------------------------------+
 | MY NOTE   Buy below 1,150. Target 1,500.                   [Edit] |  | *Scores* SWOT Checks Trend   |
 +-------------------------------------------------------------------+  | W: SCORES                    |

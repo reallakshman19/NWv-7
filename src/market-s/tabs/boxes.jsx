@@ -1,9 +1,11 @@
 /** Provider boxes used on more than one tab. */
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  BSE_SENSEX_URL, NSE_INDICES_URL, plenitude, priceChart, quotesList, tradingView,
+  BSE_SENSEX_URL, NSE_INDICES_URL, plenitude, priceChart, quotesList, smallChart, tradingView,
 } from '../data/widgets.js';
 import { useMarketS } from '../ui/context.js';
+import { Choice } from '../ui/parts.jsx';
+import { useWide } from '../ui/useWide.js';
 import { WidgetBox } from '../ui/WidgetBox.jsx';
 
 const BSE_ROWS = [['BSE:SENSEX', 'SENSEX'], ['BSE:BSE500', 'BSE 500']];
@@ -17,12 +19,24 @@ export function IndexBox({ list, title = 'NSE indices' }) {
   ]} />;
 }
 
+/** TradingView has no shorter period for BSE symbols on a public page. */
+const PERIODS = [['3M', '3 months'], ['12M', '1 year'], ['60M', '5 years'], ['ALL', 'All']];
+
+/** The full chart on a desktop, a lighter one with our own period buttons on a phone. */
+export function ChartBox({ name, symbol, desktop = 410, ...box }) {
+  const { theme } = useMarketS();
+  const wide = useWide();
+  const [period, setPeriod] = useState('12M');
+  if (wide) return <WidgetBox {...box} sources={[priceChart(name, symbol, theme, 340, desktop)]} />;
+  return <WidgetBox {...box} sources={[smallChart(symbol, period, theme, 240)]}
+    controls={<Choice label="Period" value={period} onChange={setPeriod} options={PERIODS} />} />;
+}
+
 export function SensexBox({ chart = false }) {
   const { theme } = useMarketS();
-  const source = chart
-    ? priceChart('SENSEX', 'BSE:SENSEX', theme, 340, 420)
-    : tradingView('single-quote', { symbol: 'BSE:SENSEX' }, theme, 90);
-  return <WidgetBox title="SENSEX" links={[['BSE page', BSE_SENSEX_URL]]} sources={[source]} />;
+  const links = [['BSE page', BSE_SENSEX_URL]];
+  if (chart) return <ChartBox title="SENSEX" name="SENSEX" symbol="BSE:SENSEX" desktop={420} links={links} />;
+  return <WidgetBox title="SENSEX" links={links} sources={[tradingView('single-quote', { symbol: 'BSE:SENSEX' }, theme, 90)]} />;
 }
 
 export function MoversBox({ count = 3 }) {

@@ -40,7 +40,7 @@ export function summarizeStatus(snapshot, widgets, now) {
 export function sourceRows(snapshot, widgets) {
   const rows = Object.entries(snapshot.sources).map(([id, row]) => ({ id, ...row, use: itemName(row.item, snapshot.items[row.item]) }));
   for (const [id, row] of Object.entries(widgets)) {
-    rows.push({ id, ...row, use: USES[id] ?? 'Widget', okText: row.drawn ? 'OK' : 'loaded' });
+    rows.push({ id, ...row, use: USES[id] ?? 'Widget', okText: (row.drawn ? 'OK' : 'loaded') + (row.took >= 1_000 ? ` in ${Math.round(row.took / 1_000)} s` : '') });
   }
   return rows.sort((a, b) => Number(isOk(a)) - Number(isOk(b)) || a.label.localeCompare(b.label));
 }
