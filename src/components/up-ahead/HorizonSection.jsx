@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Fragment, useState } from 'react';
 import { upAheadWindowDays } from '../../services/upAheadHorizon.js';
 
 // "Now" shows the period that suits the tab; "Later" shows what is already
@@ -17,7 +17,7 @@ export default function HorizonSection({ category, items = [], later = [], beyon
     </div>
     {showLater && !later.length
       ? <div className="modern-card empty-state"><p>Nothing announced after the next {days.now} days yet.</p></div>
-      : children(showLater ? later : items)}
+      : <Fragment key={showLater ? 'later' : 'now'}>{children(showLater ? later : items)}</Fragment>}
     {showLater && beyond > 0 && <p className="ua-source-context">
       {beyond} more {beyond === 1 ? 'is' : 'are'} over {days.later} days away and will appear here closer to the date.</p>}
   </>;

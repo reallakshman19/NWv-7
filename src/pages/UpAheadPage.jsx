@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useMemo, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import Header, { DataStatePill } from '../components/Header';
 import { ImageCard } from '../components/ImageCard';
 import ProgressBar from '../components/ProgressBar';
@@ -43,6 +43,8 @@ import {useHealthScope} from '../components/observability/useHealthScope.js';
 const {
   formatConciseDate,
 } = __upAheadPageViewModelInternalsForTest;
+
+const EVENTS_PER_PAGE = 20;
 
 function UpAheadEvidencePanel({ evidence }) {
   if (!evidence) return null;
@@ -187,8 +189,18 @@ function GridSection({
   isOffer = false,
   onAddToPlan,
   showRelated = false,
+  pageSize = Infinity,
 }) {
   const related=useMemo(()=>showRelated?upAheadRelatedListingIndex(items):null,[items,showRelated]);
+  const [limit, setLimit] = useState(pageSize);
+  const grid = useRef(null);
+  const firstNew = useRef(null);
+  // The button can disappear after its last use, so keyboard users continue at the first added card.
+  useEffect(() => {
+    if (firstNew.current === null) return;
+    grid.current?.children[firstNew.current]?.querySelector('a[href], button')?.focus({ preventScroll: true });
+    firstNew.current = null;
+  }, [limit]);
   if (!items || items.length === 0) {
     return (
       <div className="modern-card empty-state" style={{ borderStyle: 'dashed', padding: '40px' }}>
@@ -197,9 +209,9 @@ function GridSection({
     );
   }
 
-  return (
-    <div className="dashboard-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}>
-      {items.map((item, i) => {
+  return (<>
+    <div ref={grid} className="dashboard-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}>
+      {items.slice(0, limit).map((item, i) => {
         const key = item.occurrenceKey || item.id || i;
         const details = <a href={item.link} target="_blank" rel="noopener noreferrer" className="ua-source-link">Details ↗</a>;
         const body = <>
@@ -235,7 +247,10 @@ function GridSection({
         return <PlannableCard key={key} item={item} onAddToPlan={onAddToPlan} className="modern-card" footerStart={details}>{body}</PlannableCard>;
       })}
     </div>
-  );
+    {items.length > limit && <button type="button" className="nw-btn nw-btn--block ua-more"
+      onClick={() => { firstNew.current = limit; setLimit(limit + pageSize); }}>Show more ({items.length - limit})</button>}
+    {limit > pageSize && items.length > pageSize && <button type="button" className="nw-btn nw-btn--block ua-more" onClick={() => setLimit(pageSize)}>Show fewer</button>}
+  </>);
 }
 
 export function UpAheadSourceDirectory({ locations = ['Chennai', 'Muscat'], channel, data, settings }) {
@@ -591,7 +606,8 @@ function UpAheadPage() {
           <LocalCoverage data={data} settings={upAheadSettings} locations={placesFor('events')} categories={['events']} />
           {events.bar}
           <HorizonSection category="events" items={events.lists[0]} later={events.lists[1]} beyond={events.active ? 0 : beyondCounts?.events}>
-            {items => <GridSection items={items} showRelated colorClass="type-event" emptyMessage={events.empty(emptyMessages.events)} onAddToPlan={handleAddToPlan} />}
+            {items => <GridSection key={JSON.stringify([placesFor('events'), upAheadSettings?.filters?.events])} pageSize={EVENTS_PER_PAGE}
+              items={items} showRelated colorClass="type-event" emptyMessage={events.empty(emptyMessages.events)} onAddToPlan={handleAddToPlan} />}
           </HorizonSection></div>}
         {view === 'alerts' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />
           {placeBar('alerts')}
