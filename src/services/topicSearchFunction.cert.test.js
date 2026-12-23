@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { parseSearchFeed, serveTopicSearch } from '../../netlify/functions/topic-search.mjs';
+import searchOnly, { PAGES_ORIGINS } from '../../netlify/search-only/functions/topic-search.mjs';
 import { buildTopicQuery } from '../utils/topicQueryBuilder.js';
+import { topicSearchUrl } from './followingSchedule.js';
 
 const NOW = Date.parse('2026-12-22T10:00:00Z');
 const item = (title, source, link = 'https://news.google.com/rss/articles/abc', date = 'Tue, 22 Dec 2026 08:00:00 GMT') =>
@@ -50,5 +52,37 @@ describe('topic search function', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ source: 'Desk & Co' });
     expect(rows[0].title).toMatch(/^A & B's/);
+  });
+});
+
+describe('topic search for the GitHub Pages site', () => {
+  const PAGES = PAGES_ORIGINS[0];
+  const from = (origin, { method = 'POST', origins = PAGES_ORIGINS, fetcher = vi.fn(async () => new Response(feed(item('Port opens - Desk', 'Desk')))) } = {}) =>
+    serveTopicSearch(new Request('https://search.example/api/public/topic-search', { method, headers: { 'content-type': 'application/json', 'sec-fetch-site': 'cross-site', ...(origin ? { origin } : {}) },
+      ...(method === 'POST' ? { body: JSON.stringify({ query: 'Oman' }) } : {}) }), { fetcher, now: NOW, origins }).then(response => ({ status: response.status, allowed: response.headers.get('access-control-allow-origin'), methods: response.headers.get('access-control-allow-methods'), fetcher }));
+  it('answers its pages, and the browser check that comes first', async () => {
+    expect(await from(PAGES)).toMatchObject({ status: 200, allowed: PAGES });
+    const check = await from(PAGES, { method: 'OPTIONS' });
+    expect(check).toMatchObject({ status: 204, allowed: PAGES, methods: 'POST' });
+    expect(check.fetcher).not.toHaveBeenCalled();
+    // The page must be able to read a failure too, or it would look like a lost connection.
+    expect(await from(PAGES, { fetcher: async () => new Response('busy', { status: 429 }) })).toMatchObject({ status: 503, allowed: PAGES });
+  });
+  it('refuses every other site without searching', async () => {
+    for (const origin of ['', 'null', 'https://other.example', `${PAGES}.evil.example`, PAGES.replace('https', 'http')]) {
+      const result = await from(origin);
+      expect(result).toMatchObject({ status: 403, allowed: null });
+      expect(result.fetcher).not.toHaveBeenCalled();
+      expect((await from(origin, { method: 'OPTIONS' })).allowed).toBeNull();
+    }
+    // The full Netlify site keeps to itself.
+    expect(await from(PAGES, { origins: [] })).toMatchObject({ status: 403, allowed: null });
+    expect((await searchOnly(new Request('https://search.example/', { method: 'POST', headers: { origin: 'https://other.example' } }))).status).toBe(403);
+  });
+  it('uses the address given at build time only when it is a plain https one', () => {
+    const at = url => topicSearchUrl({ VITE_TOPIC_SEARCH_URL: url });
+    expect(topicSearchUrl({ VITE_STATIC_FRONTEND: 'true' })).toBe('/api/public/topic-search');
+    expect(at(' https://search.example/api/public/topic-search ')).toBe('https://search.example/api/public/topic-search');
+    for (const url of [undefined, '', 'search.example', 'http://search.example/x', 'https://a:b@search.example/x', 'https://search.example/x?key=1']) expect(at(url)).toBe('');
   });
 });
