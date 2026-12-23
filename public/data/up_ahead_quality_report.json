@@ -1,21 +1,21 @@
 {
-  "activeBytes": 211878,
+  "activeBytes": 213468,
   "categoryCounts": {
-    "alerts": 2,
+    "alerts": 3,
     "civic": 3,
     "events": 80,
     "movies": 26,
     "weather_alerts": 3
   },
   "contentClassCounts": {
-    "upahead_alert": 8,
+    "upahead_alert": 9,
     "upahead_event": 106
   },
-  "contentHash": "3f64e4b7b144",
+  "contentHash": "6166278c60c0",
   "contractVersion": "upahead-lifecycle-v1",
   "errors": [],
-  "fetchedAt": 1798005264443,
-  "generatedAt": 1798005615838,
+  "fetchedAt": 1798017433333,
+  "generatedAt": 1798017484336,
   "horizon": {
     "alertFallbackHours": 36,
     "eventPastGraceHours": 24,
@@ -23,31 +23,31 @@
     "offerFallbackHours": 48,
     "plannerPastGraceHours": 6
   },
-  "itemCount": 114,
+  "itemCount": 115,
   "lifecycleSummary": {
     "categoryCounts": {
-      "alerts": 2,
+      "alerts": 3,
       "civic": 3,
       "events": 80,
       "movies": 26,
       "weather_alerts": 3
     },
     "contentClassCounts": {
-      "upahead_alert": 8,
+      "upahead_alert": 9,
       "upahead_event": 106
     },
     "horizonViolationCount": 0,
     "horizonViolationSample": [],
-    "itemCount": 114,
+    "itemCount": 115,
     "plannerEligibleByLifecycleCount": 104,
-    "visibleItemCount": 114
+    "visibleItemCount": 115
   },
   "pendingItemCount": 39,
   "plannerEligibleByLifecycleCount": 104,
-  "publishedSnapshotBytes": 521988,
+  "publishedSnapshotBytes": 510235,
   "retention": {
-    "activeBytes": 211878,
-    "activeItemCount": 114,
+    "activeBytes": 213468,
+    "activeItemCount": 115,
     "futureAdmissionDays": 180,
     "historyDays": 7,
     "maxActiveBytes": 3000000,
@@ -78,9 +78,9 @@
     "minVisibleItems": 3,
     "plannerPastGraceHours": 6
   },
-  "visibleItemCount": 114,
+  "visibleItemCount": 115,
   "warnings": [
-    "11 acquisition sources failed; coverage is partial",
+    "10 acquisition sources failed; coverage is partial",
     "shopping: no currently active items",
     "airlines: no currently active items",
     "sports: no currently active items"
