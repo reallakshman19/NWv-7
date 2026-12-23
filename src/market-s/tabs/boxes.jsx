@@ -13,7 +13,7 @@ export function IndexBox({ list, title = 'NSE indices' }) {
   const phone = 160 + 60 * list.length;
   return <WidgetBox title={title} links={[['NSE page', NSE_INDICES_URL]]} sources={[
     plenitude('indices', { list }, theme, phone, 370),
-    quotesList('India, BSE', BSE_ROWS, theme),
+    { ...quotesList('India, BSE', BSE_ROWS, theme), title: 'BSE indices', note: 'No NIFTY here. Only Plenitude provides it on a public page.' },
   ]} />;
 }
 
@@ -29,6 +29,6 @@ export function MoversBox({ count = 3 }) {
   const { theme } = useMarketS();
   return <WidgetBox title="Breadth and movers" sources={[
     plenitude('market', { count }, theme, count > 3 ? 850 : 700),
-    tradingView('screener', { defaultColumn: 'overview', defaultScreen: 'top_gainers', market: 'india', showToolbar: false }, theme, 480),
+    { ...tradingView('screener', { defaultColumn: 'overview', defaultScreen: 'top_gainers', market: 'india', showToolbar: false }, theme, 480), title: 'Top gainers, BSE', note: null },
   ]} note="NSE companies worth Rs 300 crore or more. The SENSEX line in this box can be a day or two old." />;
 }

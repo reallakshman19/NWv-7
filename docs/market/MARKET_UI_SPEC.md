@@ -57,13 +57,13 @@ KEY   [Button]   *Selected*   (o) on   ( ) off   ~~~ trend line   > opens more  
       Desktop on the left, phone on the right. All figures are samples.
 ```
 
-**A0. Frame around every tab.** The top line says whether NSE is open and when it opens next. The bottom line names any number that is older than it should be.
+**A0. Frame around every tab.** The top line says whether NSE is open and when it opens next. The bottom line names any number that is older than it should be. The tab row and [@], the one Refresh button, stay in view while the page scrolls. It renews only the open view and turns until the new figures are there. Each provider box also has its own [Reload].
 
 ```text
 +-------------------------------------------------------------------+  +------------------------------+
-| Market_S      NSE closed. Opens Wed 09:15 IST           [Refresh] |  | Market_S           [Refresh] |
-| *Today*  Indices  Stocks  Funds  Currency  News  Portfolio        |  | NSE closed. Opens Wed 09:15  |
-+-------------------------------------------------------------------+  | *Today* Indices Stocks Fun > |
+| Market_S      NSE closed. Opens Wed 09:15 IST                     |  | Market_S                     |
+| *Today*  Indices  Stocks  Funds  Currency  News  Portfolio    [@] |  | NSE closed. Opens Wed 09:15  |
++-------------------------------------------------------------------+  | *Today* Indices Stocks > [@] |
 | (tab content)                                                     |  +------------------------------+
 +-------------------------------------------------------------------+  | (tab content)                |
 | 14 of 15 sources OK. Gold: showing 15:02       [Retry]   [Status] |  +------------------------------+

@@ -52,7 +52,7 @@ function Sectors() {
   const [bank, setBank] = useState(false);
   return <div className="ms-columns">
     <WidgetBox title="Sectors today" links={[['NSE page', NSE_INDICES_URL]]}
-      sources={[plenitude('sectors', { count: 12 }, theme, 760, 650), heatmap(false, theme)]} />
+      sources={[plenitude('sectors', { count: 12 }, theme, 760, 650), { ...heatmap(false, theme), title: 'NIFTY 50 heatmap, usually the previous close' }]} />
     <div className="ms-stack">
       <Choice label="Heatmap" value={bank} onChange={setBank} options={[[false, 'NIFTY 50'], [true, 'Bank NIFTY']]} />
       <WidgetBox key={String(bank)} title={`${bank ? 'Bank NIFTY' : 'NIFTY 50'} heatmap`} sources={[heatmap(bank, theme)]}
@@ -72,7 +72,7 @@ function World() {
   const opens = session.phase === 'preopen' ? session.changesAt : session.changesAt + 15 * 60_000;
   const mumbai = session.open ? `open to ${localTime(session.changesAt)}` : `opens ${localDay(opens)} ${localTime(opens)}`;
   return <div className="ms-columns">
-    <WidgetBox title="World prices" sources={[quotesList('World', WORLD, theme), plenitude('commodities', {}, theme, 540, 520)]}
+    <WidgetBox title="World prices" sources={[quotesList('World', WORLD, theme), { ...plenitude('commodities', {}, theme, 540, 520), title: 'Commodities', note: null }]}
       note="US and UK prices come from a broker's feed, so they can differ slightly from the exchange." />
     <div className="ms-stack">
       <section className="ms-box"><h2>Market clock, your time</h2>

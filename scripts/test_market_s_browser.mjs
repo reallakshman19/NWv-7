@@ -3,7 +3,8 @@
  *   1. Every sub-tab at four screen sizes: numbers, layout, words, tap targets, page length.
  *   2. Every source blocked, silent, corrupted and wrongly dated in turn: the next
  *      source appears, or the old value stays.
- *   3. Provider boxes that stay blank are replaced.
+ *   3. Provider boxes that stay blank are replaced within seconds, and at once on the next visit.
+ *      The Refresh button stays in view, shows that it works, and renews only the open view.
  *   4. Links to the two retired Market pages land on the matching tab.
  * No outside site is contacted. Every reply is made here and every price is made up.
  * Run `npm run build` first. Options: --shots <folder>, --only <views|faults|boxes|links>.
@@ -150,7 +151,7 @@ const go = (page, search) => page.evaluate(hash => { location.hash = hash; }, '#
 /** Ready means: opened, nothing being fetched, and still so 20 frames later. */
 const settled = page => page.waitForFunction(() => {
   const root = document.querySelector('.ms'), line = root?.querySelector('.ms-bottom p')?.textContent ?? '';
-  const ready = root && line && !/Opening|Getting the first/.test(root.textContent) && root.querySelector('.ms-head button').textContent === 'Refresh';
+  const ready = root && line && !/Opening|Getting the first/.test(root.textContent) && root.querySelector('.ms-refresh').getAttribute('aria-busy') === 'false';
   const place = location.hash;
   if (!ready || window.readyPlace !== place) { window.readyPlace = place; window.readyTurns = 0; }
   else window.readyTurns += 1;
@@ -258,15 +259,48 @@ async function checkBoxes(browser) {
   const frame = page.locator('.ms-widget iframe').first();
   await frame.waitFor({ state: 'attached' });
   assert.match(await frame.getAttribute('src'), /plenitude/);
-  await page.waitForTimeout(300);
+  const boxShows = (name, ms) => page.waitForFunction(wanted => document.querySelector('.ms-widget iframe:not([data-waiting])')?.src.includes(wanted), name, { timeout: ms }).then(() => true, () => false);
+  if (!await boxShows('tradingview', 6_000)) problems.push('a blank NIFTY box was not replaced within 6 seconds');
   await page.clock.fastForward(12_500);
-  await page.waitForFunction(() => /tradingview/.test(document.querySelector('.ms-widget iframe')?.src ?? ''), null, { timeout: 5_000 }).catch(() => problems.push('a blank NIFTY box was not replaced'));
+  await page.getByText('because Plenitude did not answer').first().waitFor({ timeout: 5_000 }).catch(() => problems.push('the box does not say why it changed its source'));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('.ms-widget').first().waitFor();
+  if (!await boxShows('tradingview', 2_500)) problems.push('the next visit waited again for the source that stays blank');
+  state.boxes = 'ok';
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  if (!await boxShows('plenitude', 6_000)) problems.push('the first source did not come back once it answered');
+  // One Refresh button: always in view, for the open view only.
+  await go(page, '?tab=indices');
+  await settled(page);
+  const button = page.getByRole('button', { name: 'Refresh Indices, India' });
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(300);
+  const at = await button.boundingBox();
+  if (await page.evaluate(() => window.scrollY) < 200) problems.push('the page is too short to test the Refresh button');
+  if (!at || at.y < 0 || at.y > 20) problems.push(`Refresh is out of view after scrolling: ${JSON.stringify(at)}`);
+  await jump(page, state, 20_000);
+  state.asked.length = 0;
+  await button.click();
+  if (await button.getAttribute('aria-busy') !== 'true') problems.push('Refresh gives no sign that it works');
+  await settled(page);
+  if (!state.asked.some(address => /plenitude.*indices/.test(address))) problems.push('Refresh did not load the box again');
+  const others = state.asked.filter(address => /mfapi|feedrapp|binance/.test(address));
+  if (others.length) problems.push('Refresh fetched other views: ' + others.join(', '));
   // The reader can switch every box off, and no provider is contacted then.
   await go(page, '?status=1');
   await page.getByLabel('Provider widgets').uncheck();
   await page.waitForTimeout(200);
   if (await page.locator('.ms iframe').count()) problems.push('boxes stayed after they were switched off');
   await context.close();
+  // On a desktop the app's own menu bar covers the first 55 px.
+  const wide = await open(browser, { width: 1440, height: 600 });
+  await wide.page.goto(BASE + '#/market-s?tab=indices', { waitUntil: 'domcontentloaded' });
+  await settled(wide.page);
+  await wide.page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await wide.page.waitForTimeout(300);
+  const there = await wide.page.locator('.ms-refresh').boundingBox();
+  if (await wide.page.evaluate(() => window.scrollY) < 150 || there.y < 54 || there.y > 75) problems.push(`Refresh is out of view on a desktop after scrolling: ${JSON.stringify(there)}`);
+  await wide.context.close();
   return problems;
 }
 
