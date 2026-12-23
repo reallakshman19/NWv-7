@@ -41,7 +41,7 @@ export function storyWords(value) {
 // Everyday headline words: weak evidence on their own.
 const GENERIC = new Set(['play', 'player', 'team', 'seri', 'series', 'match', 'plan', 'record', 'minister', 'india', 'indian', 'deal', 'stop', 'sign', 'open', 'company',
   'people', 'world', 'top', 'best', 'full', 'final', 'start', 'launch', 'show', 'post', 'live', 'model', 'time', 'use', 'back', 'next', 'high', 'low', 'miss', 'call', 'film',
-  'movie', 'price', 'share', 'state', 'govt', 'government', 'court', 'police', 'man', 'woman', 'fan', 'off', 'near', 'co', 'help',
+  'movie', 'price', 'share', 'state', 'govt', 'government', 'court', 'police', 'man', 'woman', 'fan', 'off', 'near', 'co', 'help', 'gaming', 'cloud',
   // When something happens is not what happens.
   'january', 'february', 'march', 'april', 'june', 'july', 'august', 'september', 'october', 'november', 'december', 'month', 'coming', 'upcoming', 'expect', 'debut',
   ...Array.from({ length: 12 }, (_, index) => String(2020 + index))].map(stem));
@@ -96,6 +96,10 @@ function matchSides(text, topic) {
   const read = regex => [...plain.matchAll(regex)].map(([, left, right]) => [teamWords(left, topic), teamWords(right, topic)]);
   const found = read(MATCH);
   if (found.length || !topic.size) return found;
+  // "line-up for the Cup tie at Burnley"
+  const visit = plain.match(/\b(?:tie|clash|trip|visit|game|match|fixture)\s+(?:at|to|with|against|vs?)\s+([A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)?)/);
+  const host = visit && teamWords(visit[1], topic);
+  if (host?.length && host[0] !== '@' && BEFORE_MATCH.test(plain)) return [[['@'], host]];
   // A bare dash is only a match when the followed team is on one side of it.
   return read(DASHED).filter(([left, right]) => (left[0] === '@') !== (right[0] === '@'));
 }
@@ -125,6 +129,28 @@ function marketMove(text) {
   return /[;|]/.test(text.slice(0, at)) ? null : true;
 }
 
+/** "10 best wins over Tottenham" looks back; it is not a report of this week's match. */
+const LOOK_BACK = /\b(?:\d+|our|the)\s+(?:of\s+(?:our|the|their)\s+)?(?:best|greatest|biggest|most memorable)\s+(?:[\w'-]+\s+){0,4}(?:wins?|victories|goals|matches|games|moments|innings|knocks)\b|\bon this day\b|\bthrowback\b/i;
+
+/** "OnePlus 13 vs iQOO 16" weighs two products; it is not news of either. Teams carry no model number. */
+const COMPARISON = /^compar(?:e|ing)\b|\b(?!\d{4}|\d+(?:st|nd|rd|th)\b)[a-z]*\d{1,3}[a-z]*\+?(?:\s[\w()+]+){0,3}\s+vs?\.?\s/i;
+
+// "Under-19s vs", "3/46 vs Kerala", "after 179 vs Sri Lanka".
+const SPORT_FIGURES = /\bunder-?\s?\d\d|u-?\d\d\b|\d\/\d+\s+vs?\b|\b(?:with|after|of|for|his|her)\s+\d+\*?\s+vs?\b/i;
+
+/** A handshake or a viral clip from a match is not the match result. */
+const SIDELINE = /\b(?:hand-?shakes?|shak(?:e|es|ing) hands|eye contact|body language|(?:goes|went|going) viral|viral (?:video|clip|moment)|fans (?:point|spot|notice|react))\b/i;
+const RESULT = /\b(?:wins?|won|victory|beat|beats|clinch(?:es)?|seals?|century|centuries|tons?|hundreds?)\b/i;
+
+/** A record in runs, the next century on the list, and a target of 100 centuries are three subjects. */
+function milestones(text) {
+  const found = new Set();
+  if (/\b\d{1,3}(?:,\d{3})+\s+(?:[\w'-]+\s+){0,3}runs\b|\b\d{4,}\s+(?:[\w'-]+\s+){0,3}runs\b/i.test(text)) found.add('runs');
+  if (/\b\d+(?:st|nd|rd|th)\s+(?:[\w'-]+\s+){0,2}(?:centur(?:y|ies)|tons?|hundreds?)\b/i.test(text)) found.add('next century');
+  if (/\b\d{2,3}\s+(?:[\w'-]+\s+){0,1}(?:centuries|tons|hundreds)\b/i.test(text)) found.add('century count');
+  return found;
+}
+
 /** Facts that make two similar headlines different stories. */
 function facts(title, topic = new Set()) {
   const text = plainLetters(longNames(title.replace(/[\u2010-\u2015]/g, '-')));
@@ -139,6 +165,13 @@ function facts(title, topic = new Set()) {
     sides: OPPOSITES.map(([left, right]) => [left.test(text), right.test(text)]),
     negated: NEGATED.test(text),
     market: marketMove(text),
+    lookBack: LOOK_BACK.test(text),
+    milestones: milestones(text),
+    sideline: SIDELINE.test(text),
+    comparison: COMPARISON.test(text) && !SPORT_FIGURES.test(text),
+    // A page titled with a name alone reports nothing.
+    bare: text.trim().split(/\s+/).length <= 2,
+    result: RESULT.test(text),
     appointee: appointee(text),
   };
 }
@@ -185,6 +218,9 @@ function conflicts(a, b) {
   // Line-ups and results of one match are read at different times.
   if (a.phase && b.phase && a.phase !== b.phase && a.matches.length && b.matches.length) return true;
   if (a.market !== null && b.market !== null && a.market !== b.market) return true;
+  if (a.lookBack !== b.lookBack && (a.lookBack ? b : a).phase) return true;
+  if (disjoint(a.milestones, b.milestones) || a.comparison !== b.comparison || a.bare || b.bare) return true;
+  if (a.sideline !== b.sideline && (a.sideline ? b : a).result) return true;
   // The same job title at two teams, given to two people.
   if (disjoint(a.appointee, b.appointee)) return true;
   return a.sides.some(([left, right], index) => {
