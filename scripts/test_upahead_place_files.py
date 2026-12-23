@@ -155,3 +155,32 @@ def test_a_source_that_refuses_is_left_alone(web):
         with pytest.raises((collector.requests.HTTPError, RuntimeError)):
             collector._safe_feed_parse(f'https://a.example/{path}')
     assert len(calls) == 1
+
+
+def ask(paths):
+    answers = []
+    for path in paths:
+        try:
+            answers.append(bool(collector._safe_feed_parse(f'https://a.example/{path}')))
+        except (collector.requests.HTTPError, RuntimeError) as error:
+            answers.append(str(error))
+    return answers
+
+
+def test_a_source_that_keeps_failing_is_left_alone_and_the_rest_keep_their_turn(web):
+    calls = web(503)
+    answers = ask(range(8))
+    assert len(calls) == collector.HOST_FAILURE_LIMIT
+    assert answers[2:] == [collector.SKIPPED] * 6
+
+
+def test_a_missing_address_or_a_short_fault_does_not_stop_the_source(web):
+    calls = web(404)
+    ask(range(4))
+    assert len(calls) == 8
+    web(503)
+    ask(['fault'])
+    web(200)
+    assert ask(['next']) == [True]
+    web(503)
+    assert ask(['later']) == ['503']
