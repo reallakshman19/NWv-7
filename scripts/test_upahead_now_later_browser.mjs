@@ -18,7 +18,7 @@ let browser;
 
 async function check(name, options, theme) {
   const context = await browser.newContext({ serviceWorkers: 'block', timezoneId: 'Asia/Kolkata', ...options });
-  await context.addInitScript(theme => localStorage.setItem('dailyEventAI_settings', JSON.stringify({ theme })), theme);
+  await context.addInitScript(theme => { if (!localStorage.getItem('dailyEventAI_settings')) localStorage.setItem('dailyEventAI_settings', JSON.stringify({ theme })); }, theme);
   await context.route('**/*', route => {
     const url = route.request().url();
     if (!url.startsWith(BASE)) return route.fulfill({ status: /\/api\//.test(url) ? 503 : 200, body: '' });
@@ -69,7 +69,26 @@ async function check(name, options, theme) {
     await price.selectOption('all');
     await page.waitForFunction(() => document.querySelectorAll('.ua-tab-view .modern-card').length === 20);
   }
+  // New events first; those that began on an earlier day follow under their own heading.
   while (await more.count()) await more.click();
+  const running = page.getByRole('heading', { name: /^Already running/ });
+  const starts = () => page.evaluate(() => {
+    const nodes = [...document.querySelectorAll('.ua-tab-view .modern-card, .ua-running')];
+    const split = nodes.findIndex(node => node.matches('.ua-running'));
+    const days = nodes.filter(node => !node.matches('.ua-running')).map(node => {
+      const label = node.querySelector('.ua-badge').textContent.split(' – ')[0].replace(/^\w+, /, '');
+      return Date.parse(`${label} ${/jan/i.test(label) ? 2027 : 2026} UTC`);
+    });
+    return { split, days };
+  });
+  const today = Date.parse('22 Dec 2026 UTC');
+  const { split, days } = await starts();
+  assert.ok(split > 0, `${name}: running events follow the new ones`);
+  assert.ok(days.slice(0, split).every((day, i, list) => day >= today && (!i || day >= list[i - 1])), `${name}: new events in date order`);
+  assert.ok(days.slice(split).every(day => day < today), `${name}: only events that began earlier under the heading`);
+  assert.equal(await running.locator('span').textContent(), `(${total - split})`);
+  await running.scrollIntoViewIfNeeded();
+  await shot('events-running');
   assert.equal(await page.locator('h3', { hasText: 'AI in Bioinformatics' }).count(), 1, `${name}: one bootcamp card`);
   assert.equal(await page.locator('h3', { hasText: 'UWA India Chennai Campus' }).count(), 2, `${name}: two session days stay apart`);
   await later();
@@ -107,6 +126,23 @@ async function check(name, options, theme) {
 
   await tab('Alerts');
   await fits('alerts');
+
+  // The order is a saved setting.
+  await page.goto(`${BASE}#/settings`);
+  await page.getByRole('button', { name: /Ranking/ }).first().click();
+  await page.getByRole('button', { name: /Up Ahead/ }).last().click();
+  const order = page.getByLabel('Order of events');
+  assert.equal(await order.inputValue(), 'new', name);
+  await order.scrollIntoViewIfNeeded();
+  await shot('setting');
+  await order.selectOption('start');
+  await page.goto(`${BASE}#/up-ahead`);
+  await page.reload();
+  await page.locator('.nw-plan-btn').first().waitFor({ timeout: 30000 });
+  await tab('Events');
+  assert.equal(await cards.count(), 20, name);
+  assert.equal(await running.count(), 0, `${name}: no heading when sorted by start date`);
+  assert.ok((await starts()).days[0] < today, `${name}: the earliest start comes first`);
   assert.deepEqual(problems, [], name);
   console.log('PASS:', name);
 }

@@ -931,6 +931,8 @@
 .ua-horizon{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}
 .ua-horizon .ua-toggle-btn{min-height:44px;border:1px solid var(--border-default,rgba(139,148,158,.4))}
 .ua-horizon .ua-toggle-btn[aria-pressed=true]{background:var(--bg-card);color:var(--nw-accent-text);font-weight:600;border-color:currentColor}
+.ua-running{grid-column:1/-1;margin:8px 0 0;font-size:1.05rem}
+.ua-running span{font-weight:400;opacity:.85}
 .ua-horizon__count{margin-left:4px;opacity:.85}
 .up-ahead-page .ua-related-listings>summary{min-height:44px;display:flex;align-items:center}
 .up-ahead-page .ua-related-listings a{color:var(--nw-accent-text)}

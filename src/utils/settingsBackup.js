@@ -2,6 +2,7 @@ import { DEFAULT_SETTINGS } from './storage.js';
 import offerDirectory from '../config/offerDirectory.json';
 import { OFFER_CATEGORIES, OFFER_TYPES } from './offerCategories.js';
 import { UP_AHEAD_TABS } from '../services/upAheadTabPlaces.js';
+import { EVENT_ORDERS } from '../services/upAheadEventOrder.js';
 import { TAB_FILTERS } from '../services/tabFilters.js';
 import { MARKET_VISIBILITY_CONTROLS } from '../config/settings_market.js';
 
@@ -87,6 +88,7 @@ const rules = [
   ...group('upAhead.tabs', Object.keys(UP_AHEAD_TABS), textList),
   ...Object.entries(TAB_FILTERS).flatMap(([tab, fields]) => Object.entries(fields)
     .map(([field, { options }]) => [`upAhead.filters.${tab}.${field}`, oneOf('all', ...Object.keys(options))])),
+  ['upAhead.eventOrder', oneOf(...Object.keys(EVENT_ORDERS))],
   ['upAhead.offers.type', oneOf('all', ...Object.keys(OFFER_TYPES))],
   ['upAhead.offers.store', oneOf('all', ...offerDirectory.links.map(link => link.id))],
   ['upAhead.offers.category', oneOf('all', ...Object.keys(OFFER_CATEGORIES))],
