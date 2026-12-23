@@ -87,16 +87,19 @@ export const useQuote = key => { const keys = useMemo(() => (key ? [key] : []), 
 // ---- requests that several places share ----
 const cache = new Map();
 const slotOf = path => {
-  if (!cache.has(path)) cache.set(path, { state: { data: null, error: null, at: 0, busy: false }, listeners: new Set(), flight: null });
+  if (!cache.has(path)) cache.set(path, { state: { data: null, error: null, at: 0, busy: false }, listeners: new Set(), flight: null, turn: 0, saving: null });
   return cache.get(path);
 };
 const update = (slot, patch) => { slot.state = { ...slot.state, ...patch }; for (const listener of slot.listeners) listener(); };
 export function reload(path) {
   const slot = slotOf(path);
   if (slot.flight) return slot.flight;
+  // While something is being saved here, an answer could still show what was there before.
+  if (slot.saving) return slot.saving.then(() => reload(path));
+  const { turn } = slot;
   update(slot, { busy: true });
   slot.flight = (path.startsWith('{') ? sendQuery(path) : call('GET', path))
-    .then(data => update(slot, { data, error: null, at: Date.now(), busy: false }), error => update(slot, { error, busy: false }))
+    .then(data => update(slot, slot.turn === turn ? { data, error: null, at: Date.now(), busy: false } : { busy: false }), error => update(slot, { error, busy: false }))
     .finally(() => { slot.flight = null; });
   return slot.flight;
 }
@@ -131,12 +134,16 @@ const NOTHING = Object.freeze({ data: null, error: null, at: 0, busy: false });
 // ---- things you keep: lists, layouts, table views, notes ----
 const docPath = (kind, id) => `/docs/${kind}/${id}`;
 hear('doc', ({ kind, id }) => { reloadAll(docPath(kind, id)); reloadAll(`/docs/${kind}`); });
-export const saveDoc = (kind, id, value) => {
-  const slot = slotOf(docPath(kind, id));
-  update(slot, { data: { ...value, id }, at: Date.now() });
-  return call('PUT', docPath(kind, id), value).then(data => { update(slot, { data }); return data; }, error => { shout('trouble', error.message); reload(docPath(kind, id)); throw error; });
-};
-export const dropDoc = (kind, id) => call('DELETE', docPath(kind, id)).then(result => { update(slotOf(docPath(kind, id)), { data: null }); return result; });
+/** One change after another for each thing, in the order they were made. An older answer never replaces a newer value. */
+function changeDoc(kind, id, shown, work) {
+  const path = docPath(kind, id), slot = slotOf(path), turn = slot.turn += 1;
+  update(slot, { data: shown, at: Date.now() });
+  const mine = (slot.saving ?? Promise.resolve()).then(work).then(result => { if (slot.turn === turn) update(slot, { data: shown && result }); return result; });
+  const settled = slot.saving = mine.then(() => {}, () => {}).then(() => { if (slot.saving === settled) slot.saving = null; });
+  return mine.catch(error => { shout('trouble', error.message); settled.then(() => reload(path)); throw error; });
+}
+export const saveDoc = (kind, id, value) => changeDoc(kind, id, { ...value, id }, () => call('PUT', docPath(kind, id), value));
+export const dropDoc = (kind, id) => changeDoc(kind, id, null, () => call('DELETE', docPath(kind, id)));
 /** [value, save, ready]. `start` is used until something was kept. */
 export function useDoc(kind, id, start) {
   const { data, at } = useData(id ? docPath(kind, id) : null);
