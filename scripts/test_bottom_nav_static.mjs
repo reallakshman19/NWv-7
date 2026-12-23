@@ -17,8 +17,7 @@ for (const label of [
   'Insight',
   'Up Ahead',
   'Planner',
-  'Market',
-  'Market_NEW',
+  'Market_S',
   'Weather',
   'Settings',
   'Newspaper',
@@ -35,8 +34,7 @@ for (const path of [
   '/insight',
   '/up-ahead',
   '/my-planner',
-  '/markets',
-  '/market-new',
+  '/market-s',
   '/weather',
   '/settings',
   '/newspaper',
@@ -52,10 +50,13 @@ const app = read('src/App.jsx');
 const more = read('src/pages/MorePage.jsx');
 assert(new Set(APP_NAV_ITEMS.map(item => item.path)).size === APP_NAV_ITEMS.length, 'Navigation paths must be unique');
 assert(APP_NAV_ITEMS.every(item => app.includes(`path="${item.path}"`)), 'Navigation entries must resolve to registered routes');
-assert(APP_NAV_ITEMS.at(-1)?.path === '/markets', 'Market classic must be the last app tab');
-assert(MORE_NAV_ITEMS.map(item => item.path).join(',') === '/newspaper,/market-new,/tech-social,/weather,/settings,/markets', 'More destinations/order drifted');
-const marketIcon = APP_NAV_ITEMS.find(item => item.path === '/market-new').icon;
-assert(marketIcon === 'candlestick' && APP_NAV_ITEMS.filter(item => item.icon === marketIcon).length === 1, 'Market_NEW must have a distinct candlestick icon');
+assert(APP_NAV_ITEMS.filter(item => /^\/market/.test(item.path)).length === 1, 'Market_S must be the only Market entry');
+for (const path of ['/markets', '/market-new']) {
+  assert(app.includes(`path="${path}" element={<OldMarketAddress />}`), `Old address must open Market_S: ${path}`);
+}
+assert(MORE_NAV_ITEMS.map(item => item.path).join(',') === '/newspaper,/market-s,/tech-social,/weather,/settings', 'More destinations/order drifted');
+const marketIcon = APP_NAV_ITEMS.find(item => item.path === '/market-s').icon;
+assert(marketIcon === 'candlestick' && APP_NAV_ITEMS.filter(item => item.icon === marketIcon).length === 1, 'Market_S must have a distinct candlestick icon');
 assert(more.includes('MORE_NAV_ITEMS.map') && bottomNav.includes('APP_NAV_ITEMS as ALL_NAV_ITEMS'), 'Both menus must read the same registry');
 
 assert(
@@ -82,7 +83,7 @@ console.log(JSON.stringify({
   status: 'PASS',
   checked: 'BottomNav slice',
   guarantees: [
-    'all app tabs retained with Market classic last',
+    'one Market entry, and both old Market addresses open Market_S',
     'desktop override uses resolved layoutMode',
     'mobile nav still uses same complete item list',
     'active path matching preserved',

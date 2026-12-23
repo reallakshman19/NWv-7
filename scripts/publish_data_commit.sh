@@ -17,6 +17,10 @@ if ! cmp -s <(git diff --no-renames --name-only -z "$base" "$candidate") \
   echo 'Publication contains paths outside its declared dataset' >&2
   exit 2
 fi
+# The site build refuses the whole release over one unfit file. Stop that file
+# here, so the last good data stays and every other update still goes out.
+git diff --no-renames --name-only -z "$base" "$candidate" |
+  node "$(dirname -- "${BASH_SOURCE[0]}")/check_data_commit.mjs"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 git diff --binary --full-index --no-renames "$base" "$candidate" > "$tmp/change.patch"

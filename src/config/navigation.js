@@ -3,7 +3,7 @@ export const APP_NAV_ITEMS = Object.freeze([
   { path: '/insight', label: 'Insight', icon: '📊' },
   { path: '/up-ahead', label: 'Up Ahead', icon: '🗓️' },
   { path: '/my-planner', label: 'Planner', icon: '📌' },
-  { path: '/market-new', label: 'Market_NEW', icon: 'candlestick', moreOrder: 2, description: 'Market dashboard, quotes, and local reports' },
+  { path: '/market-s', label: 'Market_S', icon: 'candlestick', moreOrder: 2, description: 'Rates, indices, stocks, funds, and market news' },
   // Only the copy that runs on the owner's PC has Market_B.
   ...(import.meta.env?.VITE_MARKET_B === '1' ? [{ path: '/market-b', label: 'Market_B', icon: 'candlestick', moreOrder: 2.5, description: 'Live prices, options, scanners and alerts on this PC' }] : []),
   { path: '/weather', label: 'Weather', icon: '☁️', moreOrder: 4, description: 'Detailed weather forecasts and conditions' },
@@ -12,8 +12,7 @@ export const APP_NAV_ITEMS = Object.freeze([
   { path: '/settings', label: 'Settings', icon: '⚙️', moreOrder: 5, description: 'App configuration and customization' },
   { path: '/following', label: 'Following', icon: '⭐' },
   { path: '/refresh', label: 'Refresh', icon: '🔄' },
-  { path: '/more', label: 'More', icon: '⋯' },
-  { path: '/markets', label: 'Market', icon: '📈', moreOrder: 6, description: 'Stock indices, IPOs, and mutual funds' }
+  { path: '/more', label: 'More', icon: '⋯' }
 ].map(Object.freeze));
 
 export const MORE_NAV_ITEMS = Object.freeze(APP_NAV_ITEMS

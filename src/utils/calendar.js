@@ -196,6 +196,18 @@ function normalizeCalendarInput(itemOrTitle, descriptionOrOptions = '', options 
     };
 }
 
+// Timed entries: one hour before. All-day entries: 6 pm on the evening before,
+// counted back from midnight at the start of the day.
+export const REMINDER_TEXT = 'reminds you 1 hour before, or at 6 pm the evening before for all-day items';
+function reminderLines({ title, date }) {
+    if (date.source === 'fallback-now') return [];
+    const hours = date.allDay ? 6 : 1;
+    const start = date.allDay ? new Date(`${date.dateKey}T00:00:00`) : date.start;
+    // A reminder in the past would ring at once in some calendar apps.
+    if (!(start.getTime() - hours * 60 * 60 * 1000 > Date.now())) return [];
+    return ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escapeICSText(title)}`, `TRIGGER:-PT${hours}H`, 'END:VALARM'];
+}
+
 export function buildCalendarEvent(itemOrTitle, descriptionOrOptions = '', options = {}) {
     const event = normalizeCalendarInput(itemOrTitle, descriptionOrOptions, options);
     const uidSeed = [
@@ -238,6 +250,7 @@ export function buildCalendarEvent(itemOrTitle, descriptionOrOptions = '', optio
         lines.push(`DTEND:${formatUTCDateTimeForICS(event.date.end)}`);
     }
 
+    lines.push(...reminderLines(event));
     lines.push('END:VEVENT');
 
     return lines.join('\n');

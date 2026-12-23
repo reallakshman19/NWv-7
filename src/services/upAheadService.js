@@ -719,7 +719,7 @@ export async function fetchStaticUpAheadData(upAheadSettings = {}) {
   }
   // The one-time calendar is independent of RSS coverage and feed freshness.
   // Fresh news must not remove holidays; old bundled rows are replaced on read.
-  if (placesFailed) snapshot = { ...snapshot, acquisitionSummary: { ...snapshot.acquisitionSummary, status: 'partial' } };
+  if (placesFailed) snapshot = { ...snapshot, acquisitionSummary: { ...snapshot.acquisitionSummary, status: 'partial', placesUnavailable: true } };
   const result=attachHolidayCalendar(snapshot, locations);
   if(delivery)recordPublicationDelivery('data/up_ahead.json',result,delivery.url,delivery.at,delivery.committedAt);
   return result;

@@ -164,7 +164,7 @@ try{
    assert.deepEqual(errors,[]);
    if(width===390||width===1440){
     row.adjacent=[];
-    for(const [route,selector] of [['/','.main-content'],['/weather','.weather-page'],['/up-ahead','.up-ahead-page'],['/markets','#market-workspace'],['/following','.following-page__content']]){
+    for(const [route,selector] of [['/','.main-content'],['/weather','.weather-page'],['/up-ahead','.up-ahead-page'],['/market-s','.ms'],['/following','.following-page__content']]){
      const before=errors.length;const result={route};row.adjacent.push(result);
      try{await page.goto(base+'#'+route,{waitUntil:'domcontentloaded'});await page.locator(selector).first().waitFor({state:'visible',timeout:45000});assert.equal(await page.locator('.error-boundary').count(),0);assert.equal(errors.length,before);result.status='PASS';}catch(error){result.status='FAIL';result.error=String(error);}
     }

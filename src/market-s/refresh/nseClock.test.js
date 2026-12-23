@@ -10,7 +10,8 @@ describe('NSE clock', () => {
     ['2026-12-22T09:05', 'preopen', 'NSE pre-open. Trading starts 09:15 IST'],
     ['2026-12-22T09:15', 'open', 'NSE open until 15:30 IST'],
     ['2026-12-22T15:29', 'open', 'NSE open until 15:30 IST'],
-    ['2026-12-22T15:30', 'closed', 'NSE closed. Opens Wed 23 09:15 IST'],
+    ['2026-12-22T15:30', 'auction', 'NSE closing auction until 15:40 IST'],
+    ['2026-12-22T15:40', 'closed', 'NSE closed. Opens Wed 23 09:15 IST'],
     ['2026-12-24T18:00', 'closed', 'NSE closed. Opens Mon 28 09:15 IST'],
     ['2026-12-25T11:00', 'closed', 'NSE closed. Opens Mon 28 09:15 IST'],
   ])('%s is %s', (time, phase, text) => {
@@ -26,6 +27,8 @@ describe('NSE clock', () => {
     expect(isNseTradingDay('2026-12-25')).toBe(false);
     expect(isNseTradingDay('2026-12-26')).toBe(false);
     expect(latestCloseDate(at('2026-12-22T15:00'))).toBe('2026-12-21');
+    expect(latestCloseDate(at('2026-12-22T15:35'))).toBe('2026-12-21');
+    expect(latestCloseDate(at('2026-12-22T15:41'))).toBe('2026-12-22');
     expect(latestCloseDate(at('2026-12-27T15:00'))).toBe('2026-12-24');
     expect(nextNseHoliday(at('2026-12-22T15:00'))).toEqual([{ date: '2026-12-25', name: 'Christmas' }]);
     expect(monthlyExpiry('2026-12-22')).toBe('2026-12-29');
@@ -35,8 +38,9 @@ describe('NSE clock', () => {
   it.each([
     ['open: every 5 minutes', '2026-12-22T11:00', '2026-12-22T11:00', '2026-12-22 11:05'],
     ['before the open: at the open', '2026-12-22T08:00', '2026-12-22T08:00', '2026-12-22 09:15'],
-    ['after the close: once', '2026-12-22T15:28', '2026-12-22T15:31', '2026-12-22 15:35'],
-    ['then once in the evening', '2026-12-22T15:36', '2026-12-22T15:40', '2026-12-22 18:30'],
+    ['during the closing auction: after it', '2026-12-22T15:28', '2026-12-22T15:31', '2026-12-22 15:45'],
+    ['opened during the auction: after it', '2026-12-22T15:36', '2026-12-22T15:41', '2026-12-22 15:45'],
+    ['then once in the evening', '2026-12-22T15:45', '2026-12-22T15:46', '2026-12-22 18:30'],
     ['then at the next open', '2026-12-22T18:31', '2026-12-22T19:00', '2026-12-23 09:15'],
     ['weekend: at the next open', '2026-12-26T10:00', '2026-12-26T10:00', '2026-12-28 09:15'],
   ])('widget reload, %s', (_, loaded, now, next) => {

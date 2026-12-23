@@ -55,6 +55,26 @@ class PublicationTest(unittest.TestCase):
                               capture_output=True, env={**os.environ, 'DATA_PUBLISH_ATTEMPTS': attempts,
                               'DATA_PUBLISH_RETRY_SECONDS': '0.05'})
 
+    def test_unfit_file_keeps_the_last_good_data(self):
+        for area in ['public/data', 'public/newsdata']:
+            (self.seed / area).mkdir(parents=True)
+            (self.seed / area / 'news.json').write_text('{"good": 1}\n')
+        git(self.seed, 'add', '.')
+        git(self.seed, 'commit', '-m', 'data')
+        git(self.seed, 'push', 'origin', 'main')
+        before = git(self.remote, 'rev-parse', 'main')
+        cases = {'broken': ('public/data/news.json', '{"cut'), 'finance': ('public/data/stocks-today.json', '{}'),
+                 'secret': ('public/newsdata/news.json', '{"k": "' + 'ghp_' + 'a' * 36 + '"}')}
+        for name, (path, text) in cases.items():
+            result = self.publish(self.writer(name, {path: text}), path)
+            self.assertEqual(result.returncode, 3, result.stderr)
+            self.assertIn('Not published', result.stderr)
+            self.assertNotIn('ghp_', result.stdout + result.stderr)
+        self.assertEqual(git(self.remote, 'rev-parse', 'main'), before)
+        # The seed also lacks files that the site audit wants; that is not this commit's fault.
+        good = self.publish(self.writer('good', {'public/data/news.json': '{"good": 2}\n'}), 'public/data/news.json')
+        self.assertEqual(good.returncode, 0, good.stderr)
+
     def value(self, name):
         return git(self.remote, 'show', 'main:' + name)
 

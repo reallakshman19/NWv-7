@@ -3,7 +3,7 @@ import { recordObservation } from '../data/diagnosticsStore.js';
 import { newId } from '../data/observability/contracts.js';
 import { recoverOutdatedAppBuild, RouteChunkLoadError } from '../runtime/routeChunkRecovery.js';
 
-const routeScopes=Object.freeze({'Main':'main','Insight':'insight','Markets':'markets','Up Ahead':'up-ahead','My Planner':'my-planner','More':'more','Weather':'weather','Hub':'tech-social','Newspaper':'newspaper','Settings':'settings','Refresh':'refresh','Following':'following','Topic Detail':'following','Data Health':'data-health'});
+const routeScopes=Object.freeze({'Main':'main','Insight':'insight','Market_S':'markets','Up Ahead':'up-ahead','My Planner':'my-planner','More':'more','Weather':'weather','Hub':'tech-social','Newspaper':'newspaper','Settings':'settings','Refresh':'refresh','Following':'following','Topic Detail':'following','Data Health':'data-health'});
 function observeRoute(label,ok,code){
  const scopeId=Object.hasOwn(routeScopes,label)?routeScopes[label]:null;
  if(!scopeId)return;

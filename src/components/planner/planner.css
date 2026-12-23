@@ -120,6 +120,7 @@
 .nw-sheet__subject { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .nw-sheet__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .nw-sheet__actions > .nw-btn { flex: 1 1 140px; }
+.nw-reminder-note { margin: 10px 0 0; color: var(--text-muted); font-size: 0.8rem; }
 @media (min-width: 768px) {
   .nw-sheet { align-items: center; padding: 24px; }
   .nw-sheet__panel { max-width: 540px; padding-inline: 22px; border-radius: 18px; }
