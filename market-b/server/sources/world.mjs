@@ -14,13 +14,18 @@ export const NEWS = Object.keys(FEEDS).map(name => 'news:' + name);
 export const WORLD_ITEMS = ['rates', 'daystart', ...Object.keys(METALS).map(symbol => 'metal:' + symbol), 'crypto', 'policy', 'inflation', 'growth', ...NEWS];
 const HEALTH_OF = id => (id === 'rates' || id === 'daystart' ? 'rates' : id.startsWith('metal:') ? 'metals' : id === 'crypto' ? 'crypto' : id.startsWith('news:') ? 'news' : 'economy');
 
-export function createWorld({ store, clock, health, describe = describeItem, onChange = () => {} }) {
+export function createWorld({ store, clock, health, describe = describeItem, onChange = () => {}, log = () => {} }) {
   const storage = {
     get: key => store.doc('engine', key)?.value ?? null,
-    set: (key, value) => store.putDoc('engine', key, { value }),
+    set: (key, value) => { try { store.putDoc('engine', key, { value }); } catch (error) { log('World prices were not kept: ' + error.message); } },
   };
+  /** The usual order of sources, with the one you chose under Data > Settings in front. */
+  function inOrder(id) {
+    const item = describe(id), first = store.doc('settings', 'order')?.[HEALTH_OF(id)], at = first && item ? item.sources.findIndex(source => source.id === first || source.provider === first) : -1;
+    return at > 0 ? { ...item, sources: [item.sources[at], ...item.sources.filter((_, index) => index !== at)] } : item;
+  }
   const engine = createRefreshEngine({
-    describeItem: describe, clock: clock.now, storage, timeoutMs: 15_000,
+    describeItem: inOrder, clock: clock.now, storage, timeoutMs: 15_000,
     queue: createRequestQueue({ clock: clock.now, gaps: PROVIDER_GAPS }),
   });
   const seen = new Map();
@@ -32,7 +37,7 @@ export function createWorld({ store, clock, health, describe = describeItem, onC
       const first = !seen.has(id);
       seen.set(id, mark);
       if (state.failures) health.failed(HEALTH_OF(id), new Error(`${state.error ?? 'no answer'} (${id})`));
-      else if (state.okAt && !(first && state.retained)) { health.ok(HEALTH_OF(id)); keep(id, state.value); }
+      else if (state.okAt && !(first && state.retained)) { health.ok(HEALTH_OF(id)); try { keep(id, state.value); } catch (error) { log(`${id} was not kept: ${error.message}`); } }
       onChange(id);
     }
   });

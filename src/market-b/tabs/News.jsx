@@ -56,7 +56,7 @@ function Results() {
 function Events() {
   const { now, go } = useMarketB(), [who, setWho] = useState('mine'), state = useData('/events?who=' + who, { on: 'company' }), today = Number(istDate(now).replaceAll('-', ''));
   return <><div className="mb-tools"><Who value={who} onChange={setWho} /></div><Loaded state={state} what="company events">{({ rows, shares, waiting }) => { const list = rows.map((row, index) => ({ ...row, key: row.key + index, share: row.key })), later = list.filter(row => row.day >= today), past = list.filter(row => row.day < today).reverse(), columns = eventColumns(true), pick = row => go(pageOf(row.share)); return <>
-    <Box title="Coming"><Table label="Coming events" columns={columns} rows={later} onPick={pick} empty={shares ? 'None announced.' : 'Put shares on a list or in your portfolio first.'} /></Box><Box title="The last 13 months"><Table label="Past events" columns={columns} rows={past} onPick={pick} empty="None." />{past.length > 0 && <div className="mb-tools"><ExportButtons name="company-events" columns={columns} rows={[...later, ...past]} /></div>}</Box>
+    <Box title="Coming"><Table label="Coming events" file="coming-events" columns={columns} rows={later} onPick={pick} empty={shares ? 'None announced.' : 'Put shares on a list or in your portfolio first.'} /></Box><Box title="The last 13 months"><Table label="Past events" file="past-events" columns={columns} rows={past} onPick={pick} empty="None." /></Box>
     <p className="ms-source">From NSE, for {shares} shares{waiting ? `. ${waiting} are still on their way` : ''}. The ex-date is the first day a buyer no longer gets it.</p></>; }}</Loaded></>;
 }
 

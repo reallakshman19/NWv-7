@@ -10,6 +10,7 @@ import { Compare } from '../parts/Compare.jsx';
 import { Rules } from '../parts/Rules.jsx';
 import { Box } from '../ui/Box.jsx';
 import { ExportButtons } from '../ui/ExportButtons.jsx';
+import { plainColumns } from '../exportRows.js';
 import { Loaded, Quiet, Range } from '../ui/Parts.jsx';
 import { PriceChart } from '../ui/PriceChart.jsx';
 import { Search } from '../ui/Search.jsx';
@@ -34,7 +35,7 @@ function Value({ company }) {
     <table className="mb-table"><thead><tr><th>Measure</th><th>Now</th><th>Sector</th><th data-kind="text">Own range{f.valuedSince ? ` since ${dayText(f.valuedSince).slice(0, 4)}` : ''}</th></tr></thead><tbody>
       {rows.map(([name, now, sector, unit, own]) => <tr key={name}><th scope="row">{name}</th><td>{now === null || now === undefined ? NONE : formatNumber(now, 1) + unit}</td><td>{sector === null || sector === undefined ? NONE : formatNumber(sector, 1) + unit}</td>
         <td data-kind="text">{own?.[0] > 0 && <span className="mb-own">{formatNumber(own[0], 1)}<Range low={own[0]} high={own[2]} value={now} label={`${name} ${formatNumber(now, 1)}, between ${formatNumber(own[0], 1)} and ${formatNumber(own[2], 1)}, usually ${formatNumber(own[1], 1)}`} />{formatNumber(own[2], 1)}<small>middle {formatNumber(own[1], 1)}</small></span>}</td></tr>)}
-    </tbody></table>
+    </tbody></table><div className="mb-tools"><ExportButtons name={company.about.symbol + '-value'} columns={plainColumns(['Measure', 'Now', 'Sector', 'Unit', 'Own lowest', 'Own middle', 'Own highest'])} rows={rows.map(([name, now, sector, unit, own]) => [name, now, sector, unit, ...(own ?? [])])} /></div>
     {lines[0].points.length > 11 && <TimeLine lines={lines} digits={1} label="P/E month by month" baseline={f.peMiddle ?? undefined} />}
     <p className="ms-note">Upstox gives today&apos;s P/E and yearly profits. Older values are worked out from those and the price, so they are close, not exact.</p>
   </>;
@@ -63,7 +64,7 @@ function Owners({ company }) {
   const last = shown.at(-1), first = shown.find(period => period === last - 100) ?? shown[0];
   return <><table className="mb-table"><thead><tr><th>Who</th><th>{periodName(last)}</th><th>{periodName(first)}</th><th>Change</th></tr></thead><tbody>
     {OWNERS.map(([id, name]) => { const now = company.owners[id]?.[last], before = company.owners[id]?.[first]; return now === undefined ? null : <tr key={id}><th scope="row">{name}</th><td>{formatNumber(now, 1)}%</td><td>{before === undefined ? NONE : formatNumber(before, 1) + '%'}</td><td>{before === undefined ? NONE : `${now - before > 0 ? '+' : ''}${formatNumber(now - before, 1)}`}</td></tr>; })}
-  </tbody></table><p className="ms-note">Change is in percentage points.</p></>;
+  </tbody></table><div className="mb-tools"><ExportButtons name={company.about.symbol + '-owners'} columns={plainColumns(['Who', `${periodName(last)}, %`, `${periodName(first)}, %`])} rows={OWNERS.map(([id, name]) => [name, company.owners[id]?.[last], company.owners[id]?.[first]])} /></div><p className="ms-note">Change is in percentage points.</p></>;
 }
 function Case({ id }) {
   const [kept, save, ready] = useDoc('note', 'case-' + safeId(id), NO_CASE), set = patch => save({ text: kept.text ?? '', buyBelow: kept.buyBelow ?? '', review: kept.review ?? '', ...patch });
@@ -89,7 +90,7 @@ function Stock({ item }) {
       <Box title="Value"><Loaded state={{ ...state, data: company }} what="company figures">{data => (data.figures?.pe || data.figures?.roce ? <Value company={data} /> : <Quiet>{data.hasToken ? 'Upstox has no ratios for this company.' : NO_TOKEN}</Quiet>)}</Loaded></Box></div>
     {company && <>
       <div className="mb-beside"><Box title="Accounts"><Accounts company={company} /></Box><Box title="Owners"><Owners company={company} /></Box></div>
-      <div className="mb-halves"><Box title="Dividends, bonuses and splits" className="mb-short"><Table label="Company events" columns={eventColumns(false)} rows={(company.actions ?? []).map((row, index) => ({ ...row, key: index })).reverse()} empty="NSE lists none for this share." /></Box>
+      <div className="mb-halves"><Box title="Dividends, bonuses and splits" className="mb-short"><Table label="Company events" file={company.about.symbol + '-events'} columns={eventColumns(false)} rows={(company.actions ?? []).map((row, index) => ({ ...row, key: index })).reverse()} empty="NSE lists none for this share." /></Box>
         <Box title="My case"><Case key={symbol} id={symbol} />{company.profile?.about && <><h3>About {company.about.name}</h3><p className="ms-note">{[company.profile.sector, company.profile.size].filter(Boolean).join(', ')}. {company.profile.about}</p></>}</Box></div>
       <div className="mb-beside"><Box title="Others in its line of work">{company.peers.length ? <ShareTable view="peers" name="Peers" keys={[symbol, ...company.peers.filter(key => key !== symbol)]} columns={PEER_COLUMNS} onPick={row => open(row.key)} picked={symbol} /> : <Quiet>{company.hasToken ? 'Upstox names none.' : NO_TOKEN}</Quiet>}</Box>
         <Box title="News" className="mb-short"><News symbol={symbol} /></Box></div>

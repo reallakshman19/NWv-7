@@ -18,7 +18,9 @@ const { createServer, listen } = await import('./server.mjs');
 const port = Number(process.env.MARKET_B_PORT) || PORT;
 const paths = pathsOf(homeFolder());
 fs.mkdirSync(paths.home, { recursive: true });
-const quiet = process.argv.includes('--no-browser');
+const quiet = process.argv.includes('--no-browser'), again = process.argv.includes('--again'), since = Date.now();
+/** run_market_b.bat starts the program again when it ends with this number. */
+const START_AGAIN = 70;
 
 function openBrowser(address) {
   if (quiet) return console.log('Open this once in your browser:\n  ' + address);
@@ -45,18 +47,19 @@ if (running && readPrivate(linkFile)) {
     try { fs.appendFileSync(paths.log, line + '\n'); } catch { /* a full disk must not stop the program */ }
   };
   const auth = createAuth({ folder: paths.secrets, port });
-  const app = createApp({ paths, tokens, log });
+  let app; try { app = createApp({ paths, tokens, log }); } catch (error) { log(error.code === 'full' ? error.message : 'Market_B could not start: ' + (error.stack ?? error)); process.exit(1); }
   const server = createServer({ app, api: createApi(app), auth, site: fileURLToPath(new URL('../dist', import.meta.url)), log });
   try { await listen(server, port); }
   catch (error) {
     console.error(error.code === 'EADDRINUSE' ? `Another program is using port ${port}. Close it, or set MARKET_B_PORT to another number.` : error.message);
     process.exit(1);
   }
-  const link = () => { const address = `http://${HOST}:${port}${auth.launchPath()}`; writePrivate(linkFile, address); return address; };
+  const link = () => { const address = `http://${HOST}:${port}${auth.launchPath()}`; try { writePrivate(linkFile, address); } catch (error) { log('The start link was not kept: ' + error.message); } return address; };
   auth.onNewKey(link);
   app.start();
   log(`Market_B runs at http://${HOST}:${port}. Data is in ${paths.home}. Close this window to stop it.`);
-  openBrowser(link());
+  // After a crash the page that is still open finds the program again by itself.
+  if (again) link(); else openBrowser(link());
 
   let stopping = false;
   const stop = async () => {
@@ -69,4 +72,6 @@ if (running && readPrivate(linkFile)) {
   };
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) process.on(signal, stop);
   process.on('unhandledRejection', error => log('Unexpected: ' + (error?.stack ?? error)));
+  // What is kept is safe at any moment. A fresh start is better than going on half broken, but not again and again.
+  process.on('uncaughtException', error => { log('Stopped by an error: ' + (error?.stack ?? error)); process.exit(Date.now() - since > 60_000 ? START_AGAIN : 1); });
 }

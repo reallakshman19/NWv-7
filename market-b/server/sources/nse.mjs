@@ -63,14 +63,12 @@ export function createNse({ fetchImpl = fetch, health, now = Date.now, wait, has
       const groups = Array.isArray(reply.indices) ? [reply.indices] : Object.values(reply.indices ?? {});
       return { at: reply.nseTimestamp, rows: groups.flat().filter(row => row?.indexName) };
     },
-    /** Every share on NSE. The service sends at most 500 at a time, so this asks letter by letter. */
-    async board() {
-      const rows = new Map();
-      for (const start of '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+    /** Every share on NSE. The service sends at most 500 at a time, so this asks letter by letter and hands over each letter as it comes. `wanted` symbols go first. */
+    async board(take, wanted = []) {
+      for (const start of new Set([...wanted.map(symbol => symbol[0]), ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'])) {
         const reply = await tool(CASH, 'cm_get_equity_stocks', { limit: 500, symbolFilter: start });
-        for (const row of reply.stocks ?? []) if (row.symbol?.startsWith(start)) rows.set(row.symbol, row);
+        take((reply.stocks ?? []).filter(row => row.symbol?.startsWith(start)));
       }
-      return [...rows.values()];
     },
     actions: (symbol, fromDate, toDate) => tool(DAILY, 'get_corporate_actions', { symbol, fromDate, toDate }),
   };

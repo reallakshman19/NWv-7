@@ -8,7 +8,7 @@
 import { decode, encode, FEED_RESPONSE, SEGMENT_STATUS } from './proto.mjs';
 
 export const FLUSH_MS = 250;
-const SILENT_MS = 45_000;
+const SILENT_MS = 45_000, SILENT_EVENING_MS = 5 * 60_000, WATCH_MS = 10_000;
 const MAX_FULL = 1_500, MAX_PRICE_ONLY = 2_000;
 const RETRY_MS = [1_000, 2_000, 4_000, 8_000, 15_000, 30_000];
 export const isListed = key => /^(?:NSE|BSE|MCX|NCD|BCD|GLOBAL)_[A-Z]+\|/.test(key);
@@ -119,7 +119,12 @@ export function createLive({ clock, store, upstox, tokens, health, log = () => {
   function saveMinutes() {
     const rows = [...minutes.values()]; minutes = new Map();
     const newest = Math.floor(clock.now() / 60_000);
-    store.together(() => { for (const [key, row] of rows) store.putMinutes(key, [row]); });
+    try { store.together(() => { for (const [key, row] of rows) store.putMinutes(key, [row]); }); }
+    catch (error) {
+      // They wait for the next try. An hour of bars is the most that is held back.
+      minutes = new Map([...rows.map(([key, row]) => [key + '|' + row[0], [key, row]]), ...minutes].filter(([, [, row]]) => row[0] > newest - 60));
+      log('One-minute bars were not kept: ' + error.message);
+    }
     return { rows: rows.length, newest };
   }
 
@@ -170,13 +175,17 @@ export function createLive({ clock, store, upstox, tokens, health, log = () => {
   }
   const connectIfNeeded = () => { if (!socket && !connecting && !retryTimer) connect(); };
   /** Every ten seconds: start at the open, stop after the close, and replace a stream that went quiet. */
+  let watched = 0;
   function watch() {
     if (stopped) return;
+    // While the PC sleeps nothing runs here. The stream it left behind is dead, even if it doesn't say so.
+    const slept = watched && clock.now() - watched > 6 * WATCH_MS; watched = clock.now();
     if (socket && !clock.moving()) { const old = socket; socket = null; old.onclose = old.onerror = null; old.close(); setState('resting', 'The markets are closed'); }
-    else if (socket && clock.session().phase === 'open' && clock.now() - lastMessage > SILENT_MS) lost('No prices for 45 seconds');
+    else if (socket && slept) { retries = 0; lost('The PC was asleep'); }
+    else if (socket && clock.now() - lastMessage > (clock.session().phase === 'open' ? SILENT_MS : SILENT_EVENING_MS)) lost('No prices for a while');
     else connectIfNeeded();
     if (minutes.size) saveMinutes();
-    watchTimer = setTimer(watch, 10_000);
+    watchTimer = setTimer(watch, WATCH_MS);
   }
 
   return {

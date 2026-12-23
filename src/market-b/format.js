@@ -49,4 +49,4 @@ export const ago = (at, now) => {
   const seconds = Math.max(0, Math.round((now - at) / 1000));
   return seconds < 90 ? `${seconds} s ago` : seconds < 5_400 ? `${Math.round(seconds / 60)} min ago` : seconds < 129_600 ? `${Math.round(seconds / 3_600)} h ago` : `${Math.round(seconds / 86_400)} days ago`;
 };
-export const formatBytes = bytes => (bytes >= 1 << 30 ? (bytes / (1 << 30)).toFixed(1) + ' GB' : (bytes / (1 << 20)).toFixed(0) + ' MB');
+export const formatBytes = bytes => (bytes >= 1 << 30 ? (bytes / (1 << 30)).toFixed(1) + ' GB' : bytes >= 1 << 20 ? (bytes / (1 << 20)).toFixed(0) + ' MB' : Math.ceil(bytes / 1024) + ' KB');

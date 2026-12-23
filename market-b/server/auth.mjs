@@ -16,15 +16,14 @@ const same = (a, b) => {
 export function writePrivate(file, text) {
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   const draft = file + '.part';
-  fs.writeFileSync(draft, text, { mode: 0o600 });
-  fs.renameSync(draft, file);
+  try { fs.writeFileSync(draft, text, { mode: 0o600 }); fs.renameSync(draft, file); } catch (error) { fs.rmSync(draft, { force: true }); throw error; }
 }
 export const readPrivate = file => { try { return fs.readFileSync(file, 'utf8').trim(); } catch { return ''; } };
 
 export function createAuth({ folder, port }) {
   const file = path.join(folder, 'session');
   let secret = readPrivate(file);
-  if (!/^[\w-]{43}$/.test(secret)) { secret = crypto.randomBytes(32).toString('base64url'); writePrivate(file, secret); }
+  if (!/^[\w-]{43}$/.test(secret)) { secret = crypto.randomBytes(32).toString('base64url'); try { writePrivate(file, secret); } catch { /* no room: this start still works, the next one signs the page in again */ } }
   const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
   let launch = crypto.randomBytes(24).toString('base64url');
   let newKey = () => {};

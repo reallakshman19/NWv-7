@@ -5,7 +5,7 @@ import { useAppThemeMode } from '../market/services/liveFeedsPreference.js';
 import { isFund, isShare, pageOf } from './address.js';
 import { connect, hear, useData, useDoc, useLine } from './client.js';
 import { MarketBContext } from './context.js';
-import { formatClock } from './format.js';
+import { formatBytes, formatClock } from './format.js';
 import { addressOf, MARKET_B_TABS, parseAddress } from './registry.js';
 import { chime, leadWindow, popup } from './sound.js';
 import { Dialog } from './ui/Parts.jsx';
@@ -15,6 +15,10 @@ import './market-b.css';
 
 const VIEWS = { desk: lazy(() => import('./tabs/Desk.jsx')), day: lazy(() => import('./tabs/Day.jsx')), invest: lazy(() => import('./tabs/Invest.jsx')), funds: lazy(() => import('./tabs/Funds.jsx')), currency: lazy(() => import('./tabs/Currency.jsx')), portfolio: lazy(() => import('./tabs/Portfolio.jsx')), news: lazy(() => import('./tabs/News.jsx')), alerts: lazy(() => import('./tabs/Alerts.jsx')), data: lazy(() => import('./tabs/Data.jsx')) };
 const FIRST = { A: 'NSE_INDEX|Nifty 50', B: 'NSE_INDEX|Nifty Bank', C: 'NSE_EQ|INE002A01018' };
+/** The tab and page an address opens, in words. */
+const pageName = to => { const { tab, sub } = parseAddress(new URLSearchParams(to.split('?')[1])), entry = MARKET_B_TABS.find(item => item.id === tab); return `Open ${entry.label}${sub ? ' > ' + entry.subs.find(item => item.id === sub).label : ''}`; };
+const LITTLE_ROOM = 500 * 1024 * 1024;
+const NO_KEYS = Object.freeze({ own: Object.freeze([]) });
 const KEYS = [['/', 'Find a symbol, page or command'], ['1 to 9', 'Open a tab'], ['?', 'Show these keys'], ['Esc', 'Close what is open']];
 
 function useNow() {
@@ -33,10 +37,10 @@ function Line({ line, now }) {
 export default function MarketB() {
   const [params] = useSearchParams(), navigate = useNavigate(), theme = useAppThemeMode(), now = useNow(), line = useLine();
   const { tab, sub, item, panel } = useMemo(() => parseAddress(params), [params]);
-  const [groups, saveGroups] = useDoc('settings', 'groups', FIRST);
+  const [groups, saveGroups] = useDoc('settings', 'groups', FIRST), [look] = useDoc('settings', 'look', null), [keys] = useDoc('settings', 'keys', NO_KEYS), own = keys.own ?? NO_KEYS.own;
   const [toasts, setToasts] = useState([]), [help, setHelp] = useState(false);
   const search = useRef(null), lead = useRef(false);
-  const fired = useData('/state', { on: 'alert', every: 60_000 }).data?.alerts;
+  const program = useData('/state', { on: 'alert', every: 60_000 }).data, fired = program?.alerts, room = program?.room;
   const go = useCallback(address => navigate(addressOf(address)), [navigate]);
   const notify = useCallback(text => {
     const id = Math.random();
@@ -59,10 +63,11 @@ export default function MarketB() {
       if (event.key === '/') { event.preventDefault(); search.current?.focus(); }
       else if (event.key === '?') setHelp(true);
       else if (/^[1-9]$/.test(event.key) && MARKET_B_TABS[event.key - 1]) go({ tab: MARKET_B_TABS[event.key - 1].id });
+      else { const mine = own.find(item => item.key === event.key.toLowerCase()); if (mine?.to?.startsWith('/market-b?')) navigate(mine.to); }
     };
     window.addEventListener('keydown', press);
     return () => window.removeEventListener('keydown', press);
-  }, [go]);
+  }, [go, own, navigate]);
 
   const commands = useMemo(() => MARKET_B_TABS.flatMap(entry => [{ label: entry.label, name: 'Open this tab', run: () => go({ tab: entry.id }) }, ...entry.subs.map(child => ({ label: `${entry.label}: ${child.label}`, name: 'Open this page', run: () => go({ tab: entry.id, sub: child.id }) }))]), [go]);
   const shown = { ...FIRST, ...groups };
@@ -77,15 +82,16 @@ export default function MarketB() {
 
   if (line.state === 'signed-out') return <div className="ms mb"><h1>Market_B</h1><p className="ms-quiet">This window is not signed in. Start Market_B with run_market_b.bat. It opens the page for you.</p></div>;
   const body = <ErrorBoundary key={`${tab}|${sub}`} label={current.label}><Suspense fallback={<p className="ms-quiet">Opening {current.label}</p>}><View sub={sub} item={item} panel={panel} /></Suspense></ErrorBoundary>;
-  return <MarketBContext.Provider value={context}><div className="ms mb" data-market-b={tab}>
+  return <MarketBContext.Provider value={context}><div className="ms mb" data-market-b={tab} data-tight={look?.tight || undefined}>
     {!panel && <><header className="mb-head"><h1>Market_B</h1>
       <Search inputRef={search} placeholder="/  Find a symbol, page or command" label="Find a symbol, page or command" commands={commands} onPick={open} />
       <Line line={line} now={now} /><Link className="ms-button" to={addressOf({ tab: 'alerts', sub: 'history' })}>Alerts today {fired ?? 0}</Link><button type="button" onClick={() => setHelp(true)}>Keys</button></header>
     <nav className="ms-tabs" aria-label="Market_B sections">{MARKET_B_TABS.map((entry, index) => <Link key={entry.id} to={addressOf({ tab: entry.id })} title={`Key ${index + 1}`} aria-current={entry.id === tab ? 'page' : undefined}>{entry.label}</Link>)}</nav>
     {current.subs.length > 0 && <nav className="ms-subs" aria-label={current.label + ' views'}>{current.subs.map(entry => <Link key={entry.id} to={addressOf({ tab, sub: entry.id })} aria-current={entry.id === sub ? 'page' : undefined}>{entry.label}</Link>)}</nav>}</>}
+    {!panel && (room?.full || (room?.free !== null && room?.free < LITTLE_ROOM)) && <p className="mb-room ms-warn" role="alert">{room.full ? 'The disk is full, so nothing new is kept. Free some space, and it goes on by itself.' : `Only ${formatBytes(room.free)} left on the disk. Market_B needs about 2 GB.`}</p>}
     <p className="mb-narrow">Market_B is made for a desktop screen at least 1280 px wide.</p>
     <main className="ms-body ms-stack">{body}</main>
     <div className="mb-toasts" role="status" aria-live="polite">{toasts.map(toast => <p key={toast.id}><strong>{toast.title}</strong>{toast.detail && <span>{toast.detail}</span>}<button type="button" aria-label="Close this message" onClick={() => setToasts(list => list.filter(other => other.id !== toast.id))}>×</button></p>)}</div>
-    {help && <Dialog title="Keys" onClose={() => setHelp(false)}><dl className="mb-facts">{KEYS.map(([key, what]) => <div key={key}><dt><kbd>{key}</kbd></dt><dd>{what}</dd></div>)}</dl></Dialog>}
+    {help && <Dialog title="Keys" onClose={() => setHelp(false)}><dl className="mb-facts">{[...KEYS, ...own.map(item => [item.key, pageName(item.to)])].map(([key, what]) => <div key={key}><dt><kbd>{key}</kbd></dt><dd>{what}</dd></div>)}</dl></Dialog>}
   </div></MarketBContext.Provider>;
 }

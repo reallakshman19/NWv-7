@@ -9,6 +9,9 @@ const cell = value => {
 export const toCsv = (columns, rows) => '\uFEFF' + [columns.map(column => cell(column.label)), ...rows.map(row => columns.map(column => cell(column.get(row))))].map(line => line.join(',')).join('\r\n') + '\r\n';
 export const toJson = (columns, rows) => JSON.stringify(rows.map(row => Object.fromEntries(columns.map(column => [column.label, column.get(row) ?? null]))), null, 2);
 
+/** Columns for rows that are plain lists of values. */
+export const plainColumns = labels => labels.map((label, index) => ({ label, get: row => row[index] }));
+
 export function saveRows(name, kind, columns, rows) {
   const text = kind === 'csv' ? toCsv(columns, rows) : toJson(columns, rows);
   const link = document.createElement('a');

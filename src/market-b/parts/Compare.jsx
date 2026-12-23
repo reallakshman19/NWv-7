@@ -4,6 +4,8 @@ import { useMarketB } from '../context.js';
 import { dayBefore, pageOf, percent, PERIODS } from '../address.js';
 import { dayText, formatDay, formatNumber } from '../format.js';
 import { Box } from '../ui/Box.jsx';
+import { ExportButtons } from '../ui/ExportButtons.jsx';
+import { plainColumns } from '../exportRows.js';
 import { Loaded, Quiet } from '../ui/Parts.jsx';
 import { Search } from '../ui/Search.jsx';
 import { ShareTable } from '../ui/ShareTable.jsx';
@@ -36,7 +38,7 @@ export function Compare({ id, start, most, columns, only, placeholder }) {
     {keys.length > 0 && <Box title="Side by side"><ShareTable view={id + '-table'} name="Comparison" keys={keys} columns={columns} extra={extra} onPick={row => go(pageOf(row.key))} /></Box>}
     {state.data?.alike.length > 1 && <Box title="How closely they move together">
       <div className="mb-scroll"><table className="mb-table"><thead><tr><th />{state.data.lines.map(line => <th key={line.key}>{line.symbol}</th>)}</tr></thead>
-        <tbody>{state.data.lines.map((line, row) => <tr key={line.key}><th scope="row">{line.symbol}</th>{state.data.alike[row].map((value, column) => <td key={state.data.lines[column].key} style={row === column || value === null ? undefined : { background: `color-mix(in srgb, var(--ms-1) ${Math.round(Math.max(0, value) * 45)}%, transparent)` }}>{row === column ? '' : value === null ? '–' : formatNumber(value, 2)}</td>)}</tr>)}</tbody></table></div>
+        <tbody>{state.data.lines.map((line, row) => <tr key={line.key}><th scope="row">{line.symbol}</th>{state.data.alike[row].map((value, column) => <td key={state.data.lines[column].key} style={row === column || value === null ? undefined : { background: `color-mix(in srgb, var(--ms-1) ${Math.round(Math.max(0, value) * 45)}%, transparent)` }}>{row === column ? '' : value === null ? '–' : formatNumber(value, 2)}</td>)}</tr>)}</tbody></table></div><div className="mb-tools"><ExportButtons name="moving-together" columns={plainColumns(['', ...state.data.lines.map(line => line.symbol)])} rows={state.data.lines.map((line, row) => [line.symbol, ...state.data.alike[row]])} /></div>
       <p className="ms-note">1.00 means they rise and fall together, week by week. Near 0 means one tells you little about the other, which spreads risk better.</p></Box>}
   </>;
 }

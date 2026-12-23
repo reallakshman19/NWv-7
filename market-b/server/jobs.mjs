@@ -27,7 +27,8 @@ export function createJobs({ store, clock, jobs, log = () => {}, setTimer = setT
     }
     return null;
   }
-  const record = id => store.get('SELECT * FROM jobs WHERE id=?', id);
+  /** A result that could not be written down is remembered, or the job would run again and again. */
+  const record = id => state.get(id).unwritten ?? store.get('SELECT * FROM jobs WHERE id=?', id);
 
   async function run(job) {
     const own = state.get(job.id);
@@ -43,7 +44,8 @@ export function createJobs({ store, clock, jobs, log = () => {}, setTimer = setT
     }
     own.running = false;
     if (timer === 'stopped') return null;
-    try { store.run('INSERT OR REPLACE INTO jobs VALUES (?,?,?,?,?)', job.id, started, clock.now(), ok, note); } catch (error) { log('Could not record a job: ' + error.message); }
+    const finished = clock.now();
+    try { store.run('INSERT OR REPLACE INTO jobs VALUES (?,?,?,?,?)', job.id, started, finished, ok, note); own.unwritten = null; } catch (error) { own.unwritten = { id: job.id, started, finished, ok, note }; log('Could not record a job: ' + error.message); }
     onChange(job.id);
     return record(job.id);
   }
@@ -72,7 +74,7 @@ export function createJobs({ store, clock, jobs, log = () => {}, setTimer = setT
     runNow: id => { const job = jobs.find(item => item.id === id); if (!job) throw Object.assign(new Error('There is no such job'), { status: 404 }); return run(job); },
     list: () => jobs.map(job => {
       const last = record(job.id), own = state.get(job.id);
-      return { id: job.id, label: job.label, at: job.at, days: job.days, running: own.running, ready: job.ready?.() !== false, last: last ? { started: last.started, finished: last.finished, ok: Boolean(last.ok), note: last.note } : null, next: nextDue(job) };
+      return { id: job.id, label: job.label, at: job.at, days: job.days, running: own.running, ready: job.ready?.() !== false, why: job.why ?? null, last: last ? { started: last.started, finished: last.finished, ok: Boolean(last.ok), note: last.note } : null, next: nextDue(job) };
     }),
   };
 }

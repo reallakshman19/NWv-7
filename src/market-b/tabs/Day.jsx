@@ -65,7 +65,7 @@ function InterestBars({ chain, around }) {
 }
 function Options() {
   const { session, groups } = useMarketB(), list = useData('/options');
-  const [view, keep] = useDoc('view', 'day-options', SOFT);
+  const [view, keep] = useDoc('view', 'day-options', SOFT), [speed] = useDoc('settings', 'speed', null);
   const [chosen, setChosen] = useState({ key: null, expiry: null, at: null });
   const [compare, setCompare] = useState(false);
   const unders = list.data?.unders ?? [];
@@ -73,7 +73,7 @@ function Options() {
   const expiries = useData('/options/expiries?key=' + encodeURIComponent(key)).data ?? [];
   const expiry = chosen.expiry && expiries.includes(chosen.expiry) ? chosen.expiry : expiries[0];
   const base = expiry ? `key=${encodeURIComponent(key)}&expiry=${expiry}` : null;
-  const state = useData(base && `/options/chain?${base}${chosen.at ? '&at=' + chosen.at : ''}`, { every: chosen.at || session?.phase === 'closed' ? 0 : 5_000 });
+  const state = useData(base && `/options/chain?${base}${chosen.at ? '&at=' + chosen.at : ''}`, { every: chosen.at || session?.phase === 'closed' ? 0 : (speed?.options ?? 5) * 1_000 });
   const day = useData(base && '/options/day?' + base, { every: 60_000 });
   const before = useData(compare && base && day.data ? `/options/day?${base}&date=${day.data.before}` : null);
   const lines = useMemo(() => {

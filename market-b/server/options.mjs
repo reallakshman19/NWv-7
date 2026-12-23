@@ -25,7 +25,7 @@ export function createOptions({ store, clock, upstox, live, symbols, log = () =>
         const result = { key, expiry, at: clock.now(), ...value, figures: chainFigures(value), lot };
         chains.set(id, result);
         if (result.figures.pcr !== null && expiry === symbols.expiries(key)[0]) live.put('PCR|' + nameOf(key), { ltp: result.figures.pcr, t: result.at }, 'options');
-        keep(result, trading);
+        try { keep(result, trading); } catch (error) { log('An option snapshot was not kept: ' + error.message); }
         return result;
       })().finally(() => flights.delete(id)));
     }

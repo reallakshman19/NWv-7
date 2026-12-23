@@ -11,6 +11,7 @@ import { istDate } from '../../market-s/refresh/nseClock.js';
 import { SymbolHead } from '../panels/Market.jsx';
 import { Box } from '../ui/Box.jsx';
 import { ExportButtons } from '../ui/ExportButtons.jsx';
+import { plainColumns } from '../exportRows.js';
 import { Dialog, Facts, Loaded, Quiet } from '../ui/Parts.jsx';
 import { PriceChart } from '../ui/PriceChart.jsx';
 import { ShareTable } from '../ui/ShareTable.jsx';
@@ -102,9 +103,9 @@ function DayRate({ row, onRate }) {
 function Economy() {
   const { now, go } = useMarketB(), world = useData('/world', { on: 'world' }), releases = useData('/news?topic=Official&limit=60', { on: 'world' });
   return <div className="mb-halves">
-    <div className="ms-stack"><Box title="India and the US"><Loaded state={world} what="figures">{({ policy, inflation, growth }) => <table className="mb-table"><thead><tr><th>Figure</th><th>Now</th><th data-kind="text">As of</th><th data-kind="text">Source</th></tr></thead><tbody>
-      {[['RBI policy rate', policy?.IN?.percent, policy?.IN && formatDay(policy.IN.date), 'BIS'], ['US policy rate', policy?.US?.percent, policy?.US && formatDay(policy.US.date), 'BIS'], ['Rate gap, India over US', policy?.IN && policy?.US ? policy.IN.percent - policy.US.percent : null, '', ''], ['India inflation, a year', inflation?.percent, inflation?.year, 'World Bank'], ['India GDP growth, a year', growth?.percent, growth?.year, 'World Bank']].map(([name, value, when, source]) => <tr key={name}><th scope="row">{name}</th><td>{value === null || value === undefined ? NONE : formatNumber(value, 2) + '%'}</td><td data-kind="text">{when ?? ''}</td><td data-kind="text">{source}</td></tr>)}
-    </tbody></table>}</Loaded></Box>
+    <div className="ms-stack"><Box title="India and the US"><Loaded state={world} what="figures">{({ policy, inflation, growth }) => { const figures = [['RBI policy rate', policy?.IN?.percent, policy?.IN && formatDay(policy.IN.date), 'BIS'], ['US policy rate', policy?.US?.percent, policy?.US && formatDay(policy.US.date), 'BIS'], ['Rate gap, India over US', policy?.IN && policy?.US ? policy.IN.percent - policy.US.percent : null, '', ''], ['India inflation, a year', inflation?.percent, inflation?.year, 'World Bank'], ['India GDP growth, a year', growth?.percent, growth?.year, 'World Bank']]; return <><table className="mb-table"><thead><tr><th>Figure</th><th>Now</th><th data-kind="text">As of</th><th data-kind="text">Source</th></tr></thead><tbody>
+      {figures.map(([name, value, when, source]) => <tr key={name}><th scope="row">{name}</th><td>{value === null || value === undefined ? NONE : formatNumber(value, 2) + '%'}</td><td data-kind="text">{when ?? ''}</td><td data-kind="text">{source}</td></tr>)}
+    </tbody></table><div className="mb-tools"><ExportButtons name="economy" columns={plainColumns(['Figure', 'Now, %', 'As of', 'Source'])} rows={figures} /></div></>; }}</Loaded></Box>
     <Box title="Coming releases"><p className="ms-note">No free source gives a calendar of releases that this program may keep. Market_S shows one from TradingView under News &gt; Calendar.</p><div className="mb-tools"><a className="ms-button" href="#/market-s?tab=news&sub=calendar">Open it in Market_S</a></div></Box></div>
     <Box title="Official releases"><div className="mb-tools">{['consumer price', 'gross domestic product', 'policy'].map(words => <button key={words} type="button" onClick={() => go(alertAbout({ scope: 'news', target: words, repeat: 'every', official: true, name: `Release: ${words}` }))}>Alert on &quot;{words}&quot;</button>)}</div>
       <Loaded state={releases} what="releases">{rows => (rows.length ? <ul className="mb-stories">{rows.map(row => <li key={row.id}><a href={row.url} target="_blank" rel="noreferrer noopener">{row.title}</a><small>{formatWhen(row.t, now)} {row.source}</small></li>)}</ul> : <Quiet>No releases in the last 90 days.</Quiet>)}</Loaded></Box>

@@ -50,27 +50,41 @@ const open = file => {
 };
 
 export function createStore(file, { now = Date.now } = {}) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  let db = open(file);
+  let depth = 0, full = false;
+  /** Bytes left on the disk. Not every disk says. */
+  const free = () => { try { const { bavail, bsize } = fs.statfsSync(path.dirname(file)); return bavail * bsize; } catch { return null; } };
+  /** SQLite's own words for a full disk mean little to a reader. */
+  const plainly = error => {
+    const kind = error?.errcode & 0xff, noRoom = kind === 13 || error?.code === 'ENOSPC' || ([10, 14].includes(kind) && free() !== null && free() < 5 * 1024 * 1024);
+    if (!noRoom) return error;
+    full = true;
+    return Object.assign(new Error('The disk is full. Free some space, then try again. Everything kept before is still there'), { status: 507, code: 'full' });
+  };
+  let db;
+  try { fs.mkdirSync(path.dirname(file), { recursive: true }); db = open(file); } catch (error) { throw plainly(error); }
   let statements = new Map();
   const prepare = sql => {
     let statement = statements.get(sql);
     if (!statement) statements.set(sql, statement = db.prepare(sql));
     return statement;
   };
-  let depth = 0;
+  const write = work => { try { const result = work(); full = false; return result; } catch (error) { throw plainly(error); } };
   const store = {
     file,
+    /** Bytes left on the disk, and whether the last write failed for lack of them. */
+    room: () => ({ free: free(), full }),
     all: (sql, ...values) => prepare(sql).all(...values),
     get: (sql, ...values) => prepare(sql).get(...values),
-    run: (sql, ...values) => prepare(sql).run(...values),
+    run: (sql, ...values) => (depth ? prepare(sql).run(...values) : write(() => prepare(sql).run(...values))),
     /** Everything inside succeeds together or not at all. */
     together(work) {
       if (depth) return work();
-      db.exec('BEGIN IMMEDIATE'); depth = 1;
-      try { const result = work(); db.exec('COMMIT'); return result; }
-      catch (error) { try { db.exec('ROLLBACK'); } catch { /* already rolled back, for example on a full disk */ } throw error; }
-      finally { depth = 0; }
+      return write(() => {
+        db.exec('BEGIN IMMEDIATE'); depth = 1;
+        try { const result = work(); db.exec('COMMIT'); return result; }
+        catch (error) { try { db.exec('ROLLBACK'); } catch { /* already rolled back, for example on a full disk */ } throw error; }
+        finally { depth = 0; }
+      });
     },
 
     putDays: (key, rows) => store.together(() => {
@@ -110,7 +124,7 @@ export function createStore(file, { now = Date.now } = {}) {
       const target = path.join(folder, `market-b-${name}.sqlite`);
       const draft = target + '.part';
       fs.rmSync(draft, { force: true });
-      prepare('VACUUM INTO ?').run(draft);
+      try { prepare('VACUUM INTO ?').run(draft); } catch (error) { fs.rmSync(draft, { force: true }); throw plainly(error); }
       fs.renameSync(draft, target);
       const nightly = fs.readdirSync(folder).filter(item => /^market-b-\d{4}-\d{2}-\d{2}\.sqlite$/.test(item)).sort();
       for (const old of nightly.slice(0, Math.max(0, nightly.length - keep))) fs.rmSync(path.join(folder, old));
@@ -124,12 +138,13 @@ export function createStore(file, { now = Date.now } = {}) {
         const version = check.prepare('PRAGMA user_version').get().user_version;
         if (!version || version > SCHEMA) throw new Error('That file is not a Market_B backup this version can read');
       } finally { check.close(); }
-      const before = file + '.before-restore';
-      fs.rmSync(before, { force: true });
-      prepare('VACUUM INTO ?').run(before);
+      // Both copies are complete before anything is closed, so a full disk changes nothing.
+      const before = file + '.before-restore', next = file + '.next';
+      try { for (const old of [before, next]) fs.rmSync(old, { force: true }); prepare('VACUUM INTO ?').run(before); fs.copyFileSync(source, next); }
+      catch (error) { fs.rmSync(next, { force: true }); throw plainly(error); }
       store.close();
       for (const tail of ['-wal', '-shm']) fs.rmSync(file + tail, { force: true });
-      try { fs.copyFileSync(source, file); db = open(file); }
+      try { fs.renameSync(next, file); db = open(file); }
       catch (error) { fs.copyFileSync(before, file); db = open(file); throw error; }
     },
     size: () => ['', '-wal'].reduce((sum, tail) => sum + (fs.existsSync(file + tail) ? fs.statSync(file + tail).size : 0), 0),

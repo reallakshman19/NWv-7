@@ -104,7 +104,9 @@ export function createHistory({ store, upstox, clock, book, symbols, log = () =>
     }
     // The newest day comes from another address, again and again until it is over and complete.
     if (!last || dayText(last) < session) {
-      const rows = await upstox.todayMinutes(key, 1, background);
+      let rows = await upstox.todayMinutes(key, 1, background);
+      // That address is empty from midnight. The day then moves to the history, some hours later.
+      if (!rows.length && clock.today() > session) rows = await upstox.minutes(key, session, session, 1, background);
       store.putMinutes(key, rows);
       if (rows.length && clock.latestClose() === session && istDate(rows.at(-1)[0] * 60_000) === session) { last = dayNumber(session); arrived = true; }
     }

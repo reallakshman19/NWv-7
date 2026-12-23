@@ -89,7 +89,7 @@ export function fakeServices({ token = '', historyTo = '2026-12-21', today = TUE
         return json({ status: 'success', data: { candles: from > end ? [] : [[end + 'T09:16:00+05:30', 101, 103, 100, 102, 20, 0], [end + 'T09:15:00+05:30', 100, 102, 99, 101, 10, 0]] } });
       }
       const intraday = /^\/v3\/historical-candle\/intraday\/([^/]+)\/(days|minutes)\/(\d+)$/.exec(pathname);
-      if (intraday) return json({ status: 'success', data: { candles: intraday[2] === 'days' ? [[state.today + 'T00:00:00+05:30', 150, 160, 149, 155, 2000, 0]] : [[state.today + 'T15:39:00+05:30', 154, 156, 153, 155, 30, 0], [state.today + 'T09:15:00+05:30', 150, 151, 149, 150, 40, 0]] } });
+      if (intraday) return json({ status: 'success', data: { candles: state.overnight ? [] : intraday[2] === 'days' ? [[state.today + 'T00:00:00+05:30', 150, 160, 149, 155, 2000, 0]] : [[state.today + 'T15:39:00+05:30', 154, 156, 153, 155, 30, 0], [state.today + 'T09:15:00+05:30', 150, 151, 149, 150, 40, 0]] } });
       if (options.headers?.Authorization !== 'Bearer ' + token) return json({ status: 'error', errors: [{ errorCode: 'UDAPI100050', message: 'Invalid token used to access API' }] }, 401);
       if (pathname === '/v2/market/status/NSE') return json({ status: 'success', data: { exchange: 'NSE', status: 'NORMAL_CLOSE' } });
       if (pathname === '/v3/market-quote/quotes') {

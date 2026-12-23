@@ -7,6 +7,7 @@ import { METALS, metalChange, metalIn } from '../../src/market-s/data/metals.js'
 import { createAlerts } from './alerts.mjs';
 import { createBoard } from './board.mjs';
 import { createCompanies } from './company.mjs';
+import { createExports } from './exports.mjs';
 import { createFundBook } from './fundBook.mjs';
 import { addDays, createClock, dayNumber, dayText, istDate, weekday } from './clock.mjs';
 import { bookOf, valuedAt } from './calc/company.mjs';
@@ -30,6 +31,7 @@ export const FIRST_LIST = Object.freeze({
   keys: [NIFTY, 'NSE_INDEX|Nifty Bank', 'NSE_INDEX|India VIX', 'BSE_INDEX|SENSEX', 'NSE_EQ|INE002A01018', 'NSE_EQ|INE040A01034', 'NSE_EQ|INE009A01021', pairKey('USD', 'INR'), pairKey('OMR', 'INR'), 'METAL|XAU'],
 });
 const VALUE_INDICES = ['Nifty 50', 'Nifty Next 50', 'Nifty 500', 'Nifty Midcap 150', 'Nifty Smallcap 250', 'Nifty Bank', 'Nifty IT', 'Nifty FMCG', 'Nifty Auto', 'Nifty Pharma', 'Nifty Metal', 'Nifty Financial Services', 'Nifty Realty', 'Nifty Energy', 'Nifty PSU Bank'];
+const SECTORS = ['Nifty Bank', 'Nifty IT', 'Nifty Auto', 'Nifty Pharma', 'Nifty Healthcare', 'Nifty FMCG', 'Nifty Metal', 'Nifty Energy', 'Nifty Oil and Gas', 'Nifty Realty', 'Nifty Financial Services', 'Nifty PSU Bank', 'Nifty Private Bank', 'Nifty Media', 'Nifty Consumer Durables', 'Nifty Infra'];
 const MINUTE = 60_000;
 
 export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, WebSocketImpl, wait, haste, describe, makeWorld = createWorld, log = () => {} }) {
@@ -53,8 +55,9 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
   const portfolio = createPortfolio({ store, clock, symbols, live, history, funds, fundBook, companies, log });
   const scans = createScans({ store, clock, live, symbols, board, history, ratios: companies.figures, mine: portfolio.keys });
   const alerts = createAlerts({ store, clock, live, scans, symbols, mine: portfolio.keys, log });
+  const exports = createExports({ store, clock, scans, portfolio, folder: paths.exports });
   const options = createOptions({ store, clock, upstox, live, symbols, log });
-  const world = makeWorld({ store, clock, health, ...(describe ? { describe } : {}), onChange: showWorld });
+  const world = makeWorld({ store, clock, health, ...(describe ? { describe } : {}), onChange: showWorld, log });
 
   /** Currency, metals and coins become prices like any other. */
   function showWorld(id) {
@@ -216,6 +219,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
       { id: 'events', label: 'Dividends, splits and bonuses', at: ['07:40'], days: 'all', long: true, ready: () => symbols.count() > 1_000, run: () => companies.fillActions([...new Set([...listKeys(), ...order().slice(0, 700)])]) },
       { id: 'share-news', label: 'News on your shares', at: ['08:40', '11:00', '13:00', '15:00', '18:00'], days: 'all', ready: hasToken, run: saveShareNews },
       { id: 'rates-past', label: 'Currency rates since 1999', at: ['03:30'], days: 'all', run: () => world.loadLongHistory() },
+      { id: 'exports', label: 'Tables to files', get at() { return [exports.settings().at]; }, days: 'trading', ready: () => exports.settings().tables.length > 0, why: 'Nothing chosen. Data > Export', run: () => exports.write() },
       { id: 'backup', label: 'Backup and tidy', at: ['23:45'], days: 'all', run: () => { clean(); return backup(); } },
     ],
   });
@@ -229,33 +233,33 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
     const timer = setInterval(async () => { if (busy) return; busy = true; try { await work(); } catch (error) { log(`${label}: ${error.message}`); } finally { busy = false; } }, ms);
     timers.add(timer);
   };
-  let boardAt = 0;
+  let boardAt = 0, first = true;
   async function runBoard(force = false) {
-    const session = clock.session(), gap = hasToken() ? MINUTE : 3 * MINUTE;
-    if (!symbols.count() || (!force && (session.phase === 'closed' || now() - boardAt < gap - 2_000))) return;
+    const session = clock.session(), minutes = store.doc('settings', 'speed')?.scans, gap = Math.max(hasToken() ? 1 : 3, [1, 2, 5, 10].includes(minutes) ? minutes : 1) * MINUTE;
+    // The first look comes at any hour, so a new PC shows the newest close before NSE opens again.
+    if (!symbols.count() || (!force && ((session.phase === 'closed' && !first) || now() - boardAt < gap - 2_000))) return;
     boardAt = now();
     await board.pull();
+    first = false;
     alerts.onScans(scans.runSaved());
     live.tell('board', board.info());
   }
 
   const app = {
-    store, clock, health, upstox, nse, live, symbols, history, board, scans, alerts, options, funds, fundBook, companies, portfolio, world, jobs, tokens, paths, log,
+    store, clock, health, upstox, nse, live, symbols, history, board, scans, alerts, options, funds, fundBook, companies, portfolio, exports, world, jobs, tokens, paths, log,
     keepLists, runBoard, backup, clean, fill,
     start() {
       live.start(); world.start(); jobs.start();
-      every(5_000, () => runBoard(), 'Prices');
+      every(5_000, async () => { const fresh = first; await runBoard(); if (fresh && !first) await board.fillRange(); }, 'Prices');
       every(20_000, async () => { if (hasToken() && ['open', 'auction', 'late'].includes(clock.session().phase)) await options.snapKept(); }, 'Options');
       every(5 * MINUTE, () => { health.save(); if (clock.moving()) live.saveBook(); }, 'Saving');
       every(60 * MINUTE, () => fill(), 'History');
-      // Once at the start, so the screens show the newest close even on a holiday.
-      const first = setTimeout(() => { runBoard(true).then(() => board.fillRange()).catch(error => log('First prices: ' + error.message)); fill(); }, 4_000);
-      timers.add(first);
+      timers.add(setTimeout(fill, 4_000));
     },
     async stop() {
       for (const timer of timers) { clearInterval(timer); clearTimeout(timer); }
       timers.clear(); jobs.stop(); history.stopBackground(); companies.stop(); world.stop(); live.stop();
-      health.save(); live.saveBook(); store.close();
+      for (const [what, work] of [['Source times', health.save], ['Last prices', live.saveBook], ['The database', store.close]]) { try { work(); } catch (error) { log(`${what} at the end: ${error.message}`); } }
     },
     /** Day figures and price levels for one symbol. */
     async levels(key) {
@@ -294,6 +298,8 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
       if (hasToken()) for (const share of waiting) companies.load(share, { parts: ['quarters'], background: true, actions: false }).catch(error => log('Results: ' + error.message));
       return { rows: companies.results(shares).sort((a, b) => b.period - a.period || (b.newOn ?? 0) - (a.newOn ?? 0) || a.symbol.localeCompare(b.symbol)), shares: shares.length, waiting: waiting.length, ...(waiting.length && !hasToken() ? { token: false } : {}) };
     },
+    /** Industry indices for the sector map. */
+    sectors: () => SECTORS.map(name => symbols.indexByName(name)).filter(Boolean).map(row => ({ key: row.key, name: row.name.replace(/^nifty\s+/i, '') })),
     /** One issue with its lot, dates and, once it trades, its listing price. */
     async ipo(id) {
       const row = store.get('SELECT status,json FROM ipos WHERE id=?', id); if (!row) throw Object.assign(new Error('That issue is no longer listed'), { status: 404 });

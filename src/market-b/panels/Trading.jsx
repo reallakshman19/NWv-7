@@ -4,7 +4,7 @@ import { query, saveDoc, useData, useDocs } from '../client.js';
 import { useMarketB } from '../context.js';
 import { formatClock, formatCount, formatNumber, formatPrice, formatSigned } from '../format.js';
 import { FIELDS } from '../rules.js';
-import { chainFacts, LEG, legValue } from './chain.js';
+import { chainColumns, chainFacts, chainRows, LEG, legValue } from './chain.js';
 import { ExportButtons } from '../ui/ExportButtons.jsx';
 import { Facts, Loaded, Move, Quiet } from '../ui/Parts.jsx';
 import { Search } from '../ui/Search.jsx';
@@ -39,7 +39,7 @@ export function ScanTable({ scan, onPick, picked, limit = 200, tools, brief }) {
     return <>
       <p className="ms-source">{result.found} of {formatNumber(result.looked, 0)} shares. {result.at ? `${result.source}, ${formatClock(result.at)}` : 'Waiting for the first prices'}{state.error && `. ${state.error.message}`}</p>
       <Table label={scan.name} columns={columns} rows={rows} onPick={onPick && (row => onPick(row.key))} picked={picked} empty="No share matches right now." />
-      {!brief && <div className="mb-tools">{tools?.(result)}<ExportButtons name={scan.name} columns={columns} rows={result.rows} /></div>}
+      {result.rows.length > 0 && <div className="mb-tools">{!brief && tools?.(result)}<ExportButtons name={scan.name} columns={columns} rows={result.rows} /></div>}
     </>;
   }}</Loaded>;
 }
@@ -75,6 +75,7 @@ export function OptionsPanel({ symbol }) {
   return <Loaded state={state} what="options">{chain => <>
     <p className="ms-source">{unders?.find(row => row.key === key)?.name}, spot {formatPrice(chain.spot)}, {formatClock(chain.at)}{chain.stale && `. ${chain.stale}`}</p>
     <Facts items={chainFacts(chain.figures)} /><ChainTable chain={chain} around={5} columns={['oi', 'iv', 'ltp']} />
+    <div className="mb-tools"><ExportButtons name="options" columns={chainColumns(['oi', 'iv', 'ltp'])} rows={chainRows(chain)} /></div>
   </>}</Loaded>;
 }
 

@@ -12,5 +12,13 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-node --disable-warning=ExperimentalWarning market-b\server\index.mjs
+set "MARKET_B_AGAIN="
+:start
+node --disable-warning=ExperimentalWarning market-b\server\index.mjs %MARKET_B_AGAIN%
+if %errorlevel% equ 70 (
+  echo Market_B stopped because of an error. Starting it again.
+  timeout /t 5 /nobreak >nul
+  set "MARKET_B_AGAIN=--again"
+  goto start
+)
 if errorlevel 1 pause

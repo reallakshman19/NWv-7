@@ -20,8 +20,9 @@ export function createBoard({ clock, store, live, symbols, upstox, nse, history,
     const session = clock.session(), at = clock.minutes(), rows = loadRange();
     if (session.phase !== 'open' || at < FIRST_QUARTER || at > FIRST_QUARTER + 2 || rows.size > 100) return;
     for (const quote of quotes) if (quote.h > 0 && quote.l > 0) rows.set(quote.key, { h: quote.h, l: quote.l });
-    store.snap('first15', 'all', firstRange.day, { rows: [...rows] });
+    keepRange();
   }
+  const keepRange = () => { try { store.snap('first15', 'all', firstRange.day, { rows: [...firstRange.rows] }); } catch (error) { log('The opening range was not kept: ' + error.message); } };
   /** Started after 09:30: ask for the first 15-minute bar of the most traded shares. */
   async function fillRange() {
     const rows = loadRange();
@@ -29,7 +30,7 @@ export function createBoard({ clock, store, live, symbols, upstox, nse, history,
     for (const key of symbols.withFutures()) {
       try { const [first] = await upstox.todayMinutes(key, 15, true); if (first) rows.set(key, { h: first[2], l: first[3] }); } catch { /* that share simply has no opening range today */ }
     }
-    if (rows.size) store.snap('first15', 'all', firstRange.day, { rows: [...rows] });
+    if (rows.size) keepRange();
     return rows.size;
   }
 
@@ -40,23 +41,24 @@ export function createBoard({ clock, store, live, symbols, upstox, nse, history,
     return quotes;
   }
   const nseTime = text => { const time = Date.parse(String(text).replace(' ', 'T') + '+05:30'); return Number.isFinite(time) ? time : null; };
+  /** This takes about a minute, so indices and your own shares come first and every part is shown as it comes. */
   async function fromNse() {
-    const quotes = [];
-    for (const row of await nse.board()) {
-      const share = symbols.bySymbol(row.symbol);
-      if (!share || !(row.lastTradedPrice > 0)) continue;
-      quotes.push({
-        key: share.key, ltp: row.lastTradedPrice, prev: row.preClosePrice || null, o: row.openPrice || null, h: row.highPrice || null, l: row.lowPrice || null, v: row.volume,
-        atp: row.volume > 0 && row.value > 0 ? row.value * 1e7 / row.volume : null, yh: row.fiftyTwoWeekHigh || null, yl: row.fiftyTwoWeekLow || null, t: nseTime(row.latestTimestamp),
-      });
-    }
+    const quotes = [], keep = quote => { quotes.push(quote); live.put(quote.key, quote, 'nse'); };
     const indices = await nse.liveIndices();
     for (const row of indices.rows) {
       const index = symbols.indexByName(row.indexName);
       const time = /^(\d{2})-(\w{3})-(\d{4}) (\d{2}:\d{2})/.exec(row.timeVal ?? '');
-      if (index && row.last > 0) quotes.push({ key: index.key, ltp: row.last, prev: row.previousClose || null, o: row.open || null, h: row.high || null, l: row.low || null, t: time ? Date.parse(`${time[1]} ${time[2]} ${time[3]} ${time[4]} GMT+0530`) : null });
+      if (index && row.last > 0) keep({ key: index.key, ltp: row.last, prev: row.previousClose || null, o: row.open || null, h: row.high || null, l: row.low || null, t: time ? Date.parse(`${time[1]} ${time[2]} ${time[3]} ${time[4]} GMT+0530`) : null });
     }
-    for (const quote of quotes) live.put(quote.key, quote, 'nse');
+    await nse.board(rows => {
+      for (const row of rows) {
+        const share = symbols.bySymbol(row.symbol);
+        if (share && row.lastTradedPrice > 0) keep({
+          key: share.key, ltp: row.lastTradedPrice, prev: row.preClosePrice || null, o: row.openPrice || null, h: row.highPrice || null, l: row.lowPrice || null, v: row.volume,
+          atp: row.volume > 0 && row.value > 0 ? row.value * 1e7 / row.volume : null, yh: row.fiftyTwoWeekHigh || null, yl: row.fiftyTwoWeekLow || null, t: nseTime(row.latestTimestamp),
+        });
+      }
+    }, [...live.keptKeys()].map(key => symbols.get(key)?.symbol).filter(symbol => symbols.bySymbol(symbol)));
     return quotes;
   }
   function pull() {

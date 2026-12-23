@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { barsOf, studiesOf, vwap, withPrice } from './chartData.js';
 import { toCsv } from './exportRows.js';
 import { ago, formatCount, formatKind, formatMove, formatPrice, moveOf } from './format.js';
+import { monthsUntil, pathOfGoal, pathOfNeed, planGoal, transferCost } from './goalMath.js';
+import { liveHoldings, lossesToUse, mixOf, rebalance, totalsOf } from './portfolioMath.js';
 import { PANELS, READY_LAYOUTS } from './panels/registry.js';
 import { addressOf, MARKET_B_TABS, parseAddress } from './registry.js';
 import { FIELDS, fromRows, inWords, read, toRows } from './rules.js';
@@ -46,6 +48,38 @@ describe('exports', () => {
     const columns = [{ id: 'a', label: 'Name', get: row => row.name }, { id: 'b', label: 'Price', get: row => row.price }];
     const text = toCsv(columns, [{ name: '=HYPERLINK("x")', price: -1.5 }, { name: 'A, "B"', price: null }]);
     expect(text).not.toMatch(/(^|,|\n)"?=/); expect(text).toContain('-1.5'); expect(text).toContain('"A, ""B"""');
+  });
+});
+describe('goals', () => {
+  const today = '2026-12-23', goal = { target: 120_000, until: '2027-12-23', saved: 0, monthly: 10_000, stepUp: 0, rate: 0, inflation: 0 };
+  it('count whole months, and money without growth simply adds up', () => {
+    expect([monthsUntil(today, '2027-12-22'), monthsUntil(today, '2027-12-23'), monthsUntil(today, '2020-01-01')]).toEqual([11, 12, 0]);
+    expect(planGoal(goal, today)).toMatchObject({ months: 12, needed: 120_000, have: 120_000, gap: 0, share: 1, enough: 10_000 });
+  });
+  it('grow every month, step up once a year, and need more as prices rise', () => {
+    const grown = planGoal({ ...goal, rate: 12 }, today); expect(grown.have).toBeCloseTo(10_000 * (1.01 ** 12 - 1) / 0.01, 4); expect(planGoal({ ...goal, monthly: grown.enough, rate: 12 }, today).gap).toBeCloseTo(0, 4);
+    const two = { ...goal, until: '2028-12-23' }; expect(planGoal({ ...two, stepUp: 10 }, today).have).toBeCloseTo(120_000 + 132_000, 4); expect(planGoal({ ...two, inflation: 10 }, today).needed).toBeCloseTo(145_200, 4);
+    const path = pathOfGoal({ ...two, stepUp: 10 }, today); expect(path.map(point => [point.time, Math.round(point.value)])).toEqual([['2026-12-23', 0], ['2027-12-23', 120_000], ['2028-12-23', 252_000]]); expect(pathOfNeed({ ...two, inflation: 10 }, today).at(-1).value).toBeCloseTo(145_200, 4);
+  });
+  it('show what a transfer cost against the rate of its day', () => {
+    expect(transferCost({ sent: 98, fee: 2, received: 23_520 }, 240)).toEqual({ own: 240, all: 235.2, lost: 480, share: 0.02 }); expect(transferCost({ sent: 0, received: 1 }, 240)).toBeNull();
+  });
+});
+describe('a portfolio', () => {
+  const holding = patch => ({ key: 'x', mix: 'Stocks', qty: 10, price: 100, prev: 100, paid: 800, feed: { keys: [], times: 1 }, ...patch });
+  const quotes = { A: { ltp: 110, prev: 100 }, B: { ltp: 2, prev: 1 }, C: { ltp: 5 } };
+  it('follows live prices, leaves out what has none, and never invents a day\'s move', () => {
+    const rows = liveHoldings([holding({ feed: { keys: ['A'], times: 1 } }), holding({ mix: 'Gold', qty: 1, paid: 100, feed: { keys: ['A', 'B'], times: 0.5 } }), holding({ price: null, prev: null }), holding({ mix: 'Cash', price: 90, prev: null, paid: null })], key => quotes[key]);
+    expect(rows.map(row => row.value)).toEqual([1100, 110, null, 900]); expect(rows.map(row => row.gain)).toEqual([300, 10, null, null]); expect(rows[2].move).toBeNull(); expect(rows[3].move).toBeNull(); expect(rows[0].move).toBeCloseTo(10, 6); expect(rows.reduce((all, row) => all + (row.weight ?? 0), 0)).toBeCloseTo(100, 6);
+    expect(totalsOf(rows)).toMatchObject({ value: 2110, paid: 900, gain: 310 }); expect(mixOf(rows, { Gold: 20, Debt: 5 }).map(row => [row.name, Math.round(row.share), row.target])).toEqual([['Stocks', 52, 0], ['Cash', 43, 0], ['Gold', 5, 20], ['Debt', 0, 5]]);
+  });
+  it('is brought to its target by selling, or only by where new money goes', () => {
+    const mix = [{ name: 'Stocks', value: 700, target: 50 }, { name: 'Gold', value: 100, target: 30 }, { name: 'Cash', value: 200, target: 20 }];
+    expect(rebalance(mix).map(row => row.move)).toEqual([-200, 200, 0]); const spread = rebalance(mix, 100, true).map(row => row.move); expect(spread[0]).toBe(0); expect(spread[0] + spread[1] + spread[2]).toBeCloseTo(100, 6); expect(spread[1]).toBeGreaterThan(spread[2]);
+  });
+  it('sells the oldest units first when it looks for a loss', () => {
+    const lot = (gain, long, account = 'Main') => ({ key: 'K', symbol: 'K', account, qty: 1, gain, long });
+    expect(lossesToUse([lot(50, true), lot(-80, false), lot(200, false), lot(-10, true, 'Other'), lot(5, true, 'Third')]).map(row => [row.account, row.qty, row.short, row.long, row.loss, row.all])).toEqual([['Main', 2, -80, 50, -30, false], ['Other', 1, 0, -10, -10, true]]);
   });
 });
 describe('chart data', () => {

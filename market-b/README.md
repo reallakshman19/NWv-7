@@ -19,7 +19,35 @@ Without a token you still get prices from NSE's own feed, a few minutes late, bu
 | Where is my data? | In `%LOCALAPPDATA%\Market_B`. A copy is made every night at 23:45 IST, and the newest 14 are kept. Restore one in **Data > Backup**. |
 | Where is my token? | In `%LOCALAPPDATA%\Market_B\private`. It is never in a backup, a log or the browser. |
 | When is all price history here? | Your lists and the indices take minutes. All NSE shares take three to four hours in the background, once. |
+| Why is yesterday missing in a minute chart? | Only if Market_B was off that day. Upstox adds a day's minutes to its history some hours after midnight, and Market_B then gets them by itself. |
 | Do alerts work with the browser closed? | They are recorded, but pop-ups and sound need one Market_B page open. |
+
+## Make it yours
+
+- **Desk > Customize:** add, move, resize and link panels, and keep as many layouts as you like. **Own window** opens a panel by itself, for a second monitor.
+- **Under every table:** Export gives CSV or JSON. The larger tables also let you choose columns, add a column with your own formula, and set colours.
+- **Data > Export:** writes the tables you choose to files every trading day. It also saves your whole set-up as one file.
+- **Data > Settings:** theme, row height, keys of your own, speed, and which source to ask first.
+- `/` finds a share, fund, page or command. `1` to `9` open the tabs, and `?` lists all keys.
+
+## Your old records
+
+On the public site, open **Settings > Market records** and save the backup file. In Market_B, use **Data > Backup > Import from the old Market page**. You see what will be added first, and **Take back** removes an import again. Trades, saved funds, lists and notes come over. The cash plan and stored price files don't.
+
+## When something goes wrong
+
+| What you see | What to do |
+|---|---|
+| "Market_B stopped" on the page | Start `run_market_b.bat` again. The page goes on by itself. After an error the program restarts itself within seconds. |
+| The PC slept, restarted or was offline | Nothing. Prices come back, and missed days and minutes are filled in. Only order books and option chains of that time are lost. |
+| "Upstox refused the token" | Make a new one and paste it in **Data > Settings**. Prices come from NSE's feed until then. |
+| "The disk is full" | Free some space. What was kept before is still there, and Market_B goes on by itself. |
+| Moving to another PC | Install Market_B there, copy a file from the `backups` folder into the same folder there, and restore it in **Data > Backup**. Then paste your token again. |
+| Something looks wrong after a change | **Data > Backup > Restore**. The state from before is kept beside it, in the file ending in `.before-restore`, until the next restore. |
+
+## Tax figures
+
+They are an estimate with rates you can edit. Surcharge, cess, the 31 January 2018 price rule and intraday trades are not worked out separately. Check with a tax adviser before you file.
 
 ## For developers
 

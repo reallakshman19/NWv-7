@@ -62,6 +62,11 @@ test('history: a day whose prices have not arrived is not marked as held', async
   await app.history.days(AAA); await app.history.fillMinutes(AAA, 3);
   assert.equal(app.history.coverage(AAA).day.last, 20261223); assert.equal(app.history.coverage(AAA).minute.last, 20261223); assert.equal(app.history.gaps().length, 0);
 });
+test('history: before the next morning, yesterday\'s minutes are taken from the history as soon as it has them', async t => {
+  const { app, services, time } = await program(t, '2026-12-23 06:00', { historyTo: '2026-12-21' }); services.state.overnight = true;
+  await app.history.fillMinutes(AAA, 3); assert.equal(app.history.coverage(AAA).minute.last, 20261221);
+  services.state.historyTo = '2026-12-22'; time.set('2026-12-23 06:20'); await app.history.fillMinutes(AAA, 3); assert.equal(app.history.coverage(AAA).minute.last, 20261222);
+});
 test('history: after a split every older price is fetched again', async t => {
   const { app, time, services } = await program(t, '2026-12-21 17:00', { historyTo: '2026-12-21' });
   const old = (await app.history.days(AAA)).at(-1).c;

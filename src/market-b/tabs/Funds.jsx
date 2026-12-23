@@ -9,6 +9,7 @@ import { AddToList } from '../parts/AddToList.jsx';
 import { Compare } from '../parts/Compare.jsx';
 import { Box } from '../ui/Box.jsx';
 import { ExportButtons } from '../ui/ExportButtons.jsx';
+import { plainColumns } from '../exportRows.js';
 import { Dialog, Facts, Loaded, Move, Quiet } from '../ui/Parts.jsx';
 import { Search } from '../ui/Search.jsx';
 import { Table } from '../ui/Table.jsx';
@@ -69,7 +70,7 @@ function Fund({ item }) {
   return <>
     <div className="mb-tools mb-bar"><Search only="funds" label="Find a fund" placeholder="Find a fund" onPick={found => open(found.key)} />
       {data && <><AddToList keys={[data.key]} /><button type="button" onClick={compare}>Compare with a NIFTY 50 fund</button><button type="button" onClick={() => go(alertAbout({ scope: 'symbol', target: data.key, rule: 'CHANGE < -2', repeat: 'daily', name: `${data.about.short} falls more than 2% in a day` }))}>Alert</button><button type="button" onClick={() => go({ tab: 'funds', sub: 'sip', item: data.key })}>Plan a SIP</button></>}</div>
-    <Loaded state={{ ...state, data }} what="the fund">{fund => { const { about, figures: f, middle } = fund; return <>
+    <Loaded state={{ ...state, data }} what="the fund">{fund => { const { about, figures: f, middle } = fund, against = [['1 month', f.month, null], ['3 months', f.month3, null], ['1 year', f.year, middle.year], ['3 years, a year', f.year3, middle.year3], ['5 years, a year', f.year5, middle.year5], ['10 years, a year', fund.since.year10, null], ['Rolling 3 years, a year', f.roll3, middle.roll3], ['Worst fall, 5 years', f.fall, middle.fall]]; return <>
       <Box title={about.short}>
         <p className="ms-source">{[about.house, about.group, about.kind, about.plan, about.option].filter(Boolean).join(', ')}</p>
         <Facts items={[['NAV, ' + formatDay(dayText(about.day)), <span key="nav">{formatNumber(about.nav, 2)} <Move value={f.pc ? (about.nav / f.pc - 1) * 100 : null} /></span>], ['Rank in its kind, 3 years', fund.rank ? `${fund.rank} of ${fund.ranked}` : fund.waiting ? 'Getting the others' : 'Too young'], ['A year since ' + formatDay(dayText(f.first)), <Move key="whole" value={percent(f.whole)} />], ['Worst fall, 5 years', <Move key="fall" value={percent(f.fall)} digits={0} />], ['Swings in a year', f.swings === null ? NONE : formatNumber(f.swings * 100, 0) + '%']]} />
@@ -80,12 +81,12 @@ function Fund({ item }) {
       </div>
       <div className="mb-halves">
         <Box title="Returns against its kind"><table className="mb-table"><thead><tr><th>Period</th><th>This fund</th><th>Middle fund</th></tr></thead><tbody>
-          {[['1 month', f.month, null], ['3 months', f.month3, null], ['1 year', f.year, middle.year], ['3 years, a year', f.year3, middle.year3], ['5 years, a year', f.year5, middle.year5], ['10 years, a year', fund.since.year10, null], ['Rolling 3 years, a year', f.roll3, middle.roll3], ['Worst fall, 5 years', f.fall, middle.fall]].map(([name, own, other]) => <tr key={name}><th scope="row">{name}</th><td><Move value={percent(own)} digits={1} /></td><td><Move value={percent(other)} digits={1} /></td></tr>)}
-        </tbody></table></Box>
+          {against.map(([name, own, other]) => <tr key={name}><th scope="row">{name}</th><td><Move value={percent(own)} digits={1} /></td><td><Move value={percent(other)} digits={1} /></td></tr>)}
+        </tbody></table><div className="mb-tools"><ExportButtons name={`fund-${code}-returns`} columns={plainColumns(['Period', 'This fund, %', 'Middle fund, %'])} rows={against.map(([name, own, other]) => [name, percent(own), percent(other)])} /></div></Box>
         <Box title="Year by year"><Years years={fund.years} /></Box>
       </div>
       <div className="mb-halves">
-        <Box title="Deepest falls"><table className="mb-table"><thead><tr><th>Fall</th><th>From</th><th>To</th><th>Made good</th></tr></thead><tbody>{fund.falls.map(row => <tr key={row.from}><th scope="row"><Move value={row.fall * 100} digits={0} /></th><td>{formatDay(dayText(row.from))}</td><td>{formatDay(dayText(row.to))}</td><td>{row.back ? formatDay(dayText(row.back)) : 'Not yet'}</td></tr>)}</tbody></table></Box>
+        <Box title="Deepest falls"><table className="mb-table"><thead><tr><th>Fall</th><th>From</th><th>To</th><th>Made good</th></tr></thead><tbody>{fund.falls.map(row => <tr key={row.from}><th scope="row"><Move value={row.fall * 100} digits={0} /></th><td>{formatDay(dayText(row.from))}</td><td>{formatDay(dayText(row.to))}</td><td>{row.back ? formatDay(dayText(row.back)) : 'Not yet'}</td></tr>)}</tbody></table><div className="mb-tools"><ExportButtons name={`fund-${code}-falls`} columns={plainColumns(['Fall, %', 'From', 'To', 'Made good'])} rows={fund.falls.map(row => [row.fall * 100, dayText(row.from), dayText(row.to), row.back ? dayText(row.back) : null])} /></div></Box>
         <Box title="My note"><textarea key={noteReady ? 'kept' : 'new'} aria-label="My note" rows={5} maxLength={20_000} defaultValue={note.text} placeholder="Why I hold it, and what would change my mind" onBlur={event => { if (event.target.value !== note.text) saveNote({ text: event.target.value }); }} />
           {fund.others.length > 0 && <><h3>Other ways to hold it</h3><ul className="mb-list">{fund.others.map(other => <li key={other.code}><button type="button" onClick={() => open(String(other.code))}><span className="ms-clip">{other.name}</span></button></li>)}</ul></>}</Box>
       </div>
@@ -94,7 +95,7 @@ function Fund({ item }) {
 }
 function Years({ years }) {
   const most = Math.max(0.01, ...years.map(row => Math.abs(row.value)));
-  return <table className="mb-table mb-years"><tbody>{[...years].reverse().map(row => <tr key={row.year}><th scope="row">{row.year}{!row.whole && <small> part</small>}</th><td><i data-dir={row.value < 0 ? 'down' : 'up'} style={{ width: `${Math.abs(row.value) / most * 48}%`, ...(row.value < 0 ? { right: '50%' } : { left: '50%' }) }} /></td><td><Move value={row.value * 100} digits={1} /></td></tr>)}</tbody></table>;
+  return <><table className="mb-table mb-years"><tbody>{[...years].reverse().map(row => <tr key={row.year}><th scope="row">{row.year}{!row.whole && <small> part</small>}</th><td><i data-dir={row.value < 0 ? 'down' : 'up'} style={{ width: `${Math.abs(row.value) / most * 48}%`, ...(row.value < 0 ? { right: '50%' } : { left: '50%' }) }} /></td><td><Move value={row.value * 100} digits={1} /></td></tr>)}</tbody></table><div className="mb-tools"><ExportButtons name="fund-years" columns={plainColumns(['Year', 'Return, %', 'Whole year'])} rows={years.map(row => [row.year, row.value * 100, row.whole ? 'yes' : 'no'])} /></div></>;
 }
 
 const COMPARE_START = { keys: [NIFTY_FUND], years: 5 }, COMPARE_COLUMNS = [{ rule: 'PRICE', label: 'NAV' }, { rule: 'CHANGE' }, { rule: 'YEAR' }, { rule: 'YEAR3' }, { rule: 'YEAR5' }];

@@ -37,7 +37,7 @@ export function createApi(app) {
   const routes = {
     'GET /state': () => ({
       ...live.status(), now: clock.now(), token: tokens.status(), board: board.info(), symbols: symbols.count(), history: { ...history.backlog(), ...history.totals() },
-      sources: health.list().filter(row => row.error).map(row => row.label), alerts: store.get('SELECT COUNT(*) AS count FROM alert_log WHERE t>?', clock.now() - 86_400_000).count, size: store.size(),
+      sources: health.list().filter(row => row.error).map(row => row.label), alerts: store.get('SELECT COUNT(*) AS count FROM alert_log WHERE t>?', clock.now() - 86_400_000).count, size: store.size(), room: store.room(),
     }),
     /** Funds come after shares and the rest, unless only one kind is wanted. */
     'GET /search': ({ query }) => {
@@ -89,6 +89,21 @@ export function createApi(app) {
       if (kind === 'plan') portfolio.changed();
       live.tell('doc', { kind, id });
       return { gone };
+    },
+
+    'GET /sectors': () => app.sectors(),
+    'GET /exports': () => ({ ...app.exports.settings(), choices: app.exports.choices(), folder: app.exports.folder, days: app.exports.days() }),
+    'POST /exports': ({ body }) => ({ note: app.exports.write(Array.isArray(body.tables) ? body.tables.map(String).slice(0, 100) : undefined, body.kind === 'json' ? 'json' : body.kind === 'csv' ? 'csv' : undefined) }),
+    'GET /setup': () => app.exports.setup(DOC_KINDS, alerts.list()),
+    /** Everything is checked before anything is kept. What is on this PC and not in the file stays. */
+    'POST /setup': ({ body }) => {
+      const file = app.exports.readSetup(String(body.text ?? '')), left = [];
+      const docs = file.docs.flatMap(({ kind, id, value }) => { try { if (!DOC_KINDS.has(kind)) fail('unknown kind'); return [[kind, idOf(id), checkDoc(kind, value)]]; } catch (error) { left.push(`${kind}: ${error.message}`); return []; } });
+      store.together(() => { for (const doc of docs) store.putDoc(...doc); });
+      app.keepLists(); let rules = 0;
+      for (const { id, value } of file.alerts) { try { alerts.save(idOf(id), value); rules += 1; } catch (error) { left.push(`Alert "${value?.name || value?.rule || id}": ${error.message}`); } }
+      portfolio.changed(); live.tell('restored', {});
+      return { kept: docs.length, alerts: rules, left: left.slice(0, 20) };
     },
 
     'GET /alerts': () => ({ rules: alerts.list().map(({ was: _, ...rule }) => rule), log: alerts.log(200) }),
@@ -178,7 +193,7 @@ export function createApi(app) {
 
     'GET /data': () => ({
       sources: health.list(), limits: upstox.limits(), stream: live.status().stream, jobs: jobs.list(), backlog: { ...history.backlog(), ...history.totals() }, companies: companies.backlog(),
-      gaps: history.gaps(60), backups: app.backups(), size: store.size(), home: app.paths.home, token: tokens.status(),
+      gaps: history.gaps(60), backups: app.backups(), size: store.size(), room: store.room(), home: app.paths.home, token: tokens.status(),
     }),
     'POST /jobs/:id/run': async ({ id }) => jobs.runNow(id),
     'POST /fill': async ({ body }) => { const key = keysOf([body.key])[0]; if (!isListed(key)) fail('That has no history to fetch'); await history.fillDays(key, { background: false }); return history.coverage(key); },

@@ -16,8 +16,9 @@ export function createAlerts({ store, clock, live, scans, symbols, mine = () => 
   function load() {
     rules = store.docs('alert');
     for (const rule of rules) if (!memory.has(rule.id)) memory.set(rule.id, new Map(Object.entries(rule.was ?? {})));
-    live.keep('alerts', keysOf(rules.filter(rule => rule.on)));
+    keepWatched();
   }
+  const keepWatched = () => live.keep('alerts', keysOf(rules.filter(rule => rule.on)));
   const keysOf = list => [...new Set(list.flatMap(rule => (rule.on === false ? [] : rule.scope === 'list' ? listed(rule.target) : rule.scope === 'symbol' ? [rule.target] : [])))];
 
   function check(rule) {
@@ -46,11 +47,14 @@ export function createAlerts({ store, clock, live, scans, symbols, mine = () => 
   const isTrue = (rule, key) => { try { return scans.valueFor(rule.rule, key) === true; } catch { return false; } };
   /** Kept on disk, so a restart does not fire the same alert again. */
   function remember(id, patch = {}) {
-    const rule = store.doc('alert', id);
+    const rule = now(id);
     if (!rule) return;
-    store.putDoc('alert', id, { ...rule, ...patch, was: Object.fromEntries(memory.get(id) ?? []) });
-    rules = store.docs('alert');
+    const next = { ...rule, ...patch, was: Object.fromEntries(memory.get(id) ?? []) };
+    rules = rules.map(item => (item.id === id ? next : item));
+    try { store.putDoc('alert', id, next); } catch (error) { log('An alert\'s state was not kept: ' + error.message); }
   }
+  /** The rule as it is at this moment. While a price batch runs, the list in hand can be older. */
+  function now(id) { return rules.find(rule => rule.id === id) ?? null; }
 
   function mayFire(rule, key) {
     if (!rule.fired) return true;
@@ -68,14 +72,16 @@ export function createAlerts({ store, clock, live, scans, symbols, mine = () => 
     send(rule, key, title, detail);
   }
   function send(rule, key, title, detail) {
-    const now = clock.now();
-    lastFor.set(rule.id + '|' + key, now);
-    const { lastInsertRowid } = store.run('INSERT INTO alert_log (rule,t,title,detail) VALUES (?,?,?,?)', rule.id, now, title, detail);
-    remember(rule.id, { fired: now, count: (rule.count ?? 0) + 1, ...(rule.repeat === 'once' ? { on: false } : {}) });
-    const event = { id: Number(lastInsertRowid), rule: rule.id, t: now, title, detail, key, sound: rule.sound };
+    const at = clock.now();
+    lastFor.set(rule.id + '|' + key, at);
+    // The message goes out even when it can't be written down.
+    let row = -at;
+    try { row = Number(store.run('INSERT INTO alert_log (rule,t,title,detail) VALUES (?,?,?,?)', rule.id, at, title, detail).lastInsertRowid); } catch (error) { log(`Alert "${title}" is not in the history: ${error.message}`); }
+    remember(rule.id, { fired: at, count: (rule.count ?? 0) + 1, ...(rule.repeat === 'once' ? { on: false } : {}) });
+    const event = { id: row, rule: rule.id, t: at, title, detail, key, sound: rule.sound };
     live.tell('alert', event);
     onFire(event);
-    if (rule.repeat === 'once') load();
+    if (rule.repeat === 'once') keepWatched();
   }
 
   /** Called with the keys whose price just changed. */
@@ -85,10 +91,11 @@ export function createAlerts({ store, clock, live, scans, symbols, mine = () => 
       const watched = rule.scope === 'symbol' ? [rule.target] : listed(rule.target);
       for (const key of watched) {
         if (!keys.has(key)) continue;
-        const own = memory.get(rule.id), before = own.get(key), now = isTrue(rule, key);
-        if (before === now) continue;
-        own.set(key, now);
-        if (now && before === false && mayFire(rule, key)) { fire(rule, key); if (rule.repeat === 'once') break; } else remember(rule.id);
+        const own = memory.get(rule.id), before = own.get(key), holds = isTrue(rule, key);
+        if (before === holds) continue;
+        own.set(key, holds);
+        const latest = now(rule.id) ?? rule;
+        if (holds && before === false && mayFire(latest, key)) { fire(latest, key); if (rule.repeat === 'once') break; } else remember(rule.id);
       }
     }
   }
@@ -97,7 +104,7 @@ export function createAlerts({ store, clock, live, scans, symbols, mine = () => 
     for (const rule of rules) {
       if (!rule.on || rule.scope !== 'scan') continue;
       const result = results.find(item => item.scan.id === rule.target);
-      for (const row of result?.fresh ?? []) { if (!mayFire(store.doc('alert', rule.id) ?? rule, row.key)) break; fire(store.doc('alert', rule.id) ?? rule, row.key, `, new in "${result.scan.name}"`); if (rule.repeat !== 'every') break; }
+      for (const row of result?.fresh ?? []) { if (!mayFire(now(rule.id) ?? rule, row.key)) break; fire(now(rule.id) ?? rule, row.key, `, new in "${result.scan.name}"`); if (rule.repeat !== 'every') break; }
     }
   }
   /** Called with headlines that were not there before. Every word of the target must be in the headline. */
@@ -107,7 +114,7 @@ export function createAlerts({ store, clock, live, scans, symbols, mine = () => 
       const words = rule.target.toLowerCase().split(/\s+/).filter(Boolean);
       for (const row of rows) {
         if (rule.official && !/official/.test(row.topics)) continue;
-        const text = row.title.toLowerCase(), own = store.doc('alert', rule.id) ?? rule;
+        const text = row.title.toLowerCase(), own = now(rule.id) ?? rule;
         if (!words.every(word => text.includes(word)) || !mayFire(own, 'news')) continue;
         send(own, null, rule.name || `News: ${rule.target}`, `${row.title} (${row.source})`);
         if (rule.repeat !== 'every') break;
@@ -118,7 +125,7 @@ export function createAlerts({ store, clock, live, scans, symbols, mine = () => 
   function onIpos(issues) {
     for (const rule of rules) {
       if (!rule.on || rule.scope !== 'ipo') continue;
-      const mine = issues.filter(issue => rule.target === 'all' || String(issue.id) === rule.target), own = store.doc('alert', rule.id) ?? rule;
+      const mine = issues.filter(issue => rule.target === 'all' || String(issue.id) === rule.target), own = now(rule.id) ?? rule;
       if (mine.length && (!own.fired || istDate(own.fired) !== clock.today())) send({ ...own, repeat: rule.target === 'all' ? own.repeat : 'once' }, null, rule.name || 'An IPO closes today', mine.map(issue => issue.name ?? issue.symbol).join(', ') + (mine.length > 1 ? ' close today' : ' closes today'));
     }
   }
