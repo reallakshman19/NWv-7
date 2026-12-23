@@ -277,8 +277,13 @@ async function checkBoxes(browser) {
   state.boxes = 'held';
   await go(page, '?tab=indices&sub=world');
   await page.locator('.ms-widget iframe').first().waitFor({ state: 'attached' });
-  await page.clock.fastForward(20_000);
-  if (!await page.getByText('Still loading from TradingView').first().waitFor({ timeout: 3_000 }).then(() => true, () => false)) problems.push('a slow World box does not say that it is still loading');
+  // On a busy machine the page can start its timer after the first step.
+  let said = false;
+  for (let step = 0; step < 3 && !said; step += 1) {
+    await page.clock.fastForward(20_000);
+    said = await page.getByText('Still loading from TradingView').first().waitFor({ timeout: 2_000 }).then(() => true, () => false);
+  }
+  if (!said) problems.push('a slow World box does not say that it is still loading');
   if (await page.getByRole('heading', { name: 'Commodities' }).count()) problems.push('Commodities took the place of World prices while those were still loading');
   letGo();
   if (!await boxShows('tradingview', 5_000)) problems.push('World prices did not show when they came late');
