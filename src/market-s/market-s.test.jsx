@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Addresses, words, charts and the provider box. No network: frames never load in this test. */
 import React from 'react';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exchangeState } from './refresh/exchangeClock.js';
 import { mapOldMarketAddress, marketSPath, marketSSearch, parseMarketSAddress, MARKET_S_TABS } from './registry.js';
@@ -10,7 +10,7 @@ import { MarketSContext } from './ui/context.js';
 import { directionOf, formatChange, formatDay, formatNumber, formatWhen, isLive } from './ui/format.js';
 import { cleanList } from './ui/lists.js';
 import { summarizeStatus } from './ui/statusText.js';
-import { createSlots, setWidgetsAllowed } from './ui/widgetState.js';
+import { createSlots, isSlow, setWidgetsAllowed } from './ui/widgetState.js';
 import { WidgetBox } from './ui/WidgetBox.jsx';
 import { bseSymbol, plenitude, tradingView, trendlyne } from './data/widgets.js';
 
@@ -126,7 +126,7 @@ describe('provider boxes', () => {
         observe() {} disconnect() {}
       };
     });
-    afterEach(() => { cleanup(); vi.useRealTimers(); act(() => setWidgetsAllowed(true)); });
+    afterEach(() => { cleanup(); vi.useRealTimers(); act(() => setWidgetsAllowed(true)); localStorage.clear(); });
     const first = plenitude('indices', { list: 'nifty-50' }, 'light', 300), second = tradingView('single-quote', { symbol: 'BSE:SENSEX' }, 'light', 200);
     const show = () => render(<MarketSContext.Provider value={{ now: NOW, refreshCount: 0 }}><WidgetBox title="NIFTY" sources={[first, second]} /></MarketSContext.Provider>);
     const frame = () => document.querySelector('iframe');
@@ -149,6 +149,42 @@ describe('provider boxes', () => {
       expect(frame().src).toBe(first.src);
       expect(frame().getAttribute('aria-hidden')).toBeNull();
       expect(document.querySelector('.ms-frames').style.height).toBe('412px');
+    });
+    const frames = () => [...document.querySelectorAll('iframe')], sources = () => frames().map(item => item.src);
+    const visible = () => frames().filter(item => !item.hasAttribute('data-waiting')).map(item => item.src);
+    const draw = item => act(() => window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.plenitude.co.in', source: item.contentWindow, data: { source: 'plenitude-embed', type: 'resize', height: 412 } })));
+    const pass = ms => act(() => vi.advanceTimersByTime(ms));
+    it('starts the second source after 3 seconds, shows it, and still lets the first one take over', () => {
+      show(); near(true);
+      pass(2_900); expect(sources()).toEqual([first.src]);
+      pass(200); expect(sources()).toEqual([first.src, second.src]); expect(visible()).toEqual([]);
+      const kept = frames();
+      act(() => { fireEvent.load(frames()[1]); }); pass(1);
+      expect(visible()).toEqual([second.src]); expect(frames()).toEqual(kept);
+      expect(screen.getByText(/Plenitude is still loading/)).toBeTruthy();
+      pass(4_000); draw(frames()[0]); pass(1);
+      expect(sources()).toEqual([first.src]); expect(frames()[0]).toBe(kept[0]); expect(visible()).toEqual([first.src]);
+      expect(isSlow(first.sourceId)).toBe(false);
+    });
+    it('keeps the second source when the first never draws, says why, and starts both at once next time', () => {
+      show(); near(true); pass(3_100);
+      const kept = frames()[1]; act(() => { fireEvent.load(kept); }); pass(10_000);
+      expect(frames()).toEqual([kept]); expect(visible()).toEqual([second.src]); expect(screen.getByText(/because Plenitude did not answer/)).toBeTruthy();
+      expect(isSlow(first.sourceId)).toBe(true);
+      cleanup(); show(); near(true); pass(1);
+      expect(sources()).toEqual([first.src, second.src]); expect(document.querySelector('.ms-frames').style.getPropertyValue('--ms-phone')).toBe('200px');
+      draw(frames()[0]); pass(1);
+      expect(visible()).toEqual([first.src]); expect(isSlow(first.sourceId)).toBe(false);
+    });
+    it('reloads one box alone, and keeps its picture until the new one is there', () => {
+      show(); near(true); draw(frames()[0]); pass(1);
+      const old = frames()[0]; fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+      expect(frames()).toHaveLength(2); expect(old.hasAttribute('data-waiting')).toBe(false);
+      pass(4_000); expect(sources()).toEqual([first.src, first.src]);
+      pass(9_000); expect(frames()).toEqual([old]); expect(screen.getByText(/loaded \d/)).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Try another source' }));
+      expect(sources()).toEqual([first.src, second.src]); act(() => { fireEvent.load(frames()[1]); }); pass(1_600);
+      expect(sources()).toEqual([second.src]); expect(screen.queryByText(/did not answer/)).toBeNull();
     });
     it('ignores a message from any other page', () => {
       show();

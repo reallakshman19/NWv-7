@@ -20,7 +20,7 @@ function PriceBox({ symbol }) {
   const { theme } = useMarketS();
   return <WidgetBox key={symbol} title={`${symbol}, NSE`} links={[['NSE page', getNseQuoteUrl(symbol)]]} sources={[
     plenitude('stock', { symbol }, theme, 480, 410),
-    priceChart(symbol, bseSymbol(symbol), theme, 320),
+    { ...priceChart(symbol, bseSymbol(symbol), theme, 320), title: `${symbol}, BSE`, note: 'Blank for a stock listed only on NSE.' },
   ]} note="Can run an hour or two behind. The box shows its own time." />;
 }
 
