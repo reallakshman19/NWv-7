@@ -40,7 +40,8 @@ describe('story grouping on hand-labelled web searches', () => {
     ['karnataka', 0.9, 0.65], ['kerala', 0.9, 0.65], ['apple-iphone', 0.9, 0.5], ['mumbai', 0.9, 0.45], ['tata-motors', 0.95, 0.85], ['virat-kohli', 0.92, 0.7],
     ['samsung', 0.92, 0.5], ['liverpool', 0.95, 0.64], ['oneplus', 0.95, 0.95], ['xiaomi', 0.95, 0.8], ['realme', 0.9, 0.85], ['vivo', 0.95, 0.95],
     ['oppo', 0.95, 0.64], ['motorola', 0.95, 0.48], ['honor-phone', 0.95, 0.6], ['manchester-city', 0.95, 0.8],
-    ['zomato', 0.95, 0.95], ['amazon', 0.95, 0.75], ['hyderabad', 0.95, 0.55], ['hardik-pandya', 0.95, 0.5], ['google-pixel', 0.95, 0.8], ['jio', 0.95, 0.8], ['infosys', 0.95, 0.88]])('%s: holds its measured level', (id, right, found) => {
+    ['zomato', 0.95, 0.95], ['amazon', 0.95, 0.75], ['hyderabad', 0.95, 0.55], ['hardik-pandya', 0.95, 0.5], ['google-pixel', 0.95, 0.8], ['jio', 0.95, 0.8], ['infosys', 0.95, 0.88],
+    ['kolkata', 0.75, 0.78], ['nvidia', 0.7, 0.35], ['mahindra', 0.95, 0.82], ['infinix', 0.95, 0.95], ['chennai', 0.95, 0.95], ['boeing', 0.72, 0.72]])('%s: holds its measured level', (id, right, found) => {
     const score = pairScore([], [hard.topics[id]]);
     expect(score.precision).toBeGreaterThanOrEqual(right);
     expect(score.recall).toBeGreaterThanOrEqual(found);
@@ -114,6 +115,33 @@ describe('story grouping on hand-labelled web searches', () => {
     const { facts } = __storyGroupingInternalsForTest;
     expect(facts('Boeing 787 crash report may never be made public').preview).toBe('');
     expect(facts('Honor X90 may launch with a bigger battery').preview).toBe('tip');
+  });
+  it('keeps other kinds of report on one subject apart from its news', () => {
+    const apart = (query, ...titles) => expect(together(titles.map(title => [title]), query)).toEqual(titles.map(() => 1));
+    // A review, a teaser, a guide and a full player list.
+    apart('Infinix', 'Infinix HOT 70 Pro 5G starts at Php 13,999', 'Infinix HOT 70 Pro 5G Review: Capable Phone with More Personality');
+    apart('Mahindra', 'Mahindra Names Its Flagship Electric SUV Beacon, Unveil On January 11', 'New Mahindra Beacon Electric SUV Teased - Premium Flagship Over 4.7m, Launch 11 Jan 2027');
+    apart('Mahindra', 'Mahindra Beacon is the name of the all-new flagship electric SUV', 'Mahindra Beacon: All You Need To Know About The Upcoming Electric SUV');
+    apart('Kolkata', 'Ben Stokes named captain of Kolkata Knight Riders for 2027 IPL season', 'Kolkata Knight Riders IPL 2027: full players list with prices, Ben Stokes named captain');
+    // "Here's all you need to know" at the end of launch news is still launch news.
+    expect(together([['OnePlus Turbo 7 Pro launched in China: Here\'s all you need to know'], ['OnePlus Turbo 7 Pro launched in China with cooling fan']], 'OnePlus')).toEqual([2]);
+  });
+  it('keeps the steps around one event apart', () => {
+    const apart = (query, ...titles) => expect(together(titles.map(title => [title]), query)).toEqual(titles.map(() => 1));
+    apart('SpaceX', 'SpaceX scrubs Starship Flight 16 launch from Texas pad', 'SpaceX completes Starship Flight 16 launch from Texas pad');
+    apart('Nvidia', 'US House passes bill to restrict AI chip exports to China', 'China vows measures against US laws to restrict AI chip exports');
+    apart('Nvidia', 'US House passes AI chip export control bill', 'US Senate passes AI chip export control bill');
+    apart('Kolkata', "Bomb threat ahead of Diljit Dosanjh's Salt Lake concert in Kolkata", "Late-night metro trains for Diljit Dosanjh's Salt Lake concert in Kolkata");
+  });
+  it('tells apart two companies doing the same thing, unless a headline names both', () => {
+    expect(together([['Emirates drops Boeing 777-9 from 2027 schedule'], ['Lufthansa drops Boeing 777-9 from 2027 schedule']], 'Boeing')).toEqual([1, 1]);
+    expect(together([['Emirates drops Boeing 777-9 from 2027 schedule'], ['Lufthansa drops Boeing 777-9 from 2027 schedule after Emirates']], 'Boeing')).toEqual([2]);
+  });
+  it('never joins price pages, used-car adverts or headlines cut from one template', () => {
+    const apart = (query, ...titles) => expect(together(titles.map(title => [title]), query)).toEqual(titles.map(() => 1));
+    apart('Royal Enfield', 'Royal Enfield Hunter 350 price in Tirunelveli - December 2026 on road price of Hunter 350', 'Royal Enfield Hunter 350 price in Mayurbhanj - December 2026 on road price of Hunter 350');
+    apart('Toyota', 'Second Hand 2024 Toyota Urban Cruiser Hyryder V AT NeoDrive for sale at Rs. 14,95,000 in Mumbai.', 'Second Hand 2024 Toyota Urban Cruiser Hyryder V AT NeoDrive for sale at Rs. 15,56,740 in Delhi.');
+    apart('Bayern Munich', 'Harry Kane’s Bayern Munich contract: Years, money, analysis', 'Jamal Musiala’s Bayern Munich contract: Years, money, analysis');
   });
   it('gathers one launch however each headline describes it', () => {
     expect(together([['OnePlus Turbo 7 Pro gaming phone debuts in China'], ['OnePlus launches Turbo 7 Pro with a cooling fan and 9,000mAh battery'], ['OnePlus Turbo 7 is official with a 185Hz display']], 'OnePlus')).toEqual([3]);
