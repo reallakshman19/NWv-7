@@ -14,7 +14,7 @@ const routes=[
  ['/','main.main-content',null],
  ['/weather','.weather-page',null],
  ['/up-ahead','.up-ahead-page',null],
- ['/market-s','.ms','Market_S'],
+ ['/market-s','.ms','Quick Market info'],
  ['/insight','.modern-container',null],
  ['/newspaper','.mode-newspaper',null],
  ['/following','.following-page__content','Following'],

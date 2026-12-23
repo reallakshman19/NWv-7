@@ -32,6 +32,7 @@ const VIEWS = [
   ['status', '?status=1'],
 ];
 /** Old address after #/markets or #/market-new, and where it must land. */
+const OLD_ADDRESSES = ['#/markets', '#/market-new', '#/market-old', '#/market-classic'];
 const OLD_LINKS = [
   ['', '/market-s'], ['?view=overview', '/market-s'], ['?view=overview&preview=today', '/market-s'], ['?view=nonsense', '/market-s'],
   ['?view=indices', '/market-s?tab=indices'], ['?view=indices&key=nifty-50', '/market-s?tab=indices'],
@@ -276,8 +277,13 @@ async function checkBoxes(browser) {
   state.boxes = 'held';
   await go(page, '?tab=indices&sub=world');
   await page.locator('.ms-widget iframe').first().waitFor({ state: 'attached' });
-  await page.clock.fastForward(20_000);
-  if (!await page.getByText('Still loading from TradingView').first().waitFor({ timeout: 3_000 }).then(() => true, () => false)) problems.push('a slow World box does not say that it is still loading');
+  // On a busy machine the page can start its timer after the first step.
+  let said = false;
+  for (let step = 0; step < 3 && !said; step += 1) {
+    await page.clock.fastForward(20_000);
+    said = await page.getByText('Still loading from TradingView').first().waitFor({ timeout: 2_000 }).then(() => true, () => false);
+  }
+  if (!said) problems.push('a slow World box does not say that it is still loading');
   if (await page.getByRole('heading', { name: 'Commodities' }).count()) problems.push('Commodities took the place of World prices while those were still loading');
   letGo();
   if (!await boxShows('tradingview', 5_000)) problems.push('World prices did not show when they came late');
@@ -322,7 +328,7 @@ async function checkLinks(browser) {
   const move = hash => page.evaluate(value => { location.hash = value; }, hash);
   await page.goto(BASE + '#/more', { waitUntil: 'domcontentloaded' });
   await page.getByRole('heading', { name: 'More', exact: true }).waitFor();
-  for (const old of ['#/markets', '#/market-new']) for (const [search, target] of OLD_LINKS) {
+  for (const old of OLD_ADDRESSES) for (const [search, target] of OLD_LINKS) {
     await move(old + search);
     try {
       await page.waitForFunction(value => location.hash === value, '#' + target, { timeout: 10_000 });
@@ -338,12 +344,6 @@ async function checkLinks(browser) {
   await settled(page);
   await page.goBack();
   await page.getByRole('heading', { name: 'More', exact: true }).waitFor({ timeout: 10_000 }).catch(() => problems.push('Back from a redirected link did not leave Market_S'));
-  // The old pages themselves stay reachable for their report tools.
-  for (const [hash, selector] of [['#/market-old?view=reports', '.market-new'], ['#/market-classic', '#market-workspace']]) {
-    await move(hash);
-    await page.locator(selector).first().waitFor({ timeout: 20_000 }).catch(() => problems.push(`${hash} did not open`));
-    if (await page.evaluate(() => location.hash.split('?')[0]) !== hash.split('?')[0]) problems.push(`${hash} was redirected`);
-  }
   if (errors.length) problems.push(`links: ${[...new Set(errors)].slice(0, 3).join(' | ')}`);
   await context.close();
   return problems;
@@ -369,7 +369,7 @@ try {
   await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) problems.push(...await run(queue.shift())); }));
   for (const problem of problems) console.error('FAIL ' + problem);
   assert.equal(problems.length, 0, `${problems.length} problems`);
-  console.log(`Market_S browser check passed: ${VIEWS.length} views at ${SIZES.length} sizes, 5 kinds of source failure, provider boxes, ${OLD_LINKS.length * 2} old links.`);
+  console.log(`Market_S browser check passed: ${VIEWS.length} views at ${SIZES.length} sizes, 5 kinds of source failure, provider boxes, ${OLD_LINKS.length * OLD_ADDRESSES.length} old links.`);
 } finally {
   await browser?.close();
   server.kill();
