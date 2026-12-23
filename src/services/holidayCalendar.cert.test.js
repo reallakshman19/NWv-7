@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LOCAL_HOLIDAYS, HOLIDAY_SOURCES } from '../data/holidays/localHolidays2026_2027.js';
-import { getHolidayCalendarItems } from './holidayCalendar.js';
+import { getHolidayCalendarItems, isHolidayPlace, mergeSharedHolidays, unpublishedHolidayLists } from './holidayCalendar.js';
+import { UP_AHEAD_CITIES, findPlace } from './upAheadPlaces.js';
+import { holidayOffice } from './holidayOffices.js';
+import rbi from '../data/holidays/rbiHolidays.json';
+import { mergeUpAheadItems } from './upAheadLifecycle.js';
 import { fetchStaticUpAheadData, fetchLiveUpAheadData, isUpAheadDataFresh, saveToCache, sanitizeUpAheadData, loadFromCache } from './upAheadService.js';
 import { getUpAheadPlannerSuggestions } from './upAheadPlannerSuggestions.js';
 import { fetchIntelligentUpAheadData } from './intelligentUpAheadFetcher.js';
@@ -180,5 +184,38 @@ describe('one-time Chennai / Muscat 2026–2027 holiday calendar', () => {
       affectedLocations: ['Muscat'], affectedScope: 'city' };
     const data = sanitizeUpAheadData({ ...published, items: [{ ...published.items[0], ...metadata }] });
     expect(data.sections.movies[0]).toMatchObject(metadata);
+  });
+});
+
+describe('state holiday lists from the Reserve Bank of India', () => {
+  const MORNING = Date.parse('2026-12-22T06:00:00Z');
+  it('covers every Indian city that is not in Tamil Nadu', () => {
+    for (const city of UP_AHEAD_CITIES.filter(row => row.country === 'India' && row.state !== 'Tamil Nadu')) {
+      expect(rbi.offices[holidayOffice(findPlace(city.name))]?.['2026']?.length, city.name).toBeGreaterThan(10);
+    }
+    expect(holidayOffice(findPlace('Chennai'))).toBeNull();
+    expect(holidayOffice(findPlace('Muscat'))).toBeNull();
+  });
+  it('gives each state its own days, with RBI’s wording and credit', () => {
+    const items = getHolidayCalendarItems(['Mumbai'], MORNING);
+    const shivaji = items.find(item => item.date === '2027-02-19');
+    expect(shivaji).toMatchObject({ holidayKinds: ['bank', 'festival'], source: 'Reserve Bank of India', plannerEligible: true });
+    expect(shivaji.description).toContain('Bank holiday in Maharashtra');
+    expect(items.find(item => item.date === '2027-01-26').holidayKinds).toEqual(['public', 'bank']);
+    expect(getHolidayCalendarItems(['Bangalore'], MORNING).some(item => item.date === '2027-02-19')).toBe(false);
+    expect(isHolidayPlace(shivaji, ['Pune'])).toBe(true);
+    expect(isHolidayPlace(shivaji, ['Nagpur', 'Chennai'])).toBe(false);
+  });
+  it('shows a day shared by several states once and keeps different days apart', () => {
+    const items = mergeUpAheadItems(getHolidayCalendarItems(['Chennai', 'Mumbai', 'Bangalore'], MORNING));
+    const cards = mergeSharedHolidays(items).filter(item => item.date === '2027-01-26');
+    expect(items.filter(item => item.date === '2027-01-26')).toHaveLength(3);
+    expect(cards).toHaveLength(1);
+    expect(cards[0].description).toMatch(/Also listed for .*Karnataka/);
+    expect(cards[0].description).toMatch(/Also listed for .*Maharashtra/);
+  });
+  it('names the places whose next list is not published', () => {
+    expect(unpublishedHolidayLists(['Chennai', 'Mumbai', 'Chandigarh', 'Bhopal'], MORNING)).toEqual([{ year: 2027, places: ['Chandigarh', 'Bhopal'] }]);
+    expect(unpublishedHolidayLists(['Chennai', 'Muscat'], MORNING)).toEqual([]);
   });
 });

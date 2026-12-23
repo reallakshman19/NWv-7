@@ -247,8 +247,17 @@ function readPlanState() {
   };
 }
 
+// Filters only choose what is shown. A changed filter must not download the
+// feed again or rebuild every tab, so they are left out of the feed's settings.
+function useFeedSettings(settings) {
+  const { filters: _filters, offers: _offers, ...upAhead } = settings?.upAhead || DEFAULT_UPAHEAD_SETTINGS;
+  const key = JSON.stringify({ ...settings, upAhead, lastUpdated: undefined });
+  return useMemo(() => JSON.parse(key), [key]);
+}
+
 export function useUpAheadPageViewModel() {
   const { settings, updateSettings } = useSettings();
+  const feedSettings = useFeedSettings(settings);
   const { toggleWatchlist, isWatched, watchlistError } = useWatchlist();
 
   const [data, setData] = useState(null);
@@ -273,7 +282,7 @@ export function useUpAheadPageViewModel() {
   const upAheadSettings = settings?.upAhead || DEFAULT_UPAHEAD_SETTINGS;
 
   const showRetained = useCallback(() => {
-    const cached = loadFromCache(upAheadSettings);
+    const cached = loadFromCache(feedSettings.upAhead);
     // With no stored copy the cache answers with the bundled holiday calendar.
     // That must not replace the real cards already on screen.
     const calendarOnly = cached?.auditSummary?.fallback === 'festival_calendar';
@@ -281,7 +290,7 @@ export function useUpAheadPageViewModel() {
     lastData.current = retained;
     setData(retained);
     return retained;
-  }, [upAheadSettings]);
+  }, [feedSettings]);
 
   const loadData = useCallback(async ({ forceRefresh = false, publicationChanged = false } = {}) => {
     const request = ++latestLoad.current;
@@ -296,7 +305,7 @@ export function useUpAheadPageViewModel() {
         forceRefresh,
         publicationChanged,
         fallbackData: retained,
-        settings,
+        settings: feedSettings,
       });
       if (request !== latestLoad.current) {finish({outcome:'superseded',reasonCodes:['APP-10']});return;}
       finish(envelopeReceipt(nextEnvelope));
@@ -324,7 +333,7 @@ export function useUpAheadPageViewModel() {
         setLoading(false);
       }
     }
-  }, [settings, showRetained]);
+  }, [feedSettings, showRetained]);
 
   const { pullDistance } = usePullToRefresh(() => (
     loadData({ forceRefresh: true })
@@ -428,9 +437,9 @@ export function useUpAheadPageViewModel() {
   const visibleProjection = useMemo(() => (
     getVisibleUpAheadProjection({
       data,
-      settings,
+      settings: feedSettings,
     })
-  ), [data, settings]);
+  ), [data, feedSettings]);
 
   const suggestedItems = useMemo(() => (
     visibleProjection.suggestedItems.filter(item => (

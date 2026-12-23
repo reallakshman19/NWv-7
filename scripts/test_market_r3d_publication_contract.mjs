@@ -48,6 +48,18 @@ test('R3D-S02 a legacy Yahoo FX file is rejected at the publication boundary', (
       'UNREVIEWED_FINANCIAL_PUBLIC_ASSET:archive/market_snapshot.json'
     ));
     fs.rmSync(archivedQuote);
+    // Every Up Ahead city file must pass; a quote file under a city's name must not.
+    const cities = path.join(root, 'data', 'up_ahead');
+    fs.mkdirSync(cities);
+    const { cities: places } = JSON.parse(fs.readFileSync('src/config/upAheadPlaces.json', 'utf8'));
+    for (const id of places.map(({ name }) => name.toLowerCase().replaceAll(' ', '-'))) {
+      fs.writeFileSync(path.join(cities, `${id}.json`), JSON.stringify({ place: id, items: [{ title: 'Fixture', category: 'events' }] }));
+    }
+    assert.ok(fs.existsSync(path.join(cities, 'navi-mumbai.json')));
+    assert.deepEqual(auditMarketPublicationRoot(root).errors, []);
+    fs.writeFileSync(path.join(cities, 'navi-mumbai.json'), JSON.stringify({ place: 'navi-mumbai', items: [{ symbol: 'X', nav: 9 }] }));
+    assert.ok(auditMarketPublicationRoot(root).errors.includes('UNREVIEWED_FINANCIAL_PUBLIC_ASSET:up_ahead/navi-mumbai.json'));
+    fs.rmSync(cities, { recursive: true });
     assert.deepEqual(auditMarketPublicationRoot(root).errors, []);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
