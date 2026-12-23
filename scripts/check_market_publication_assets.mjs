@@ -143,7 +143,8 @@ export function auditMarketPublicationRoot(root, { required = true } = {}) {
   for (const name of forbiddenAssetNames) errors.push('FORBIDDEN_PUBLIC_FX_ASSET:' + name);
   // A new financial JSON filename must undergo its own licensing and data
   // contract review; otherwise a renamed exporter bypasses fixed-file checks.
-  const financialNames = /(?:market|fx|forex|nav|fund|equity|stocks?|indices|quotes?|bhavcopy|^nse|^bse|^yahoo)/i;
+  // "nav" is net asset value; the city of Navi Mumbai is the one exception.
+  const financialNames = /(?:market|fx|forex|nav(?!i-mumbai\b)|fund|equity|stocks?|indices|quotes?|bhavcopy|^nse|^bse|^yahoo)/i;
   for (const name of files) {
     if (name.split('/').some(part => financialNames.test(part)) && !QUOTE_FREE_ASSETS.includes(name) &&
         name !== ECONOMY_NEWS_ASSET && !forbiddenAssetNames.includes(name)) {
