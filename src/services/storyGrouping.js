@@ -105,10 +105,25 @@ const sameSide = (a, b) => a.some(one => b.some(two => sameWord(one, two)));
 const sameMatch = ([a, b], [c, d]) => (sameSide(a, c) && sameSide(b, d)) || (sameSide(a, d) && sameSide(b, c));
 
 const SCORE = /\b\d{1,2}\s?-\s?\d{1,2}\b(?!-)/;
-const BEFORE_MATCH = /\b(?:preview|prediction|line[- ]?ups?|team news|(?:how|where) to watch|playing xi|possible xi|starting xi|live stream(?:ing)?|probable|squad|to face|prepares?|expected to|aim(?:s|ing)|looks? to)\b/i;
-const AFTER_MATCH = /\b(?:ratings?|rated|highlights|match report|^report|takeaways|reaction|player stats|game analysis|beat|beats|thrash(?:es)?|cruise|victory|win over|winning|down|deadlock|draws?|held|defeat(?:ed|s)?|scores?|brace|double)\b/i;
-const phaseOf = text => (SCORE.test(text) ? 'after' : BEFORE_MATCH.test(text) ? 'before' : AFTER_MATCH.test(text) ? 'after' : '');
+const BEFORE_MATCH = /\b(?:preview|prediction|line[- ]?ups?|team news|(?:how|where) to watch|playing xi|possible xi|starting xi|live stream(?:ing)?|probable|to face|prepares?|expected to|aim(?:s|ing)|looks? to)\b/i;
+const AFTER_MATCH = /\b(?:ratings?|rated|highlights|match report|^report|takeaways|reaction|player stats|game analysis|beat|beats|thrash(?:es)?|cruise|victory|win over|winning|down|deadlock|draws?|held(?! (?:for|over|in|by|after)\b)|defeat(?:ed|s)?|scores?|brace|double)\b/i;
+const SQUAD_NEWS = /\bsquad\b/i;
+const phaseOf = text => (SCORE.test(text) ? 'after' : SQUAD_NEWS.test(text) && !/line[- ]?ups?|\bxi\b/i.test(text) ? 'squad' : BEFORE_MATCH.test(text) ? 'before' : AFTER_MATCH.test(text) ? 'after' : '');
 const squadOf = text => (/\b(?:women|wsl|ladies)\b/i.test(text) ? 'women' : /\b(?:youth|u-?\d\ds?)\b/i.test(text) ? 'youth' : '');
+
+/** "IndiGo shares fall 4%" is the market's reaction, not the news it reacts to. */
+const MARKET_MOVE = /\b(?:shares?|stocks?|scrip)\b(?:\s+price)?.{0,14}\b(?:falls?|fell|falling|slid(?:es?|ing)?|slump(?:s|ed)?|sinks?|tanks?|plung(?:es?|ed)|drops?|down|declin(?:es?|ed)|ris(?:es?|ing)|rose|surg(?:es?|ed)|jump(?:s|ed)?|soar(?:s|ed)?|gains?|rall(?:y|ies|ied)|climb(?:s|ed)?|up|pressure)\b|\b(?:slides?|sinks|tanks|plunges|slips)\s+(?:on|after|\d)/i;
+
+// Selling a stake is itself market news, so it may sit with the fall it caused.
+const STAKE_SALE = /\b(?:block deals?|bulk deals?|stake|offloads?|sells?|sold|equity)\b/i;
+
+/** True or false, or null when the price move is only a side note ("signs plant deal; shares down 2%"). */
+function marketMove(text) {
+  if (STAKE_SALE.test(text)) return null;
+  const at = text.search(MARKET_MOVE);
+  if (at < 0) return false;
+  return /[;|]/.test(text.slice(0, at)) ? null : true;
+}
 
 /** Facts that make two similar headlines different stories. */
 function facts(title, topic = new Set()) {
@@ -123,20 +138,53 @@ function facts(title, topic = new Set()) {
     ordinals: matchAll(text, /\b\d+(?:st|nd|rd|th)\s+(?:odi|t20i?|test|match|phase|round|edition|quarter)\b|\b(?:first|second|third|fourth|fifth)\s+(?:odi|t20i?|test|phase|round)\b|\bday\s+\d+\b|\bq[1-4]\b/gi),
     sides: OPPOSITES.map(([left, right]) => [left.test(text), right.test(text)]),
     negated: NEGATED.test(text),
+    market: marketMove(text),
     appointee: appointee(text),
   };
 }
+
+const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*';
+const FULL_DATE = new RegExp(`\\b(?:(\\d{1,2}) (${MONTH})|(${MONTH}) (\\d{1,2})),? 20\\d\\d\\b`, 'gi');
+const NUMBERED = /\b([a-z]{0,2}[A-Z][A-Za-z]*)[ -]?(\d+(?:\.\d+)*)(?![\d,]|\s?(?:%|crore|lakh|million|billion))/g;
+const NOT_A_SERIES = new RegExp(`^(?:${MONTH}|rs|inr|usd|magnitude|top|over|in|for|to|by|at|of|under|day|after|only)$`, 'i');
+
+/**
+ * "iOS 27.3" and "iOS 27.4", lottery draws "BT-85" and "SM-86", two dated
+ * fixtures: headlines cut from one template, each about its own item.
+ */
+function numberSeries(all) {
+  const plain = new Set(all.flatMap(fact => fact.text.match(/\b[a-z]+\b/g) || []));
+  const seen = new Map();
+  for (const fact of all) {
+    fact.series = new Map();
+    for (const [, name, number] of fact.text.matchAll(NUMBERED)) {
+      const key = name.toLowerCase();
+      if (NOT_A_SERIES.test(key) || plain.has(key)) continue;
+      fact.series.set(key, (fact.series.get(key) || new Set()).add(number));
+      seen.set(key, (seen.get(key) || new Set()).add(number));
+    }
+    fact.dates = new Set([...fact.text.matchAll(FULL_DATE)].map(([, day, month, other, date]) => `${Number(day || date)} ${(month || other).slice(0, 3).toLowerCase()}`));
+    // A draw number names one item outright, whatever letters come first.
+    fact.codes = new Set([...matchAll(fact.text, /\b[A-Z]{2}[- ]\d{2,3}\b/g)].map(code => code.replace(' ', '-')));
+  }
+  for (const fact of all) for (const key of fact.series.keys()) if (seen.get(key).size < 2) fact.series.delete(key);
+  return all;
+}
+
+const otherItem = (a, b) => Boolean(a.series && b.series) && (disjoint(a.dates, b.dates) || disjoint(a.codes, b.codes)
+  || [...a.series].some(([key, numbers]) => b.series.has(key) && disjoint(numbers, b.series.get(key))));
 
 const otherMatch = (a, b) => a.matches.length > 0 && b.matches.length > 0 && !a.matches.some(one => b.matches.some(two => sameMatch(one, two)));
 const sameCoverage = (a, b) => a.phase && a.phase === b.phase && a.squad === b.squad && a.ordinals.size === b.ordinals.size
   && a.matches.length > 0 && b.matches.length > 0 && !otherMatch(a, b);
 
 function conflicts(a, b) {
-  if (disjoint(a.scores, b.scores) || otherMatch(a, b) || disjoint(a.ordinals, b.ordinals)) return true;
+  if (otherItem(a, b) || disjoint(a.scores, b.scores) || otherMatch(a, b) || disjoint(a.ordinals, b.ordinals)) return true;
   // The women's match is not the men's.
   if (a.squad !== b.squad && a.phase && b.phase && a.matches.length && b.matches.length) return true;
   // Line-ups and results of one match are read at different times.
   if (a.phase && b.phase && a.phase !== b.phase && a.matches.length && b.matches.length) return true;
+  if (a.market !== null && b.market !== null && a.market !== b.market) return true;
   // The same job title at two teams, given to two people.
   if (disjoint(a.appointee, b.appointee)) return true;
   return a.sides.some(([left, right], index) => {
@@ -212,8 +260,28 @@ function spellings(titles) {
   };
 }
 
+/** "Pakistan Super League" beside "PSL" is one name written two ways. */
+function shortenNames(titles) {
+  const short = new Set(titles.flatMap(title => title.match(/\b[A-Z]{3,5}\b/g) || []));
+  const LONG = /\b[A-Z][a-z]+(?:\s+(?:of|and|for|the)\b)?(?:\s+[A-Z][a-z]+){2,4}\b/g;
+  const names = new Map();
+  for (const title of titles) {
+    for (const [phrase] of title.matchAll(LONG)) {
+      const words = phrase.split(/\s+/);
+      for (let from = 0; from < words.length; from += 1) {
+        for (let to = from + 3; to <= words.length; to += 1) {
+          const part = words.slice(from, to);
+          const letters = part.filter(word => /^[A-Z]/.test(word)).map(word => word[0]).join('');
+          if (short.has(letters)) names.set(part.join(' '), letters);
+        }
+      }
+    }
+  }
+  return titles.map(title => [...names].reduce((text, [long, letters]) => text.split(long).join(letters), title));
+}
+
 function vectorise(reports, ignored) {
-  const full = reports.map(report => longNames(report.title));
+  const full = shortenNames(reports.map(report => longNames(report.title)));
   const spell = spellings(full);
   const titles = full.map(title => storyWords(title).flatMap(spell).filter(word => !ignored.has(word)));
   const owner = subjects(titles);
@@ -248,7 +316,7 @@ function vectorise(reports, ignored) {
   });
 }
 
-const OPTIONS = { rarityCap: 2.4, threshold: 0.29, mixedThreshold: 0.3, sameSource: 0.5, gapHours: 240, minShared: 2, pairWeight: 0.25,
+const OPTIONS = { rarityCap: 2.4, threshold: 0.31, mixedThreshold: 0.3, sameSource: 0.5, gapHours: 240, minShared: 2, pairWeight: 0.25,
   coreSize: 3,
   // One topic's search results share a subject; a mixed page needs stronger proof.
   coreTopic: { share: 0.15, match: 0.3 }, coreMixed: { share: 0.25, match: 0.6 }, coreHits: 3, coreHours: 96, matchHours: 36,
@@ -367,7 +435,8 @@ export function groupStoryReports(reports, { ignoreWords = [], threshold = ignor
   if (list.length < 2) return list.map(report => [report]);
   const ignored = new Set(ignoreWords.map(longNames).flatMap(storyWords));
   const topic = new Set(ignoreWords.length === 1 ? plainLetters(longNames(ignoreWords[0])).toLowerCase().split(/\s+/).filter(word => word && word !== 'fc') : []);
-  const known = nameOpponents(list.map(report => facts(String(report.title), topic)));
+  const named = nameOpponents(list.map(report => facts(String(report.title), topic)));
+  const known = ignored.size ? numberSeries(named) : named;
   let clusters = vectorise(list, ignored).map((vector, index) => {
     const at = Number(list[index].publishedAt) || 0;
     return { members: [index], vector, norm: norm(vector), from: at, to: at, sources: new Set([String(list[index].source || '').toLowerCase()]), facts: [known[index]], titles: [vector.titleTerms] };
