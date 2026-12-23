@@ -38,16 +38,43 @@ async function check(name, options, theme) {
   const text = async () => (await page.locator('.ua-tab-view').innerText()).replace(/\s+/g, ' ');
   const fits = async label => {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} ${label}: sideways scroll`);
-    const small = await page.evaluate(() => [...document.querySelectorAll('.ua-horizon button, .ua-related-listings>summary')]
+    const small = await page.evaluate(() => [...document.querySelectorAll('.ua-horizon button, .ua-more, .ua-related-listings>summary')]
       .filter(node => node.offsetParent && node.getBoundingClientRect().height < 43.5).map(node => node.textContent));
     assert.deepEqual(small, [], `${name} ${label}: controls under 44px`);
   };
   const shot = async label => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-${label}.png` }); };
 
   await tab('Events');
+  // Twenty events at a time; every one stays reachable, and a new period starts short again.
+  const cards = page.locator('.ua-tab-view .modern-card');
+  const more = page.getByRole('button', { name: /^Show more \(/ });
+  const total = Number(await page.locator('.ua-horizon button[aria-pressed="true"] .ua-horizon__count').textContent());
+  assert.ok(total > 20, `${name}: the frozen feed needs more than 20 events`);
+  assert.equal(await cards.count(), 20, `${name}: first page of events`);
+  assert.equal(await more.textContent(), `Show more (${total - 20})`);
+  await fits('events');
+  await more.scrollIntoViewIfNeeded();
+  await shot('events-more');
+  await more.click();
+  const twentyFirst = cards.nth(20);
+  assert.ok(await twentyFirst.evaluate(node => node.contains(document.activeElement)), `${name}: focus moves to the first added event`);
+  while (await more.count()) await more.click();
+  assert.equal(await cards.count(), total, `${name}: all events can be shown`);
+  await page.getByRole('button', { name: 'Show fewer' }).click();
+  assert.equal(await cards.count(), 20, `${name}: short again`);
+  if (!options.isMobile) {
+    const price = page.getByRole('combobox', { name: 'Price', exact: true });
+    await more.click();
+    await price.selectOption('paid');
+    await price.selectOption('all');
+    await page.waitForFunction(() => document.querySelectorAll('.ua-tab-view .modern-card').length === 20);
+  }
+  while (await more.count()) await more.click();
   assert.equal(await page.locator('h3', { hasText: 'AI in Bioinformatics' }).count(), 1, `${name}: one bootcamp card`);
   assert.equal(await page.locator('h3', { hasText: 'UWA India Chennai Campus' }).count(), 2, `${name}: two session days stay apart`);
   await later();
+  assert.ok(await cards.count() <= 20, `${name}: Later starts with its first page`);
+  while (await more.count()) await more.click();
   const fair = page.locator('.nw-swipe', { has: page.locator('h3', { hasText: 'International Book Fair' }) });
   assert.equal(await fair.count(), 1, `${name}: the Book Fair is one card`);
   await fair.locator('summary', { hasText: '11 listings from 4 sources' }).click();
