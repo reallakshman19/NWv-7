@@ -96,7 +96,7 @@ async function check(name, options, theme) {
   await button('Change cities').click();
   await pick('kerala', 'Kochi');
   await button('Close').click();
-  await page.waitForFunction(() => /Some sources could not be checked/.test(document.body.innerText), null, { timeout: 15000 });
+  await page.waitForFunction(() => /Could not check the saved list for Kochi/i.test(document.body.innerText), null, { timeout: 15000 });
   await card('Worli book walk').waitFor();
   assert.deepEqual(problems, [], name);
   console.log('PASS:', name);

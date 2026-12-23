@@ -15,6 +15,7 @@ import { PlanActionsContext } from '../components/planner/planActions.js';
 import { useMyPlannerPageViewModel } from '../viewModels/useMyPlannerPageViewModel';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
 import './MyPlanner.css';
+import { REMINDER_TEXT } from '../utils/calendar.js';
 // usePlannerTabViewModel — Planner tab ViewModel pattern; page consumes useMyPlannerPageViewModel
 // DataStateBoundary integration: treatEmptyAsReady={true} for non-empty empty-state handling
 
@@ -316,6 +317,7 @@ function PlannerItemInspectorPanel({ detail, civicUpdate, onClose, onExportCalen
                         Remove item
                     </button>
                 </div>
+                <p className="nw-reminder-note">Export calendar: {REMINDER_TEXT}.</p>
 
                 <h3>Move to another day</h3>
                 <DayPicker label="Move to another day" current={detail.storageDateKey} onPick={day => onMove(detail, day)} />

@@ -53,7 +53,7 @@ export async function fetchPlaceFiles(locations) {
         items: once(join('items')), pendingItems: once(join('pendingItems')),
         retiredOccurrences: join('retiredOccurrences'), retiredRevisions: join('retiredRevisions'),
         sourceStatuses: manifest.sourceStatuses || {}, missingPlaces: missing,
-        acquisitionSummary: missing.length ? { ...summary, status: 'partial' } : summary,
+        acquisitionSummary: missing.length ? { ...summary, status: 'partial', missingPlaces: missing } : summary,
       };
     } catch (error) { errors.push(error?.message || String(error)); }
   }

@@ -2,6 +2,24 @@ name: Independent observability history
 on:
   schedule:
     - cron: '17,47 * * * *'
+  # GitHub skips most scheduled starts of a busy repository. Every collector
+  # that does run therefore also checks whether another one is overdue.
+  workflow_run:
+    workflows:
+      - Breaking Refresh
+      - Buzz Rolling Retention
+      - Civic notices refresh
+      - Daily News Brief
+      - Insight Refresh
+      - Market Economy News Refresh
+      - Retail Offers Refresh
+      - Sections Cloudflare Preview Mirror
+      - Sections Snapshot Recovery
+      - Travel local news prefetch
+      - UpAhead Refresh
+      - Weather Refresh
+    branches: [main]
+    types: [completed]
   workflow_dispatch:
 permissions:
   actions: read
@@ -11,12 +29,17 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.conclusion != 'skipped' &&
+         github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       actions: write
       contents: write
+      issues: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,6 +56,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MIRROR_ENABLED: ${{ vars.SECTIONS_MIRROR_URL != '' }}
         run: node scripts/dataset_recovery.mjs --apply
+      - name: Open or close an issue for updates that keep failing (advisory)
+        if: vars.DATA_ACQUISITION_MODE != 'consumer'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publication_alerts.mjs --apply
       - name: Test producer history functions
         run: node --test scripts/observability_producer_history.test.mjs
       - name: Open separate data-only branch

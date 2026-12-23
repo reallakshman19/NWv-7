@@ -18,9 +18,12 @@ export function decide(spec,runs,stamps,{repo,now,policy,enabled=true}){
  const stale=!valid||stamps.some(t=>now-t>=spec.staleMinutes*MIN);
  if(latest&&age< -policy.clockSkewMinutes*MIN)return {dispatch:false,reason:'future_run_timestamp'};
  const failed=latest&&latest.r.conclusion!=='success';
+ // Each further failure in a row doubles the wait, up to one normal interval.
+ const streak=recent.findIndex(x=>x.r.conclusion==='success');
+ const cooldown=Math.min(policy.failureCooldownMinutes*2**((streak<0?recent.length:streak)-1),spec.intervalMinutes);
  // A successful workflow is not proof of fresh content. Do not hammer an
  // unavailable upstream; after success, wait one normal acquisition interval.
- if(failed&&age>=Math.min(policy.failureCooldownMinutes,spec.intervalMinutes)*MIN)
+ if(failed&&age>=cooldown*MIN)
    return {dispatch:true,reason:'failed_attempt_reacquire',stale};
  if(failed)return {dispatch:false,reason:'failure_cooldown',stale};
  if(stale&&age>=spec.intervalMinutes*MIN)return {dispatch:true,reason:valid?'snapshot_overdue':'snapshot_missing_or_invalid',stale};

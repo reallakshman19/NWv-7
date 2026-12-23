@@ -20,6 +20,21 @@ test('C3: recent successful workflow does not make stale bytes fresh or trigger 
  assert.equal(check(insight,[run(181)],[400,400]).reason,'snapshot_overdue');
  assert.equal(check(insight,[run(181)],[10,10]).reason,'snapshot_recent');
 });
+test('C4: each further failure in a row waits longer, up to one normal interval',()=>{
+ const upAhead=policy.producers.find(p=>p.workflow==='upahead_refresh.yml'),failures=(count,age)=>Array.from({length:count},(_,i)=>run(age+i*60,'failure'));
+ assert.equal(check(upAhead,[...failures(2,40),run(400)],[400]).reason,'failure_cooldown');
+ assert.equal(check(upAhead,[...failures(2,61),run(400)],[400]).reason,'failed_attempt_reacquire');
+ assert.equal(check(upAhead,failures(9,170),[900]).reason,'failure_cooldown');
+ assert.equal(check(upAhead,failures(9,181),[900]).reason,'failed_attempt_reacquire');
+});
+test('every collector that finishes on Main also triggers the overdue check',async()=>{
+ const obs=await readFile(new URL('../.github/workflows/observability-history.yml',import.meta.url),'utf8');
+ const listed=obs.split('workflow_run:')[1].split('branches:')[0].match(/(?<=- ).+/g).sort();
+ const names=await Promise.all(policy.producers.map(async p=>(await readFile(new URL('../.github/workflows/'+p.workflow,import.meta.url),'utf8')).match(/^name: (.+)$/m)[1].trim()));
+ assert.deepEqual(listed,names.sort());
+ assert.doesNotMatch(listed.join(),/observability/i,'it must not trigger itself');
+ assert.match(obs,/workflow_run\.head_repository\.full_name == github\.repository/);
+});
 test('G1: stale Travel or Civic city or missing timestamp is not hidden by other fresh cities',()=>{
  const travel=policy.producers.find(p=>p.workflow==='travel-local-news.yml');
  assert.equal(check(travel,[],[10,10,500,10]).dispatch,true);

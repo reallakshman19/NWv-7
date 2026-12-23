@@ -275,6 +275,7 @@ function UpAheadPage() {
     data,
     envelope,
     error,
+    coverageNote,
     emptyMessages,
     loading,
     isRefreshing,
@@ -424,6 +425,7 @@ function UpAheadPage() {
         {error && hasVisibleContent && (
           <div className="ua-storage-alert" role="status" aria-live="polite">{error}</div>
         )}
+        {!error && coverageNote && <p className="ua-coverage-note" role="status">{coverageNote}</p>}
         {watchlistError && (
           <div className="ua-storage-alert" role="status" aria-live="polite">
             {watchlistError}
