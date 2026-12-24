@@ -48,9 +48,15 @@ try {
     await page.goto(base + '#/more', { waitUntil: 'domcontentloaded' });
     const links = page.getByRole('main').getByRole('link');
     await links.first().waitFor();
-    assert.deepEqual(await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href').split('#').at(-1))),
-      ['/newspaper', '/market-s', '/tech-social', '/weather', '/settings']);
-    await page.getByRole('main').getByRole('link', { name: /Settings/ }).click();
+    // More opens places inside the pages: nothing twice, and no page that the menu already has.
+    const places = nodes => nodes.map(node => node.getAttribute('href').split('#').at(-1));
+    const listed = await links.evaluateAll(places);
+    const menu = page.locator('.bottom-nav a[data-nav-path]');
+    const inMenu = await menu.evaluateAll(places);
+    assert.ok(inMenu.includes('/settings') && listed.length > 10, 'More and the menu are filled');
+    assert.equal(new Set(listed).size, listed.length);
+    assert.deepEqual(listed.filter(place => inMenu.includes(place)), []);
+    await page.locator('.bottom-nav a[data-nav-path="/settings"]').first().click();
     await page.getByRole('button', { name: /Advanced/ }).click();
     const backup = page.getByRole('region', { name: 'Settings backup' });
     await backup.getByRole('button', { name: 'Export settings' }).waitFor();
