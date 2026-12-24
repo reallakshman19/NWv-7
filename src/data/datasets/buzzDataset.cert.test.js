@@ -10,7 +10,7 @@ vi.mock('../../adapters/buzzRetentionFetcher.js', () => ({
 }));
 vi.mock('../../services/rssAggregator.js', () => ({ fetchSectionNews: vi.fn().mockResolvedValue([]) }));
 
-const { classifyEntertainment, classifyEntertainmentItem, splitTechnologyCards } = __buzzDatasetInternalsForTest;
+const { classifyEntertainment, classifyEntertainmentItem, splitTechnologyCards, getTechnologyItemsWithFallback } = __buzzDatasetInternalsForTest;
 
 describe('Buzz dataset technology recovery', () => {
   it('keeps Tech & Startups populated when every technology story is AI-related', () => {
@@ -74,4 +74,23 @@ it('retains two distinct articles with a colliding ID before dataset quotas but 
   loadBuzzRetainedSnapshot.mockResolvedValueOnce({ok:true,items:[],sections:{}});
   const result = await load({ forceRefresh:true });
   expect(result.data.techCards.map(row=>row.url)).toEqual([first.url,second.url]);
+});
+
+it('takes a general report into Tech only when its headline names technology', () => {
+  const general = (title, summary = '') => ({ id: title, title, summary, url: `https://news.example/${encodeURIComponent(title)}`, section: 'world' });
+  const tech = [
+    general('U.S. lawmakers pass chip export restrictions aimed at China'),
+    general('Meta faces antitrust scrutiny in India over WhatsApp ban on rival AI agents'),
+    general('Bengaluru startups raise record funding'),
+    { ...general('Quantum lab opens in Pune'), section: 'technology' },
+  ];
+  const other = [
+    general('Two-day Christmas ceasefire between Ukraine and Russia appears to hold', 'Bringing some relief at the end of another year of war.'),
+    general("Bangladesh's ousted leader Hasina plans to end exile in India, aide says"),
+    general('Police personnel get annual awards for crime investigation', 'The use of technology helped the teams.'),
+    general('Blue-chip shares lead the Sensex higher'),
+    general('Horoscope today: a calm day for Gemini'),
+  ];
+  const rows = getTechnologyItemsWithFallback({ data: { sections: { technology: [] }, frontPage: [...tech, ...other] } });
+  expect(rows.map(row => row.title)).toEqual(tech.map(row => row.title));
 });

@@ -1,6 +1,6 @@
 import {
   AI_TERMS, BUSINESS_PATHS, BUSINESS_TERMS, ENTERTAINMENT_INDUSTRY_WORDS, ENTERTAINMENT_PATHS, ENTERTAINMENT_TERMS,
-  HINDI_TITLE_WORDS, HOLLYWOOD_TRADES, GADGET_TERMS, GAME_TERMS, RETIRED_ENTERTAINMENT_TERMS, SOCIAL_REGION_TERMS, SPACE_TERMS, SPORT_PATHS, SPORT_TERMS, STRONG_TREND_TERMS, TECH_PATHS, TREND_TERMS, TV_PEOPLE,
+  HINDI_TITLE_WORDS, HOLLYWOOD_TRADES, GADGET_TERMS, GAME_TERMS, RETIRED_ENTERTAINMENT_TERMS, SOCIAL_REGION_TERMS, SPACE_TERMS, SPORT_PATHS, SPORT_TERMS, STRONG_TREND_TERMS, TECH_HEADLINE_TERMS, TECH_PATHS, TREND_TERMS, TV_PEOPLE,
   hubCategory,
 } from '../../config/hubCategories.js';
 
@@ -131,6 +131,9 @@ export function classifySport(story) {
 
 export const isAiStory = story => hasHubTerm(titleOf(story), AI_TERMS)
   || hasHubTerm(summaryOf(story), ['artificial intelligence', 'machine learning', 'generative ai', 'large language model', 'large language models', 'chatgpt', 'openai']);
+
+/** Only the headline counts: a police award can mention "technology" in passing. */
+export const isTechHeadline = story => hasHubTerm(titleOf(story).replace(/\bblue[\s-]chips?\b/gi, ' '), TECH_HEADLINE_TERMS);
 
 export function classifyBusiness(story) {
   const title = titleOf(story);
