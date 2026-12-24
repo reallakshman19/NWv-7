@@ -1,5 +1,5 @@
 import {useManagedHealth,usePageHealthAction} from '../components/observability/pageHealthActions.js';
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import Header from '../components/Header';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useSwipeAction } from '../hooks/useSwipeAction.js';
@@ -13,6 +13,7 @@ import PlannerItemForm from '../components/planner/PlannerItemForm.jsx';
 import { PlannerImportPreview, PlannerTransferSheet } from '../components/planner/PlannerTransfer.jsx';
 import { PlannerBoard, PlannerDayAgenda, PlannerGroups, PlannerWeekNav, PlannerWeekStrip } from '../components/planner/PlannerWeek.jsx';
 import { PlanActionsContext } from '../components/planner/planActions.js';
+import { SharedPlan } from '../components/planner/sharedPlanOption.js';
 import { useMyPlannerPageViewModel } from '../viewModels/useMyPlannerPageViewModel';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
 import './MyPlanner.css';
@@ -278,7 +279,7 @@ function CivicPlanUpdate({ update, detail = false }) {
     </div>;
 }
 
-function PlannerItemInspectorPanel({ detail, civicUpdate, onClose, onExportCalendar, onRemove, onDone, onEdit, onMove, inspectorRef }) {
+function PlannerItemInspectorPanel({ detail, civicUpdate, onClose, onExportCalendar, onRemove, onDone, onEdit, onMove, onShare, inspectorRef }) {
     if (!detail) return null;
 
     return (
@@ -314,6 +315,7 @@ function PlannerItemInspectorPanel({ detail, civicUpdate, onClose, onExportCalen
                     <button type="button" onClick={() => onExportCalendar(detail)}>
                         {civicUpdate ? 'Export saved calendar entry' : 'Export calendar'}
                     </button>
+                    {onShare && <button type="button" onClick={() => onShare(detail)}>Copy to shared plan</button>}
                     <button type="button" className="planner-inspector__danger" onClick={() => onRemove(detail)}>
                         Remove item
                     </button>
@@ -512,6 +514,8 @@ function MyPlannerPage() {
     const [transferOpen, setTransferOpen] = useState(false);
     const [ideaMenu, setIdeaMenu] = useState(null);
     const [dragged, setDragged] = useState(null);
+    const [shared, setShared] = useState({ count: 0, usable: false });
+    const [sharedDraft, setSharedDraft] = useState(null);
 
     const week = useMemo(() => getPlannerWeek(plannerGroups, { weekStart }), [plannerGroups, weekStart]);
     // The other tabs always count from today, also while a later week is open.
@@ -587,7 +591,17 @@ function MyPlannerPage() {
         { id: 'ideas', label: 'Ideas', count: upAheadSuggestions.length },
         { id: 'later', label: 'Later', count: countItems(later) + countItems(undated) },
         { id: 'history', label: 'History', count: countItems(history) },
+        ...(SharedPlan ? [{ id: 'shared', label: 'Shared', count: shared.count }] : []),
     ];
+    const showShared = tab === 'shared' && !searching;
+    const copyToShared = detail => {
+        const { raw } = plannerGroups.flatMap(group => group.items).find(item => item.id === detail.id && item.storageDateKey === detail.storageDateKey) || {};
+        setSharedDraft({ title: detail.title, date: detail.storageDateKey, link: detail.link, note: raw?.note,
+            time: detail.facts.find(fact => fact.key === 'time')?.value, place: detail.facts.find(fact => fact.key === 'place')?.value });
+        closeSearch();
+        closeUndo();
+        setTab('shared');
+    };
 
     return (
         <PlanActionsContext.Provider value={planActions}>
@@ -600,11 +614,11 @@ function MyPlannerPage() {
                     onRestore={restoreRecoveredPlannerEntries} onDownload={downloadPlannerRecovery} onRetry={recoverOldPlannerEntries}/>
 
                 {!searching && <PlannerTabs tabs={tabs} active={tab} onSelect={setTab} />}
-                <div className="nw-toolbar">
+                {!showShared && <div className="nw-toolbar">
                     <button type="button" className="nw-btn nw-btn--primary" onClick={() => setForm({ date: selectedDay.dateKey })}>+ Add item</button>
                     {!isEmpty && <button type="button" className="nw-btn" aria-expanded={searching} onClick={() => (searching ? closeSearch() : setSearching(true))}>{searching ? 'Close search' : 'Search'}</button>}
                     <button type="button" className="nw-btn" onClick={() => setTransferOpen(true)}>Transfer</button>
-                </div>
+                </div>}
 
                 {searching ? <div>
                     <PlannerControlsPanel
@@ -626,7 +640,7 @@ function MyPlannerPage() {
                         <header className="nw-day__header"><h3>{plannerDayName(group.dateKey)}</h3></header>
                         {group.items.map(item => renderItem(item, group.dateKey))}
                     </section>)}
-                </div> : <div id="planner-panel" role="tabpanel" aria-labelledby={`planner-tab-${tab}`}>
+                </div> : !showShared && <div id="planner-panel" role="tabpanel" aria-labelledby={`planner-tab-${tab}`}>
                 {tab === 'ideas' ? ideas(false) : tab === 'later' ? <>
                     <PlannerGroups title="Later" groups={later} renderItem={renderItem} today={week.today}
                         empty={undated.length ? '' : 'Nothing planned after the next 7 days.'} />
@@ -648,6 +662,14 @@ function MyPlannerPage() {
                 </>}
                 </div>}
 
+                {SharedPlan && <div {...(showShared ? { id: 'planner-panel', role: 'tabpanel', 'aria-labelledby': 'planner-tab-shared' } : { hidden: true })}>
+                    <Suspense fallback={showShared && <p className="nw-hint">Opening…</p>}>
+                        <SharedPlan active={showShared} isDesktop={isDesktop} canDrag={canDrag} itemCard={SwipeableItem} onInfo={setShared}
+                            draft={sharedDraft} onDraftDone={() => setSharedDraft(null)} onExportCalendar={exportPlannerItem}
+                            onOpen={() => { closeSearch(); setTab('shared'); }} />
+                    </Suspense>
+                </div>}
+
                 <PlannerItemInspectorPanel
                     detail={inspectedPlannerDetail}
                     civicUpdate={inspectedCivicUpdate}
@@ -657,6 +679,7 @@ function MyPlannerPage() {
                     onDone={inspectorAction(togglePlannerDone)}
                     onEdit={inspectorAction(detail => setForm({ item: detail, date: detail.storageDateKey }))}
                     onMove={inspectorAction(movePlannerItem)}
+                    onShare={shared.usable ? inspectorAction(copyToShared) : undefined}
                     inspectorRef={plannerInspectorRef}
                 />
 

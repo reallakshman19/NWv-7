@@ -3,7 +3,11 @@
  *  or the address given at build time when GitHub Pages does. Empty when there is none.
  *  Each setting is read by name: the build would copy a whole `import.meta.env` into the public files. */
 export function topicSearchUrl(sameSite = import.meta.env.VITE_STATIC_FRONTEND, address = import.meta.env.VITE_TOPIC_SEARCH_URL) {
-  if (sameSite === 'true') return '/api/public/topic-search';
+  return sameSite === 'true' ? '/api/public/topic-search' : ownServiceUrl(address);
+}
+
+/** The address of a small service of this app's own, or '' when it is not a plain https one. */
+export function ownServiceUrl(address) {
   try {
     const url = new URL(String(address || '').trim());
     return url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash ? url.href : '';
