@@ -45,14 +45,18 @@ versions are public.
 
 ## When it runs
 
-After three of the news jobs, and every three hours on its own. GitHub skips many
-timed runs, which is why the news jobs act as the clock. Each topic is searched
-at most once in 25 minutes. Every search asks for today and for the past week
+After nine of the data jobs, and every three hours on its own. GitHub skips many
+timed runs, which is why the data jobs act as the clock. Over six days in December
+2026 they would have started about 18 searches a day, usually an hour apart and
+at worst about four. Data jobs restarted by the recovery job do not count, because
+GitHub lets a run started by its own token start nothing else.
+
+Each topic is searched at most once in 25 minutes. Every search asks for today and for the past week
 separately, because one search returns at most 100 reports.
 
 If Google News refuses a search, earlier results stay. If the key stops
 working, only the timed runs fail, so an expired key does not send an email
-after every news job.
+after every data job.
 
 ## Turn it off
 

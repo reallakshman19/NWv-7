@@ -2,12 +2,20 @@
 # finds in a separate public repository. See docs/operations/TOPIC_SEARCH_GITHUB.md.
 name: Topic Search
 on:
-  # GitHub skips many timed runs, so three news jobs also act as the clock.
+  # GitHub skips many timed runs, so the data jobs also act as the clock. Only
+  # their own timed runs count: a run started by the recovery job's token starts
+  # nothing else. A search that is not due yet ends without searching.
   workflow_run:
     workflows:
       - Breaking Refresh
-      - UpAhead Refresh
+      - Buzz Rolling Retention
+      - Civic notices refresh
+      - Daily News Brief
+      - Market Economy News Refresh
+      - Retail Offers Refresh
       - Travel local news prefetch
+      - UpAhead Refresh
+      - Weather Refresh
     types: [completed]
     branches: [main]
   schedule:
