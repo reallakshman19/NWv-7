@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadLazyRoute, recoverOutdatedAppBuild, RouteChunkLoadError } from './routeChunkRecovery.js';
+import { loadLazyRoute, loadNewAppVersion, recoverOutdatedAppBuild, RouteChunkLoadError } from './routeChunkRecovery.js';
 
 const onlineWindow = window;
 
@@ -55,6 +55,20 @@ describe('route module recovery', () => {
         await recoverOutdatedAppBuild();
         expect(reload).not.toHaveBeenCalled();
         vi.restoreAllMocks();
+    });
+
+    it('moves to a newer build every time the reader asks, and stays on the same one', async () => {
+        const { reload, fetchMock } = installBrowser();
+        expect(await loadNewAppVersion()).toBe(true);
+        expect(await loadNewAppVersion()).toBe(true);
+        expect(reload).toHaveBeenCalledTimes(2);
+        fetchMock.mockResolvedValue({ ok: true, text: async () => document.head.innerHTML });
+        expect(await loadNewAppVersion()).toBe(false);
+        fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+        expect(await loadNewAppVersion()).toBe(false);
+        window.navigator.onLine = false;
+        expect(await loadNewAppVersion()).toBe(false);
+        expect(reload).toHaveBeenCalledTimes(2);
     });
 
     it('marks transport failures while preserving ordinary route exceptions', async () => {

@@ -26,9 +26,12 @@ import HubCustomise from '../components/hub/HubCustomise.jsx';
 import SettingsBackupPanel from '../components/settings/SettingsBackupPanel.jsx';
 import SharedPublicationPanel from '../components/settings/SharedPublicationPanel.jsx';
 import { useLocation } from 'react-router-dom';
+import { loadLazyRoute } from '../runtime/routeChunkRecovery.js';
 import './SettingsPage.css';
 
-const MarketRecordsPanel = React.lazy(() => import('../components/settings/MarketRecordsPanel.jsx'));
+const MarketRecordsPanel = React.lazy(() => loadLazyRoute(() => import('../components/settings/MarketRecordsPanel.jsx')));
+/** Sections other pages may link to, as #/settings?section=sources */
+const LINKED_SECTIONS = ['ranking', 'keywords', 'weather', 'sources', 'market-records'];
 
 function MainRankingContent({ children }) {
     const [secKwTab, setSecKwTab] = useState('world');
@@ -53,7 +56,7 @@ function SettingsPage() {
         travelLocationSettingsProps,
     } = useSettingsPreferenceViewModel();
     const { search } = useLocation();
-    const [activeTab, setActiveTab] = useState(() => (new URLSearchParams(search).get('section') === 'market-records' ? 'market-records' : 'general'));
+    const [activeTab, setActiveTab] = useState(() => { const wanted = new URLSearchParams(search).get('section'); return LINKED_SECTIONS.includes(wanted) ? wanted : 'general'; });
     const [saved, setSaved] = useState(false);
 
     // Feed Discovery State

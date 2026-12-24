@@ -55,7 +55,7 @@ try {
       assert.equal(await page.getByText('WEATHER INSIGHT',{exact:true}).count(),0);
       const labels=await page.locator('.topline__label').allTextContents();
       if(width<600) assert.ok(labels.length,'Mobile trending section is visible');
-      for(const label of labels) assert.match(label,/TRENDING/);
+      for(const label of labels) assert.match(label,/Trending now/);
       console.log(JSON.stringify({width,activeChip:true,restoredChipVisible:inStrip,citySwitch:true,summaryInsideQuickWeather:true,trendingLabels:labels}));
     } finally { await context.close(); }
   }

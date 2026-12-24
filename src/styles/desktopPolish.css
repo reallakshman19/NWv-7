@@ -139,6 +139,9 @@ html[data-layout-mode='desktop'] .main-page-grid {
 html[data-layout-mode='desktop'] .left-col,
 html[data-layout-mode='desktop'] .right-col {
   min-width: 0;
+}
+
+html[data-layout-mode='desktop'] .right-col {
   position: relative;
 }
 
@@ -146,8 +149,15 @@ html[data-layout-mode='desktop'] .news-sections {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-html[data-layout-mode='desktop'] #top-stories {
+html[data-layout-mode='desktop'] #top-stories,
+html[data-layout-mode='desktop'] #tamil-news {
   grid-column: 1 / -1;
+}
+
+/* Tamil names are longer: all cities stay readable on a second row. */
+html[data-layout-mode='desktop'] .quick-weather-card .weather-city-strip--compact {
+  flex-wrap: wrap;
+  overflow: visible;
 }
 
 /* --------------------------------------------------------------------------
@@ -363,6 +373,12 @@ html[data-layout-mode='desktop'] select:focus-visible {
     max-height: none;
     overflow: visible;
     padding-right: 0;
+  }
+
+  /* One column: without this the weather keeps a second, empty-width one. */
+  html[data-layout-mode='desktop'] .left-col,
+  html[data-layout-mode='desktop'] .right-col {
+    grid-column: 1;
   }
 
   html[data-layout-mode='desktop'] .following-page__content--pro {

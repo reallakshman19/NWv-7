@@ -1,7 +1,8 @@
 import React, {lazy,Suspense,useState} from 'react';
+import { loadLazyRoute } from '../runtime/routeChunkRecovery.js';
 import HealthInspector from '../components/observability/HealthInspector.jsx';
 
-const DataHealthPanel=lazy(()=>import('../components/DataHealthPanel.jsx'));
+const DataHealthPanel=lazy(()=>loadLazyRoute(()=>import('../components/DataHealthPanel.jsx')));
 
 export default function DataHealthPage() {
   const [legacyOpen,setLegacyOpen]=useState(false);

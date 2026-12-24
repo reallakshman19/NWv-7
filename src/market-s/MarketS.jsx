@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import ErrorBoundary from '../components/ErrorBoundary';
+import { loadLazyRoute } from '../runtime/routeChunkRecovery.js';
 import { useAppThemeMode } from '../market/services/liveFeedsPreference.js';
 import { MARKET_S_TABS, marketSPath, parseMarketSAddress } from './registry.js';
 import { marketSEngine, useEngineSnapshot, useMarketSEngine } from './refresh/marketSEngine.js';
@@ -12,14 +13,15 @@ import { summarizeStatus } from './ui/statusText.js';
 import { useBoxesBusy, useWidgetResults } from './ui/widgetState.js';
 import './market-s.css';
 
+// A page that was open before a release asks for files that are gone. `loadLazyRoute` lets it move to the new version.
 const VIEWS = {
-  today: lazy(() => import('./tabs/Today.jsx')),
-  indices: lazy(() => import('./tabs/Indices.jsx')),
-  stocks: lazy(() => import('./tabs/Stocks.jsx')),
-  funds: lazy(() => import('./tabs/Funds.jsx')),
-  currency: lazy(() => import('./tabs/Currency.jsx')),
-  news: lazy(() => import('./tabs/News.jsx')),
-  portfolio: lazy(() => import('./tabs/Portfolio.jsx')),
+  today: lazy(() => loadLazyRoute(() => import('./tabs/Today.jsx'))),
+  indices: lazy(() => loadLazyRoute(() => import('./tabs/Indices.jsx'))),
+  stocks: lazy(() => loadLazyRoute(() => import('./tabs/Stocks.jsx'))),
+  funds: lazy(() => loadLazyRoute(() => import('./tabs/Funds.jsx'))),
+  currency: lazy(() => loadLazyRoute(() => import('./tabs/Currency.jsx'))),
+  news: lazy(() => loadLazyRoute(() => import('./tabs/News.jsx'))),
+  portfolio: lazy(() => loadLazyRoute(() => import('./tabs/Portfolio.jsx'))),
 };
 const TICK_MS = 15_000;
 

@@ -1,5 +1,6 @@
 import fs from 'fs';
-import { APP_NAV_ITEMS, MORE_NAV_ITEMS } from '../src/config/navigation.js';
+import { APP_NAV_ITEMS } from '../src/config/navigation.js';
+import { moreGroups } from '../src/config/morePage.js';
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -55,10 +56,13 @@ for (const path of ['/markets', '/market-new', '/market-old', '/market-classic']
   assert(app.includes(`path="${path}" element={<OldMarketAddress />}`), `Old address must open Quick Market info: ${path}`);
 }
 assert(!/pages\/Market(?:New)?Page/.test(app), 'The two retired Market pages must not be reachable');
-assert(MORE_NAV_ITEMS.map(item => item.path).join(',') === '/newspaper,/market-s,/tech-social,/weather,/settings', 'More destinations/order drifted');
+const moreItems = moreGroups({}).flatMap(group => group.items);
+assert(moreItems.length > 10 && new Set(moreItems.map(item => item.to)).size === moreItems.length, 'More must list its places once');
+assert(!moreItems.some(item => APP_NAV_ITEMS.some(entry => entry.path === item.to || entry.label === item.label)), 'More must not repeat a menu entry');
+assert(moreItems.every(item => app.includes(`path="${item.to.split('?')[0]}"`)), 'More places must resolve to registered routes');
 const marketIcon = APP_NAV_ITEMS.find(item => item.path === '/market-s').icon;
 assert(marketIcon === 'candlestick' && APP_NAV_ITEMS.filter(item => item.icon === marketIcon).length === 1, 'Quick Market info must have a distinct candlestick icon');
-assert(more.includes('MORE_NAV_ITEMS.map') && bottomNav.includes('APP_NAV_ITEMS as ALL_NAV_ITEMS'), 'Both menus must read the same registry');
+assert(more.includes('useMorePageViewModel(') && read('src/viewModels/useMorePageViewModel.js').includes('moreGroups(settings)') && bottomNav.includes('APP_NAV_ITEMS as ALL_NAV_ITEMS'), 'Both menus must read their registry');
 
 assert(
   bottomNav.includes("const isDesktopNav = isWebView || layoutMode === 'desktop';"),

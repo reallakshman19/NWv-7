@@ -3,6 +3,9 @@ import React, { StrictMode } from 'react';
 import { act, cleanup, fireEvent, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { usePullToRefresh } from './usePullToRefresh.js';
+import { loadNewAppVersion } from '../runtime/routeChunkRecovery.js';
+
+vi.mock('../runtime/routeChunkRecovery.js', () => ({ loadNewAppVersion: vi.fn(async () => false) }));
 
 const point = (clientY, clientX = 80) => ({ identifier: 0, clientX, clientY });
 const start = () => fireEvent.touchStart(document.body, { touches: [point(0)] });
@@ -48,4 +51,18 @@ it('ignores a horizontal swipe, a cancelled touch, scroll away from top, and an 
   drag(150);
   end();
   expect(refresh).not.toHaveBeenCalled();
+});
+
+it('looks for a newer version of the app with every pull, and never without one', async () => {
+  loadNewAppVersion.mockClear();
+  const refresh = vi.fn(async () => {});
+  renderHook(() => usePullToRefresh(refresh));
+  start(); drag(40); end();
+  expect(loadNewAppVersion).not.toHaveBeenCalled();
+  for (let pull = 1; pull < 3; pull += 1) {
+    start(); drag(150);
+    await act(async () => { end(); });
+    expect(loadNewAppVersion).toHaveBeenCalledTimes(pull);
+    expect(refresh).toHaveBeenCalledTimes(pull);
+  }
 });

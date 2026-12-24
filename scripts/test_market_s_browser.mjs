@@ -111,6 +111,7 @@ function replies() {
     const url = new URL(route.request().url()), cors = { 'access-control-allow-origin': '*' };
     if (url.origin + '/' === BASE) return own[url.pathname] ? route.fulfill({ json: own[url.pathname](now()) }) : route.continue();
     state.asked.push(url.hostname + url.pathname);
+    if (state.boxes === 'cut' && url.hostname === 's.tradingview.com') return route.abort('connectionreset');
     if (route.request().resourceType() === 'document') {
       if (state.boxes === 'held' && url.hostname === 's.tradingview.com') await state.release;
       if (state.boxes === 'blank' && url.hostname === 'www.plenitude.co.in') return route.fulfill({ contentType: 'text/html', body: '<!doctype html>' });
@@ -291,7 +292,21 @@ async function checkBoxes(browser) {
   if (await page.getByRole('heading', { name: 'Commodities' }).count()) problems.push('Commodities took the place of World prices while those were still loading');
   letGo();
   if (!await boxShows('tradingview', 5_000)) problems.push('World prices did not show when they came late');
+  // The line fails while the box opens: it opens again by itself, without a page reload.
+  state.boxes = 'cut';
+  await go(page, '?tab=indices');
+  await go(page, '?tab=indices&sub=world');
+  const world = page.locator('.ms-widget').first();
+  await world.locator('iframe').waitFor({ state: 'attached' });
+  await page.waitForTimeout(700);
+  if (await world.locator('iframe:not([data-waiting])').count()) problems.push('a World box that never reached its provider is shown as if it had loaded');
   state.boxes = 'ok';
+  let came = false;
+  for (let step = 0; step < 4 && !came; step += 1) {
+    await page.clock.fastForward(5_000);
+    came = await world.locator('iframe:not([data-waiting])').first().waitFor({ state: 'attached', timeout: 2_000 }).then(() => true, () => false);
+  }
+  if (!came) problems.push('World prices stayed away after the line came back');
   // One Refresh button: always in view, for the open view only.
   await go(page, '?tab=indices');
   await settled(page);

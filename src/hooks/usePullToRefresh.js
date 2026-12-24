@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { loadNewAppVersion } from '../runtime/routeChunkRecovery.js';
 
 function atScrollTop(target) {
   const root = document.scrollingElement || document.documentElement;
@@ -25,7 +26,10 @@ export function usePullToRefresh(onRefresh, threshold = 60) {
     refreshingRef.current = true;
     setRefreshing(true);
     try {
+      // A page can stay open for days. A pull brings the newest app too, not only its news.
+      const version = loadNewAppVersion();
       await callbackRef.current();
+      await version;
     } finally {
       refreshingRef.current = false;
       setRefreshing(false);

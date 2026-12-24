@@ -396,7 +396,7 @@ export async function load(options = {}) {
   if(!options.signal?.aborted&&options.onSection)for(const summary of summaries)if(regional.has(summary.section)||!delivered.has(summary.section)){try{options.onSection(summary);}catch{/* advisory consumer */}}
   const failed = summaries.filter(summary => !summary.ok);
   const sectionItems = Object.fromEntries(summaries.map(summary => [summary.section, summary.items]));
-  let frontPage=[],duplicateHints=[],rankingError=null,insightRankAuthority=null;
+  let frontPage=[],duplicateHints=[],rankingError=null,insightRankAuthority=null,trendingReports=[];
   try{
   const { epoch, lanes } = selectRankingLanes(fetchedSummaries, diagnostics);
   const allItems = lanes.flatMap(summary =>
@@ -413,6 +413,8 @@ export async function load(options = {}) {
     const ageBand = getAgeBand({ ageHours: getAgeHours(item, nowMs), timestampConfidence: getTimestampConfidence(item, nowMs) }, policy);
     return ageBand !== 'expired' && ageBand !== 'rejected';
   });
+  // Every current report, before the widget limits: Trending counts how many publishers cover a topic.
+  trendingReports=timeEligibleItems;
   const eligibleRows = new Set(timeEligibleItems);
   const topFeedEvidence = topFeedRows.filter(item => eligibleRows.has(item));
   // The dedicated feed contributes evidence, never a second candidate.
@@ -439,6 +441,7 @@ export async function load(options = {}) {
     data: {
       sections: sectionItems,
       frontPage,
+      trendingReports,
       insightRankAuthority:insightRankAuthority?{...insightRankAuthority,preferenceFingerprint:fingerprintPreference(sectionPreferenceKey(settings))}:null,
       summaries,
       performanceSummary: getPerformanceSummary(summaries),

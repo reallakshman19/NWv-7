@@ -118,32 +118,37 @@ describe('provider boxes', () => {
   });
 
   describe('on the page', () => {
-    let near;
+    let near, reach;
     beforeEach(() => {
       vi.useFakeTimers({ now: NOW });
       globalThis.IntersectionObserver = class {
-        constructor(tell) { near = value => act(() => tell([{ isIntersecting: value }])); }
+        constructor(tell) { near = value => act(async () => tell([{ isIntersecting: value }])); }
         observe() {} disconnect() {}
       };
+      reach = vi.fn(async () => new Response(''));
+      vi.stubGlobal('fetch', reach);
     });
-    afterEach(() => { cleanup(); vi.useRealTimers(); act(() => setWidgetsAllowed(true)); localStorage.clear(); });
+    afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); act(() => setWidgetsAllowed(true)); localStorage.clear(); });
     const first = plenitude('indices', { list: 'nifty-50' }, 'light', 300), second = tradingView('single-quote', { symbol: 'BSE:SENSEX' }, 'light', 200);
     const show = () => render(<MarketSContext.Provider value={{ now: NOW, refreshCount: 0 }}><WidgetBox title="NIFTY" sources={[first, second]} /></MarketSContext.Provider>);
     const frame = () => document.querySelector('iframe');
 
-    it('loads only near the screen, then takes the next source when the first does not draw', () => {
+    const load = item => act(async () => { fireEvent.load(item); });
+    const click = name => act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
+
+    it('loads only near the screen, then takes the next source when the first does not draw', async () => {
       show();
       expect(frame()).toBeNull();
-      near(true);
+      await near(true);
       expect(frame().src).toBe(first.src);
       expect(frame().getAttribute('referrerpolicy')).toBe('no-referrer');
-      act(() => { fireEvent.load(frame()); });
+      await load(frame());
       act(() => vi.advanceTimersByTime(12_500));
       expect(frame().src).toBe(second.src);
     });
-    it('accepts the first source once it says it has drawn, and takes its height', () => {
+    it('accepts the first source once it says it has drawn, and takes its height', async () => {
       show();
-      near(true);
+      await near(true);
       const source = frame().contentWindow;
       act(() => window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.plenitude.co.in', source, data: { source: 'plenitude-embed', type: 'resize', height: 412 } })));
       act(() => vi.advanceTimersByTime(13_000));
@@ -154,62 +159,90 @@ describe('provider boxes', () => {
     const frames = () => [...document.querySelectorAll('iframe')], sources = () => frames().map(item => item.src);
     const visible = () => frames().filter(item => !item.hasAttribute('data-waiting')).map(item => item.src);
     const draw = item => act(() => window.dispatchEvent(new MessageEvent('message', { origin: 'https://www.plenitude.co.in', source: item.contentWindow, data: { source: 'plenitude-embed', type: 'resize', height: 412 } })));
-    const pass = ms => act(() => vi.advanceTimersByTime(ms));
-    it('starts the second source after 3 seconds, shows it, and still lets the first one take over', () => {
-      show(); near(true);
-      pass(2_900); expect(sources()).toEqual([first.src]);
-      pass(200); expect(sources()).toEqual([first.src, second.src]); expect(visible()).toEqual([]);
+    const pass = ms => act(async () => { vi.advanceTimersByTime(ms); });
+    it('starts the second source after 3 seconds, shows it, and still lets the first one take over', async () => {
+      show(); await near(true);
+      await pass(2_900); expect(sources()).toEqual([first.src]);
+      await pass(200); expect(sources()).toEqual([first.src, second.src]); expect(visible()).toEqual([]);
       const kept = frames();
-      act(() => { fireEvent.load(frames()[1]); }); pass(1);
+      await load(frames()[1]); await pass(1);
       expect(visible()).toEqual([second.src]); expect(frames()).toEqual(kept);
       expect(screen.getByText(/Plenitude is still loading/)).toBeTruthy();
-      pass(4_000); draw(frames()[0]); pass(1);
+      await pass(4_000); draw(frames()[0]); await pass(1);
       expect(sources()).toEqual([first.src]); expect(frames()[0]).toBe(kept[0]); expect(visible()).toEqual([first.src]);
       expect(isSlow(first.sourceId)).toBe(false);
     });
-    it('keeps the second source when the first never draws, says why, and starts both at once next time', () => {
-      show(); near(true); act(() => { fireEvent.load(frames()[0]); }); pass(3_100);
-      const kept = frames()[1]; act(() => { fireEvent.load(kept); }); pass(10_000);
+    it('keeps the second source when the first never draws, says why, and starts both at once next time', async () => {
+      show(); await near(true); await load(frames()[0]); await pass(3_100);
+      const kept = frames()[1]; await load(kept); await pass(10_000);
       expect(frames()).toEqual([kept]); expect(visible()).toEqual([second.src]); expect(screen.getByText(/because Plenitude did not answer/)).toBeTruthy();
       expect(isSlow(first.sourceId)).toBe(true);
-      cleanup(); show(); near(true); pass(1);
+      cleanup(); show(); await near(true); await pass(1);
       expect(sources()).toEqual([first.src, second.src]); expect(document.querySelector('.ms-frames').style.getPropertyValue('--ms-phone')).toBe('200px');
-      draw(frames()[0]); pass(1);
+      draw(frames()[0]); await pass(1);
       expect(visible()).toEqual([first.src]); expect(isSlow(first.sourceId)).toBe(false);
     });
-    it('reloads one box alone, and keeps its picture until the new one is there', () => {
-      show(); near(true); draw(frames()[0]); pass(1);
-      const old = frames()[0]; fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
-      expect(frames()).toHaveLength(2); act(() => { fireEvent.load(frames()[1]); }); expect(old.hasAttribute('data-waiting')).toBe(false);
-      pass(4_000); expect(sources()).toEqual([first.src, first.src]);
-      pass(9_000); expect(frames()).toEqual([old]); expect(screen.getByText(/loaded \d/)).toBeTruthy();
-      fireEvent.click(screen.getByRole('button', { name: 'Try another source' }));
-      expect(sources()).toEqual([first.src, second.src]); act(() => { fireEvent.load(frames()[1]); }); pass(1_600);
+    it('reloads one box alone, and keeps its picture until the new one is there', async () => {
+      show(); await near(true); draw(frames()[0]); await pass(1);
+      const old = frames()[0]; await click('Reload');
+      expect(frames()).toHaveLength(2); await load(frames()[1]); expect(old.hasAttribute('data-waiting')).toBe(false);
+      await pass(4_000); expect(sources()).toEqual([first.src, first.src]);
+      await pass(9_000); expect(frames()).toEqual([old]); expect(screen.getByText(/loaded \d/)).toBeTruthy();
+      await click('Try another source');
+      expect(sources()).toEqual([first.src, second.src]); await load(frames()[1]); await pass(1_600);
       expect(sources()).toEqual([second.src]); expect(screen.queryByText(/did not answer/)).toBeNull();
     });
-    it('waits for a slow source, and shows its figures when they come after 20 seconds', () => {
+    it('waits for a slow source, and shows its figures when they come after 20 seconds', async () => {
       render(<MarketSContext.Provider value={{ now: NOW, refreshCount: 0 }}><WidgetBox title="SENSEX" sources={[second]} /></MarketSContext.Provider>);
-      near(true); expect(screen.getByRole('button', { name: 'Reload' }).disabled).toBe(true);
-      pass(20_000); expect(sources()).toEqual([second.src]); expect(screen.getByText('Still loading from TradingView')).toBeTruthy(); expect(screen.getByRole('button', { name: 'Reload' }).disabled).toBe(false);
-      act(() => { fireEvent.load(frames()[0]); }); pass(1);
+      await near(true); expect(screen.getByRole('button', { name: 'Reload' }).disabled).toBe(true);
+      await pass(20_000); expect(sources()).toEqual([second.src]); expect(screen.getByText('Still loading from TradingView')).toBeTruthy(); expect(screen.getByRole('button', { name: 'Reload' }).disabled).toBe(false);
+      await load(frames()[0]); await pass(1);
       expect(visible()).toEqual([second.src]); expect(screen.queryByText(/loading/i)).toBeNull();
-      cleanup(); show(); near(true); pass(20_000); draw(frames()[0]); pass(1);
+      cleanup(); show(); await near(true); await pass(20_000); draw(frames()[0]); await pass(1);
       expect(visible()).toEqual([first.src]); expect(isSlow(first.sourceId)).toBe(true);
     });
-    it('starts a last resort only after the source before it has failed', () => {
+    it('starts a last resort only after the source before it has failed', async () => {
       const last = { ...first, title: 'Commodities', lastResort: true };
       render(<MarketSContext.Provider value={{ now: NOW, refreshCount: 0 }}><WidgetBox title="World prices" sources={[second, last]} /></MarketSContext.Provider>);
-      near(true); pass(44_000); expect(sources()).toEqual([second.src]); expect(screen.getByText('World prices')).toBeTruthy();
-      pass(1_100); expect(sources()).toEqual([first.src]); draw(frames()[0]); pass(1);
+      await near(true); await pass(44_000); expect(sources()).toEqual([second.src]); expect(screen.getByText('World prices')).toBeTruthy();
+      await pass(1_100); expect(sources()).toEqual([first.src]); draw(frames()[0]); await pass(1);
       expect(screen.getByText('Commodities')).toBeTruthy(); expect(screen.getByText(/because TradingView did not answer/)).toBeTruthy();
     });
-    it('ignores a message from any other page', () => {
+    it('ignores a message from any other page', async () => {
       show();
-      near(true);
+      await near(true);
       act(() => window.dispatchEvent(new MessageEvent('message', { origin: 'https://example.com', source: frame().contentWindow, data: { source: 'plenitude-embed', type: 'resize', height: 412 } })));
-      act(() => { fireEvent.load(frame()); });
+      await load(frame());
       act(() => vi.advanceTimersByTime(12_500));
       expect(frame().src).toBe(second.src);
+    });
+    it('opens a box again when its provider could not be reached, and shows only the one that came', async () => {
+      render(<MarketSContext.Provider value={{ now: NOW, refreshCount: 0 }}><WidgetBox title="World prices" sources={[second]} /></MarketSContext.Provider>);
+      reach.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      await near(true); expect(reach).toHaveBeenCalledWith(second.src.split('#')[0], expect.objectContaining({ mode: 'no-cors', credentials: 'omit' }));
+      const failed = frame(); await load(failed); await pass(1_000);
+      expect(visible()).toEqual([]); expect(screen.getByText(/loading from TradingView/i)).toBeTruthy();
+      await pass(600); expect(frame()).not.toBe(failed);
+      const again = frame(); await load(again); await pass(4_100);
+      expect(frame()).not.toBe(again); expect(visible()).toEqual([]);
+      const good = frame(); await load(good); await pass(1);
+      expect(visible()).toEqual([second.src]); await pass(60_000); expect(frame()).toBe(good); expect(reach).toHaveBeenCalledTimes(3);
+    });
+    it('opens a box once more when it "loaded" before its provider had answered', async () => {
+      let answer; reach.mockImplementationOnce(() => new Promise(resolve => { answer = resolve; }));
+      render(<MarketSContext.Provider value={{ now: NOW, refreshCount: 0 }}><WidgetBox title="World prices" sources={[second]} /></MarketSContext.Provider>);
+      await near(true); const early = frame(); await load(early); expect(visible()).toEqual([]);
+      await act(async () => answer(new Response(''))); await pass(1);
+      expect(frame()).not.toBe(early); await load(frame()); await pass(1); expect(visible()).toEqual([second.src]);
+    });
+    it('shows a box as it is when the check gives no answer or never succeeds', async () => {
+      const page = () => render(<MarketSContext.Provider value={{ now: NOW, refreshCount: 0 }}><WidgetBox title="World prices" sources={[second]} /></MarketSContext.Provider>);
+      reach.mockImplementationOnce(() => new Promise(() => {})); page();
+      await near(true); await load(frame()); await pass(2_900); expect(visible()).toEqual([]);
+      await pass(200); await pass(1); await load(frame()); await pass(1); expect(visible()).toEqual([second.src]);
+      cleanup(); reach.mockRejectedValue(new TypeError('Failed to fetch')); page(); await near(true);
+      for (const pause of [1_500, 4_000, 10_000]) { await load(frame()); expect(visible()).toEqual([]); await pass(pause); }
+      await load(frame()); await pass(1); expect(visible()).toEqual([second.src]);
     });
     it('shows no box when the reader switched them off', () => {
       act(() => setWidgetsAllowed(false));

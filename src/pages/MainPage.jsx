@@ -8,6 +8,7 @@ import {mainDisplayEnvelope} from '../data/observability/mainDisplayStatus.js';
 import NewsSection from '../components/NewsSection';
 import DailyDigestSection from '../components/DailyDigestSection.jsx';
 import SectionNavigator from '../components/SectionNavigator';
+import Trending from '../features/home/Trending.jsx';
 import BreakingNews from '../components/BreakingNews';
 import QuickWeather from '../components/QuickWeather';
 import DataStateBoundary from '../components/DataStateBoundary.jsx';
@@ -272,20 +273,13 @@ const MainPage = () => {
                                     </div>
 
                                     <div className="right-col">
+                                        {toplineContent && (<Trending topics={toplineContent.topics} />)}
                                         <div className="news-sections">{readingSections}</div>
                                     </div>
                                 </div>
                             ) : (
                                 <div className="content-wrapper">
-                                    {toplineContent && (
-                                        <div className="topline">
-                                            <div className="topline__label">
-                                                <span aria-hidden="true">{toplineContent.icon}</span>{' '}
-                                                <span>{toplineContent.type}</span>
-                                            </div>
-                                            <div className="topline__text">{toplineContent.text}</div>
-                                        </div>
-                                    )}
+                                    {toplineContent && (<Trending topics={toplineContent.topics} first={3} />)}
                                     <QuickWeather />
 
                                     <TravelLocalStories newsData={prioritizedNewsData} profile={travelLocationProfile} />
