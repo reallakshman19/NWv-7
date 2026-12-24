@@ -1,0 +1,36 @@
+/* What several publishers write about now. */
+.trending { min-width: 0; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--border-default); border-radius: 14px; background: var(--bg-secondary); color: var(--text-primary); }
+.trending__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.trending h2 { margin: 0; font-size: var(--nw-title); font-weight: 700; line-height: 1.3; color: var(--text-primary); }
+.trending button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.trending__head button { min-height: 40px; padding: 0 4px; color: var(--accent-secondary); font-size: var(--nw-small); font-weight: 600; white-space: nowrap; }
+.trending__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 28px; align-items: start; margin: 0; padding: 0; list-style: none; }
+.trending__item { min-width: 0; border-top: 1px solid var(--border-default); }
+.trending button.trending__row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 2px; text-align: start; }
+.trending__rank { flex: none; width: 1.3em; color: var(--accent-warning); font-size: var(--nw-title); font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
+.trending__text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; }
+.trending__name { max-width: 100%; overflow: hidden; font-size: var(--nw-text); line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.trending__headline { display: -webkit-box; width: 100%; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 1; color: var(--text-secondary); font-size: var(--nw-small); line-height: 1.4; }
+.trending__meta:first-child { order: 1; }
+.trending__meta:first-child + .trending__headline { -webkit-line-clamp: 2; color: var(--text-primary); font-weight: 600; }
+.trending__item[data-open] .trending__headline { -webkit-line-clamp: none; }
+.trending__meta { color: var(--text-muted); font-size: var(--nw-small); line-height: 1.4; }
+.trending__chevron { flex: none; width: 9px; height: 9px; margin: 0 6px; border: solid var(--text-muted); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.trending__item[data-open] .trending__chevron { transform: translateY(2px) rotate(-135deg); }
+.trending__more { display: flow-root; padding: 0 2px 12px calc(1.3em + 12px); }
+.trending__more img { float: inline-end; width: min(38%, 180px); aspect-ratio: 16 / 10; margin: 0 0 8px 12px; border-radius: 10px; object-fit: cover; background: var(--bg-tertiary); }
+.trending__more p { margin: 0 0 8px; color: var(--text-secondary); font-size: var(--nw-small); line-height: 1.5; overflow-wrap: anywhere; }
+.trending__more ul { clear: both; margin: 0; padding: 0; list-style: none; }
+.trending__more li { padding: 8px 0; border-top: 1px solid var(--border-default); }
+.trending__more li a, .trending__more li > span { display: block; color: var(--text-primary); font-size: var(--nw-small); line-height: 1.4; overflow-wrap: anywhere; }
+.trending__more small { color: var(--text-muted); font-size: calc(var(--nw-small) * .94); }
+.trending .trending__follow { display: inline-flex; align-items: center; min-height: 40px; color: var(--accent-secondary); font-size: var(--nw-small); font-weight: 600; text-decoration: none; }
+.trending button:focus-visible, .trending a:focus-visible { outline: 3px solid var(--accent-secondary); outline-offset: 2px; border-radius: 6px; }
+@media (hover: hover) { .trending__row:hover .trending__name, .trending__row:hover .trending__meta:first-child + .trending__headline, .trending__more li a:hover { text-decoration: underline; } }
+html[data-layout-mode='desktop'] .trending { padding: 14px 18px; margin-bottom: 18px; }
+@media (min-width: 900px) {
+  html[data-layout-mode='desktop'] .trending__list { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; }
+  /* An open topic takes the whole row, with its reports side by side. */
+  html[data-layout-mode='desktop'] .trending__item[data-open] { grid-column: 1 / -1; }
+  html[data-layout-mode='desktop'] .trending__more ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+}

@@ -1,3 +1,4 @@
+import { loadNewAppVersion } from '../runtime/routeChunkRecovery.js';
 import React from 'react';
 import Header from '../components/Header';
 import Toggle from '../components/Toggle';
@@ -153,7 +154,7 @@ function RefreshPage() {
 
                 <button
                     className={`refresh-btn ${loading ? 'refresh-btn--loading' : ''}`}
-                    onClick={refreshSelectedSections}
+                    onClick={() => { void loadNewAppVersion(); refreshSelectedSections(); }}
                     disabled={loading || selectedCount === 0}
                 >
                     <span className="refresh-btn__icon" aria-hidden="true">{loading ? '⟳' : '🔄'}</span>

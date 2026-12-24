@@ -14,14 +14,49 @@ const HEAD_START_MS = 3_000;
 const SLOW_MS = 12_000;
 /** A box may take this long to open. A phone on a weak line can need more than 12 seconds, and late figures beat none. */
 const PATIENCE_MS = 45_000;
+/** Pauses before a box that never reached its provider opens again, for example while a phone's line wakes up. */
+const RETRY_MS = [1_500, 4_000, 10_000];
+/** An open box waits this long at most for the answer below. */
+const ANSWER_MS = 3_000;
 
-function Frame({ frameKey, source, title, waiting, replaces, onReady, onFail, onHeight }) {
+/** Whether the provider can be reached at all. A browser reports a box as loaded also when it shows an error page. */
+const reach = (src, signal) => fetch(src.split('#')[0], { mode: 'no-cors', credentials: 'omit', referrerPolicy: 'no-referrer', signal })
+  .then(() => 'yes', () => 'no');
+
+function Frame(props) {
+  const [attempt, setAttempt] = useState(0);
+  const [asked] = useState(() => Date.now());
+  return <FrameAttempt key={attempt} {...props} frameKey={`${props.frameKey}|${attempt}`} attempt={attempt} asked={asked}
+    onRetry={() => setAttempt(attempt + 1)} />;
+}
+
+function FrameAttempt({ frameKey, source, title, waiting, replaces, attempt, asked, onRetry, onReady, onFail, onHeight }) {
   const { frameRef, frameLoaded, frameVerified, frameFailed, isOffline, frameHeight, onFrameLoad, onFrameError } =
     useEmbedFrameLifecycle({ active: true, embedSrc: source.src, frameInstanceKey: frameKey, requireProof: source.proof, timeoutMs: PATIENCE_MS });
-  const [asked] = useState(() => Date.now());
-  const ready = source.proof ? frameVerified : frameLoaded;
+  const [answer, setAnswer] = useState(null);
+  const [early, setEarly] = useState(false);
+  useEffect(() => {
+    const stop = new AbortController();
+    reach(source.src, stop.signal).then(value => { if (!stop.signal.aborted) setAnswer(old => old ?? value); });
+    return () => stop.abort();
+  }, [source.src]);
+  const asking = frameLoaded && !answer;
+  useEffect(() => {
+    if (!asking) return undefined;
+    const timer = setTimeout(() => setAnswer('yes'), ANSWER_MS);
+    return () => clearTimeout(timer);
+  }, [asking]);
+  // Not reached, or "loaded" before the provider had sent anything. After the last attempt the box is shown as it is.
+  const lost = frameLoaded && !frameVerified && attempt < RETRY_MS.length
+    && (answer === 'no' || (answer === 'yes' && early && !source.proof && attempt === 0));
+  const ready = source.proof ? frameVerified : frameLoaded && !lost && Boolean(answer);
   const calls = useRef(null);
-  useEffect(() => { calls.current = { onReady, onFail, onHeight }; });
+  useEffect(() => { calls.current = { onReady, onFail, onHeight, onRetry }; });
+  useEffect(() => {
+    if (!lost || isOffline) return undefined;
+    const timer = setTimeout(() => calls.current.onRetry(), answer === 'no' ? RETRY_MS[attempt] : 0);
+    return () => clearTimeout(timer);
+  }, [lost, isOffline, answer, attempt]);
   useEffect(() => {
     if (!ready || isOffline) return undefined;
     const took = Date.now() - asked;
@@ -29,7 +64,7 @@ function Frame({ frameKey, source, title, waiting, replaces, onReady, onFail, on
     return () => clearTimeout(timer);
   }, [ready, isOffline, source.proof, replaces, asked]);
   // It opened but does not say that it drew: refused, or empty.
-  const silent = source.proof && frameLoaded && !frameVerified && !isOffline;
+  const silent = source.proof && frameLoaded && !frameVerified && !lost && !isOffline;
   useEffect(() => {
     if (!silent) return undefined;
     const timer = setTimeout(() => calls.current.onFail(Date.now()), SLOW_MS);
@@ -39,7 +74,7 @@ function Frame({ frameKey, source, title, waiting, replaces, onReady, onFail, on
   useEffect(() => { if (frameHeight) calls.current.onHeight(frameHeight); }, [frameHeight]);
   return <iframe ref={frameRef} className="ms-frame" data-waiting={waiting || undefined} data-light={source.light || undefined}
     title={`${title}, from ${source.label}`} src={source.src} sandbox={SANDBOX} referrerPolicy="no-referrer"
-    aria-hidden={waiting || undefined} tabIndex={waiting ? -1 : undefined} onLoad={onFrameLoad} onError={onFrameError} />;
+    aria-hidden={waiting || undefined} tabIndex={waiting ? -1 : undefined} onLoad={() => { if (!answer) setEarly(true); onFrameLoad(); }} onError={onFrameError} />;
 }
 
 /**

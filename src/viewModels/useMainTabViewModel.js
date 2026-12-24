@@ -537,7 +537,10 @@ export function useMainTabViewModel() {
     if (previous && segmentId) refreshForSegment();
   }, [currentSegment?.id, refreshForSegment]);
 
-  const toplineContent = useMemo(() => generateTopline(prioritizedNewsData), [prioritizedNewsData]);
+  const trendingReports = datasetEnvelope?.data?.trendingReports;
+  // Every current report once the ranking has them; until then the shorter lists on the page.
+  const trendingLanes = trendingReports?.length ? null : prioritizedNewsData;
+  const toplineContent = useMemo(() => generateTopline(trendingLanes || { reports: trendingReports }), [trendingLanes, trendingReports]);
 
   const requestPermission = useCallback(async () => {
     const granted = await requestNotificationPermission();

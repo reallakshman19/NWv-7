@@ -45,7 +45,7 @@ describe('useMainTabViewModel static checks', () => {
     expect(src).toContain('mergeTravelNewsIntoNewsData');
     expect(src).toContain('applyTravelLocationPriority');
     expect(src).toContain('generateTopline');
-    expect(src).toContain('generateTopline(prioritizedNewsData)');
+    expect(src).toContain('generateTopline(trendingLanes || { reports: trendingReports })');
     expect(src).not.toContain('fetchOnThisDay');
     expect(src).toContain('filterLatestStories');
     expect(src).toContain('auditMainTabQuality');

@@ -2,13 +2,16 @@
 export const COMMON = {
   // Menu
   Main: 'முகப்பு', Insight: 'அலசல்', 'Up Ahead': 'வருபவை', Planner: 'திட்டம்', 'Quick Market info': 'சந்தை',
-  'Rates, indices, stocks, funds, and market news': 'நாணய மதிப்பு, குறியீடுகள், பங்குகள், நிதிகள், சந்தைச் செய்திகள்',
-  'Market(Desktop)': 'சந்தை (கணினி)', 'Live prices, options, scanners and alerts on this PC': 'இந்தக் கணினியில் நேரடி விலைகள், ஆப்ஷன்கள், ஸ்கேனர்கள், எச்சரிக்கைகள்',
-  Weather: 'வானிலை', 'Detailed weather forecasts and conditions': 'விரிவான வானிலை முன்னறிவிப்பு',
-  Newspaper: 'நாளிதழ்', 'Daily headlines and e-paper format': 'அன்றாடத் தலைப்புகள், இ-பேப்பர் வடிவில்',
-  Hub: 'ஹப்', 'Entertainment, sports, tech, business, science, health and gaming': 'சினிமா, விளையாட்டு, தொழில்நுட்பம், வணிகம், அறிவியல், உடல்நலம், கேமிங்',
-  Settings: 'அமைப்புகள்', 'App configuration and customization': 'செயலியை உங்கள் விருப்பப்படி மாற்ற',
+  'Market(Desktop)': 'சந்தை (கணினி)',
+  Weather: 'வானிலை',
+  Newspaper: 'நாளிதழ்',
+  Hub: 'ஹப்',
+  Settings: 'அமைப்புகள்',
   Following: 'பின்தொடர்பவை', Refresh: 'புதுப்பி', More: 'மேலும்', 'More Options': 'மேலும் விருப்பங்கள்',
+  // More page
+  'World indices': 'உலகக் குறியீடுகள்', Sectors: 'துறைகள்', 'My stocks': 'என் பங்குகள்', 'My funds': 'என் நிதிகள்', 'Gold and energy': 'தங்கம், எரிசக்தி',
+  IPO: 'புதிய பங்கு வெளியீடு (IPO)', 'Results and events': 'முடிவுகள், நிகழ்வுகள்', Calculators: 'கணிப்பான்கள்', AI: 'செயற்கை நுண்ணறிவு (AI)',
+  'Settings and checks': 'அமைப்புகளும் சோதனைகளும்', 'Weather settings': 'வானிலை அமைப்புகள்', 'Data health': 'தரவு நிலை',
   'Following, {n} unread': 'பின்தொடர்பவை, படிக்காதவை {n}',
   'Desktop navigation': 'கணினி மெனு', 'Mobile navigation': 'கைபேசி மெனு', 'News Desk': 'செய்தி மேசை',
   'Layout: {a} ({b})': 'அமைப்பு: {a}', 'Layout: {a}. Click to {b}.': 'அமைப்பு: {a}. மாற்ற அழுத்தவும்.',

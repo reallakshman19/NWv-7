@@ -1,30 +1,26 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Header from '../components/Header';
-import NavigationIcon from '../components/NavigationIcon.jsx';
-import { MORE_NAV_ITEMS } from '../config/navigation.js';
+import { useMorePageViewModel } from '../viewModels/useMorePageViewModel.js';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
+import './MorePage.css';
 
 function MorePage() {
     const shellRuntimeProps = useShellRuntimeProps();
+    const { groups } = useMorePageViewModel();
     return (
         <div className="page-container">
             <Header title="More" showBack backTo="/" shellRuntimeProps={shellRuntimeProps} />
 
-            <main className="main-content" style={{ padding: '16px' }}>
-                <div className="dashboard-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: '16px' }}>
-                    {MORE_NAV_ITEMS.map(item => (
-                        <Link key={item.path} to={item.path} style={{ textDecoration: 'none', color: 'inherit' }}>
-                            <div className="modern-card" style={{ display: 'flex', alignItems: 'center', gap: '16px', cursor: 'pointer' }}>
-                                <span aria-hidden="true" style={{ fontSize: '2rem' }}><NavigationIcon icon={item.icon} /></span>
-                                <div>
-                                    <h3 style={{ margin: '0 0 4px 0', fontSize: '1.1rem' }}>{item.label}</h3>
-                                    <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{item.description}</p>
-                                </div>
-                            </div>
-                        </Link>
-                    ))}
-                </div>
+            <main className="main-content more-page">
+                {groups.map(group => (
+                    <section key={group.label} aria-label={group.label}>
+                        <h2>{group.label}</h2>
+                        <ul>{group.items.map(item => (
+                            <li key={item.to}><Link to={item.to}><span aria-hidden="true">{item.icon}</span> <span>{item.label}</span></Link></li>
+                        ))}</ul>
+                    </section>
+                ))}
             </main>
         </div>
     );

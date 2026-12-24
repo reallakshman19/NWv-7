@@ -23,7 +23,7 @@ const routes=[
  ['/settings','.settings-content','Settings'],
  ['/refresh','.refresh-page','Refresh Content'],
  ['/tech-social','main.main-content','Hub'],
- ['/more','.dashboard-grid','More'],
+ ['/more','.more-page','More'],
  ['/data-health','.obs-inspector','Data Health — Operations Console'],
 ];
 let browser;const results=[];

@@ -23,23 +23,27 @@ export async function loadLazyRoute(importRoute) {
     } finally {release();}
 }
 
-export async function recoverOutdatedAppBuild() {
-    if (typeof window === 'undefined' || window.navigator.onLine === false) return;
-    const currentBuild = document.querySelector(BUILD_MARKER)?.content;
-    if (!currentBuild) return;
+const entryAddress = () => new URL('index.html', document.baseURI);
 
-    const entryUrl = new URL('index.html', document.baseURI);
-    const guardKey = `nw:chunk-reload:${entryUrl.pathname}:${currentBuild}`;
+/** The build on the server when it differs from the one that is open, otherwise null. Throws when it cannot tell. */
+async function findNewerBuild(timeoutMs) {
+    if (typeof window === 'undefined' || window.navigator.onLine === false) return null;
+    const currentBuild = document.querySelector(BUILD_MARKER)?.content;
+    if (!currentBuild) return null;
+    const response = await fetch(entryAddress(), { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
+    if (!response.ok) return null;
+    const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const publishedBuild = html.querySelector(BUILD_MARKER)?.content;
+    return publishedBuild && publishedBuild !== currentBuild ? publishedBuild : null;
+}
+
+/** For a page that lost its files: reloads by itself, at most once per build. */
+export async function recoverOutdatedAppBuild() {
+    if (typeof window === 'undefined') return;
+    const guardKey = `nw:chunk-reload:${entryAddress().pathname}:${document.querySelector(BUILD_MARKER)?.content}`;
     try {
         if (window.sessionStorage.getItem(guardKey)) return;
-        const response = await fetch(entryUrl, {
-            cache: 'no-store',
-            signal: AbortSignal.timeout(4000),
-        });
-        if (!response.ok) return;
-        const html = new DOMParser().parseFromString(await response.text(), 'text/html');
-        const publishedBuild = html.querySelector(BUILD_MARKER)?.content;
-        if (!publishedBuild || publishedBuild === currentBuild) return;
+        if (!await findNewerBuild(4000)) return;
 
         // Set the guard before navigating, including when two boundaries catch together.
         if (window.sessionStorage.getItem(guardKey)) return;
@@ -47,5 +51,16 @@ export async function recoverOutdatedAppBuild() {
         window.location.reload();
     } catch {
         // The error boundary still offers a manual page reload.
+    }
+}
+
+/** For a refresh the reader asked for: also moves to a newer version of the app. */
+export async function loadNewAppVersion() {
+    try {
+        if (!await findNewerBuild(8000)) return false;
+        window.location.reload();
+        return true;
+    } catch {
+        return false; // The refresh of the news goes on.
     }
 }
