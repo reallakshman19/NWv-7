@@ -31,9 +31,12 @@ function openBrowser(address) {
   return undefined;
 }
 
-// A second start only opens the page of the program that is already running.
+// A second start only opens the page of the program that is already running. With nothing there the port
+// refuses at once, so waiting costs nothing. A program that is reading in its share list needs a moment.
 const linkFile = path.join(paths.secrets, 'open-link');
-const running = await fetch(`http://${HOST}:${port}/api/mb/v1/state`, { signal: AbortSignal.timeout(1_500) }).then(reply => reply.status === 401, () => false);
+const busy = setTimeout(() => console.log(`The program on port ${port} is busy. Waiting for its answer.`), 3_000);
+const running = await fetch(`http://${HOST}:${port}/api/mb/v1/state`, { signal: AbortSignal.timeout(30_000) }).then(reply => reply.status === 401, () => false);
+clearTimeout(busy);
 if (running && readPrivate(linkFile)) {
   console.log('Market(Desktop) is already running.');
   openBrowser(readPrivate(linkFile));

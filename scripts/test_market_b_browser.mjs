@@ -313,8 +313,8 @@ async function own(browser, run) {
   await context.close();
 }
 /** A first start, before there is a token: prices come from NSE's feed, a few minutes late. */
-async function bare(browser) {
-  const run = await program({ token: false }), { context, page, trouble, go } = await windowOn(browser, run), mb = page.locator('.mb');
+async function bare(browser, run) {
+  const { context, page, trouble, go } = await windowOn(browser, run), mb = page.locator('.mb');
   await check('without a token the page has prices, says how late they are, and doesn\'t nag', async () => {
     await settled(page); assert.match(await page.locator('.mb-state').innerText(), /^NSE open until 15:30 IST\. Prices are a few minutes late/); await until(async () => /BANKNIFTY\s+[\d,.]+/.test(await mb.innerText()), 'prices'); await shot(page, 'bare-desk');
     for (const view of VIEWS) { await go(view); await until(async () => !/\bGetting /.test(await mb.innerText()), view); assert.ok(!BROKEN.test(await mb.innerText()), view); await shot(page, 'bare-' + view.replace(/\w+=/g, '').replace(/&/g, '-')); }
@@ -333,12 +333,13 @@ const browser = SERVE ? null : await chromium.launch({ ...(process.env.MARKET_BR
 const run = await program();
 if (!ONLY || ONLY === 'views' || SERVE) fillPortfolio(run.app);
 if (SERVE) { console.log(run.link()); await new Promise(() => {}); }
-// The first and the last run on their own programs, so all four can go at once.
+// Each has its own program, so all four can go at once. All programs are ready before the first window opens.
+const [used, mine, plain] = await Promise.all([['use'], ['own'], ['bare', { token: false }]].map(([name, how]) => (!ONLY || ONLY === name ? program(how) : null)));
 await Promise.all([
   !ONLY || ONLY === 'views' ? views(browser, run) : null,
-  !ONLY || ONLY === 'use' ? program().then(async own => { await use(browser, own); await own.stop(); }) : null,
-  !ONLY || ONLY === 'own' ? program().then(async mine => { await own(browser, mine); await mine.stop(); }) : null,
-  !ONLY || ONLY === 'bare' ? bare(browser) : null,
+  used ? use(browser, used).then(used.stop) : null,
+  mine ? own(browser, mine).then(mine.stop) : null,
+  plain ? bare(browser, plain) : null,
 ]);
 await run.stop();
 await browser.close();

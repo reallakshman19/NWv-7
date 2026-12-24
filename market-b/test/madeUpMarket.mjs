@@ -153,7 +153,10 @@ export function madeUpMarket({ token, now }) {
   async function fetchImpl(address, options = {}) {
     const url = new URL(address), { hostname, pathname, searchParams } = url;
     asked.push(hostname + pathname);
-    const broken = fault.reply?.(url); if (broken) return broken;
+    const broken = fault.reply?.(url);
+    // Like a real answer, it leaves the program a moment for everything else.
+    await new Promise(resolve => { setImmediate(resolve); });
+    if (broken) return broken;
     if (hostname === 'assets.upstox.com') return new Response(zlib.gzipSync(JSON.stringify(pathname.endsWith('/NSE.json.gz') ? listing : pathname.endsWith('/MCX.json.gz') ? mcx : pathname.endsWith('/global.json.gz') ? worldSymbols : [])));
     if (hostname === 'api.upstox.com') {
       const history = /^\/v3\/historical-candle\/(?!intraday)([^/]+)\/(days|minutes)\/(\d+)\/([\d-]+)\/([\d-]+)$/.exec(pathname);
