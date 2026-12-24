@@ -1,5 +1,5 @@
 .weather-city-strip{display:flex;gap:7px;overflow-x:auto;padding:8px 16px 9px;scroll-snap-type:x proximity;scrollbar-width:thin}
-.weather-city-strip .wcs-chip{display:flex;align-items:center;justify-content:space-between;gap:9px;flex:0 0 auto;min-width:122px;max-width:180px;min-height:45px;padding:8px 11px;border:1px solid rgba(148,163,184,.22);border-radius:12px;background:rgba(30,41,59,.35);color:#e2e8f0;cursor:pointer;scroll-snap-align:start}
+.weather-city-strip .wcs-chip{display:flex;align-items:center;justify-content:space-between;gap:9px;flex:0 0 auto;min-width:122px;max-width:180px;min-height:45px;padding:8px 11px;border:1px solid rgba(148,163,184,.22);border-radius:12px;background:rgb(var(--fill-chip) / .35);color:var(--ink-2);cursor:pointer;scroll-snap-align:start}
 .weather-city-strip .wcs-chip--active{background:rgba(20,184,166,.11);border-color:#2dd4bf;color:#fff}
 .weather-city-strip .wcs-chip:hover{border-color:rgba(94,234,212,.66)}
 .weather-city-strip .wcs-chip:focus-visible{outline:2px solid #5eead4;outline-offset:2px}

@@ -26,9 +26,9 @@ const BUZZ_REGION_META = {
 /* ─── Keyword chip ─────────────────────────────────────────────────── */
 function Chip({ keyword, isUser, onRemove, highlight }) {
   const base = isUser
-    ? { bg: 'rgba(99,102,241,0.18)', border: '1px solid rgba(99,102,241,0.45)', text: '#c4b5fd' }
-    : { bg: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', text: 'var(--text-secondary)' };
-  const hiStyle = highlight ? { background: 'rgba(251,191,36,0.2)', border: '1px solid rgba(251,191,36,0.5)', color: '#fde68a' } : {};
+    ? { bg: 'rgba(99,102,241,0.18)', border: '1px solid rgba(99,102,241,0.45)', text: 'var(--ink-violet)' }
+    : { bg: 'rgba(255,255,255,0.06)', border: '1px solid var(--border-default)', text: 'var(--text-secondary)' };
+  const hiStyle = highlight ? { background: 'rgba(251,191,36,0.2)', border: '1px solid rgba(251,191,36,0.5)', color: 'var(--ink-amber)' } : {};
 
   return (
     <span style={{
@@ -38,11 +38,11 @@ function Chip({ keyword, isUser, onRemove, highlight }) {
       margin: '2px', transition: 'opacity 0.15s', whiteSpace: 'nowrap',
       ...hiStyle,
     }}>
-      {isUser && <span style={{ fontSize: '0.58rem', opacity: 0.7, marginRight: '1px' }}>+</span>}
+      {isUser && <span style={{ fontSize: '0.667rem', opacity: 0.7, marginRight: '1px' }}>+</span>}
       {keyword}
       {onRemove && (
         <button onClick={() => onRemove(keyword)} style={{
-          background: 'none', border: 'none', color: '#f87171', cursor: 'pointer',
+          background: 'none', border: 'none', color: 'var(--ink-red)', cursor: 'pointer',
           padding: '0 0 0 2px', fontSize: '0.72rem', lineHeight: 1,
           display: 'flex', alignItems: 'center',
         }}>×</button>
@@ -68,7 +68,7 @@ function AddRow({ color, placeholder, onAdd }) {
         onKeyDown={e => e.key === 'Enter' && submit()}
         placeholder={placeholder}
         style={{
-          flex: 1, background: 'rgba(0,0,0,0.3)', border: `1px solid ${color}44`,
+          flex: 1, background: 'rgb(var(--fill-well) / .3)', border: `1px solid ${color}44`,
           borderRadius: '8px', padding: '6px 11px', color: 'var(--text-primary)',
           fontSize: '0.8rem', outline: 'none',
         }}
@@ -100,8 +100,8 @@ function SectionCard({ sectionId, meta, defaultKws, userKws, onAdd, onRemove, se
 
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.025)',
-      border: `1px solid ${shouldOpen ? meta.color + '55' : 'rgba(255,255,255,0.07)'}`,
+      background: 'var(--bg-card)',
+      border: `1px solid ${shouldOpen ? meta.color + '55' : 'var(--border-default)'}`,
       borderRadius: '10px', overflow: 'hidden', transition: 'border-color 0.2s',
       flexShrink: 0,
     }}>
@@ -130,10 +130,10 @@ function SectionCard({ sectionId, meta, defaultKws, userKws, onAdd, onRemove, se
             <span style={{
               background: meta.color + '30', color: meta.color,
               border: `1px solid ${meta.color}50`, borderRadius: '10px',
-              padding: '1px 7px', fontSize: '0.65rem', fontWeight: 700,
+              padding: '1px 7px', fontSize: '0.667rem', fontWeight: 700,
             }}>+{userKws.length}</span>
           )}
-          <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.07)', borderRadius: '8px', padding: '1px 7px' }}>
+          <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', background: 'var(--border-default)', borderRadius: '8px', padding: '1px 7px' }}>
             {allKws.length}
           </span>
           <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', transform: shouldOpen ? 'rotate(90deg)' : '', transition: 'transform 0.18s' }}>▶</span>
@@ -142,14 +142,14 @@ function SectionCard({ sectionId, meta, defaultKws, userKws, onAdd, onRemove, se
 
       {/* Expanded body */}
       {shouldOpen && (
-        <div style={{ padding: '0 14px 12px 14px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+        <div style={{ padding: '0 14px 12px 14px', borderTop: '1px solid var(--border-default)' }}>
           {/* Wiring status pill */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', margin: '8px 0 6px 0' }}>
             <span style={{
               background: 'rgba(52,211,153,0.12)', border: '1px solid rgba(52,211,153,0.3)',
-              color: '#34d399', borderRadius: '8px', padding: '2px 9px', fontSize: '0.65rem', fontWeight: 600,
+              color: 'var(--ink-green)', borderRadius: '8px', padding: '2px 9px', fontSize: '0.667rem', fontWeight: 600,
             }}>✓ Wired to section classifier</span>
-            <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>Keywords are additive — built-ins always apply</span>
+            <span style={{ fontSize: '0.667rem', color: 'var(--text-muted)' }}>Keywords are additive — built-ins always apply</span>
           </div>
 
           {/* All chips */}
@@ -195,8 +195,8 @@ function BuzzCard({ regionId, meta, defaultKws, userKws, onAdd, onRemove, search
 
   return (
     <div style={{
-      background: 'rgba(255,255,255,0.025)',
-      border: `1px solid ${shouldOpen ? meta.color + '55' : 'rgba(255,255,255,0.07)'}`,
+      background: 'var(--bg-card)',
+      border: `1px solid ${shouldOpen ? meta.color + '55' : 'var(--border-default)'}`,
       borderRadius: '10px', overflow: 'hidden', transition: 'border-color 0.2s',
       flexShrink: 0,
     }}>
@@ -218,17 +218,17 @@ function BuzzCard({ regionId, meta, defaultKws, userKws, onAdd, onRemove, search
         </div>
         <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexShrink: 0 }}>
           {userKws.length > 0 && (
-            <span style={{ background: meta.color + '30', color: meta.color, border: `1px solid ${meta.color}50`, borderRadius: '10px', padding: '1px 7px', fontSize: '0.65rem', fontWeight: 700 }}>+{userKws.length}</span>
+            <span style={{ background: meta.color + '30', color: meta.color, border: `1px solid ${meta.color}50`, borderRadius: '10px', padding: '1px 7px', fontSize: '0.667rem', fontWeight: 700 }}>+{userKws.length}</span>
           )}
-          <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.07)', borderRadius: '8px', padding: '1px 7px' }}>{allKws.length}</span>
+          <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', background: 'var(--border-default)', borderRadius: '8px', padding: '1px 7px' }}>{allKws.length}</span>
           <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', transform: shouldOpen ? 'rotate(90deg)' : '', transition: 'transform 0.18s' }}>▶</span>
         </div>
       </div>
 
       {shouldOpen && (
-        <div style={{ padding: '0 14px 12px 14px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+        <div style={{ padding: '0 14px 12px 14px', borderTop: '1px solid var(--border-default)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', margin: '8px 0 6px 0' }}>
-            <span style={{ background: 'rgba(52,211,153,0.12)', border: '1px solid rgba(52,211,153,0.3)', color: '#34d399', borderRadius: '8px', padding: '2px 9px', fontSize: '0.65rem', fontWeight: 600 }}>✓ Wired to Buzz tab classifier</span>
+            <span style={{ background: 'rgba(52,211,153,0.12)', border: '1px solid rgba(52,211,153,0.3)', color: 'var(--ink-green)', borderRadius: '8px', padding: '2px 9px', fontSize: '0.667rem', fontWeight: 600 }}>✓ Wired to Buzz tab classifier</span>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px', marginBottom: '4px' }}>
             {filtered.map(kw => (
@@ -412,17 +412,17 @@ export default function KeywordLibrary({ settings, updateNested }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '8px', flexShrink: 0 }}>
         {[
           { icon: '📚', value: totalBuiltIn, label: 'Built-in',    color: 'var(--text-secondary)' },
-          { icon: '✏️',  value: totalUserAdditions, label: 'Your Additions', color: '#a5b4fc' },
-          { icon: '🔢', value: totalBuiltIn + totalUserAdditions, label: 'Total', color: '#34d399' },
-          { icon: '📂', value: Object.keys(SECTION_META).length + Object.keys(BUZZ_REGION_META).length, label: 'Categories', color: '#fbbf24' },
+          { icon: '✏️',  value: totalUserAdditions, label: 'Your Additions', color: 'var(--ink-violet)' },
+          { icon: '🔢', value: totalBuiltIn + totalUserAdditions, label: 'Total', color: 'var(--ink-green)' },
+          { icon: '📂', value: Object.keys(SECTION_META).length + Object.keys(BUZZ_REGION_META).length, label: 'Categories', color: 'var(--ink-amber)' },
         ].map(s => (
           <div key={s.label} style={{
-            background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
+            background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border-default)',
             borderRadius: '10px', padding: '8px 12px', textAlign: 'center',
           }}>
             <div style={{ fontSize: '0.85rem' }}>{s.icon}</div>
             <div style={{ fontSize: '1.15rem', fontWeight: 700, color: s.color, lineHeight: 1.2 }}>{s.value}</div>
-            <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)', marginTop: '2px' }}>{s.label}</div>
+            <div style={{ fontSize: '0.667rem', color: 'var(--text-muted)', marginTop: '2px' }}>{s.label}</div>
           </div>
         ))}
       </div>
@@ -439,19 +439,19 @@ export default function KeywordLibrary({ settings, updateNested }) {
             style={{
               width: '100%', paddingLeft: '28px', paddingRight: search ? '60px' : '10px',
               paddingTop: '7px', paddingBottom: '7px',
-              background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)',
+              background: 'rgb(var(--fill-well) / .3)', border: '1px solid var(--border-default)',
               borderRadius: '8px', color: 'var(--text-primary)', fontSize: '0.8rem', outline: 'none', boxSizing: 'border-box',
             }}
           />
           {search && (
-            <span style={{ position: 'absolute', right: '9px', top: '50%', transform: 'translateY(-50%)', fontSize: '0.68rem', color: totalMatches > 0 ? '#34d399' : '#f87171', fontWeight: 600 }}>
+            <span style={{ position: 'absolute', right: '9px', top: '50%', transform: 'translateY(-50%)', fontSize: '0.68rem', color: totalMatches > 0 ? 'var(--ink-green)' : 'var(--ink-red)', fontWeight: 600 }}>
               {totalMatches} hit{totalMatches !== 1 ? 's' : ''}
             </span>
           )}
         </div>
 
         {/* Group toggle pills */}
-        <div style={{ display: 'flex', background: 'rgba(0,0,0,0.3)', borderRadius: '8px', padding: '3px', gap: '3px' }}>
+        <div style={{ display: 'flex', background: 'rgb(var(--fill-well) / .3)', borderRadius: '8px', padding: '3px', gap: '3px' }}>
           {[
             { id: 'sections', label: '📰 Sections' },
             { id: 'buzz', label: '🎭 Hub' },
@@ -459,7 +459,7 @@ export default function KeywordLibrary({ settings, updateNested }) {
             <button key={g.id} onClick={() => setActiveGroup(g.id)} style={{
               padding: '4px 11px', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.76rem', fontWeight: 600,
               background: activeGroup === g.id ? 'var(--accent-primary)' : 'transparent',
-              color: activeGroup === g.id ? '#fff' : 'var(--text-secondary)',
+              color: activeGroup === g.id ? 'var(--accent-on)' : 'var(--text-secondary)',
               transition: 'background 0.15s',
             }}>{g.label}</button>
           ))}
@@ -468,12 +468,12 @@ export default function KeywordLibrary({ settings, updateNested }) {
         {/* Action buttons */}
         <button onClick={() => exportKeywords(settings)} style={{
           background: 'rgba(16,185,129,0.13)', border: '1px solid rgba(16,185,129,0.3)',
-          borderRadius: '8px', color: '#34d399', padding: '5px 11px', cursor: 'pointer', fontSize: '0.75rem',
+          borderRadius: '8px', color: 'var(--ink-green)', padding: '5px 11px', cursor: 'pointer', fontSize: '0.75rem',
         }}>⬇ Export</button>
 
         <label style={{
           background: 'rgba(99,102,241,0.13)', border: '1px solid rgba(99,102,241,0.3)',
-          borderRadius: '8px', color: '#a5b4fc', padding: '5px 11px', cursor: 'pointer', fontSize: '0.75rem',
+          borderRadius: '8px', color: 'var(--ink-violet)', padding: '5px 11px', cursor: 'pointer', fontSize: '0.75rem',
         }}>
           ⬆ Import
           <input type="file" accept=".json" onChange={handleImport} style={{ display: 'none' }} />
@@ -481,18 +481,18 @@ export default function KeywordLibrary({ settings, updateNested }) {
 
         <button onClick={handleResetAll} style={{
           background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)',
-          borderRadius: '8px', color: '#f87171', padding: '5px 11px', cursor: 'pointer', fontSize: '0.75rem',
+          borderRadius: '8px', color: 'var(--ink-red)', padding: '5px 11px', cursor: 'pointer', fontSize: '0.75rem',
         }}>↺ Reset</button>
       </div>
 
       {/* Feedback */}
       {importSuccess && (
-        <div style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '8px', padding: '7px 12px', fontSize: '0.78rem', color: '#34d399', flexShrink: 0 }}>
+        <div style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '8px', padding: '7px 12px', fontSize: '0.78rem', color: 'var(--ink-green)', flexShrink: 0 }}>
           ✅ Keywords imported and merged.
         </div>
       )}
       {importError && (
-        <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: '8px', padding: '7px 12px', fontSize: '0.78rem', color: '#f87171', flexShrink: 0 }}>
+        <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: '8px', padding: '7px 12px', fontSize: '0.78rem', color: 'var(--ink-red)', flexShrink: 0 }}>
           ❌ {importError}
         </div>
       )}

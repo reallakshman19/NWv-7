@@ -13,7 +13,7 @@ try {
       await page.goto(base + '#/settings', { waitUntil: 'domcontentloaded' });
       const sidebar = page.getByRole('navigation', { name: 'Settings sections' });
       await sidebar.waitFor({ timeout: 45000 });
-      await page.evaluate(fontSize => { document.documentElement.style.fontSize = fontSize + 'px'; }, font);
+      await page.evaluate(fontSize => { document.documentElement.style.setProperty('--text-size', fontSize + 'px'); }, font);
       const layout = await sidebar.evaluate(el => {
         const content = el.parentElement.querySelector('.settings-scroll-area');
         const clippedNav = [...el.querySelectorAll('button')].filter(b => {
@@ -39,7 +39,7 @@ try {
       });
       assert.equal(overlap,false);
       layouts++;
-      for (const section of ['General','Ranking','Keywords','Weather','Sources','Market','Sandbox','Advanced','Debug']) {
+      for (const section of ['General','Ranking','Keywords','Weather','Sources','Market records','Sandbox','Advanced','Debug']) {
         const tab = sidebar.getByRole('button', { name: section, exact: true });
         await tab.click();
         assert.equal(await tab.getAttribute('aria-current'), 'true');

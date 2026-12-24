@@ -1,12 +1,8 @@
 /* Planner and "plan this" controls, shared by Planner and Up Ahead.
    Colours come from the theme so light and dark both stay readable. */
 
-/* The only text sizes of Up Ahead and the Planner. All four follow the user's
-   text size (14 to 34px) together, so their proportions never change:
-   small for dates and sources, text for reading and buttons, title for cards
-   and sections, big for prices. */
+/* Text sizes (--nw-text and the rest) are in index.css. */
 :root {
-  --nw-text: calc(8px + .4rem); --nw-small: calc(var(--nw-text) * .86); --nw-title: calc(var(--nw-text) * 1.16); --nw-big: calc(var(--nw-text) * 1.35);
   --nw-accent-text: var(--accent-primary); --nw-danger-text: #ff8088;
 }
 .nw-themed > :not(.header) { font-size: var(--nw-text); }
@@ -23,21 +19,12 @@
 /* Links without their own style would show the browser's dark blue. */
 .ua-local-coverage a, .nw-themed .civic-v2-card a { color: var(--nw-accent-text); }
 
-/* The app shell paints a dark page in both themes. These two pages set the
-   full light palette for themselves so text and background always match. */
-[data-theme='light'] .nw-themed {
-  --bg-primary: #f0f2f5; --bg-secondary: #fff; --bg-card: #fff; --bg-card-hover: #fff; --bg-tertiary: #e5e7eb;
-  --text-primary: #111827; --text-secondary: #374151; --text-muted: #5b6472; --border-default: rgba(0, 0, 0, .18);
-  --nw-accent-text: #00705c; --nw-danger-text: #b4232f;
-  background: var(--bg-primary); color: var(--text-primary);
-}
+[data-theme='light'] .nw-themed { --nw-accent-text: #00705c; --nw-danger-text: #b4232f; }
 [data-theme='light'] .nw-themed .modern-card { background: var(--bg-secondary); border-color: var(--border-default); color: var(--text-primary); box-shadow: none; }
 /* The PC shell forces white titles with !important. */
 [data-theme='light'] .nw-themed main :is(h2, h3, .modern-card__title) { color: var(--text-primary) !important; }
 [data-theme='light'] .nw-themed main :is(.ua-source-link, .ua-retail-prices strong, .ua-retail-actions a, .ua-retail-tabs button[aria-pressed='true']) { color: var(--nw-accent-text); }
 [data-theme='light'] .nw-themed main .image-card { background: var(--bg-secondary); box-shadow: none; }
-/* The page header stays dark or blue in both themes. */
-[data-theme='light'] .nw-themed > .header { --text-primary: #f7fbff; --text-secondary: #d0d7de; --text-muted: #b3bcc8; color: var(--text-primary); }
 [data-theme='light'] .nw-themed .ua-badge { background: #e6eefc; border-color: #b8cdf3; color: #1d4b99; }
 [data-theme='light'] .nw-themed .ua-toggle-btn.active { color: var(--nw-accent-text); }
 
@@ -52,7 +39,7 @@
 }
 .nw-btn:hover:not(:disabled) { border-color: var(--accent-primary); }
 .nw-btn:disabled { opacity: .5; cursor: not-allowed; }
-.nw-btn--primary { background: var(--accent-primary); border-color: var(--accent-primary); color: #04211b; }
+.nw-btn--primary { background: var(--accent-primary); border-color: var(--accent-primary); color: var(--accent-on); }
 .nw-btn--compact { min-height: 32px; height: auto; padding-inline: 10px; font-size: var(--nw-small); }
 .nw-btn--danger { color: var(--nw-danger-text); }
 .nw-btn--block { width: 100%; margin-top: 8px; }
@@ -66,7 +53,7 @@
 }
 .nw-icon-btn:hover:not(:disabled) { border-color: var(--border-default); color: var(--text-primary); }
 .nw-icon-btn:disabled { opacity: .35; cursor: not-allowed; }
-.nw-icon-btn[aria-pressed='true'] { background: var(--accent-primary); color: #04211b; }
+.nw-icon-btn[aria-pressed='true'] { background: var(--accent-primary); color: var(--accent-on); }
 
 .nw-btn:focus-visible, .nw-icon-btn:focus-visible, .nw-plan-btn:focus-visible,
 .nw-week-strip button:focus-visible, .nw-days button:focus-visible, .nw-tabs button:focus-visible, .nw-choice:focus-visible { outline: 3px solid var(--accent-primary); outline-offset: 2px; }
@@ -87,7 +74,7 @@
 }
 .nw-swipe__hint--left { justify-content: flex-end; }
 .nw-swipe[data-swipe='right'] > .nw-swipe__hint--right, .nw-swipe[data-swipe='left'] > .nw-swipe__hint--left { visibility: visible; }
-.nw-swipe[data-swipe-ready] > .nw-swipe__hint { background: var(--accent-primary); color: #04211b; }
+.nw-swipe[data-swipe-ready] > .nw-swipe__hint { background: var(--accent-primary); color: var(--accent-on); }
 .nw-swipe[data-swipe] > .nw-swipe-card { background-color: var(--bg-primary); }
 @media (prefers-reduced-motion: reduce) { .nw-swipe-card { transition: none; } }
 
@@ -209,7 +196,7 @@
 .nw-week-strip strong { font-size: var(--nw-title); }
 .nw-week-strip__count { font-size: var(--nw-small); color: var(--text-secondary); }
 .nw-week-strip button[aria-pressed='true'] { background: var(--accent-primary); border-color: var(--accent-primary); }
-.nw-week-strip button[aria-pressed='true'], .nw-week-strip button[aria-pressed='true'] > span { color: #04211b; }
+.nw-week-strip button[aria-pressed='true'], .nw-week-strip button[aria-pressed='true'] > span { color: var(--accent-on); }
 
 .nw-day { margin-bottom: 18px; }
 .nw-day__header { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
@@ -230,8 +217,8 @@
 .nw-plan-item__actions .nw-icon-btn { width: 44px; margin: 0; }
 /* A 44px target that looks like a small tick box. */
 .nw-plan-item .nw-plan-item__done, .nw-plan-item .nw-plan-item__done:hover { border: 0; background: transparent; }
-.nw-plan-item__done span { display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--text-secondary); border-radius: 50%; color: transparent; font-size: 14px; }
-.nw-plan-item__done[aria-pressed='true'] span { border-color: var(--accent-primary); background: var(--accent-primary); color: #04211b; }
+.nw-plan-item__done span { display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--text-secondary); border-radius: 50%; color: transparent; font-size: 0.778rem; }
+.nw-plan-item__done[aria-pressed='true'] span { border-color: var(--accent-primary); background: var(--accent-primary); color: var(--accent-on); }
 .nw-plan-item--done { border-left-color: var(--border-default); }
 .nw-plan-item--done .nw-plan-item__body > :is(a, strong) { color: var(--text-secondary); text-decoration: line-through; }
 .nw-planner .planner-item-select { flex: 0 0 auto; width: 24px; height: 24px; margin: 10px; }

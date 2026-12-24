@@ -26,7 +26,10 @@ try {
         page.on('pageerror', error => errors.push(error.message));
         await page.clock.install();
         await page.goto(base + '/scripts/fixtures/breaking-browser.html', {waitUntil: 'commit'});
-        await page.addStyleTag({content: width < 640 ? 'html { font-size: 26px }' : 'html { font-size: 18px }'});
+        await page.evaluate(phone => {
+            document.documentElement.dataset.layoutMode = phone ? 'mobile' : 'desktop';
+            document.documentElement.style.setProperty('--text-size', phone ? '26px' : '18px');
+        }, width < 640);
         const banner = page.getByRole('region', {name: 'Breaking news'});
         const headline = banner.getByRole('link', {name: 'Breaking one', exact: true});
         const more = banner.getByRole('button', {name: '+2 more', exact: true});

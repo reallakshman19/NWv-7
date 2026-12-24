@@ -23,6 +23,8 @@ import './index.css';
 import './styles/desktopRevamp.css';
 import './styles/desktopPolish.css';
 import './styles/weatherProfessionalTheme.css';
+import './styles/appHeader.css';
+import './styles/lightTheme.css';
 
 const MainPage = React.lazy(() => loadLazyRoute(() => import('./features/home/HomePage.jsx')));
 const UpAheadPage = React.lazy(() => loadLazyRoute(() => import('./pages/UpAheadPage')));

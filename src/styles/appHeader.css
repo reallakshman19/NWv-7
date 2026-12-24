@@ -1,0 +1,51 @@
+/* Page header: news data, display and app controls sit in separate groups. */
+:is(.header, .timeline-header) { padding: 6px 10px; }
+.header__identity { flex-wrap: wrap; row-gap: 0; font-size: var(--nw-small); }
+.header__right { flex: 1 1 0; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0; }
+.header__group {
+  display: inline-flex; align-items: center; gap: 2px; padding: 2px;
+  border: 1px solid var(--border-default); border-radius: 12px; background: var(--bg-tertiary);
+}
+.header__group .fetch-mode-toggle { border: 0; padding: 0; background: none; }
+:is(.header, .timeline-header) .fmt-btn { min-height: 34px; padding: 0 8px; border-radius: 10px; font-size: var(--nw-small); letter-spacing: 0; color: var(--text-secondary); }
+:is(.header, .timeline-header) .fmt-btn--active { background: var(--accent-primary); color: var(--accent-on); }
+:is(.header, .timeline-header) .fmt-btn:not(.fmt-btn--active):hover { color: var(--text-primary); }
+/* These also replace the older per-layout sizes. */
+:is(.header, .timeline-header) .header__right .header__action-btn {
+  width: 34px; height: 34px; min-width: 0; flex: 0 0 34px; padding: 0; border: 0; border-radius: 10px;
+  background: none; color: var(--text-secondary); font-size: min(1rem, 20px); cursor: pointer;
+}
+:is(.header, .timeline-header) .header__right .header__action-btn:hover { background: var(--bg-secondary); color: var(--text-primary); transform: none; }
+:is(.header, .timeline-header) .header__right .header__language { font-weight: 700; color: var(--accent-primary); }
+:is(.header, .timeline-header) :is(a, button):focus-visible { outline: 2px solid var(--accent-secondary); outline-offset: 1px; }
+:is(.header, .timeline-header) .grade-badge { --grade-badge-size: 28px; flex: 0 0 28px; border-radius: 9px; }
+:is(.header, .timeline-header) .grade-badge__letter { font-size: min(.8rem, 16px); }
+
+/* A phone has no room for the title beside Home's controls. The menu below already names the page. */
+@media (max-width: 640px) {
+  .header .header__right { flex-basis: auto; }
+  html .header.header .header__identity { flex: 1 1 0; min-width: min-content; gap: 0 8px; font-size: .72rem; }
+  html .header.header .header__title { white-space: nowrap; font-size: min(1.1rem, 21px); }
+  :is(.mode-classic, .mode-timeline, .mode-newspaper-home) > :is(.header, .timeline-header) :is(.header__title, .timeline-header__title) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :is(.mode-classic, .mode-timeline, .mode-newspaper-home) > :is(.header, .timeline-header) .header__right { justify-content: space-between; }
+}
+/* Narrow phones: slimmer buttons keep all three groups and the grade in one row at every text size. */
+@media (max-width: 480px) {
+  :is(.header, .timeline-header) { padding-inline: 6px; }
+  .header__right { gap: 4px; }
+  :is(.header, .timeline-header) .header__right .header__action-btn { width: 30px; flex-basis: 30px; }
+  :is(.header, .timeline-header) .fmt-btn { padding: 0 6px; font-size: min(var(--nw-small), 15px); }
+}
+@media (max-width: 400px) { :is(.header, .timeline-header) .fmt-btn svg { display: none; } }
+
+@media (max-width: 340px) {
+  :is(.header, .timeline-header) .header__right .header__action-btn { width: 26px; flex-basis: 26px; }
+  :is(.header, .timeline-header) .fmt-btn { padding: 0 4px; font-size: min(var(--nw-small), 13px); }
+}
+
+/* The PC top menu is fixed; the page starts right below it. */
+html[data-layout-mode='desktop'] .page-container--desktop { margin-top: 0; }
+html[data-layout-mode='desktop'] .bottom-nav--desktop .bottom-nav__icon { font-size: min(1.32rem, 28px); }
+html[data-layout-mode='desktop'] .bottom-nav--desktop .bottom-nav__layout-toggle::before { font-size: min(.82rem, 16px); }
+
+.obs-legacy-audit > summary { font-size: var(--nw-small); color: var(--text-muted); cursor: pointer; }

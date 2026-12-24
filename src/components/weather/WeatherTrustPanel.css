@@ -5,7 +5,7 @@
     border: 1px solid rgba(148, 163, 184, 0.24);
     background:
         radial-gradient(420px 180px at 100% 0%, rgba(96, 165, 250, 0.12), transparent 62%),
-        rgba(15, 23, 42, 0.78);
+        rgb(var(--fill-panel) / 0.78);
     box-shadow: 0 16px 34px rgba(0, 0, 0, 0.20);
 }
 
@@ -46,7 +46,7 @@
 .weather-trust-panel__grade span {
     display: block;
     color: var(--text-muted, #94a3b8);
-    font-size: 0.58rem;
+    font-size: 0.667rem;
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: 0.10em;
@@ -54,14 +54,14 @@
 
 .weather-trust-panel__grade strong {
     display: block;
-    color: #bfdbfe;
+    color: var(--ink-blue);
     font-size: 1.9rem;
     font-weight: 950;
     line-height: 1;
 }
 
 .weather-trust-panel__eyebrow {
-    color: #93c5fd;
+    color: var(--ink-blue);
     font-size: 0.68rem;
     font-weight: 850;
     letter-spacing: 0.12em;
@@ -95,7 +95,7 @@
     color: var(--text-muted, #94a3b8);
     background: rgba(255, 255, 255, 0.055);
     font-size: 0.72rem;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--font-family);
 }
 
 .weather-trust-panel__refresh {
@@ -182,7 +182,7 @@
     margin-top: 12px;
     padding: 10px 12px;
     border-radius: 14px;
-    color: #fecaca;
+    color: var(--ink-red);
     background: rgba(239, 68, 68, 0.12);
     border: 1px solid rgba(239, 68, 68, 0.28);
     font-size: 0.82rem;

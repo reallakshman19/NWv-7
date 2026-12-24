@@ -241,9 +241,9 @@
 }
 
 /* Type Colors */
-.type-movie { background: rgba(240, 136, 62, 0.15); color: #F0883E; border: 1px solid rgba(240, 136, 62, 0.3); }
-.type-event { background: rgba(88, 166, 255, 0.15); color: #58A6FF; border: 1px solid rgba(88, 166, 255, 0.3); }
-.type-sport { background: rgba(63, 185, 80, 0.15); color: #3FB950; border: 1px solid rgba(63, 185, 80, 0.3); }
+.type-movie { background: rgba(240, 136, 62, 0.15); color: var(--accent-warning); border: 1px solid rgba(240, 136, 62, 0.3); }
+.type-event { background: rgba(88, 166, 255, 0.15); color: var(--accent-secondary); border: 1px solid rgba(88, 166, 255, 0.3); }
+.type-sport { background: rgba(63, 185, 80, 0.15); color: var(--accent-success); border: 1px solid rgba(63, 185, 80, 0.3); }
 .type-festival { background: rgba(168, 85, 247, 0.15); color: #A855F7; border: 1px solid rgba(168, 85, 247, 0.3); }
 .type-alert { background: rgba(255, 71, 87, 0.15); color: #FF4757; border: 1px solid rgba(255, 71, 87, 0.3); }
 .type-shopping { background: rgba(255, 105, 180, 0.15); color: #FF69B4; border: 1px solid rgba(255, 105, 180, 0.3); }
@@ -391,7 +391,7 @@
 .ua-offer-badge {
   display: inline-block;
   background: rgba(63, 185, 80, 0.15);
-  color: #3FB950;
+  color: var(--accent-success);
   font-size: var(--nw-small);
   padding: 2px 6px;
   border-radius: 4px;
@@ -467,8 +467,8 @@
 
 /* Accent Colors */
 .text-accent-primary { color: var(--accent-primary); }
-.text-accent-info { color: #58A6FF; }
-.text-accent-success { color: #3FB950; }
+.text-accent-info { color: var(--accent-secondary); }
+.text-accent-success { color: var(--accent-success); }
 .text-accent-warning { color: #A855F7; } /* Festivals purple */
 .text-accent-error { color: #FF4757; }
 
@@ -621,7 +621,7 @@
 .ua-evidence__details ul {
     margin: 10px 0 0;
     padding-left: 18px;
-    color: #cbd5e1;
+    color: var(--ink-3);
     font-size: var(--nw-small);
     line-height: 1.45;
 }
@@ -671,7 +671,7 @@
 }
 
 .ua-briefing__eyebrow {
-    color: #93c5fd;
+    color: var(--ink-blue);
     font-size: var(--nw-small);
     font-weight: 850;
     letter-spacing: 0.12em;
@@ -740,7 +740,7 @@
 
 .ua-briefing__highlight span {
     display: block;
-    color: #93c5fd;
+    color: var(--ink-blue);
     font-size: var(--nw-small);
     font-weight: 900;
     letter-spacing: 0.08em;
@@ -790,7 +790,7 @@
 }
 
 .ua-briefing__bucket-head span {
-    color: #93c5fd;
+    color: var(--ink-blue);
     font-weight: 900;
 }
 
@@ -798,7 +798,7 @@
 .ua-briefing__details ul {
     margin: 10px 0 0;
     padding-left: 18px;
-    color: #cbd5e1;
+    color: var(--ink-3);
     font-size: var(--nw-small);
     line-height: 1.45;
 }
@@ -825,7 +825,7 @@
 
 .ua-briefing__details summary {
     cursor: pointer;
-    color: #93c5fd;
+    color: var(--ink-blue);
     font-size: var(--nw-small);
     font-weight: 850;
 }

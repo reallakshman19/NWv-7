@@ -1,7 +1,7 @@
-.market-records { display: grid; gap: 10px; max-width: 720px; font-size: 14px; line-height: 1.5; }
+.market-records { display: grid; gap: 10px; max-width: 720px; font-size: 0.778rem; line-height: 1.5; }
 .market-records :is(h2, h3, p) { margin: 0; }
-.market-records h2 { font-size: 18px; }
-.market-records h3 { margin-top: 10px; font-size: 14px; }
+.market-records h2 { font-size: 1rem; }
+.market-records h3 { margin-top: 10px; font-size: 0.778rem; }
 .market-records-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .market-records :is(button, summary, a) { min-height: 44px; }
 .market-records a { display: inline-flex; align-items: center; }

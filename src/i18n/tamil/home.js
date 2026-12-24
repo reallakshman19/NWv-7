@@ -1,6 +1,7 @@
 /** The Home page. "On This Day" stays in English: OnThisDayVisibilityController finds that box by its heading. */
 export const HOME = {
   Breaking: 'முக்கியச் செய்தி', 'Breaking news': 'முக்கியச் செய்திகள்', 'Breaking News': 'முக்கியச் செய்திகள்', '+{n} more': 'மேலும் +{n}',
+  'Refresh options': 'புதுப்பிக்கும் விருப்பங்கள்', 'News data': 'செய்தித் தரவு', Display: 'தோற்றம்', App: 'செயலி', 'More options': 'மேலும் விருப்பங்கள்',
   'Daily Digest': 'இன்றைய சுருக்கம்', 'Daily Digest sources': 'சுருக்கத்தின் மூலங்கள்', Digest: 'சுருக்கம்', 'Live digest · current Sections authority': 'நேரடிச் சுருக்கம்', 'Detailed quality audit': 'விரிவான தர ஆய்வு', 'Local feed checked': 'உள்ளூர்ச் செய்திகள் சரிபார்க்கப்பட்டன',
   'Main tab quality grade: {a}': 'முகப்புப் பக்கத்தின் தரம்: {a}', 'Main tab quality grade: {a}. Open audit details': 'முகப்புப் பக்கத்தின் தரம்: {a}. விவரங்களைத் திற',
   'Impact score {n1}; {n2} of 5 stars': 'முக்கியத்துவம் {n1}; 5இல் {n2} நட்சத்திரம்', 'Other views (no distinct viewpoints found)': 'பிற கருத்துகள் (வேறு கருத்துகள் இல்லை)', 'Other views ({n})': 'பிற கருத்துகள் ({n})',

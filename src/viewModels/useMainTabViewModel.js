@@ -599,7 +599,9 @@ export function useMainTabViewModel() {
   const themeToggleProps = useMemo(() => ({
     theme: safeSettings.theme || 'dark',
     onToggleTheme: toggleTheme,
-  }), [safeSettings.theme, toggleTheme]);
+    language: safeSettings.language || 'en',
+    onLanguageChange: language => updateSettings?.({ ...safeSettings, language }),
+  }), [safeSettings, toggleTheme, updateSettings]);
 
   const shellRuntimeProps = useMemo(() => ({
     showStaticHostBadge: Boolean(runtime?.isStaticHost),

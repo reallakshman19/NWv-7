@@ -39,7 +39,7 @@ try{
     captured.push({mode,width,mint:/Gold, silver prices today/i.test(initial)});
     let originalFont=0;
     for(const px of [16,24,32]){
-     await page.evaluate(px=>document.documentElement.style.fontSize=px+'px',px);
+     const root=await page.evaluate(px=>{document.documentElement.style.setProperty('--text-size',px+'px');return parseFloat(getComputedStyle(document.documentElement).fontSize)},px);
      const geometry=await frame.evaluate(el=>{
       const flow=el.querySelector('.story-frame__flow'), title=el.querySelector('h3'), media=el.querySelector('.story-frame__media');
       const text=title.querySelector('a')||title, rows=document.createRange();rows.selectNodeContents(text);
@@ -49,13 +49,13 @@ try{
        overflow:el.scrollWidth-el.clientWidth, lines:[...rows.getClientRects()].filter(x=>x.width).map(x=>({left:x.left,right:x.right,top:x.top,bottom:x.bottom})),
        frameLeft:fr.left,frameRight:fr.right,imageLeft:mr.left,imageRight:mr.right,imageBottom:mr.bottom};
      });
-     if(px===16)originalFont=geometry.font;else assert.ok(geometry.font>=originalFont*px/16-.15,mode+' headline must grow with root text');
+     if(px===16)originalFont=geometry.font;else assert.ok(geometry.font>=originalFont*(8+.4*px)/(8+.4*16)-.15,mode+' headline must grow with the text size setting');
      assert.equal(await frame.locator('h3').innerText(),initial);
      assert.ok(['none','unset'].includes(geometry.clamp),mode+' may not clamp a headline');
      assert.ok(geometry.lines.length>0 && geometry.lines.every(x=>x.left>=geometry.frameLeft-1 && x.right<=geometry.frameRight+1),'headline stays in frame');
      assert.ok(geometry.overflow<2,mode+' frame overflow');
-     if(geometry.width<19*px-1){assert.equal(geometry.display,'flex');assert.ok(geometry.mediaTop>=geometry.titleBottom-.5,mode+' puts photo after the full headline');}
-     if(geometry.width>19*px+1){assert.equal(geometry.display,'flow-root');const beside=geometry.lines.filter(x=>x.top<geometry.imageBottom-1&&x.bottom>geometry.mediaTop+1);assert.ok(beside.every(x=>x.right<=geometry.imageLeft+1),'headline does not overlap floated photo');}
+     if(geometry.width<19*root-1){assert.equal(geometry.display,'flex');assert.ok(geometry.mediaTop>=geometry.titleBottom-.5,mode+' puts photo after the full headline');}
+     if(geometry.width>19*root+1){assert.equal(geometry.display,'flow-root');const beside=geometry.lines.filter(x=>x.top<geometry.imageBottom-1&&x.bottom>geometry.mediaTop+1);assert.ok(beside.every(x=>x.right<=geometry.imageLeft+1),'headline does not overlap floated photo');}
      matrix++;
     }
     if(mode==='newspaper')await page.locator('.headline-lead [data-story-frame=lead]').waitFor();

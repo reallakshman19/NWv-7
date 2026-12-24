@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { FaCog, FaSyncAlt } from 'react-icons/fa';
 import {useProductionReadiness} from '../hooks/useProductionReadiness.js';
 
 import Header from '../components/Header';
@@ -103,12 +104,15 @@ const MainPage = () => {
     };
 
     const headerActions = (
-        <div className="header__actions">
-            <SectionsFallbackIcon />
-            <Link to="/refresh" className="header__action-btn">🔄</Link>
-            <Link to="/settings" className="header__action-btn">⚙️</Link>
-        </div>
+        <Link to="/settings" className="header__action-btn" title="Settings" aria-label="Settings"><FaCog aria-hidden="true" /></Link>
     );
+    const headerDataActions = (
+        <>
+            <SectionsFallbackIcon />
+            <Link to="/refresh" className="header__action-btn" title="Refresh" aria-label="Refresh"><FaSyncAlt aria-hidden="true" /></Link>
+        </>
+    );
+    const qualityBadge = <GradeBadge audit={mainTabAudit} label="Main tab quality grade" position="inline" compact />;
 
     const dailyDigestSection = showDailyDigestSection ? (
         <DailyDigestSection
@@ -218,9 +222,10 @@ const MainPage = () => {
             </div>
 
             <Header
-                title=""
-                icon=""
+                title="Main"
                 actions={headerActions}
+                dataActions={headerDataActions}
+                badge={qualityBadge}
                 loadingPhase={loadingPhase}
                 showMarket
                 marketTickerProps={marketTickerProps}
@@ -231,7 +236,6 @@ const MainPage = () => {
             <SectionsDataSourceToggle />
 
             <main className={`main-content ${isWebView ? 'main-content--desktop' : ''}`}>
-                <details className="obs-legacy-audit"><summary>Detailed quality audit</summary><GradeBadge audit={mainTabAudit} label="Main tab quality grade" position="inline" compact /></details>
                 <BreakingNews items={breakingNews} />
                 <DataStateBoundary
                     envelope={mainDisplayEnvelope(envelope)}

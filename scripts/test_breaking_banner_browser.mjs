@@ -36,11 +36,11 @@ try {
                 await page.setViewportSize({ width: viewport, height: 900 });
                 await banner.evaluate((el, { column, font }) => {
                     el.closest('.breaking-news-frame').style.maxInlineSize = column ? column + 'px' : '';
-                    document.documentElement.style.fontSize = font + 'px';
+                    document.documentElement.style.setProperty('--text-size', font + 'px');
                 }, { column, font });
                 const disclosure = banner.getByRole('button', { name: /more|details/i });
                 if (stacked) {
-                    assert.equal(await headline.evaluate(h => getComputedStyle(h).webkitLineClamp), '2');
+                    assert.equal(await headline.evaluate(h => getComputedStyle(h).webkitLineClamp), '3');
                     await disclosure.click();
                 }
                 const g = await banner.evaluate(el => {
@@ -91,6 +91,8 @@ try {
             } else {
                 assert.match(await viewsButton.getAttribute('aria-label'), /no distinct viewpoints/);
             }
+            // The narrowest phones show the active mode by its fill alone.
+            await page.setViewportSize({ width: 1366, height: 900 });
             await toggle.getByRole('button', { name: 'Live' }).click();
             const live = toggle.getByRole('button', { name: 'Live', pressed: true });
             await live.waitFor();

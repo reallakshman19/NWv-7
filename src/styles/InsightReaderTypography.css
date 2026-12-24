@@ -1,4 +1,5 @@
-/* Scoped editorial typography. No global heading/colour overrides. */
+/* Scoped editorial typography. No global heading/colour overrides.
+   Sizes follow the text size in Settings; the reading size below adjusts them for Insight only. */
 .ib-root{
  --ib-ink:#f1f5f9;
  --ib-paper:#0a0d11;
@@ -11,16 +12,16 @@
  --ib-rule:#303c48;
  --ib-selection:#18252c;
  --ib-link:#a9d1ff;
- --ib-headline:28px;
- --ib-story:16px;
- --ib-copy:16px;
- --ib-timeline:15px;
- --ib-section:17px;
- --ib-label:13px;
- --ib-small:13px;
+ --ib-headline:1.556rem;
+ --ib-story:0.889rem;
+ --ib-copy:0.889rem;
+ --ib-timeline:0.833rem;
+ --ib-section:0.944rem;
+ --ib-label:0.722rem;
+ --ib-small:0.722rem;
  color:var(--ib-ink);
  background:var(--ib-paper);
- font-size:16px;
+ font-size:0.889rem;
  font-family:var(--font-family,Inter,system-ui,sans-serif);
 }
 [data-theme="light"] .ib-root,.ib-root[data-theme="light"]{
@@ -36,15 +37,15 @@
  --ib-selection:#e4efed;
  --ib-link:#175693;
 }
-.ib-root[data-reading-size="compact"]{--ib-headline:24px;--ib-story:15px;--ib-copy:15px;--ib-timeline:14px;--ib-small:12px}
-.ib-root[data-reading-size="large"]{--ib-headline:32px;--ib-story:18px;--ib-copy:18px;--ib-timeline:17px;--ib-section:18px;--ib-label:14px;--ib-small:14px}
+.ib-root[data-reading-size="compact"]{--ib-headline:1.333rem;--ib-story:0.833rem;--ib-copy:0.833rem;--ib-timeline:0.778rem;--ib-small:0.667rem}
+.ib-root[data-reading-size="large"]{--ib-headline:1.778rem;--ib-story:1rem;--ib-copy:1rem;--ib-timeline:0.944rem;--ib-section:1rem;--ib-label:0.778rem;--ib-small:0.778rem}
 .ib-root .ib-story-card .ib-event{font-family:inherit;color:var(--ib-ink);gap:.42rem;padding:.7rem .65rem}
 .ib-root .ib-story-card .ib-event[aria-current=true]{background:var(--ib-selection);border-inline-start-color:var(--ib-topic)}
 .ib-root .ib-story-card,.ib-root .ib-reader,.ib-root .ib-compact-timeline,.ib-root .ib-evidence{border-color:var(--ib-rule)}
 .ib-root .ib-story-card .ib-story-headline{font-size:var(--ib-story);font-weight:600;line-height:1.42;letter-spacing:-.012em;overflow-wrap:break-word}
-.ib-root .ib-list h2{font-size:18px;line-height:1.4;font-weight:650;color:var(--ib-ink)}
+.ib-root .ib-list h2{font-size:1rem;line-height:1.4;font-weight:650;color:var(--ib-ink)}
 .ib-root .ib-detail h2{font-family:inherit;color:var(--ib-ink);font-size:var(--ib-headline);font-weight:700;line-height:1.27;letter-spacing:-.022em;overflow-wrap:break-word;margin:.35rem 0 .55rem}
-.ib-root .ib-category,.ib-root .ib-detail .ib-category{font-size:12px;font-weight:650;line-height:1.4;letter-spacing:.065em;color:var(--ib-topic)}
+.ib-root .ib-category,.ib-root .ib-detail .ib-category{font-size:0.667rem;font-weight:650;line-height:1.4;letter-spacing:.065em;color:var(--ib-topic)}
 .ib-root .ib-angle-label,.ib-root .ib-detail .ib-angle-label{display:inline-flex;align-items:center;gap:.2rem;max-width:100%;width:fit-content;box-sizing:border-box;padding:.22rem .5rem;border:1px solid var(--ib-angle-edge);border-radius:.35rem;background:var(--ib-angle-bg);color:var(--ib-angle-ink);font-family:inherit;font-size:var(--ib-label);line-height:1.35;font-weight:600;letter-spacing:0;overflow-wrap:break-word;white-space:normal}
 .ib-root .ib-angle-label[data-angle-basis="unknown"],.ib-root .ib-angle-label[data-angle-basis="related"]{background:transparent;color:var(--ib-secondary);border-color:var(--ib-rule)}
 .ib-root .ib-angle-label .ib-qualification,.ib-root .ib-angle-label .ib-qualification-mark{margin:0;color:inherit}
@@ -58,16 +59,16 @@
 .ib-root .ib-detail .ib-compact-timeline .ib-angle-label{margin-top:.25rem}
 .ib-root .ib-detail .ib-finding{padding:.35rem 0 .7rem}
 .ib-root .ib-detail a,.ib-root figure[class*="home-story-photo--insight-"] figcaption a{color:var(--ib-link);text-decoration:underline;text-underline-offset:2px}
-.ib-root figure[class*="home-story-photo--insight-"] figcaption{color:var(--ib-secondary);font-size:12px;line-height:1.4}
-.ib-root .ib-reader-actions button{font-size:14px;color:var(--ib-body);font-weight:550}
+.ib-root figure[class*="home-story-photo--insight-"] figcaption{color:var(--ib-secondary);font-size:0.667rem;line-height:1.4}
+.ib-root .ib-reader-actions button{font-size:0.778rem;color:var(--ib-body);font-weight:550}
 .ib-root .ib-reader-actions button[aria-expanded=true]{color:var(--ib-angle-ink);border-color:var(--ib-angle-edge);background:var(--ib-angle-bg)}
 .ib-root .ib-qualification-detail,.ib-root .ib-qualification-mark{color:var(--ib-secondary)}
 @media(max-width:720px){
- .ib-root{--ib-headline:24px;--ib-story:16px;--ib-copy:16px}
- .ib-root[data-reading-size="compact"]{--ib-headline:21px;--ib-story:15px;--ib-copy:15px}
- .ib-root[data-reading-size="large"]{--ib-headline:28px;--ib-story:18px;--ib-copy:18px}
+ .ib-root{--ib-headline:1.333rem;--ib-story:0.889rem;--ib-copy:0.889rem}
+ .ib-root[data-reading-size="compact"]{--ib-headline:1.167rem;--ib-story:0.833rem;--ib-copy:0.833rem}
+ .ib-root[data-reading-size="large"]{--ib-headline:1.556rem;--ib-story:1rem;--ib-copy:1rem}
  .ib-root .ib-story-card .ib-event{padding:.65rem .35rem}
- .ib-root .ib-reader-actions button{font-size:13px}
+ .ib-root .ib-reader-actions button{font-size:0.722rem}
 }
 
 /* Candidate qualification must remain a small symbol; expanded detail wraps
@@ -86,5 +87,5 @@
 /* Source remains accessible without a prose caption or additional reader row. */
 .ib-root figure[class*="home-story-photo--insight-"]{position:relative}
 .ib-root figure[class*="home-story-photo--insight-"] figcaption.ib-photo-credit{position:absolute;inset:auto .2rem .2rem auto;display:flex;justify-content:flex-end;padding:0;margin:0;line-height:1;background:transparent}
-.ib-root figure[class*="home-story-photo--insight-"] .ib-photo-credit>a,.ib-root figure[class*="home-story-photo--insight-"] .ib-photo-credit>span{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;border-radius:50%;background:#18252c;color:#f1f5f9;text-decoration:none;font-size:18px;line-height:1;box-shadow:0 1px 4px #0006}
+.ib-root figure[class*="home-story-photo--insight-"] .ib-photo-credit>a,.ib-root figure[class*="home-story-photo--insight-"] .ib-photo-credit>span{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;border-radius:50%;background:#18252c;color:#f1f5f9;text-decoration:none;font-size:1rem;line-height:1;box-shadow:0 1px 4px #0006}
 .ib-root figure[class*="home-story-photo--insight-"] .ib-photo-credit>a:focus-visible{outline:2px solid #fff;outline-offset:1px}

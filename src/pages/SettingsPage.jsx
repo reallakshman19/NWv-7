@@ -260,8 +260,8 @@ function SettingsPage() {
                                 <SettingItem label="Show newspaper images"><Toggle checked={settings.newspaper?.enableImages !== false} onChange={v => updateNested('newspaper.enableImages', v)} /></SettingItem>
                                 {[['headlinesCount', 'Headlines', 3], ['leadsCount', 'Supporting stories', 6], ['briefsCount', 'Briefs', 12]].map(([key, label, fallback]) => <SettingItem key={key} label={label}><input aria-label={label} type="number" min="1" max="100" value={settings.newspaper?.[key] ?? fallback} onChange={e => updateNested('newspaper.' + key, Number(e.target.value))} /></SettingItem>)}
                             </>}
-                            <SettingItem label="Font Size" subLabel={`${settings.fontSize || 26}px`}>
-                                <input type="range" min="14" max="34" step="1" value={settings.fontSize || 26} onChange={(e) => updateSettings({ ...settings, fontSize: parseInt(e.target.value) })} style={{ width: '100%' }} />
+                            <SettingItem label="Font Size" subLabel={`${settings.fontSize || 26} (14–34)`}>
+                                <input aria-label="Font Size" type="range" min="14" max="34" step="1" value={settings.fontSize || 26} onChange={(e) => updateSettings({ ...settings, fontSize: parseInt(e.target.value) })} style={{ width: '100%' }} />
                             </SettingItem>
                         </SettingCard>
                         <SectionTitle icon="📰" title="Insight reading" />
@@ -271,7 +271,7 @@ function SettingsPage() {
                             <div className="settings-item" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
                                 <div className="settings-item__label">
                                     <span>Gemini API Key</span>
-                                    <small style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.65rem' }}>Required for client-side fallback.</small>
+                                    <small style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.667rem' }}>Required for client-side fallback.</small>
                                 </div>
                                 <input type="password" value={settings.geminiKey || ''} onChange={(e) => updateSettings({ ...settings, geminiKey: e.target.value })} className="settings-input" placeholder="Enter API Key" />
                             </div>
@@ -460,7 +460,7 @@ function SettingsPage() {
                         </SettingCard>
 
                         {sandbox.result && (
-                            <div className="modern-card" style={{border:'1px solid var(--accent-primary)', background:'rgba(0,0,0,0.2)'}}>
+                            <div className="modern-card" style={{border:'1px solid var(--accent-primary)', background:'rgb(var(--fill-well) / .3)'}}>
                                 <div style={{textAlign:'center', padding:'10px', borderBottom:'1px solid rgba(255,255,255,0.1)'}}>
                                     <div style={{fontSize:'0.8rem', color:'var(--text-muted)'}}>CALCULATED SCORE</div>
                                     <div style={{fontSize:'2.5rem', fontWeight:'bold', color:'var(--accent-primary)'}}>
@@ -475,7 +475,7 @@ function SettingsPage() {
                                                 return (
                                                     <tr key={key} style={{borderBottom:'1px solid rgba(255,255,255,0.05)'}}>
                                                         <td style={{padding:'4px', textTransform:'capitalize', color:'var(--text-secondary)'}}>{key.replace(/([A-Z])/g, ' $1').trim()}</td>
-                                                        <td style={{padding:'4px', textAlign:'right', fontWeight:'bold', color: val > 1.5 ? '#4f4' : val < 0.5 ? '#f44' : '#fff'}}>
+                                                        <td style={{padding:'4px', textAlign:'right', fontWeight:'bold', color: val > 1.5 ? 'var(--accent-success)' : val < 0.5 ? 'var(--ink-red)' : 'var(--text-primary)'}}>
                                                             {val.toFixed(2)}{key.toLowerCase().includes('boost') || key.toLowerCase().includes('multiplier') ? 'x' : ''}
                                                         </td>
                                                     </tr>
@@ -698,7 +698,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                         Automatic categorization logic. Keywords are <strong>additive</strong> — defaults always apply.
                     </div>
                     <div className="settings-item__label" style={{color:'var(--accent-primary)', marginTop:'10px'}}>Entity Overrides (Exact Matches)</div>
-                    <div style={{maxHeight:'200px', overflowY:'auto', background:'rgba(0,0,0,0.2)', padding:'10px', borderRadius:'8px', margin:'5px 0 15px 0', fontSize:'0.75rem', fontFamily:'monospace'}}>
+                    <div style={{maxHeight:'200px', overflowY:'auto', background:'rgb(var(--fill-well) / .3)', padding:'10px', borderRadius:'8px', margin:'5px 0 15px 0', fontSize:'0.75rem', fontFamily:'monospace'}}>
                         {Object.entries(ENTITY_OVERRIDES).map(([entity, section]) => (
                             <div key={entity} style={{display:'flex', justifyContent:'space-between'}}>
                                 <span style={{color:'var(--text-primary)'}}>{entity}</span>
@@ -713,7 +713,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                             <button key={s.id} onClick={() => setSecKwTab(s.id)}
                                 style={{ padding:'4px 10px', border:'none', borderRadius:'6px', fontSize:'0.73rem', cursor:'pointer',
                                     background: secKwTab === s.id ? 'var(--accent-primary)' : 'rgba(255,255,255,0.08)',
-                                    color: secKwTab === s.id ? '#fff' : 'var(--text-secondary)' }}>
+                                    color: secKwTab === s.id ? 'var(--accent-on)' : 'var(--text-secondary)' }}>
                                 {s.icon} {s.label}
                             </button>
                         ))}
@@ -777,7 +777,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                             style={{
                                 display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center',
                                 padding:'8px 4px', border:'none', background: buzzSubTab === item.id ? 'var(--accent-primary)' : 'rgba(255,255,255,0.05)',
-                                color: buzzSubTab === item.id ? '#fff' : 'var(--text-secondary)',
+                                color: buzzSubTab === item.id ? 'var(--accent-on)' : 'var(--text-secondary)',
                                 borderRadius:'8px', cursor:'pointer', fontSize:'0.7rem', fontWeight:500
                             }}
                         >
@@ -833,7 +833,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                                             <button key={rt.id} onClick={() => setBuzzRegionSub(rt.id)}
                                                 style={{ padding:'5px 12px', border:'none', borderRadius:'6px', fontSize:'0.78rem', cursor:'pointer',
                                                     background: buzzRegionSub === rt.id ? 'var(--accent-primary)' : 'rgba(255,255,255,0.08)',
-                                                    color: buzzRegionSub === rt.id ? '#fff' : 'var(--text-secondary)' }}>
+                                                    color: buzzRegionSub === rt.id ? 'var(--accent-on)' : 'var(--text-secondary)' }}>
                                                 {rt.icon} {rt.label}
                                             </button>
                                         ))}
@@ -1010,7 +1010,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                             style={{
                                 display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center',
                                 padding:'8px 4px', border:'none', background: upAheadSubTab === cat.id ? 'var(--accent-primary)' : 'rgba(255,255,255,0.05)',
-                                color: upAheadSubTab === cat.id ? '#fff' : 'var(--text-secondary)',
+                                color: upAheadSubTab === cat.id ? 'var(--accent-on)' : 'var(--text-secondary)',
                                 borderRadius:'8px', cursor:'pointer', fontSize:'0.7rem', fontWeight:500
                             }}
                         >
@@ -1234,8 +1234,8 @@ const GenericRankingConfig = ({
                 <div style={{background: 'rgba(76, 175, 80, 0.1)', border:'1px solid rgba(76, 175, 80, 0.3)', borderRadius:'8px', padding:'15px', marginBottom:'20px'}}>
                     <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'10px'}}>
                         <div style={{fontWeight:600, color:'#81c784'}}>✅ Positive Boost</div>
-                        <div style={{display:'flex', alignItems:'center', gap:'10px', background:'rgba(0,0,0,0.3)', padding:'4px 8px', borderRadius:'6px'}}>
-                            <span style={{fontSize:'0.75rem', color:'#fff'}}>Multi: <strong>{configData.positiveMultiplier || 1}x</strong></span>
+                        <div style={{display:'flex', alignItems:'center', gap:'10px', background:'rgb(var(--fill-well) / .3)', padding:'4px 8px', borderRadius:'6px'}}>
+                            <span style={{fontSize:'0.75rem', color:'var(--text-primary)'}}>Multi: <strong>{configData.positiveMultiplier || 1}x</strong></span>
                             <input
                                 type="range" min="0" max="5" step="0.1"
                                 value={configData.positiveMultiplier || 1}
@@ -1262,8 +1262,8 @@ const GenericRankingConfig = ({
                 <div style={{background: 'rgba(244, 67, 54, 0.1)', border:'1px solid rgba(244, 67, 54, 0.3)', borderRadius:'8px', padding:'15px', marginBottom:'20px'}}>
                     <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'10px'}}>
                         <div style={{fontWeight:600, color:'#e57373'}}>🚫 Negative Penalty</div>
-                        <div style={{display:'flex', alignItems:'center', gap:'10px', background:'rgba(0,0,0,0.3)', padding:'4px 8px', borderRadius:'6px'}}>
-                            <span style={{fontSize:'0.75rem', color:'#fff'}}>Multi: <strong>{configData.negativeMultiplier || 1}x</strong></span>
+                        <div style={{display:'flex', alignItems:'center', gap:'10px', background:'rgb(var(--fill-well) / .3)', padding:'4px 8px', borderRadius:'6px'}}>
+                            <span style={{fontSize:'0.75rem', color:'var(--text-primary)'}}>Multi: <strong>{configData.negativeMultiplier || 1}x</strong></span>
                             <input
                                 type="range" min="0" max="5" step="0.1"
                                 value={configData.negativeMultiplier || 1}

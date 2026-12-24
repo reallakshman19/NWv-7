@@ -17,8 +17,8 @@
   padding: 6px 12px !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
   border-radius: 999px !important;
-  background: rgba(15, 23, 42, 0.45) !important;
-  color: #f1f5f9 !important;
+  background: rgb(var(--fill-panel) / 0.45) !important;
+  color: var(--ink-1) !important;
   font-size: 0.74rem !important;
   font-weight: 600 !important;
   letter-spacing: 0.01em !important;
@@ -50,7 +50,7 @@
 .qwss-chip--low {
   border-color: rgba(45, 212, 191, 0.25) !important;
   background: rgba(20, 184, 166, 0.08) !important;
-  color: #2dd4bf !important;
+  color: var(--ink-teal-3) !important;
 }
 
 .qwss-chip--low:hover {
@@ -62,7 +62,7 @@
 .qwss-chip--medium {
   border-color: rgba(245, 158, 11, 0.35) !important;
   background: rgba(245, 158, 11, 0.08) !important;
-  color: #fbbf24 !important;
+  color: var(--ink-amber) !important;
 }
 
 .qwss-chip--medium:hover {
@@ -74,7 +74,7 @@
 .qwss-chip--high {
   border-color: rgba(239, 68, 68, 0.35) !important;
   background: rgba(239, 68, 68, 0.08) !important;
-  color: #f87171 !important;
+  color: var(--ink-red) !important;
 }
 
 .qwss-chip--high:hover {

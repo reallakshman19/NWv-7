@@ -24,8 +24,8 @@
     padding: 0.125rem 0.375rem;
     background: #fff0f0;
     color: #781c25;
-    font-size: 0.65rem;
-    font-weight: 800;
+    font-size: calc(var(--nw-small) * .85);
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
 }
@@ -40,9 +40,9 @@
 
 .breaking-news-banner__headline {
     color: inherit;
-    font-size: 0.875rem;
-    line-height: 1.25;
-    font-weight: 650;
+    font-size: var(--nw-title);
+    line-height: 1.3;
+    font-weight: 700;
     overflow-wrap: anywhere;
     text-decoration: none;
 }
@@ -54,8 +54,8 @@ a.breaking-news-banner__headline:focus-visible {
 
 .breaking-news-banner__meta {
     color: #ffe3e4;
-    font-size: 0.6875rem;
-    line-height: 1.25;
+    font-size: var(--nw-small);
+    line-height: 1.35;
     overflow-wrap: anywhere;
 }
 
@@ -72,7 +72,7 @@ a.breaking-news-banner__headline:focus-visible {
     background: transparent;
     color: #fff;
     font: inherit;
-    font-size: 0.75rem;
+    font-size: var(--nw-small);
     line-height: 1.15;
     cursor: pointer;
 }
@@ -100,7 +100,7 @@ a.breaking-news-banner__headline:focus-visible {
     padding-inline: 3px;
     gap: 2px;
 }
-.breaking-news-banner .story-evidence-count { font-size: 11px; }
+.breaking-news-banner .story-evidence-count { font-size: calc(var(--nw-small) * .85); }
 
 .breaking-news-banner__toggle:hover {
     background: #962e38;
@@ -144,14 +144,8 @@ a.breaking-news-banner__headline:focus-visible {
 @container breaking-news (width < 44rem) {
     .breaking-news-banner {
         column-gap: 0.25rem;
-        padding: 0.25rem 0.5rem;
-    }
-    .breaking-news-banner__lead .breaking-news-banner__headline {
-        font-size: 0.75rem;
-        line-height: 1.2;
-    }
-    .breaking-news-banner__lead .breaking-news-banner__meta {
-        font-size: 0.625rem;
+        row-gap: 0.125rem;
+        padding: 0.3rem 0.625rem;
     }
     .breaking-news-banner__badge {
         padding-inline: 0.25rem;
@@ -174,7 +168,7 @@ a.breaking-news-banner__headline:focus-visible {
     .breaking-news-banner[data-expanded="false"] .breaking-news-banner__lead .breaking-news-banner__headline {
         display: -webkit-box;
         -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
+        -webkit-line-clamp: 3;
         overflow: hidden;
     }
     .breaking-news-banner[data-expanded="false"] .breaking-news-banner__lead .breaking-news-banner__meta {
@@ -185,7 +179,7 @@ a.breaking-news-banner__headline:focus-visible {
 }
 
 /* At extreme text zoom, allow disclosure to wrap as a unit, not over the icons. */
-@container breaking-news (width < 11rem) {
+@container breaking-news (width < 15rem) {
     .breaking-news-banner {
         grid-template-columns: minmax(0, 1fr);
         grid-template-areas: "badge" "controls" "lead" "updates";

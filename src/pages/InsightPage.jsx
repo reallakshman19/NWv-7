@@ -1626,9 +1626,9 @@ function InsightRawCandidates({ result, count }) {
 function EmptyState({ icon, title, message }) {
   return (
     <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--muted, #9CA5B0)' }}>
-      <div style={{ fontSize: '40px', marginBottom: '16px' }}>{icon}</div>
+      <div style={{ fontSize: '2.222rem', marginBottom: '16px' }}>{icon}</div>
       <h3 style={{ margin: '0 0 8px 0', color: 'var(--txt, #FFFFFF)' }}>{title}</h3>
-      <p style={{ margin: 0, fontSize: '14px' }}>{message}</p>
+      <p style={{ margin: 0, fontSize: '0.778rem' }}>{message}</p>
     </div>
   );
 }
@@ -1639,18 +1639,18 @@ function FreshBanner({ onAccept, onDismiss }) {
       position: 'sticky', top: 0, zIndex: 100,
       background: 'var(--accent, #00D4AA)', color: '#000',
       padding: '10px 16px', display: 'flex', alignItems: 'center',
-      justifyContent: 'space-between', fontSize: '13px', fontWeight: 600,
+      justifyContent: 'space-between', fontSize: '0.722rem', fontWeight: 600,
     }}>
       <span>🔄 New stories available</span>
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={onAccept}
           style={{ background: '#000', color: '#fff', border: 'none', borderRadius: 4,
-                   padding: '4px 12px', cursor: 'pointer', fontSize: '12px' }}>
+                   padding: '4px 12px', cursor: 'pointer', fontSize: '0.667rem' }}>
           Update
         </button>
         <button onClick={onDismiss}
           style={{ background: 'transparent', color: '#000', border: '1px solid #000',
-                   borderRadius: 4, padding: '4px 8px', cursor: 'pointer', fontSize: '12px' }}>
+                   borderRadius: 4, padding: '4px 8px', cursor: 'pointer', fontSize: '0.667rem' }}>
           ✕
         </button>
       </div>
