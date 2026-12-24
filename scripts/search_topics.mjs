@@ -111,7 +111,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       if (failed && !searched) console.log('::warning::Google News answered no search this time. Earlier results are kept.');
     } catch (error) {
       console.log(`::error::Topic results could not be saved: ${String(error.stderr || error.message).replace(/\s+/g, ' ').trim().slice(0, 300)}`);
-      // An expired key would otherwise fail, and email the owner, after every news job.
+      // An expired key would otherwise fail, and email the owner, after every data job.
       if (process.env.GITHUB_EVENT_NAME !== 'workflow_run') process.exitCode = 1;
     }
   }

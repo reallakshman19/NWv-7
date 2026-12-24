@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -86,6 +86,16 @@ describe('the scheduled topic search', () => {
     editList('# nothing for now\n');
     expect(await run(fetcher, 61)).toMatchObject({ listed: 0, saved: true });
     expect(results().topics).toEqual([]);
+  });
+  it('follows only jobs that exist and run on a schedule', () => {
+    // A renamed job, or one without a schedule, would stop the clock unnoticed.
+    const folder = new URL('../../.github/workflows/', import.meta.url);
+    const timed = readdirSync(folder).map(file => readFileSync(new URL(file, folder), 'utf8'))
+      .filter(text => /^ {4}- cron:/m.test(text)).map(text => /^name: (.+)$/m.exec(text)[1].trim());
+    const list = /workflow_run:\n {4}workflows:\n((?: {6}- .+\n)+)/.exec(readFileSync(new URL('topic_search.yml', folder), 'utf8'))[1];
+    const followed = list.trim().split('\n').map(line => line.replace(/^\s*- /, ''));
+    expect(followed).toHaveLength(9);
+    expect(followed.filter(name => !timed.includes(name) || name === 'Topic Search')).toEqual([]);
   });
   it('leaves no trace of this project, even when a headline names it', async () => {
     await run(google(words => item(`${words} seen on NWv-7`, 3, `trace-${words.length}`)));
