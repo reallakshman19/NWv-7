@@ -118,3 +118,10 @@ test('alerts on headlines and on an IPO\'s last day fire once', async t => {
   await app.jobs.runNow('ipos'); later(60_000); await app.jobs.runNow('ipos'); await app.jobs.runNow('share-news');
   assert.deepEqual((await ask('/alerts')).log.map(row => row.rule).sort(), ['i1', 'n1']); assert.match((await ask('/alerts')).log.find(row => row.rule === 'i1').detail, /Sample Issue B closes today/);
 });
+test('one fund without a past does not stop the countdown of the others', async t => {
+  const { app, ask, market, until } = await program(t); await app.jobs.runNow('nav');
+  const told = [], tell = app.live.tell; app.live.tell = (type, body) => { if (type === 'funds') told.push(body.left); return tell(type, body); };
+  let gone = null; market.fault.reply = url => { const code = /^\/mf\/(\d+)/.exec(url.pathname)?.[1]; if (code && (gone ??= code) === code) return new Response('{}', { status: 404 }); return null; };
+  await ask('/funds?group=Debt&kind=Liquid&plan=direct&option=growth&by=year3'); await until(() => told.at(-1) === 0);
+  assert.ok(gone); assert.ok(told.length > 20, 'the page heard of it only ' + told.length + ' times');
+});

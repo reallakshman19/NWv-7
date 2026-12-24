@@ -76,7 +76,17 @@ async function windowOn(browser, run, { width = 1440, height = 900 } = {}) {
   const go = async address => { await page.goto(`${run.base}/#/market-b?${address}`); await page.waitForTimeout(150); };
   return { context, page, trouble, outside, go };
 }
-const settled = async page => { await until(async () => !/\b(Getting|Opening) (?!range)/.test(await page.locator('.mb').innerText()), 'the page to fill: ' + (await page.locator('.mb').innerText()).match(/\b(Getting|Opening) (?!range)[^\n]*/)?.[0]); await page.waitForTimeout(250); };
+/** Filled, with nothing still being fetched. Eight seconds at the same words is stuck. "Getting the past of 16 funds" counts down and may take longer. */
+async function settled(page) {
+  const waiting = async () => (await page.locator('.mb').innerText()).match(/\b(Getting|Opening) (?!range)[^\n]*/)?.[0], most = Date.now() + 60_000;
+  for (let at = await waiting(), since = Date.now(); at;) {
+    if (Date.now() - since > 8_000) throw new Error('the page stayed at: ' + at);
+    if (Date.now() > most) throw new Error('not filled after a minute: ' + at);
+    await new Promise(resolve => setTimeout(resolve, 60));
+    const next = await waiting(); if (next !== at) { at = next; since = Date.now(); }
+  }
+  await page.waitForTimeout(250);
+}
 const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true }); } };
 
 async function views(browser, run) {
@@ -242,7 +252,7 @@ async function own(browser, run) {
   });
   await step('a screen gets a score of my own, and stays apart from the scans', async () => {
     await go('tab=invest&sub=screener'); await settled(page); await button('Steady growth', false).click(); await button('Columns and my score').click(); await page.getByLabel('Formula').fill('round(ROCE + PROFIT_3Y)'); await dialog.getByLabel('Name', { exact: true }).fill('Mine'); await button('Add the column').click(); await button('Close').click();
-    await button('Keep my own copy').click(); await until(() => app.store.docs('scan').some(scan => scan.screen && scan.labels['round(ROCE + PROFIT_3Y)'] === 'Mine'), 'the screen'); await settled(page); assert.match(await page.locator('.mb-table thead').innerText(), /Mine/); await shot(page, 'own-screen');
+    await button('Keep my own copy').click(); await until(() => app.store.docs('scan').some(scan => scan.screen && scan.labels['round(ROCE + PROFIT_3Y)'] === 'Mine'), 'the screen'); await until(async () => /Mine/.test(await page.locator('.mb-table thead').innerText()), 'my own score in the table'); await settled(page); await shot(page, 'own-screen');
     await go('tab=day&sub=scanners'); await settled(page); assert.ok(!/Steady growth/.test(await words())); 
   });
   await step('funds are narrowed, opened, compared and planned for', async () => {
