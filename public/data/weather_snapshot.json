@@ -1,24 +1,24 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-24T20:45:51.154082Z",
-  "fetchedAt": 1798145151154,
+  "generatedAt": "2026-12-24T23:07:26.706892Z",
+  "fetchedAt": 1798153646706,
   "sourceMode": "snapshot-worker-open-meteo",
   "chennai": {
     "name": "Chennai",
     "sourceMode": "snapshot",
     "sourceProvider": "open-meteo",
-    "fetchedAt": 1798145151325,
-    "generatedAt": "2026-12-24T20:45:51.325578Z",
+    "fetchedAt": 1798153646802,
+    "generatedAt": "2026-12-24T23:07:26.803091Z",
     "timezone": "Asia/Kolkata",
     "current": {
-      "temp": 26,
+      "temp": 25,
       "feelsLike": 28,
       "condition": "Mainly Clear",
       "icon": "day_clear",
       "iconId": "day_clear",
-      "humidity": 67.0,
-      "windSpeed": 12.0,
-      "windDirection": 57.0
+      "humidity": 72.0,
+      "windSpeed": 10.0,
+      "windDirection": 44.0
     },
     "morning": {
       "temp": 27.0,
@@ -540,34 +540,10 @@
     },
     "hourly24": [
       {
-        "localTime": "2026-12-25T02:00",
+        "localTime": "2026-12-25T04:00",
         "weatherCode": 1,
         "label": "Now",
         "time": "Now",
-        "temp": 26,
-        "icon": "day_clear",
-        "iconId": "day_clear",
-        "prob": 0,
-        "precip": 0.0,
-        "condition": "Mainly Clear"
-      },
-      {
-        "localTime": "2026-12-25T03:00",
-        "weatherCode": 1,
-        "label": "3 AM",
-        "time": "3 AM",
-        "temp": 25,
-        "icon": "day_clear",
-        "iconId": "day_clear",
-        "prob": 0,
-        "precip": 0.0,
-        "condition": "Mainly Clear"
-      },
-      {
-        "localTime": "2026-12-25T04:00",
-        "weatherCode": 1,
-        "label": "4 AM",
-        "time": "4 AM",
         "temp": 25,
         "icon": "day_clear",
         "iconId": "day_clear",
@@ -826,38 +802,38 @@
         "prob": 0,
         "precip": 0.0,
         "condition": "Overcast"
+      },
+      {
+        "localTime": "2026-12-26T02:00",
+        "weatherCode": 2,
+        "label": "2 AM",
+        "time": "2 AM",
+        "temp": 25,
+        "icon": "day_partlyCloudy",
+        "iconId": "day_partlyCloudy",
+        "prob": 0,
+        "precip": 0.0,
+        "condition": "Partly Cloudy"
+      },
+      {
+        "localTime": "2026-12-26T03:00",
+        "weatherCode": 3,
+        "label": "3 AM",
+        "time": "3 AM",
+        "temp": 24,
+        "icon": "day_overcast",
+        "iconId": "day_overcast",
+        "prob": 0,
+        "precip": 0.0,
+        "condition": "Overcast"
       }
     ],
     "next8Hours": [
       {
-        "localTime": "2026-12-25T02:00",
+        "localTime": "2026-12-25T04:00",
         "weatherCode": 1,
         "label": "Now",
         "time": "Now",
-        "temp": 26,
-        "icon": "day_clear",
-        "iconId": "day_clear",
-        "prob": 0,
-        "precip": 0.0,
-        "condition": "Mainly Clear"
-      },
-      {
-        "localTime": "2026-12-25T03:00",
-        "weatherCode": 1,
-        "label": "3 AM",
-        "time": "3 AM",
-        "temp": 25,
-        "icon": "day_clear",
-        "iconId": "day_clear",
-        "prob": 0,
-        "precip": 0.0,
-        "condition": "Mainly Clear"
-      },
-      {
-        "localTime": "2026-12-25T04:00",
-        "weatherCode": 1,
-        "label": "4 AM",
-        "time": "4 AM",
         "temp": 25,
         "icon": "day_clear",
         "iconId": "day_clear",
@@ -924,6 +900,30 @@
         "prob": 1,
         "precip": 0.0,
         "condition": "Partly Cloudy"
+      },
+      {
+        "localTime": "2026-12-25T10:00",
+        "weatherCode": 3,
+        "label": "10 AM",
+        "time": "10 AM",
+        "temp": 28,
+        "icon": "day_overcast",
+        "iconId": "day_overcast",
+        "prob": 2,
+        "precip": 0.0,
+        "condition": "Overcast"
+      },
+      {
+        "localTime": "2026-12-25T11:00",
+        "weatherCode": 3,
+        "label": "11 AM",
+        "time": "11 AM",
+        "temp": 28,
+        "icon": "day_overcast",
+        "iconId": "day_overcast",
+        "prob": 2,
+        "precip": 0.0,
+        "condition": "Overcast"
       }
     ],
     "weeklyForecast": [
@@ -1087,18 +1087,18 @@
     "name": "Muscat",
     "sourceMode": "snapshot",
     "sourceProvider": "open-meteo",
-    "fetchedAt": 1798145151327,
-    "generatedAt": "2026-12-24T20:45:51.327911Z",
+    "fetchedAt": 1798153646804,
+    "generatedAt": "2026-12-24T23:07:26.804900Z",
     "timezone": "Asia/Muscat",
     "current": {
       "temp": 17,
-      "feelsLike": 16,
+      "feelsLike": 15,
       "condition": "Clear",
       "icon": "day_clear",
       "iconId": "day_clear",
-      "humidity": 49.0,
-      "windSpeed": 5.0,
-      "windDirection": 200.0
+      "humidity": 48.0,
+      "windSpeed": 8.0,
+      "windDirection": 223.0
     },
     "morning": {
       "temp": 20.0,
@@ -1620,46 +1620,10 @@
     },
     "hourly24": [
       {
-        "localTime": "2026-12-25T00:00",
+        "localTime": "2026-12-25T03:00",
         "weatherCode": 0,
         "label": "Now",
         "time": "Now",
-        "temp": 18,
-        "icon": "day_clear",
-        "iconId": "day_clear",
-        "prob": 0,
-        "precip": 0.0,
-        "condition": "Clear"
-      },
-      {
-        "localTime": "2026-12-25T01:00",
-        "weatherCode": 0,
-        "label": "1 AM",
-        "time": "1 AM",
-        "temp": 17,
-        "icon": "day_clear",
-        "iconId": "day_clear",
-        "prob": 0,
-        "precip": 0.0,
-        "condition": "Clear"
-      },
-      {
-        "localTime": "2026-12-25T02:00",
-        "weatherCode": 0,
-        "label": "2 AM",
-        "time": "2 AM",
-        "temp": 17,
-        "icon": "day_clear",
-        "iconId": "day_clear",
-        "prob": 0,
-        "precip": 0.0,
-        "condition": "Clear"
-      },
-      {
-        "localTime": "2026-12-25T03:00",
-        "weatherCode": 0,
-        "label": "3 AM",
-        "time": "3 AM",
         "temp": 17,
         "icon": "day_clear",
         "iconId": "day_clear",
@@ -1906,15 +1870,13 @@
         "prob": 0,
         "precip": 0.0,
         "condition": "Clear"
-      }
-    ],
-    "next8Hours": [
+      },
       {
-        "localTime": "2026-12-25T00:00",
+        "localTime": "2026-12-26T00:00",
         "weatherCode": 0,
-        "label": "Now",
-        "time": "Now",
-        "temp": 18,
+        "label": "12 AM",
+        "time": "12 AM",
+        "temp": 17,
         "icon": "day_clear",
         "iconId": "day_clear",
         "prob": 0,
@@ -1922,7 +1884,7 @@
         "condition": "Clear"
       },
       {
-        "localTime": "2026-12-25T01:00",
+        "localTime": "2026-12-26T01:00",
         "weatherCode": 0,
         "label": "1 AM",
         "time": "1 AM",
@@ -1934,22 +1896,24 @@
         "condition": "Clear"
       },
       {
-        "localTime": "2026-12-25T02:00",
+        "localTime": "2026-12-26T02:00",
         "weatherCode": 0,
         "label": "2 AM",
         "time": "2 AM",
-        "temp": 17,
+        "temp": 16,
         "icon": "day_clear",
         "iconId": "day_clear",
         "prob": 0,
         "precip": 0.0,
         "condition": "Clear"
-      },
+      }
+    ],
+    "next8Hours": [
       {
         "localTime": "2026-12-25T03:00",
         "weatherCode": 0,
-        "label": "3 AM",
-        "time": "3 AM",
+        "label": "Now",
+        "time": "Now",
         "temp": 17,
         "icon": "day_clear",
         "iconId": "day_clear",
@@ -2004,6 +1968,42 @@
         "prob": 0,
         "precip": 0.0,
         "condition": "Mainly Clear"
+      },
+      {
+        "localTime": "2026-12-25T08:00",
+        "weatherCode": 0,
+        "label": "8 AM",
+        "time": "8 AM",
+        "temp": 19,
+        "icon": "day_clear",
+        "iconId": "day_clear",
+        "prob": 0,
+        "precip": 0.0,
+        "condition": "Clear"
+      },
+      {
+        "localTime": "2026-12-25T09:00",
+        "weatherCode": 0,
+        "label": "9 AM",
+        "time": "9 AM",
+        "temp": 21,
+        "icon": "day_clear",
+        "iconId": "day_clear",
+        "prob": 0,
+        "precip": 0.0,
+        "condition": "Clear"
+      },
+      {
+        "localTime": "2026-12-25T10:00",
+        "weatherCode": 0,
+        "label": "10 AM",
+        "time": "10 AM",
+        "temp": 22,
+        "icon": "day_clear",
+        "iconId": "day_clear",
+        "prob": 0,
+        "precip": 0.0,
+        "condition": "Clear"
       }
     ],
     "weeklyForecast": [
@@ -2167,18 +2167,18 @@
     "name": "Trichy",
     "sourceMode": "snapshot",
     "sourceProvider": "open-meteo",
-    "fetchedAt": 1798145151330,
-    "generatedAt": "2026-12-24T20:45:51.331268Z",
+    "fetchedAt": 1798153646808,
+    "generatedAt": "2026-12-24T23:07:26.809045Z",
     "timezone": "Asia/Kolkata",
     "current": {
       "temp": 24,
-      "feelsLike": 27,
+      "feelsLike": 26,
       "condition": "Clear",
       "icon": "day_clear",
       "iconId": "day_clear",
       "humidity": 82.0,
-      "windSpeed": 11.0,
-      "windDirection": 42.0
+      "windSpeed": 10.0,
+      "windDirection": 39.0
     },
     "morning": {
       "temp": 26.0,
@@ -2700,34 +2700,10 @@
     },
     "hourly24": [
       {
-        "localTime": "2026-12-25T02:00",
+        "localTime": "2026-12-25T04:00",
         "weatherCode": 0,
         "label": "Now",
         "time": "Now",
-        "temp": 24,
-        "icon": "day_clear",
-        "iconId": "day_clear",
-        "prob": 0,
-        "precip": 0.0,
-        "condition": "Clear"
-      },
-      {
-        "localTime": "2026-12-25T03:00",
-        "weatherCode": 0,
-        "label": "3 AM",
-        "time": "3 AM",
-        "temp": 24,
-        "icon": "day_clear",
-        "iconId": "day_clear",
-        "prob": 0,
-        "precip": 0.0,
-        "condition": "Clear"
-      },
-      {
-        "localTime": "2026-12-25T04:00",
-        "weatherCode": 0,
-        "label": "4 AM",
-        "time": "4 AM",
         "temp": 24,
         "icon": "day_clear",
         "iconId": "day_clear",
@@ -2986,38 +2962,38 @@
         "prob": 0,
         "precip": 0.0,
         "condition": "Partly Cloudy"
+      },
+      {
+        "localTime": "2026-12-26T02:00",
+        "weatherCode": 2,
+        "label": "2 AM",
+        "time": "2 AM",
+        "temp": 24,
+        "icon": "day_partlyCloudy",
+        "iconId": "day_partlyCloudy",
+        "prob": 0,
+        "precip": 0.0,
+        "condition": "Partly Cloudy"
+      },
+      {
+        "localTime": "2026-12-26T03:00",
+        "weatherCode": 3,
+        "label": "3 AM",
+        "time": "3 AM",
+        "temp": 24,
+        "icon": "day_overcast",
+        "iconId": "day_overcast",
+        "prob": 0,
+        "precip": 0.0,
+        "condition": "Overcast"
       }
     ],
     "next8Hours": [
       {
-        "localTime": "2026-12-25T02:00",
+        "localTime": "2026-12-25T04:00",
         "weatherCode": 0,
         "label": "Now",
         "time": "Now",
-        "temp": 24,
-        "icon": "day_clear",
-        "iconId": "day_clear",
-        "prob": 0,
-        "precip": 0.0,
-        "condition": "Clear"
-      },
-      {
-        "localTime": "2026-12-25T03:00",
-        "weatherCode": 0,
-        "label": "3 AM",
-        "time": "3 AM",
-        "temp": 24,
-        "icon": "day_clear",
-        "iconId": "day_clear",
-        "prob": 0,
-        "precip": 0.0,
-        "condition": "Clear"
-      },
-      {
-        "localTime": "2026-12-25T04:00",
-        "weatherCode": 0,
-        "label": "4 AM",
-        "time": "4 AM",
         "temp": 24,
         "icon": "day_clear",
         "iconId": "day_clear",
@@ -3084,6 +3060,30 @@
         "prob": 0,
         "precip": 0.0,
         "condition": "Mainly Clear"
+      },
+      {
+        "localTime": "2026-12-25T10:00",
+        "weatherCode": 2,
+        "label": "10 AM",
+        "time": "10 AM",
+        "temp": 28,
+        "icon": "day_partlyCloudy",
+        "iconId": "day_partlyCloudy",
+        "prob": 0,
+        "precip": 0.0,
+        "condition": "Partly Cloudy"
+      },
+      {
+        "localTime": "2026-12-25T11:00",
+        "weatherCode": 3,
+        "label": "11 AM",
+        "time": "11 AM",
+        "temp": 29,
+        "icon": "day_overcast",
+        "iconId": "day_overcast",
+        "prob": 0,
+        "precip": 0.0,
+        "condition": "Overcast"
       }
     ],
     "weeklyForecast": [
@@ -3247,18 +3247,18 @@
     "name": "Colombo",
     "sourceMode": "snapshot",
     "sourceProvider": "open-meteo",
-    "fetchedAt": 1798145151333,
-    "generatedAt": "2026-12-24T20:45:51.333652Z",
+    "fetchedAt": 1798153646810,
+    "generatedAt": "2026-12-24T23:07:26.810506Z",
     "timezone": "Asia/Colombo",
     "current": {
-      "temp": 25,
-      "feelsLike": 29,
-      "condition": "Mainly Clear",
-      "icon": "day_clear",
-      "iconId": "day_clear",
+      "temp": 24,
+      "feelsLike": 28,
+      "condition": "Light Drizzle",
+      "icon": "day_drizzle",
+      "iconId": "day_drizzle",
       "humidity": 92.0,
-      "windSpeed": 10.0,
-      "windDirection": 56.0
+      "windSpeed": 9.0,
+      "windDirection": 29.0
     },
     "morning": {
       "temp": 27.0,
@@ -3780,34 +3780,10 @@
     },
     "hourly24": [
       {
-        "localTime": "2026-12-25T02:00",
-        "weatherCode": 1,
-        "label": "Now",
-        "time": "Now",
-        "temp": 24,
-        "icon": "day_clear",
-        "iconId": "day_clear",
-        "prob": 8,
-        "precip": 0.0,
-        "condition": "Mainly Clear"
-      },
-      {
-        "localTime": "2026-12-25T03:00",
-        "weatherCode": 51,
-        "label": "3 AM",
-        "time": "3 AM",
-        "temp": 24,
-        "icon": "day_drizzle",
-        "iconId": "day_drizzle",
-        "prob": 6,
-        "precip": 0.2,
-        "condition": "Light Drizzle"
-      },
-      {
         "localTime": "2026-12-25T04:00",
         "weatherCode": 51,
-        "label": "4 AM",
-        "time": "4 AM",
+        "label": "Now",
+        "time": "Now",
         "temp": 24,
         "icon": "day_drizzle",
         "iconId": "day_drizzle",
@@ -4066,38 +4042,38 @@
         "prob": 40,
         "precip": 0.0,
         "condition": "Overcast"
+      },
+      {
+        "localTime": "2026-12-26T02:00",
+        "weatherCode": 51,
+        "label": "2 AM",
+        "time": "2 AM",
+        "temp": 24,
+        "icon": "day_drizzle",
+        "iconId": "day_drizzle",
+        "prob": 31,
+        "precip": 0.1,
+        "condition": "Light Drizzle"
+      },
+      {
+        "localTime": "2026-12-26T03:00",
+        "weatherCode": 3,
+        "label": "3 AM",
+        "time": "3 AM",
+        "temp": 24,
+        "icon": "day_overcast",
+        "iconId": "day_overcast",
+        "prob": 22,
+        "precip": 0.0,
+        "condition": "Overcast"
       }
     ],
     "next8Hours": [
       {
-        "localTime": "2026-12-25T02:00",
-        "weatherCode": 1,
-        "label": "Now",
-        "time": "Now",
-        "temp": 24,
-        "icon": "day_clear",
-        "iconId": "day_clear",
-        "prob": 8,
-        "precip": 0.0,
-        "condition": "Mainly Clear"
-      },
-      {
-        "localTime": "2026-12-25T03:00",
-        "weatherCode": 51,
-        "label": "3 AM",
-        "time": "3 AM",
-        "temp": 24,
-        "icon": "day_drizzle",
-        "iconId": "day_drizzle",
-        "prob": 6,
-        "precip": 0.2,
-        "condition": "Light Drizzle"
-      },
-      {
         "localTime": "2026-12-25T04:00",
         "weatherCode": 51,
-        "label": "4 AM",
-        "time": "4 AM",
+        "label": "Now",
+        "time": "Now",
         "temp": 24,
         "icon": "day_drizzle",
         "iconId": "day_drizzle",
@@ -4162,6 +4138,30 @@
         "icon": "day_clear",
         "iconId": "day_clear",
         "prob": 6,
+        "precip": 0.0,
+        "condition": "Mainly Clear"
+      },
+      {
+        "localTime": "2026-12-25T10:00",
+        "weatherCode": 2,
+        "label": "10 AM",
+        "time": "10 AM",
+        "temp": 30,
+        "icon": "day_partlyCloudy",
+        "iconId": "day_partlyCloudy",
+        "prob": 11,
+        "precip": 0.0,
+        "condition": "Partly Cloudy"
+      },
+      {
+        "localTime": "2026-12-25T11:00",
+        "weatherCode": 1,
+        "label": "11 AM",
+        "time": "11 AM",
+        "temp": 30,
+        "icon": "day_clear",
+        "iconId": "day_clear",
+        "prob": 22,
         "precip": 0.0,
         "condition": "Mainly Clear"
       }
