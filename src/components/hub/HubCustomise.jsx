@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { HUB_CATEGORIES, normalizeHubSettings } from '../../config/hubCategories.js';
+import { HUB_CATEGORIES, isHubCategoryOff, normalizeHubSettings, switchHubCategory } from '../../config/hubCategories.js';
 import './hub.css';
 
 const without = (rows, value) => rows.filter(row => row !== value);
 
 /** Choose, order and narrow Hub categories. Used by the Hub and by Settings. */
-export default function HubCustomise({ value, onChange, feed = null }) {
+export default function HubCustomise({ value, onChange, feed = null, language = 'en' }) {
   const [draft, setDraft] = useState('');
   const hub = normalizeHubSettings(value);
   const byId = new Map(HUB_CATEGORIES.map(row => [row.id, row]));
@@ -38,11 +38,11 @@ export default function HubCustomise({ value, onChange, feed = null }) {
         <h3>Categories</h3>
         <ul className="hub-customise__list">{hub.order.map((id, index) => {
           const category = byId.get(id);
-          const off = hub.hidden.includes(id);
+          const off = isHubCategoryOff(hub, id, language);
           return (
             <li key={id} className={off ? 'is-off' : ''}>
               <div className="hub-customise__row">
-                <label><input type="checkbox" checked={!off} onChange={() => toggle(id, 'hidden')} /> <span aria-hidden="true">{category.icon}</span> {category.label}</label>
+                <label><input type="checkbox" checked={!off} onChange={() => onChange(switchHubCategory(hub, id, off, language))} /> <span aria-hidden="true">{category.icon}</span> {category.label}</label>
                 <span>
                   <button type="button" disabled={index === 0} aria-label={`Move ${category.label} up`} onClick={() => move(id, -1)}>↑</button>
                   <button type="button" disabled={index === hub.order.length - 1} aria-label={`Move ${category.label} down`} onClick={() => move(id, 1)}>↓</button>
@@ -54,6 +54,7 @@ export default function HubCustomise({ value, onChange, feed = null }) {
                 const available = counts.get(id)?.subs.find(row => row.id === sub.id)?.available;
                 return <button type="button" key={sub.id} aria-pressed={on} onClick={() => toggle(key, 'hiddenSubs')}>{on ? '✓ ' : ''}{sub.label}{available != null ? ` (${available})` : ''}</button>;
               })}</div>}
+              {category.language && <small>Headlines in Tamil, from Tamil publishers.</small>}
               {category.hideWhenThin && <small>Appears only when at least three real trending stories exist.</small>}
             </li>
           );

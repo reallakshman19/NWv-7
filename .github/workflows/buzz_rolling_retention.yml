@@ -16,6 +16,8 @@ on:
       - 'scripts/fetch_hub_categories.py'
       - 'config/hub_sources.json'
       - 'config/hub_retention_policy.json'
+      - 'config/tamil_sources.json'
+      - 'config/tamil_retention_policy.json'
       - 'public/newsdata/sections_latest.json'
   pull_request:
     branches: [main]
@@ -29,6 +31,8 @@ on:
       - 'scripts/fetch_hub_categories.py'
       - 'config/hub_sources.json'
       - 'config/hub_retention_policy.json'
+      - 'config/tamil_sources.json'
+      - 'config/tamil_retention_policy.json'
       - 'scripts/test_buzz_retention_v1.py'
       - 'src/adapters/buzzRetentionFetcher*'
       - 'scripts/test_hub_categories.py'
@@ -137,6 +141,17 @@ jobs:
             git checkout -- public/newsdata/hub_retained_latest.json public/newsdata/hub_retention_report.json
             exit 1
           fi
+      - name: Refresh Tamil news
+        # Same rule: an outage keeps the last qualified file and blocks nothing else.
+        continue-on-error: true
+        env:
+          RETENTION_POLICY: config/tamil_retention_policy.json
+        run: |
+          python -m pip install --disable-pip-version-check requests feedparser
+          if ! { python scripts/fetch_hub_categories.py --config config/tamil_sources.json --out artifacts/hub/tamil_feeds.json && python scripts/build_buzz_retained.py && python scripts/validate_buzz_retained.py; }; then
+            git checkout -- public/newsdata/tamil_retained_latest.json public/newsdata/tamil_retention_report.json
+            exit 1
+          fi
       - name: Persist qualified snapshot and receipt (separate Netlify refresh)
         shell: bash
         env:
@@ -149,14 +164,16 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- public/newsdata/buzz_retained_latest.json public/newsdata/buzz_retention_report.json \
-            public/newsdata/hub_retained_latest.json public/newsdata/hub_retention_report.json
+            public/newsdata/hub_retained_latest.json public/newsdata/hub_retention_report.json \
+            public/newsdata/tamil_retained_latest.json public/newsdata/tamil_retention_report.json
           if git diff --cached --quiet; then
             echo "No lifecycle or evidence changes."
             exit 0
           fi
           git commit -m "data(buzz): retain qualified source-dated stories [skip ci]"
           bash scripts/publish_data_commit.sh public/newsdata/buzz_retained_latest.json public/newsdata/buzz_retention_report.json \
-            public/newsdata/hub_retained_latest.json public/newsdata/hub_retention_report.json
+            public/newsdata/hub_retained_latest.json public/newsdata/hub_retention_report.json \
+            public/newsdata/tamil_retained_latest.json public/newsdata/tamil_retention_report.json
       - name: Retain signed-off data artifacts for comparison
         if: always()
         uses: actions/upload-artifact@v4
@@ -167,5 +184,7 @@ jobs:
             public/newsdata/buzz_retention_report.json
             public/newsdata/hub_retained_latest.json
             public/newsdata/hub_retention_report.json
+            public/newsdata/tamil_retained_latest.json
+            public/newsdata/tamil_retention_report.json
           if-no-files-found: warn
           retention-days: 7

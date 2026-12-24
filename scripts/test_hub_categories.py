@@ -41,6 +41,28 @@ class HubCollector(unittest.TestCase):
         out = hub.assemble([(FEED, rows), (FEED, rows)], LIMITS)
         self.assertEqual([row["title"] for row in out["sports"]], ["S1", "S2", "S3"])
 
+    def test_tamil_news_is_sorted_by_the_publishers_own_folders(self):
+        config = json.loads((ROOT / "config/tamil_sources.json").read_text(encoding="utf-8"))
+        feed = {"category": "tamil-news", "group": "tamilnadu", "source": "Desk", "sourceGroup": "desk", "url": "https://desk.example/rss"}
+        site = "https://desk.example/news"
+        rows = hub.parse_feed(rss(
+            ("சென்​னை செய்தி", f"{site}/tamilnadu/a", NOW - H), ("உலகச் செய்தி", f"{site}/world/b", NOW - H),
+            ("படச் செய்தி", "https://desk.example/cinema/cinemanews/c", NOW - H), ("ஆட்டம்", f"{site}/sports/cricket/d", NOW - H),
+            ("ஈரான் பேச்சு", f"{site}/topnews/e", NOW - H), ("முதல்வர் பேச்சு", f"{site}/topnews/f", NOW - H),
+            ("ராசிபலன்", "https://desk.example/astrology/g", NOW - H), ("கொலை வழக்கு", f"{site}/tamilnadu/crime/h", NOW - H),
+            ("Not in Tamil", f"{site}/world/i", NOW - H), ("பழைய செய்தி", f"{site}/world/j", NOW - 60 * H),
+            ("தெரியாத பிரிவு", "https://desk.example/unknown/k", NOW - H)), feed, config, NOW)
+        self.assertEqual(rows[0]["title"], "சென்னை செய்தி")
+        self.assertEqual([(row["url"][-1], row["hubGroup"], row["language"]) for row in rows], [
+            ("a", "tamilnadu", "ta"), ("b", "world", "ta"), ("c", "cinema", "ta"), ("d", "sports", "ta"), ("e", "world", "ta"), ("f", "tamilnadu", "ta")])
+
+    def test_tamil_policy_matches_the_apps_contract(self):
+        policy = json.loads((ROOT / "config/tamil_retention_policy.json").read_text(encoding="utf-8"))
+        reader = (ROOT / "src/adapters/buzzRetentionFetcher.js").read_text(encoding="utf-8")
+        for value in (policy["kind"], policy["version"], policy["inputs"]["rolling"].removeprefix("public/")):
+            self.assertIn(f"'{value}'", reader)
+        self.assertEqual((policy["maxItems"], policy["maxSnapshotBytes"], policy["freshHours"], policy["renewalHours"]), (400, 3_000_000, 36, 36))
+
     def test_shared_lanes_survive_a_missing_file(self):
         self.assertEqual(hub.shared_lanes(["sports"], LIMITS, NOW, Path("/nonexistent.json")), [])
 

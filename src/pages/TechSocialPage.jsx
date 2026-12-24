@@ -31,9 +31,9 @@ function CategoryView({ category, activeSub, selectCategory }) {
         <section id={`hub-${category.id}`} className="hub-section" aria-label={category.label}>
             {subs.length > 1 && (
                 <div className="hub-chips" role="group" aria-label={`${category.label} topics`}>
-                    <button type="button" aria-pressed={!activeSub} onClick={() => selectCategory(category.id)}>All {category.stories.length}</button>
+                    <button type="button" aria-pressed={!activeSub} onClick={() => selectCategory(category.id)}><span>All</span> {category.stories.length}</button>
                     {subs.map(sub => (
-                        <button type="button" key={sub.id} aria-pressed={activeSub === sub.id} onClick={() => selectCategory(category.id, sub.id)}>{sub.label} {sub.count}</button>
+                        <button type="button" key={sub.id} aria-pressed={activeSub === sub.id} onClick={() => selectCategory(category.id, sub.id)}><span>{sub.label}</span> {sub.count}</button>
                     ))}
                 </div>
             )}
@@ -45,7 +45,7 @@ function CategoryView({ category, activeSub, selectCategory }) {
     );
 }
 
-function CustomiseSheet({ hubSettings, updateHubSettings, feed, onClose }) {
+function CustomiseSheet({ hubSettings, updateHubSettings, feed, language, onClose }) {
     const panel = useRef(null);
     useEffect(() => {
         const opener = document.activeElement;
@@ -69,7 +69,7 @@ function CustomiseSheet({ hubSettings, updateHubSettings, feed, onClose }) {
         <div className="hub-sheet hub" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
             <div className="hub-sheet__panel" role="dialog" aria-modal="true" aria-label="Customise Hub" ref={panel}>
                 <div className="hub-sheet__head"><h2>Customise Hub</h2><button type="button" onClick={onClose}>Done</button></div>
-                <HubCustomise value={hubSettings} onChange={updateHubSettings} feed={feed} />
+                <HubCustomise value={hubSettings} onChange={updateHubSettings} feed={feed} language={language} />
             </div>
         </div>
     );
@@ -79,7 +79,7 @@ function CustomiseSheet({ hubSettings, updateHubSettings, feed, onClose }) {
 function TechSocialPage() {
     const shellRuntimeProps = useShellRuntimeProps();
     const {
-        feed, activeCategory, activeSub, selectCategory, overviewCount, hubSettings, updateHubSettings,
+        feed, activeCategory, activeSub, selectCategory, overviewCount, hubSettings, updateHubSettings, language,
         contextLoading, buzzDatasetLoading, loadingPhase,
         navSections, showBackToTop, scrollToTop, handleRefresh,
         error: vmError, envelope,
@@ -159,7 +159,7 @@ function TechSocialPage() {
             </main>
 
             {!activeCategory && <SectionNavigator sections={navSections} />}
-            {customising && <CustomiseSheet hubSettings={hubSettings} updateHubSettings={updateHubSettings} feed={feed} onClose={closeSheet} />}
+            {customising && <CustomiseSheet hubSettings={hubSettings} updateHubSettings={updateHubSettings} feed={feed} language={language} onClose={closeSheet} />}
 
             <button
                 type="button"

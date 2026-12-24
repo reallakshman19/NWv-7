@@ -1,0 +1,306 @@
+{
+  "version": 1,
+  "language": "ta",
+  "maxEntriesPerFeed": 60,
+  "maxStoriesPerGroup": 45,
+  "maxStoryAgeHours": 48,
+  "feeds": [
+    {
+      "category": "tamil-news",
+      "group": "world",
+      "source": "BBC தமிழ்",
+      "sourceGroup": "bbc_tamil",
+      "url": "https://feeds.bbci.co.uk/tamil/rss.xml",
+      "maxStoryAgeHours": 96
+    },
+    {
+      "category": "tamil-news",
+      "group": "tamilnadu",
+      "source": "இந்து தமிழ்",
+      "sourceGroup": "hindu_tamil",
+      "url": "https://www.hindutamil.in/feed"
+    },
+    {
+      "category": "tamil-news",
+      "group": "tamilnadu",
+      "source": "தினத்தந்தி",
+      "sourceGroup": "dailythanthi",
+      "url": "https://www.dailythanthi.com/feed"
+    },
+    {
+      "category": "tamil-news",
+      "group": "tamilnadu",
+      "source": "தினமணி",
+      "sourceGroup": "dinamani",
+      "url": "https://www.dinamani.com/stories.rss"
+    },
+    {
+      "category": "tamil-news",
+      "group": "tamilnadu",
+      "source": "மாலைமலர்",
+      "sourceGroup": "maalaimalar",
+      "url": "https://www.maalaimalar.com/feed"
+    },
+    {
+      "category": "tamil-news",
+      "group": "tamilnadu",
+      "source": "விகடன்",
+      "sourceGroup": "vikatan",
+      "url": "https://www.vikatan.com/stories.rss"
+    },
+    {
+      "category": "tamil-news",
+      "group": "tamilnadu",
+      "source": "ABP நாடு",
+      "sourceGroup": "abp_nadu",
+      "url": "https://tamil.abplive.com/home/feed"
+    },
+    {
+      "category": "tamil-news",
+      "group": "world",
+      "source": "ABP நாடு",
+      "sourceGroup": "abp_nadu",
+      "url": "https://tamil.abplive.com/news/world/feed"
+    },
+    {
+      "category": "tamil-news",
+      "group": "sports",
+      "source": "ABP நாடு",
+      "sourceGroup": "abp_nadu",
+      "url": "https://tamil.abplive.com/sports/feed"
+    },
+    {
+      "category": "tamil-news",
+      "group": "cinema",
+      "source": "ABP நாடு",
+      "sourceGroup": "abp_nadu",
+      "url": "https://tamil.abplive.com/entertainment/feed"
+    },
+    {
+      "category": "tamil-news",
+      "group": "business",
+      "source": "ABP நாடு",
+      "sourceGroup": "abp_nadu",
+      "url": "https://tamil.abplive.com/business/feed",
+      "maxStoryAgeHours": 96
+    },
+    {
+      "category": "tamil-news",
+      "group": "cinema",
+      "source": "ஏசியாநெட் தமிழ்",
+      "sourceGroup": "asianet_tamil",
+      "url": "https://tamil.asianetnews.com/rss/cinema"
+    },
+    {
+      "category": "tamil-news",
+      "group": "sports",
+      "source": "ஏசியாநெட் தமிழ்",
+      "sourceGroup": "asianet_tamil",
+      "url": "https://tamil.asianetnews.com/rss/sports"
+    },
+    {
+      "category": "tamil-news",
+      "group": "business",
+      "source": "ஏசியாநெட் தமிழ்",
+      "sourceGroup": "asianet_tamil",
+      "url": "https://tamil.asianetnews.com/rss/business"
+    },
+    {
+      "category": "tamil-news",
+      "group": "tamilnadu",
+      "source": "பாலிமர்",
+      "sourceGroup": "polimer",
+      "url": "https://www.polimernews.com/rss"
+    },
+    {
+      "category": "tamil-news",
+      "group": "gulf",
+      "source": "கலீஜ் தமிழ்",
+      "sourceGroup": "khaleej_tamil",
+      "url": "https://www.khaleejtamil.com/feed/",
+      "onlyGroup": true,
+      "maxStoryAgeHours": 168
+    }
+  ],
+  "pathGroups": {
+    "tamilnadu": "tamilnadu",
+    "tamil-nadu": "tamilnadu",
+    "tamilnadunews": "tamilnadu",
+    "chennai": "tamilnadu",
+    "coimbatore": "tamilnadu",
+    "madurai": "tamilnadu",
+    "trichy": "tamilnadu",
+    "tiruchi": "tamilnadu",
+    "tiruchirappalli": "tamilnadu",
+    "salem": "tamilnadu",
+    "thanjavur": "tamilnadu",
+    "tirunelveli": "tamilnadu",
+    "nellai": "tamilnadu",
+    "tuticorin": "tamilnadu",
+    "thoothukudi": "tamilnadu",
+    "vellore": "tamilnadu",
+    "villupuram": "tamilnadu",
+    "cuddalore": "tamilnadu",
+    "erode": "tamilnadu",
+    "tiruppur": "tamilnadu",
+    "tirupur": "tamilnadu",
+    "dindigul": "tamilnadu",
+    "theni": "tamilnadu",
+    "kanyakumari": "tamilnadu",
+    "nagercoil": "tamilnadu",
+    "karur": "tamilnadu",
+    "namakkal": "tamilnadu",
+    "dharmapuri": "tamilnadu",
+    "krishnagiri": "tamilnadu",
+    "chengalpattu": "tamilnadu",
+    "kanchipuram": "tamilnadu",
+    "kancheepuram": "tamilnadu",
+    "tiruvallur": "tamilnadu",
+    "tiruvannamalai": "tamilnadu",
+    "ranipet": "tamilnadu",
+    "nagapattinam": "tamilnadu",
+    "mayiladuthurai": "tamilnadu",
+    "pudukkottai": "tamilnadu",
+    "ramanathapuram": "tamilnadu",
+    "sivagangai": "tamilnadu",
+    "virudhunagar": "tamilnadu",
+    "tenkasi": "tamilnadu",
+    "ariyalur": "tamilnadu",
+    "perambalur": "tamilnadu",
+    "nilgiris": "tamilnadu",
+    "ooty": "tamilnadu",
+    "puducherry": "tamilnadu",
+    "pondicherry": "tamilnadu",
+    "india": "india",
+    "national": "india",
+    "bangalore": "india",
+    "bengaluru": "india",
+    "delhi": "india",
+    "mumbai": "india",
+    "hyderabad": "india",
+    "kerala": "india",
+    "world": "world",
+    "worldnews": "world",
+    "international": "world",
+    "srilanka": "world",
+    "sri-lanka": "world",
+    "cinema": "cinema",
+    "cinemanews": "cinema",
+    "cinema-news": "cinema",
+    "tamil-cinema": "cinema",
+    "kollywood": "cinema",
+    "entertainment": "cinema",
+    "television": "cinema",
+    "sports": "sports",
+    "sport": "sports",
+    "cricket": "sports",
+    "sports-cricket": "sports",
+    "football": "sports",
+    "business": "business",
+    "business-and-gold-rate": "business",
+    "gold-rate-chennai": "business",
+    "personal-finance": "business",
+    "topnews": "",
+    "politics": "",
+    "politicsnews": "",
+    "bigstoriesnews": "",
+    "government-and-politics": "",
+    "articles": ""
+  },
+  "skipPaths": [
+    "crime",
+    "astrology",
+    "spirituality",
+    "webstory",
+    "ampstories",
+    "video",
+    "watch",
+    "brand-wire",
+    "all-editions",
+    "districtnews"
+  ],
+  "wording": [
+    [
+      "sports",
+      [
+        "கிரிக்கெட்",
+        "கால்பந்து",
+        "ஐபிஎல்",
+        "ஒலிம்பிக்",
+        "சதுரங்க",
+        "பேட்மிண்டன்",
+        "ஒருநாள் போட்டி",
+        "டி20"
+      ]
+    ],
+    [
+      "cinema",
+      [
+        "திரைப்பட",
+        "நடிகர்",
+        "நடிகை",
+        "சினிமா",
+        "பாக்ஸ் ஆபிஸ்"
+      ]
+    ],
+    [
+      "world",
+      [
+        "அமெரிக்க",
+        "Iran",
+        "China",
+        "Trump",
+        "ரஷ்ய",
+        "யுக்ரேன்",
+        "உக்ரைன்",
+        "சீனா",
+        "சீன ",
+        "ஈரான்",
+        "இஸ்ரேல்",
+        "பாகிஸ்தான்",
+        "வங்கதேச",
+        "இலங்கை",
+        "பிரிட்டன்",
+        "ஆஸ்திரேலிய",
+        "ஜப்பான்",
+        "டிரம்ப்"
+      ]
+    ],
+    [
+      "tamilnadu",
+      [
+        "தமிழ்நாடு",
+        "தமிழக",
+        "தமிழ்நாட்ட",
+        "சென்னை",
+        "கோவை",
+        "மதுரை",
+        "திருச்சி",
+        "திமுக",
+        "தி.மு.க",
+        "அதிமுக",
+        "அ.தி.மு.க",
+        "தவெக",
+        "மேகதாது"
+      ]
+    ],
+    [
+      "india",
+      [
+        "இந்திய",
+        "டெல்லி",
+        "மத்திய அரசு",
+        "நாடாளுமன்ற",
+        "உச்ச நீதிமன்ற",
+        "பாஜக",
+        "காங்கிரஸ்",
+        "பிரதமர்",
+        "மோடி",
+        "கேரள",
+        "கர்நாடக",
+        "உத்தரப் பிரதேச",
+        "மகாராஷ்டிர"
+      ]
+    ]
+  ]
+}

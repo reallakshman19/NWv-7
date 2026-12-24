@@ -14,6 +14,19 @@ export const HUB_THIN_COUNT = 3;
 
 export const HUB_CATEGORIES = freeze([
   {
+    // On by itself for people who read the app in this language; others can switch it on.
+    id: 'tamil-news', label: 'Tamil news', icon: '📰', lanes: ['tamil-news'], halfLifeHours: 12, language: 'ta', cap: 400,
+    subs: [
+      { id: 'tamilnadu', label: 'Tamil Nadu' },
+      { id: 'india', label: 'India' },
+      { id: 'world', label: 'World' },
+      { id: 'gulf', label: 'Gulf' },
+      { id: 'cinema', label: 'Cinema' },
+      { id: 'sports', label: 'Sports' },
+      { id: 'business', label: 'Business' },
+    ],
+  },
+  {
     id: 'entertainment', label: 'Entertainment', icon: '🎬', lanes: ['entertainment'], halfLifeHours: 18,
     subs: [
       { id: 'tamil', label: 'Tamil' },
@@ -85,6 +98,8 @@ export const DEFAULT_HUB_SETTINGS = freeze({
   version: 1,
   order: [...HUB_CATEGORY_IDS],
   hidden: [],
+  // Categories of another language that the reader asked for.
+  shown: [],
   // Sub-categories switched off, as "category:sub". Storing what is off means a
   // sub-category added in a later release appears without a migration.
   hiddenSubs: HUB_CATEGORIES.flatMap(row => row.subs.filter(sub => sub.defaultOff).map(sub => `${row.id}:${sub.id}`)),
@@ -102,8 +117,11 @@ export function normalizeHubSettings(value) {
   };
   return {
     version: 1,
-    order: [...saved, ...HUB_CATEGORY_IDS.filter(id => !saved.includes(id))],
+    // A list saved before this category existed gets it in front, not at the far end.
+    order: [...HUB_CATEGORY_IDS.filter(id => byId.get(id).language && !saved.includes(id)), ...saved,
+      ...HUB_CATEGORY_IDS.filter(id => !byId.get(id).language && !saved.includes(id))],
     hidden: list(input.hidden, id => byId.has(id)),
+    shown: list(input.shown, id => Boolean(byId.get(id)?.language)),
     hiddenSubs: Array.isArray(input.hiddenSubs) ? list(input.hiddenSubs, allowedSub) : [...DEFAULT_HUB_SETTINGS.hiddenSubs],
     favourites: list((Array.isArray(input.favourites) ? input.favourites : [])
       .map(row => (typeof row === 'string' ? row.trim().replace(/\s+/g, ' ').slice(0, 60) : '')), Boolean)
@@ -111,6 +129,20 @@ export function normalizeHubSettings(value) {
       .slice(0, 24),
   };
 }
+
+const isForeign = (id, language) => Boolean(byId.get(id)?.language) && byId.get(id).language !== (language || 'en');
+
+export const isHubCategoryOff = (hub, id, language) => hub.hidden.includes(id) || (isForeign(id, language) && !hub.shown.includes(id));
+
+/** The change that switches a category on or off for a reader of this language. */
+export function switchHubCategory(hub, id, on, language) {
+  const without = rows => rows.filter(row => row !== id);
+  if (isForeign(id, language)) return { hidden: on ? without(hub.hidden) : hub.hidden, shown: on ? [...without(hub.shown), id] : without(hub.shown) };
+  return { hidden: on ? without(hub.hidden) : [...without(hub.hidden), id] };
+}
+
+/** Violent crime fills many Tamil front pages. It stays in the list, lower down. */
+export const TAMIL_HARSH_WORDS = freeze(['கொலை', 'தற்கொலை', 'வன்கொடுமை', 'பாலியல்', 'சடலம்', 'பிணம்', 'வெட்டிக்']);
 
 /* ── Entertainment ─────────────────────────────────────────────────────── */
 

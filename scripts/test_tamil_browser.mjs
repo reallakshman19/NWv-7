@@ -34,12 +34,22 @@ async function check(name, device, saved, run) {
 }
 const phone = devices['Pixel 7']; const small = { ...phone, viewport: { width: 360, height: 740 } }; const computer = { viewport: { width: 1366, height: 900 } };
 const label = page => page.locator('.bottom-nav [data-nav-cycle=primary] [data-nav-path="/my-planner"] .bottom-nav__label, .bottom-nav--desktop [data-nav-path="/my-planner"] .bottom-nav__label').first();
-const loadsTamil = files => files.some(file => /tamilPage/.test(file));
+const loadsTamil = files => files.some(file => /tamilPage|TamilHeadlines|tamil_retained/.test(file));
+const HOUR = 3_600_000;
+/** Tamil news with today's clock, so the test does not age with the published file. */
+const tamilNews = async (page, titles) => page.route('**/newsdata/tamil_retained_latest.json', route => {
+  const now = Date.now(); const at = now - HOUR;
+  const items = titles.map(([title, hubGroup], index) => ({ id: `t${index}`, title, summary: '', url: `https://desk${index}.example/news/${index}`, source: `Desk ${index}`, hubGroup, language: 'ta',
+    buzzSection: 'tamil-news', publishedAt: at, publishedAtSource: 'published_parsed', timestampConfidence: 'high', firstSeenAt: at, lastVerifiedAt: at, retention: { freshUntil: at + 36 * HOUR, displayUntil: at + 36 * HOUR } }));
+  return route.fulfill({ json: { schemaVersion: 1, kind: 'tamil_rolling_retention', policyVersion: 'tamil-retention-v1', generatedAt: now, maxItems: 400, maxBytes: 3_000_000, items } });
+});
+const NEWS = [['கோவையில் புதிய நூலகம் திறப்பு', 'tamilnadu'], ['துபாயில் புத்தாண்டு வாணவேடிக்கை', 'gulf'], ['Rain in Chennai: சென்னையில் கனமழை', 'tamilnadu']];
 
 const checks = [
   ['English loads nothing of it', phone, null, async ({ page, open, files }) => {
     await open('my-planner', '[role=tab]'); await page.waitForTimeout(1500);
-    assert.equal(loadsTamil(files), false); assert.equal(await label(page).textContent(), 'Planner'); assert.equal(TAMIL.test(await page.locator('body').innerText()), false);
+    await open('', '.news-section'); await open('tech-social', '.hub-card'); await page.waitForTimeout(800);
+    assert.equal(loadsTamil(files), false); await open('my-planner', '[role=tab]'); assert.equal(await label(page).textContent(), 'Planner'); assert.equal(TAMIL.test(await page.locator('body').innerText()), false);
   }],
   ['switch in Settings, reload, switch back', computer, null, async ({ page, open }) => {
     await open('settings', '.settings-select'); const before = await page.locator('.settings-tab-content').innerText();
@@ -63,8 +73,36 @@ const checks = [
     const tabs = page.getByRole('tab'); const width = page.viewportSize().width;
     for (let i = 0; i < await tabs.count(); i += 1) { const box = await tabs.nth(i).boundingBox(); assert.ok(box.x >= 0 && box.x + box.width <= width + 1, `tab ${i} is cut`); }
   }],
-  ['headlines are the same in both languages', computer, { language: 'ta' }, async ({ page, open }) => {
-    const read = async () => { await open('tech-social', '.hub-card'); await page.waitForTimeout(1500); return page.locator('.hub-card h3, .hub-card__title').allTextContents(); };
+  ['Tamil news comes first on Home and in the Hub, word for word', phone, { language: 'ta' }, async ({ page, open }) => {
+    await tamilNews(page, NEWS);
+    await open('', '#tamil-news .hub-card'); assert.deepEqual((await page.locator('#tamil-news .hub-card__title').allTextContents()).sort(), NEWS.map(([title]) => title).sort());
+    assert.equal(await page.locator('.news-sections > *').first().getAttribute('id'), 'tamil-news');
+    await open('tech-social', '#hub-tamil-news .hub-card'); assert.equal(await page.locator('.hub-section').first().getAttribute('id'), 'hub-tamil-news');
+    await open('tech-social?c=tamil-news&s=gulf', '.hub-card'); assert.equal(await page.locator('.hub-card').count(), 1); await page.getByRole('button', { name: 'வளைகுடா 1', exact: true }).waitFor();
+    await page.locator('.hub-card__actions a').click(); await page.locator('.topic-search__more select').first().waitFor();
+    assert.ok((await page.locator('.topic-search__more select').evaluateAll(list => list.map(select => select.value))).includes('ta'), 'the search is in Tamil');
+  }],
+  ['Tamil news can be switched off, also on Home', phone, { language: 'ta' }, async ({ page, open }) => {
+    await tamilNews(page, NEWS); await open('tech-social', '#hub-tamil-news .hub-card');
+    await page.getByRole('button', { name: 'ஹப்பை மாற்றியமை' }).click(); await page.getByRole('checkbox', { name: 'தமிழ் செய்திகள்' }).uncheck(); await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#hub-tamil-news')); await open('', '.news-section'); await page.waitForTimeout(800); assert.equal(await page.locator('#tamil-news').count(), 0);
+  }],
+  ['Home still opens when Tamil news is missing, and says so', phone, { language: 'ta' }, async ({ page, open }) => {
+    await page.route('**/newsdata/tamil_retained_latest.json', route => route.fulfill({ status: 404, body: '' }));
+    await open('', '#tamil-news .hub-note'); assert.match(await page.locator('#tamil-news').innerText(), /பெற முடியவில்லை/); await page.locator('.news-section').first().waitFor();
+  }],
+  ['an English reader can ask for Tamil news', computer, null, async ({ page, open }) => {
+    await tamilNews(page, NEWS); await open('tech-social', '.hub-card'); assert.equal(await page.locator('#hub-tamil-news').count(), 0);
+    await page.getByRole('button', { name: 'Customise Hub' }).click(); await page.getByRole('checkbox', { name: 'Tamil news' }).check(); await page.keyboard.press('Escape');
+    await page.locator('#hub-tamil-news .hub-card').first().waitFor(); assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
+  }],
+  ['headlines are the same in both languages', computer, { language: 'ta', hub: { hidden: ['tamil-news'] } }, async ({ page, open }) => {
+    // The Hub fills in several steps: read it once it has stopped changing.
+    const read = async () => {
+      await open('tech-social', '.hub-card'); const titles = () => page.locator('.hub-card h3, .hub-card__title').allTextContents(); let last = [];
+      for (let same = 0, i = 0; same < 4 && i < 30; i += 1) { await page.waitForTimeout(700); const now = await titles(); same = now.join() === last.join() ? same + 1 : 0; last = now; }
+      return last;
+    };
     const tamil = await read(); assert.ok(tamil.length > 5); assert.match(await page.locator('main').innerText(), /உங்களுக்காக/);
     await page.evaluate(() => { const saved = JSON.parse(localStorage.getItem('dailyEventAI_settings')); localStorage.setItem('dailyEventAI_settings', JSON.stringify({ ...saved, language: 'en' })); });
     await page.reload(); assert.deepEqual(await read(), tamil);

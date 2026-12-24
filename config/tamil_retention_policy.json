@@ -1,0 +1,25 @@
+{
+  "version": "tamil-retention-v1",
+  "kind": "tamil_rolling_retention",
+  "freshHours": 36,
+  "renewalHours": 36,
+  "maximumDisplayHours": 168,
+  "socialMaximumDisplayHours": 72,
+  "maxSnapshotAgeHours": 12,
+  "futureSkewMinutes": 5,
+  "maxItems": 400,
+  "maxSnapshotBytes": 3000000,
+  "maxReportBytes": 150000,
+  "sourceSections": {
+    "tamil-news": "tamil-news"
+  },
+  "reservedPerGroup": 40,
+  "categorySoftCaps": {
+    "tamil-news": 400
+  },
+  "inputs": {
+    "githubSections": "artifacts/hub/tamil_feeds.json",
+    "rolling": "public/newsdata/tamil_retained_latest.json",
+    "report": "public/newsdata/tamil_retention_report.json"
+  }
+}

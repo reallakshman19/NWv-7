@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_HUB_SETTINGS, RETIRED_ENTERTAINMENT_TERMS, normalizeHubSettings } from '../../config/hubCategories.js';
+import { storyWords } from '../storyGrouping.js';
+import { DEFAULT_HUB_SETTINGS, RETIRED_ENTERTAINMENT_TERMS, normalizeHubSettings, switchHubCategory } from '../../config/hubCategories.js';
 import { DEFAULT_SETTINGS } from '../../utils/storage.js';
 import { classifyHubStory, entertainmentTerms, hasTrendSignal } from './hubClassifier.js';
 import { buildHubFeed, keywordPreference, placeHubStories, spreadPublishers } from './hubFeed.js';
@@ -85,6 +86,48 @@ describe('Hub grouping and ranking', () => {
     expect(spreadPublishers(cards).findIndex(card => card.source === 'Quiet')).toBeLessThan(4);
     expect(spreadPublishers(cards)).toHaveLength(7);
   });
+  describe('Tamil news', () => {
+    const tamil = (title, hubGroup = 'tamilnadu', more = {}) => story(title, { hubGroup, language: 'ta', _buzzRetained: true, ...more });
+    const visible = settings => buildHubFeed({ 'tamil-news': [tamil('சென்னையில் மழை'), tamil('புதிய படம்', 'cinema')] }, { settings, now: NOW }).visible.map(row => row.id);
+    it('comes first in Tamil, waits to be asked for in English, and can be switched off in both', () => {
+      expect(visible({ language: 'ta' })[0]).toBe('tamil-news');
+      expect(visible({ language: 'en' })).not.toContain('tamil-news');
+      let hub = normalizeHubSettings(undefined);
+      const set = (on, language) => { hub = normalizeHubSettings({ ...hub, ...switchHubCategory(hub, 'tamil-news', on, language) }); };
+      set(true, 'en');
+      expect(visible({ language: 'en', hub })).toContain('tamil-news');
+      set(false, 'en');
+      expect(visible({ language: 'en', hub })).not.toContain('tamil-news');
+      expect(visible({ language: 'ta', hub })).toContain('tamil-news');
+      set(false, 'ta');
+      expect(visible({ language: 'ta', hub })).not.toContain('tamil-news');
+    });
+    it('keeps the group the collector gave and joins reports in spite of Tamil word endings', () => {
+      expect(storyWords('கோவையில் பெட்ரோலுக்கு')).toEqual(storyWords('கோவை பெட்ரோல்'));
+      expect(storyWords('மதுரை')).not.toEqual(storyWords('மதுபானம்'));
+      const feed = buildHubFeed({ 'tamil-news': [
+        tamil('சென்னை: குருவாயூர் புறப்பட இருந்த எக்ஸ்பிரஸ் ரெயில் தடம் புரண்டது', 'tamilnadu', { source: 'A' }),
+        tamil('சென்னையில் குருவாயூர் எக்ஸ்பிரஸ் ரெயில் தடம் புரண்டது', 'tamilnadu', { source: 'B' }),
+        tamil('தங்கம் விலை மீண்டும் உயர்வு', 'business', { source: 'C' }), tamil('கோவையில் பள்ளி திறப்பு', 'nonsense')] }, { settings: { language: 'ta' }, now: NOW });
+      const row = feed.categories.find(item => item.id === 'tamil-news');
+      expect(row.stories.map(card => card.sourceCount).sort()).toEqual([1, 1, 2]);
+      expect(row.stories.find(card => card.title.startsWith('கோவை')).hubSub).toBe('tamilnadu');
+    });
+    it('does not join two tributes only because one person paid both', () => {
+      const lane = [['மாலைமலர்', 'எம்.ஜி.ஆர் புகழ் என்றும் நிலைத்திருக்கட்டும்!- முதலமைச்சர் விஜய்'], ['தினத்தந்தி', 'புரட்சித் தலைவர் எம்.ஜி.ஆரின் புகழ் என்றும் நிலைத்திருக்கட்டும்: முதல்-அமைச்சர் விஜய்'],
+        ['தினத்தந்தி', 'பெரியாரின் கொள்கைகள் வெல்லட்டும்; சமூகநீதி என்றும் தழைக்கட்டும் - முதல்-அமைச்சர் விஜய்'], ['தினமணி', 'பெரியாரின் கொள்கைகள் வெல்லட்டும்: முதல்வர் விஜய்'],
+        ['BBC தமிழ்', 'கோவையில் பள்ளி திறப்பு'], ['விகடன்', 'தங்கம் விலை மீண்டும் உயர்வு']].map(([source, title]) => tamil(title, 'tamilnadu', { source }));
+      const cards = buildHubFeed({ 'tamil-news': lane }, { settings: { language: 'ta' }, now: NOW }).visible[0].stories;
+      for (const card of cards) expect(new Set(card.reports.map(row => /பெரியார/.test(row.title))).size).toBe(1);
+    });
+    it('puts violent crime below other news of the same age, and finds a favourite inside a longer word', () => {
+      const lane = [tamil('இளம்பெண் கொலை வழக்கில் கைது'), tamil('கோவையில் பள்ளி திறப்பு', 'tamilnadu', { source: 'B' })];
+      const titles = favourites => buildHubFeed({ 'tamil-news': lane }, { settings: { language: 'ta', hub: { favourites } }, now: NOW }).visible[0].stories;
+      expect(titles([]).at(-1).title).toContain('கொலை');
+      expect(titles(['கோவை'])[0].favourite).toBe('கோவை');
+    });
+  });
+
   it('hides Social while it is thin and respects order and switches', () => {
     const feed = buildHubFeed({ social: [story('A viral trend sweeps Chennai')] }, { settings: { hub: { order: ['science', 'sports'], hidden: ['ai'] } }, now: NOW });
     expect(feed.categories.find(row => row.id === 'social')).toMatchObject({ hidden: true, switchedOff: false });
@@ -123,7 +166,7 @@ describe('Hub settings', () => {
   it('drops unknown values, keeps an explicit empty list and appends new categories', () => {
     expect(normalizeHubSettings(undefined)).toEqual(DEFAULT_HUB_SETTINGS);
     const value = normalizeHubSettings({ order: ['gaming', 'nope', 'gaming'], hidden: ['nope'], hiddenSubs: [], favourites: [' CSK ', 'csk', '', 5] });
-    expect(value.order[0]).toBe('gaming');
+    expect(value.order.slice(0, 2)).toEqual(['tamil-news', 'gaming']);
     expect(new Set(value.order)).toEqual(new Set(DEFAULT_HUB_SETTINGS.order));
     expect(value).toMatchObject({ hidden: [], hiddenSubs: [], favourites: ['CSK'] });
   });

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {useProductionReadiness} from '../hooks/useProductionReadiness.js';
 
@@ -20,6 +20,10 @@ import { useMainTabViewModel } from '../viewModels/useMainTabViewModel.js';
 import { useDailyDigestSectionViewModel } from '../viewModels/useDailyDigestSectionViewModel.js';
 import SectionsDataSourceToggle, { SectionsFallbackIcon } from '../components/SectionsDataSourceToggle.jsx';
 import SectionsReadingFallback from '../features/home/SectionsReadingFallback.jsx';
+import { isHubCategoryOff, normalizeHubSettings } from '../config/hubCategories.js';
+
+// Only people who read the app in Tamil download this. Without it Home still opens.
+const TamilHeadlines = lazy(() => import('../features/home/TamilHeadlines.jsx').catch(() => ({ default: () => null })));
 
 const MainPage = () => {
     const { isWebView } = useMediaQuery();
@@ -78,9 +82,11 @@ const MainPage = () => {
         || dailyDigest.loading
         || dailyDigest.availability !== 'UNKNOWN'
         || Boolean(dailyDigest.error);
-    const pageNavSections = showDailyDigestSection
+    const showTamilNews = settings.language === 'ta' && !isHubCategoryOff(normalizeHubSettings(settings.hub), 'tamil-news', 'ta');
+    const newsNavSections = showDailyDigestSection
         ? [...navSections.slice(0, 2), { id: 'daily-digest', icon: '🗞️', label: 'Digest' }, ...navSections.slice(2)].filter(Boolean)
         : navSections;
+    const pageNavSections = showTamilNews ? [{ id: 'tamil-news', icon: '📰', label: 'Tamil news' }, ...newsNavSections] : newsNavSections;
 
     useEffect(() => {
         const handleScroll = () => {
@@ -133,6 +139,7 @@ const MainPage = () => {
     // Breaking news is a separate surface; it never suppresses the shared reading lanes.
     const readingSections = (
         <>
+            {showTamilNews && <Suspense fallback={null}><TamilHeadlines settings={settings} /></Suspense>}
             {latestStories.length > 0 && (
                 <NewsSection
                     id="top-stories"
