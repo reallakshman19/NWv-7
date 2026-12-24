@@ -5,7 +5,7 @@ A market desk that runs on your own Windows PC and opens in your browser at `htt
 ## Start it
 
 1. Install Node.js LTS (22.13 or newer) from https://nodejs.org. You need about 2 GB of free space.
-2. Double-click `run_market_b.bat` in this repository's folder. The first start takes a few minutes, because it gets the libraries and builds the page.
+2. Double-click `run_market_b.bat` in this repository's folder. (Other people use the [download](../docs/operations/FAMILY_SITE.md) instead. It has everything ready.) The first start takes a few minutes, because it gets the libraries and builds the page.
 3. Your browser opens Market(Desktop). Keep the black window open: closing it stops Market(Desktop).
 4. Go to **Portfolio > Import** and bring in your trades. The page says how to get the file from Zerodha, and one PDF with all mutual funds from CAMS and KFintech.
 
@@ -33,6 +33,10 @@ A market desk that runs on your own Windows PC and opens in your browser at `htt
 - **Data > Settings:** theme, row height, keys of your own, speed, and which source to ask first.
 - `/` finds a share, fund, page or command. `1` to `9` open the tabs, and `?` lists all keys.
 
+## Share lists with others
+
+**Data > Shared** shows the lists, scans and layouts that someone shared with you, and adds a copy when you ask. It also writes the text for sharing your own: names and rules only, never amounts, trades or notes.
+
 ## Your old records
 
 On the public site, open **Settings > Market records** and save the backup file. In Market(Desktop), use **Data > Backup > Import from Settings > Market records**. You see what will be added first, and **Take back** removes an import again. Trades, saved funds, lists and notes come over. The cash plan and stored price files don't.
@@ -56,5 +60,6 @@ They are an estimate with rates you can edit. Surcharge, cess, the 31 January 20
 
 - `market-b/server/`: the program. `app.mjs` wires it up, and each source is one file in `sources/`.
 - `src/market-b/`: the page. A new panel is a new entry in `panels/registry.js` and a case in `panels/Panel.jsx`.
+- `node scripts/pack_market_desktop.mjs <folder>` makes the download after `npm run market:b:build`. `newer.mjs` tells a downloaded copy about a newer one, and `shared.mjs` reads the shared lists.
 - `npm run test:market:b` tests the program. `node --disable-warning=ExperimentalWarning scripts/test_market_b_browser.mjs` tests the page after `npm run market:b:build`.
 - This repository is public. Tests use made-up prices only, and `scripts/test_market_b_private.mjs` fails if Market(Desktop) gets into the public build.

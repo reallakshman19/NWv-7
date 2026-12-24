@@ -70,8 +70,10 @@ describe('NSE verified 2026 calendar and fail-closed session model', () => {
     expect(state.tone).not.toBe('success');
   });
 
-  it('uses trusted 2026 closures despite stale stored lists, and treats future years as unverified', () => {
-    expect(getMarketSessionState({ now: new Date('2027-01-05T05:00:00Z'), tradingHolidays: holidays }))
+  it('uses trusted 2026 and 2027 closures despite stale stored lists, and treats later years as unverified', () => {
+    expect(getMarketSessionState({ now: new Date('2027-03-22T05:00:00Z'), tradingHolidays: holidays }))
+      .toMatchObject({ label: 'Closed (scheduled)', reason: 'NSE 2027 capital-market circular holiday', isOpen: false });
+    expect(getMarketSessionState({ now: new Date('2028-01-05T05:00:00Z'), tradingHolidays: holidays }))
       .toMatchObject({ label: 'Indicative NSE Hours', isOpen: null, holidayCalendarStatus: 'unknown_year_weekday_rules' });
     expect(getMarketSessionState({ now: new Date('2026-11-19T05:00:00Z'), tradingHolidays: holidays.slice(0, 6) }))
       .toMatchObject({ label: 'Scheduled NSE Hours', isOpen: null, holidayCalendarStatus: 'nse_circular_verified_list_live_status_unverified' });

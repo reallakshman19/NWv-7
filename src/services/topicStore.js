@@ -2,15 +2,16 @@
 // are kept in a separate public repository: a scheduled job searches the list
 // (scripts/search_topics.mjs) and this app reads the result. Nothing kept
 // there may name this project.
+import { PUBLIC_STORE, storeEditPage, storeFile } from '../config/publicStore.js';
 import { SEARCH_COUNTRIES, SEARCH_LANGUAGES, leaveOut, searchPhrase } from '../utils/topicQueryBuilder.js';
 import { inferTopicCountryEdition } from '../utils/topicCountryInference.js';
 import { MAX_REPORTS_PER_TOPIC } from './followingArchive.js';
 import { followingText } from './followingDesk.js';
 
-export const TOPIC_STORE = 'reallakshman-web/common';
+export const TOPIC_STORE = PUBLIC_STORE;
 export const LIST_PATH = 'topics/list.txt';
 export const RESULTS_PATH = 'topics/results.json';
-export const LIST_PAGE = `https://github.com/${TOPIC_STORE}/edit/main/${LIST_PATH}`;
+export const LIST_PAGE = storeEditPage(LIST_PATH);
 export const MAX_LISTED = 24;
 const MAX_LINE = 600;
 
@@ -69,7 +70,7 @@ export function readResults(value) {
 /** The list and its results, or null while there is no list. Only two public files are read; nothing about the reader is sent. */
 export async function loadTopicStore({ signal, fetcher = fetch } = {}) {
   const [list, results] = await Promise.all([LIST_PATH, RESULTS_PATH].map(path => fetcher(
-    `https://raw.githubusercontent.com/${TOPIC_STORE}/main/${path}`, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' })));
+    storeFile(path), { signal, credentials: 'omit', referrerPolicy: 'no-referrer' })));
   if (list.status === 404) return null;
   if (!list.ok || !(results.ok || results.status === 404)) throw new Error('The topic list could not be read');
   const text = await list.text();

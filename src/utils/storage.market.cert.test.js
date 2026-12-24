@@ -35,8 +35,8 @@ describe('Market workspace preference migration', () => {
     expect(migrated.market).not.toHaveProperty('cacheMinutes');
     expect(migrated.market).not.toHaveProperty('layoutVariant');
     expect(migrated.market.tradingHolidays).toEqual([
-      ...MARKET_TRADING_HOLIDAY_CALENDAR[2026],
-      '2026-11-19', '2027-01-26'
+      ...MARKET_TRADING_HOLIDAY_CALENDAR[2026], ...MARKET_TRADING_HOLIDAY_CALENDAR[2027],
+      '2026-11-19'
     ].sort());
     expect(migrated.market.tradingHolidayYears).toEqual([2026,2027]);
     expect(localStorage.getItem('newsapp.india-watchlist.v1')).toBe('["INFY","UNLISTED"]');
@@ -80,14 +80,14 @@ describe('Market workspace preference migration', () => {
   it('normalizes invalid stored Market settings without exposing unsupported toggles', () => {
     localStorage.setItem(USER_SETTINGS, JSON.stringify({schemaVersion:2,market:{
       showIndices:'false', showGlobalIndices: 1, showCurrency:null,
-      tradingHolidays:['2027-02-29','2027-01-26'], cacheMinutes: 999999
+      tradingHolidays:['2027-02-29','2027-01-26','2028-01-26'], cacheMinutes: 999999
     }}));
     const market = getSettings().market;
     expect(market.showIndices).toBe(true);
     expect(market.showGlobalIndices).toBe(false);
     expect(market.showCurrency).toBe(true);
     expect(market.tradingHolidays).toEqual([
-      ...MARKET_TRADING_HOLIDAY_CALENDAR[2026], '2027-01-26'
+      ...MARKET_TRADING_HOLIDAY_CALENDAR[2026], ...MARKET_TRADING_HOLIDAY_CALENDAR[2027], '2028-01-26'
     ]);
     expect(market).not.toHaveProperty('cacheMinutes');
   });

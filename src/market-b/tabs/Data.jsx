@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useSettings } from '../../context/SettingsContext.jsx';
 import { addressOf, MARKET_B_TABS } from '../registry.js';
-import { call, reload, reloadAll, send, useData, useDoc } from '../client.js';
+import { call, reload, reloadAll, send, useData, useDoc, useDocs } from '../client.js';
 import { useMarketB } from '../context.js';
 import { ago, dayText, formatBytes, formatDay, formatNumber, formatWhen } from '../format.js';
 import { Loaded, Problem } from '../ui/Parts.jsx';
@@ -60,6 +60,23 @@ function Backup({ data, now }) {
     <div className="mb-tools"><button type="button" onClick={() => go({ tab: 'portfolio', sub: 'holdings', item: 'import' })}>Import from Settings &gt; Market records</button></div>
     <p className="ms-source">Data folder: {data.home}. Size: {formatBytes(data.size)}{data.room?.free ? `, with ${formatBytes(data.room.free)} free` : ''}.</p></Box>;
 }
+const WHAT = { stocks: 'Stocks', funds: 'Funds', scan: 'Scan', layout: 'Layout' };
+/** Lists from one public text file, and the text to put your own there. Nothing leaves this PC by itself. */
+function Shared() {
+  const [busy, run] = useBusy(), state = useData('/shared', { on: 'doc' }), own = { list: useDocs('list'), scan: useDocs('scan'), layout: useDocs('layout').filter(layout => layout.panels) }, [chosen, setChosen] = useState([]), [made, setMade] = useState(null), { notify } = useMarketB();
+  const inside = row => (row.kind === 'scan' ? row.rule : row.kind === 'layout' ? `${row.panels.length} panels` : row.items.join(', ')) + (row.missing?.length ? `. Not known here: ${row.missing.join(', ')}` : '');
+  const columns = [{ id: 'kind', label: 'What', kind: 'text', get: row => (row.screen ? 'Screen' : WHAT[row.kind]) }, { id: 'name', label: 'Name', kind: 'text', get: row => row.name }, { id: 'inside', label: 'Inside', kind: 'text', get: inside, render: row => <span className="mb-wrap">{inside(row)}{row.problem && <span className="ms-warn">. {row.problem}</span>}</span> },
+    { id: 'add', label: '', plain: true, get: () => null, render: row => (row.have ? 'You have it' : <button type="button" disabled={Boolean(row.problem) || row.items?.length === 0 || busy === row.key} onClick={() => run(row.key, send('/shared/add', { kind: row.kind, name: row.name }).then(result => { reloadAll('/docs/'); reload('/shared'); return result; }), result => `Added ${result.name}`)}>Add a copy</button>) }];
+  const pick = (id, on) => { setMade(null); setChosen(on ? [...chosen, id] : chosen.filter(item => item !== id)); };
+  const copy = () => navigator.clipboard.writeText(made.text).then(() => notify('Copied'), () => notify('Select the text and press Ctrl+C'));
+  return <><Loaded state={state} what="the shared lists">{({ rows, page }) => <Box title="Shared with you"><p>From one text file that anyone can read. Adding makes a copy here, and nothing you have is replaced.</p>
+    <Table label="Shared lists" file="shared" columns={columns} rows={rows.map(row => ({ ...row, key: row.kind + '|' + row.name }))} empty="Nothing is shared yet." />
+    <div className="mb-tools"><button type="button" disabled={state.busy} onClick={() => reload('/shared')}>Look again</button><a className="ms-button" href={page} target="_blank" rel="noreferrer">Open the file on GitHub</a></div><p className="ms-source">A change in the file shows here after up to five minutes.</p></Box>}</Loaded>
+    <Box title="Share something of yours"><p>Choose what to share and copy the text. Then whoever looks after the file pastes it there. It holds names, rules and the places of panels, never amounts, trades or notes. Anyone can read it, so check the names of your lists first.</p>
+      {[['list', 'Lists'], ['scan', 'Scans and screens'], ['layout', 'Layouts']].map(([kind, label]) => own[kind].length > 0 && <fieldset key={kind} className="mb-pick"><legend>{label}</legend>{own[kind].map(doc => <label key={doc.id}><input type="checkbox" checked={chosen.includes(kind + '|' + doc.id)} onChange={event => pick(kind + '|' + doc.id, event.target.checked)} />{doc.name}</label>)}</fieldset>)}
+      <div className="mb-tools"><button type="button" disabled={!chosen.length || busy === 'text'} onClick={() => run('text', send('/shared/text', { chosen }).then(setMade))}>Show the text</button>{made?.text && <button type="button" onClick={copy}>Copy it</button>}</div>
+      {made && <>{made.text ? <textarea className="mb-share" aria-label="Text to share" readOnly rows={10} value={made.text} onFocus={event => event.target.select()} /> : <p className="ms-warn">None of that can be shared.</p>}{made.left.length > 0 && <><p className="ms-note">Left out:</p><ul>{made.left.map(text => <li key={text}>{text}</li>)}</ul></>}</>}</Box></>;
+}
 const PAGES = MARKET_B_TABS.flatMap(tab => (tab.subs.length ? tab.subs.map(sub => [addressOf({ tab: tab.id, sub: sub.id }), `${tab.label}: ${sub.label}`]) : [[addressOf({ tab: tab.id }), tab.label]]));
 const ORDER = [['rates', 'Currency', [['frankfurter', 'Frankfurter'], ['er-api', 'ExchangeRate-API'], ['currency-api-pages', 'Currency API']]], ['metals', 'Metals', [['gold-api', 'gold-api'], ['currency-api-pages', 'Currency API, once a day']]], ['crypto', 'Coins', [['binance-data', 'Binance'], ['coinbase', 'Coinbase']]], ['news', 'News, read through', [['feedr', 'Feedr'], ['rss2json', 'rss2json']]]];
 const THEMES = [['dark', 'Dark'], ['light', 'Light']], NO_KEYS = { own: [] }, SPEED = { scans: 1, options: 5 }, LOOK = { tight: false };
@@ -89,7 +106,7 @@ function Settings({ data }) {
     <Box title="How long to keep"><div className="mb-form">{[['minutes', 'One-minute prices'], ['options', 'Option chains, every 5 minutes'], ['news', 'News']].map(([id, label]) => <label key={id}>{label} <select value={keep[id] ?? KEEP[id]} onChange={event => saveKeep({ ...KEEP, ...keep, [id]: Number(event.target.value) })}>{[30, 60, 90, 180, 365].map(days => <option key={days} value={days}>{days} days</option>)}</select></label>)}<p className="ms-note">Daily prices, NAVs and your own records stay for good.</p></div></Box>
     <Box title="Option chains to keep"><p>These are read every few seconds while NSE trades, also when no page is open.</p><fieldset className="mb-pick"><legend>Indices and shares</legend>{(unders?.unders ?? []).filter(row => /_INDEX\|/.test(row.key) || kept.includes(row.key)).map(row => <label key={row.key}><input type="checkbox" checked={kept.includes(row.key)} onChange={event => saveChains({ kept: event.target.checked ? [...kept, row.key].slice(0, 8) : kept.filter(key => key !== row.key) })} />{row.name}</label>)}</fieldset></Box></>;
 }
-const VIEWS = { sources: Sources, jobs: Jobs, gaps: Gaps, export: Export, backup: Backup, settings: Settings };
+const VIEWS = { sources: Sources, jobs: Jobs, gaps: Gaps, export: Export, shared: Shared, backup: Backup, settings: Settings };
 export default function Data({ sub }) {
   const { now } = useMarketB(), state = useData('/data', { every: 10_000, on: 'job' }), View = VIEWS[sub];
   return <Loaded state={state} what="the state of your data">{data => <div className="ms-stack"><View data={data} now={now} /></div>}</Loaded>;

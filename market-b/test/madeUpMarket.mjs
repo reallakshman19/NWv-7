@@ -8,6 +8,19 @@ import { testMessage } from '../server/live.mjs';
 const DAY = 86_400_000, IST = 330 * 60_000, OPEN = 555;
 export const NIFTY = 'NSE_INDEX|Nifty 50';
 export const START = Date.parse('2026-12-22T06:30:00Z'); // Tuesday 12:00 in India, NSE open
+export const SHARED_FILE = `# Lists for the family
+[Stocks: Large companies]
+RELIANCE, infy
+NOTLISTED
+[Funds: To compare]
+120716 a flexi cap fund
+[Scan: Strong and busy]
+CHANGE > 2 and VOLUME_X > 2
+[Screen: Broken]
+{"rule":"constructor.constructor(1)"}
+[Layout: Two charts]
+{"panels":[{"type":"chart","x":0,"y":0,"w":12,"h":14},{"type":"prices","x":12,"y":0,"w":99,"h":14,"title":"<b>x</b>","list":"their-list"}]}
+`;
 const EXPIRIES = ['2026-12-29', '2027-01-05', '2027-01-28'].map(date => Date.parse(date + 'T18:29:59Z'));
 const NAMES = [['RELIANCE', 'Reliance Industries', 1200, 'INE002A01018'], ['INFY', 'Infosys', 1700, 'INE009A01021'], ['HDFCBANK', 'HDFC Bank', 1000, 'INE040A01034'], ['SBIN', 'State Bank of India', 800, 'INE062A01020'], ['TCS', 'Tata Consultancy Services', 3300, 'INE467B01029']];
 
@@ -167,6 +180,7 @@ export function madeUpMarket({ token, now }) {
       if (pathname === '/v3/feed/market-data-feed/authorize') return good({ authorized_redirect_uri: 'wss://stream.upstox.com/made-up' });
       return good({ exchange: 'NSE', status: 'NORMAL_OPEN' });
     }
+    if (hostname === 'raw.githubusercontent.com') return new Response(SHARED_FILE);
     if (hostname === 'api.mfapi.in') {
       if (pathname === '/mf/latest') return json(fundList.map(row => ({ ...row, nav: navsOf(row.schemeCode, 1)[0].nav, date: '21-12-2026' })));
       const code = Number(pathname.split('/')[2]), row = fundOf.get(code);

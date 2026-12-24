@@ -3,6 +3,7 @@ export const SOURCES = Object.freeze({
   'upstox-stream': ['Upstox stream', 'live prices, order book'], upstox: ['Upstox data', 'price history, options, companies'],
   nse: ['NSE feed', 'index value, breadth'], mfapi: ['MFapi', 'fund NAV'], rates: ['Currency rates', 'Frankfurter, then two backups'],
   metals: ['Metals', 'gold-api, then a backup'], crypto: ['Crypto', 'Binance, then Coinbase'], economy: ['Economy', 'BIS and World Bank'], news: ['News', 'Pulse, Mint, BusinessLine, RBI'],
+  shared: ['Shared lists', 'lists from family and friends'],
 });
 
 export function createHealth({ store, clock }) {

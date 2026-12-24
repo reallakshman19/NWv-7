@@ -83,9 +83,9 @@ test('the clock follows the December 2026 hours', () => {
   time.set('2026-12-22 15:45'); assert.equal(clock.latestClose(), '2026-12-22');
   time.set('2026-12-26 12:00'); assert.equal(clock.latestClose(), '2026-12-24', 'Christmas and the weekend are skipped');
   time.set('2026-12-22 20:00'); assert.equal(clock.moving(), true, 'MCX still trades'); time.set('2026-12-22 23:31'); assert.equal(clock.moving(), false);
-  time.set('2027-01-04 10:00'); assert.equal(clock.calendarKnown(), false);
-  const known = createClock({ now: time.now, holidays: () => new Map([['2027-01-26', 'Republic Day']]) });
-  assert.equal(known.calendarKnown(), true); assert.equal(known.isTradingDay('2027-01-26'), false);
+  time.set('2027-01-04 10:00'); assert.equal(clock.calendarKnown(), true); assert.equal(clock.isTradingDay('2027-03-22'), false); time.set('2028-01-04 10:00'); assert.equal(clock.calendarKnown(), false);
+  const known = createClock({ now: time.now, holidays: () => new Map([['2028-01-26', 'Republic Day']]) });
+  assert.equal(known.calendarKnown(), true); assert.equal(known.isTradingDay('2028-01-26'), false);
   assert.equal(dayText(dayNumber('2026-12-22')), '2026-12-22');
 });
 

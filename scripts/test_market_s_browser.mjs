@@ -20,7 +20,9 @@ const PORT = 4196, BASE = `http://127.0.0.1:${PORT}/`;
 const START = Date.parse('2026-12-22T06:00:00Z'); // Tuesday 11:30 in India, NSE open
 const DAY = 86_400_000;
 const iso = at => new Date(at).toISOString().slice(0, 10);
-const FUNDS = { 122639: ['Sample Flexi Cap Fund - Direct Plan - Growth', 'INF000000001'], 125497: ['Sample Small Cap Fund - Direct Plan - Growth', 'INF000000002'], 120716: ['UTI Nifty 50 Index Fund - Growth Option- Direct', 'INF000000003'] };
+const FUNDS = { 122639: ['Sample Flexi Cap Fund - Direct Plan - Growth', 'INF000000001'], 125497: ['Sample Small Cap Fund - Direct Plan - Growth', 'INF000000002'], 120716: ['UTI Nifty 50 Index Fund - Growth Option- Direct', 'INF000000003'], 118550: ['Sample Large Cap Fund - Direct Plan - Growth', 'INF000000004'] };
+/** The reader's own at the start. The last one is only in the shared list. */
+const OWN_FUNDS = Object.keys(FUNDS).filter(code => code !== '118550');
 
 const VIEWS = [
   ['today', ''], ['india', '?tab=indices'], ['sectors', '?tab=indices&sub=sectors'], ['world', '?tab=indices&sub=world'],
@@ -80,6 +82,7 @@ function replies() {
     'api.coinbase.com': () => ({ data: { currency: 'USD', rates: { BTC: '0.0000201', ETH: '0.00004', SOL: '0.00006' } } }),
     'stats.bis.org': (_, at) => `FREQ,REF_AREA,TIME_PERIOD,OBS_VALUE\nD,IN,${iso(at - 4 * DAY)},6.1\nD,US,${iso(at - 4 * DAY)},4.1\n`,
     'api.worldbank.org': (_, at) => { const year = new Date(at).getUTCFullYear(); return [{}, [{ countryiso3code: 'IND', date: String(year), value: null }, { countryiso3code: 'IND', date: String(year - 1), value: 4.2 }]]; },
+    'raw.githubusercontent.com': () => '[Stocks: Shared large companies]\nRELIANCE, TCS\n[Funds: Shared funds]\n120716\n118550 a comment\n',
     'www.feedrapp.info': (url, at) => ({ responseStatus: 200, responseData: { feed: { entries: stories(siteOf(url.searchParams.get('q')), 12, at).map(row => ({ title: row.title, link: row.link, publishedDate: new Date(row.at).toISOString() })) } } }),
     'api.rss2json.com': (url, at) => ({ status: 'ok', items: stories(siteOf(url.searchParams.get('rss_url')), 12, at).map(row => ({ title: row.title + ' (second route)', link: row.link + '-b', pubDate: new Date(row.at).toISOString().slice(0, 19).replace('T', ' ') })) }),
     'api.mfapi.in': (url, at) => {
@@ -138,7 +141,7 @@ function seed(funds) {
 
 async function open(browser, size, wanted = replies()) {
   const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, serviceWorkers: 'block', ...(size.phone ? { hasTouch: true, isMobile: true } : {}) });
-  await context.addInitScript(seed, Object.keys(FUNDS));
+  await context.addInitScript(seed, OWN_FUNDS);
   await context.route('**/*', wanted.handle);
   const page = await context.newPage(), errors = [];
   page.on('pageerror', error => errors.push(String(error)));
@@ -349,6 +352,21 @@ async function checkLinks(browser) {
   return problems;
 }
 
+/** A shared list is named first, then added to the reader's own, which stay in front. */
+async function checkShared(browser) {
+  const { context, page, errors } = await open(browser, SIZES[0]), problems = [], kept = key => page.evaluate(name => JSON.parse(localStorage.getItem(name)), key);
+  const wait = async (what, work) => { for (let turn = 0; turn < 60; turn += 1) { if (await work()) return; await new Promise(done => setTimeout(done, 100)); } problems.push('shared lists: ' + what); };
+  await page.goto(BASE + '#/market-s?tab=stocks', { waitUntil: 'domcontentloaded' }); await settled(page);
+  if (!/Shared large companies\s+Reliance Industries, Tata Consultancy Services/.test(await page.locator('.ms').innerText())) problems.push('shared lists: the stocks are not named');
+  await page.getByRole('button', { name: 'Add 1 to mine' }).click();
+  await wait('the stock was not added', async () => String((await kept('newsapp.market-watchlist.v2')).keys) === 'NSE:RELIANCE,NSE:INFY,NSE:TCS');
+  await go(page, '?tab=funds'); await settled(page); await page.getByRole('button', { name: 'Add 1 to mine' }).click();
+  await wait('the fund was not added', async () => { const codes = await kept('newsapp.market-saved-funds.v1'); return codes.join() === [...OWN_FUNDS, '118550'].join(); });
+  if (errors.length) problems.push('shared lists: ' + errors[0]);
+  await context.close();
+  return problems;
+}
+
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort', '--base', '/'], { stdio: 'ignore' });
 let browser;
 try {
@@ -362,6 +380,7 @@ try {
   if (!ONLY || ONLY === 'views') jobs.push(...SIZES.map(size => () => checkViews(browser, size)));
   if (!ONLY || ONLY === 'faults') jobs.push(...['blocked', 'silent', 'corrupt', 'old', 'future'].map(mode => () => checkFault(browser, mode)));
   if (!ONLY || ONLY === 'boxes') jobs.push(() => checkBoxes(browser));
+  if (!ONLY || ONLY === 'shared') jobs.push(() => checkShared(browser));
   if (!ONLY || ONLY === 'links') jobs.push(() => checkLinks(browser));
   // Four windows at a time.
   const problems = [], queue = [...jobs];
@@ -369,7 +388,7 @@ try {
   await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) problems.push(...await run(queue.shift())); }));
   for (const problem of problems) console.error('FAIL ' + problem);
   assert.equal(problems.length, 0, `${problems.length} problems`);
-  console.log(`Market_S browser check passed: ${VIEWS.length} views at ${SIZES.length} sizes, 5 kinds of source failure, provider boxes, ${OLD_LINKS.length * OLD_ADDRESSES.length} old links.`);
+  console.log(`Market_S browser check passed: ${VIEWS.length} views at ${SIZES.length} sizes, 5 kinds of source failure, provider boxes, shared lists, ${OLD_LINKS.length * OLD_ADDRESSES.length} old links.`);
 } finally {
   await browser?.close();
   server.kill();

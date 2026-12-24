@@ -9,6 +9,7 @@ import { useMarketS } from '../ui/context.js';
 import { formatClock, formatDay, formatNumber } from '../ui/format.js';
 import { FundSearch } from '../ui/FundSearch.jsx';
 import { LineChart } from '../ui/LineChart.jsx';
+import { SharedFunds } from '../ui/SharedLists.jsx';
 import { Change, Choice, SourceLine, TrendLine, Waiting } from '../ui/parts.jsx';
 import { useWide } from '../ui/useWide.js';
 import { WidgetBox } from '../ui/WidgetBox.jsx';
@@ -67,7 +68,7 @@ function MyFunds({ itemKey }) {
   const rows = savedCodes.map(code => ({ code, state: read('fund:' + code), fund: read('fund:' + code).value }));
   rows.sort((a, b) => (sort === 'name' ? (a.fund?.name ?? '').localeCompare(b.fund?.name ?? '') : (b.fund?.[sort] ?? -9) - (a.fund?.[sort] ?? -9)));
   const selected = savedCodes.includes(open) ? open : wide ? rows[0]?.code : null;
-  if (!savedCodes.length) return <p className="ms-quiet">No funds added yet. <button type="button" onClick={() => go({ tab: 'funds', sub: 'find' })}>Find a fund</button></p>;
+  if (!savedCodes.length) return <div className="ms-stack"><p className="ms-quiet">No funds added yet. <button type="button" onClick={() => go({ tab: 'funds', sub: 'find' })}>Find a fund</button></p><SharedFunds /></div>;
   const pick = code => setOpen(code === selected && !wide ? 'none' : code);
   const name = ({ code, fund, state }) => (fund ? shortFundName(fund.name) : state.failures ? `Fund ${code}, no answer yet` : `Fund ${code}, loading`);
   return <div className="ms-stack">
@@ -86,6 +87,7 @@ function MyFunds({ itemKey }) {
         </button>{row.code === selected && <FundCard code={row.code} />}</li>)}</ul></section>}
     {wide && selected && <FundCard key={selected} code={selected} />}
     <SourceLine states={rows.map(row => row.state)} />
+    <SharedFunds />
   </div>;
 }
 
