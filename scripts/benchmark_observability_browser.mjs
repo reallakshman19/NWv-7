@@ -115,7 +115,8 @@ try{
       const shellAt=await page.evaluate(()=>performance.now());
        let mountMs=null,readyMs=null,terminalMs=null,readiness=null,content=null;
        if(route==='/newspaper'||route==='/insight'||route==='/more'||route===marketRoute){
-         const selector=route==='/newspaper'?'.mode-newspaper':route==='/insight'?'.modern-container':route==='/market-s'?'.ms':route==='/markets'?'#market-workspace':'.page-container .dashboard-grid';
+         // More: .dashboard-grid is the layout of baselines from before its places were grouped.
+         const selector=route==='/newspaper'?'.mode-newspaper':route==='/insight'?'.modern-container':route==='/market-s'?'.ms':route==='/markets'?'#market-workspace':'.page-container .more-page, .page-container .dashboard-grid';
          await page.locator(selector).first().waitFor({state:'visible',timeout:90000});
          mountMs=performance.now()-t;
          if(route==='/newspaper'||route==='/insight'){
