@@ -37,6 +37,10 @@
     "test:certify": "node scripts/run_certification_gate.mjs",
     "dev": "vite",
     "market:nse-web": "node scripts/start-market-nse-web.mjs",
+    "market:b": "node market-b/prepare.mjs && node --disable-warning=ExperimentalWarning market-b/server/index.mjs",
+    "market:b:build": "vite build --mode marketb --outDir market-b/dist",
+    "market:b:check": "node --disable-warning=ExperimentalWarning market-b/server/check.mjs",
+    "test:market:b": "node --disable-warning=ExperimentalWarning --test --test-timeout=120000 market-b/test/*.test.mjs",
     "api": "python scripts/server.py",
     "build": "vite build",
     "bench:synth": "node benchmarks/synthetic/generate_corpus.mjs && vitest run --config benchmarks/synthetic/replay.vitest.config.ts && node benchmarks/synthetic/score.mjs && node benchmarks/synthetic/ratchet.mjs",
@@ -220,8 +224,11 @@
     "gh-pages": "^6.1.1",
     "globals": "^16.5.0",
     "jsdom": "^29.1.1",
+    "lightweight-charts": "5.4.0",
     "node-fetch": "^3.3.2",
     "playwright": "^1.59.1",
+    "react-grid-layout": "3.1.0",
+    "unpdf": "3.1.0",
     "vite": "^7.2.4",
     "vitest": "^4.1.7"
   }

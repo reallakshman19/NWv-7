@@ -3,7 +3,7 @@
 The agreed look of every tab and sub-tab. All figures are made-up samples.
 
 - **Market_S** is the public page at `#/market-s`, for phone and desktop.
-- **Market_B** is a private desktop app that runs on the owner's PC. It isn't built yet.
+- **Market_B** is a private desktop app that runs on the owner's PC. How to start it is in `market-b/README.md`.
 - A **widget** (`W:`) is a box the provider hosts. The page shows it but can't read the numbers in it.
 
 ## Market_S tabs

@@ -1,0 +1,59 @@
+name: Market_B on Windows
+
+# The owner runs Market_B on a Windows PC. This starts it there the same way, then runs its tests and its page in Edge.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/market_b_windows.yml'
+      - 'run_market_b.bat'
+      - 'market-b/**'
+      - 'src/market-b/**'
+      - 'scripts/test_market_b_*.mjs'
+      - 'package*.json'
+      - 'vite.config.js'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: market-b-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Market_B on Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        # A folder with spaces, as people have them.
+        working-directory: My Files/NWv 7
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: My Files/NWv 7
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+      - name: Start it with run_market_b.bat, crash it, cut the power
+        run: node scripts/test_market_b_windows.mjs
+      - name: Test the program
+        if: success() || failure()
+        run: npm run test:market:b
+      - name: Use the page in Edge
+        if: success() || failure()
+        env:
+          MARKET_BROWSER_EXECUTABLE: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+        run: node --disable-warning=ExperimentalWarning scripts/test_market_b_browser.mjs --shots ../shots
+      - name: Keep the pictures, made-up prices only
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-b-windows
+          path: My Files/shots
+          retention-days: 3
+          if-no-files-found: ignore

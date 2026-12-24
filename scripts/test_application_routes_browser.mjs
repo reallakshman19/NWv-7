@@ -108,7 +108,8 @@ try{
    await page.getByRole('textbox',{name:'Topic name'}).fill(topic);
    await page.getByRole('button',{name:'Follow',exact:true}).click();
    await page.getByRole('link',{name:topic,exact:true}).click();
-   await page.getByRole('heading',{name:topic,exact:true}).waitFor({state:'visible',timeout:90000});
+   // The list has the topic as a heading too. Only the topic's own page has it as its title.
+   await page.getByRole('heading',{name:topic,exact:true,level:1}).waitFor({state:'visible',timeout:90000});
    await checkInspector(page);
   });
   if(width===390)await record({width,route:'mobile-console-workflow'},async()=>{
