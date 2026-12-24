@@ -39,6 +39,7 @@ from fetch_tmdb_releases import fetch_tmdb_releases
 from enrich_upahead_contract import RETENTION_POLICY, merge_upahead_snapshot
 from upahead_place_files import HOME_CITIES, in_main_file, publish_place_files
 from story_media import safe_image
+from upahead_release_pictures import add_release_pictures, small_picture
 from upahead_places import CITIES, STATE_CODES, find_place, places_named_in, region_code
 from upahead_local_policy import announces_fare_sale, classify_retail_offer, explicit_city, source_authority
 from upahead_disaster_alerts import SOURCE_ID as DISASTER_SOURCE, collect_disaster_alerts
@@ -425,8 +426,7 @@ def feed_image(entry):
     """A small picture the feed itself offers, or None. Large ones are left out."""
     for row in [*(entry.get('media_thumbnail') or []), *(entry.get('media_content') or [])]:
         url = str(row.get('url') or '')
-        # This publisher serves the same picture at 400 pixels wide.
-        small = re.sub(r'^(https://www\.hindustantimes\.com/ht-img/img/\d{4}/\d\d/\d\d)/1600x900/(?:logo/)?', r'\1/400x225/', url)
+        small = small_picture(url)
         width = str(row.get('width') or '')
         if small != url or (width.isdigit() and int(width) <= 640):
             return safe_image(small) or None
@@ -581,6 +581,9 @@ def main():
         if health:
             all_health['tmdb'] = health
 
+    pictures = add_release_pictures([new_items, existing['items'], existing['pendingItems']], _safe_feed_parse)
+    print(f'Release pictures: {len(pictures)}')
+
     # The combined file serves the home cities; their evidence must not be
     # weakened by a failed search for a city it does not carry.
     fetched = any(row['ok'] for row in all_health.values() if row.get('city') in HOME_CITIES)
@@ -593,7 +596,7 @@ def main():
     snapshot['sourceStatuses'] = {key: value for key, value in all_health.items() if key in LOCAL_SOURCES or key == DISASTER_SOURCE}
     places = publish_place_files(
         new_items, ts, statuses=snapshot['sourceStatuses'], admitted=still_admitted, seed=existing,
-        acquisition=acquisition_summary(all_health, ts))
+        acquisition=acquisition_summary(all_health, ts), pictures=pictures)
     print(f"Place files: {sum(row['itemCount'] > 0 for row in places['places'])} of {len(places['places'])} have items")
     for category, row in snapshot['acquisitionSummary']['byCategory'].items():
         row['activeItems'] = snapshot['lifecycleSummary']['categoryCounts'].get(category, 0)

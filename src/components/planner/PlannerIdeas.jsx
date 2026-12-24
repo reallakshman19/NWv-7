@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import CardPicture from '../up-ahead/CardPicture.jsx';
 import PlannableCard from './PlannableCard.jsx';
 import { filterPlannerIdeas } from '../../services/plannerIdeas.js';
 import { plannerDayName } from '../../services/plannerWeek.js';
@@ -42,8 +43,13 @@ export default function PlannerIdeas({ items = [], onPlan, filter, onFilter, sid
             {!side && item.planDate !== visible[index - 1]?.planDate && <h3 className="nw-ideas__day">{day}</h3>}
             <PlannableCard item={item} onAddToPlan={onPlan} className="nw-idea"
               draggable={draggable} onDragStart={event => onDragStart?.(event, { kind: 'idea', item })} onDragEnd={onDragEnd}>
-              <strong className="nw-idea__title">{sanitizeHtmlText(item.title)}</strong>
-              <p>{(side ? [day, place] : [place]).filter(Boolean).join(' · ')}</p>
+              <div className="nw-idea__head">
+                <div>
+                  <strong className="nw-idea__title">{sanitizeHtmlText(item.title)}</strong>
+                  <p>{(side ? [day, place] : [place]).filter(Boolean).join(' · ')}</p>
+                </div>
+                <CardPicture src={item.imageUrl || item.posterUrl} />
+              </div>
             </PlannableCard>
           </React.Fragment>;
         })}

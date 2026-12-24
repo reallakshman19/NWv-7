@@ -60,11 +60,12 @@ def _write(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
 
 
-def publish_place_files(incoming, ts, *, acquisition, statuses, admitted, seed=None, folder=FOLDER):
+def publish_place_files(incoming, ts, *, acquisition, statuses, admitted, seed=None, pictures=None, folder=FOLDER):
     """Merge new items into each place file and return the manifest.
 
     `seed` is the combined snapshot. It fills a place's first file, so the home
-    cities do not lose events that were found on an earlier day.
+    cities do not lose events that were found on an earlier day. `pictures` holds
+    the pictures found later for stories that a file already carries.
     """
     folder = Path(folder)
     incoming_by_file, seed_by_file = {}, {}
@@ -78,6 +79,9 @@ def publish_place_files(incoming, ts, *, acquisition, statuses, admitted, seed=N
         previous = read_json(str(path), None)
         base = previous or dict(items=seed_by_file.get(row['id'], []))
         base = {**base, **{pool: [item for item in base.get(pool, []) if admitted(item)] for pool in ('items', 'pendingItems')}}
+        for item in (*base['items'], *base['pendingItems']):
+            if not item.get('imageUrl') and item['id'] in (pictures or {}):
+                item['imageUrl'] = pictures[item['id']]
         merged = merge_upahead_snapshot(base, incoming_by_file.get(row['id'], []), ts, fetched=True)
         place = dict(schemaVersion=SCHEMA_VERSION, place=row['id'], fetchedAt=ts, items=merged['items'],
                      pendingItems=merged['pendingItems'], retiredRevisions=merged.get('retiredRevisions', []),

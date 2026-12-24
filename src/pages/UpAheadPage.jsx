@@ -12,7 +12,6 @@ import { selectRetailOffers } from '../services/retailOffers.js';
 import LocalCoverage from '../components/up-ahead/LocalCoverage.jsx';
 import UpAheadRelatedListings from '../components/up-ahead/UpAheadRelatedListings.jsx';
 import {upAheadRelatedListingIndex} from '../services/upAheadRelatedListings.js';
-import { shortenSourceLabel } from '../utils/storyMeta';
 import { sanitizeHtmlText } from '../utils/htmlText.js';
 import DataStateBoundary from '../components/DataStateBoundary.jsx';
 import { formatUpAheadItemDate } from '../services/upAheadProjection.js';
@@ -219,14 +218,14 @@ function GridSection({
               {item.groupedCount > 1 && (
                 <span className="ua-tab-count" title={(item.sources || []).join(', ')}>🔗 {item.groupedCount} sources</span>
               )}
-              {isOffer && <span style={{ fontSize: '1.2rem' }}>🏷️</span>}
+              {isOffer && <span>🏷️</span>}
             </div>
           </div>
           <div className="ua-card-title">
             <h3 className="modern-card__title" style={{ marginTop: '8px' }}>{sanitizeHtmlText(item.title)}</h3>
             <CardPicture src={item.imageUrl} />
           </div>
-          <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: '8px 0', flex: 1 }}>
+          <p style={{ color: 'var(--text-secondary)', margin: '8px 0', flex: 1 }}>
             {sanitizeHtmlText(item.description || 'No description available.', { maxLength: 200 })}
           </p>
           {isOffer && !item.eventStartAt && <p className="ua-source-context">End date not given. Check with the {item.retailerId ? 'store' : 'airline'}.</p>}
@@ -255,6 +254,13 @@ export function UpAheadSourceDirectory({ locations = ['Chennai', 'Muscat'], chan
   return <LocalCoverage data={data} settings={settings} locations={locations} categories={['alerts', 'weather_alerts', 'civic']} alerts />;
 }
 
+// Some news searches repeat the headline as the summary.
+const plain = text => sanitizeHtmlText(text || '').replace(/[\W_]+/g, ' ').trim().toLowerCase();
+function withoutRepeat(item) {
+  const title = plain(item.title);
+  return title && plain(item.summary).startsWith(title) && plain(item.summary).length < title.length + 40 ? { ...item, summary: '' } : item;
+}
+
 function EntertainmentStyleGrid({
   items,
   emptyMessage,
@@ -270,12 +276,12 @@ function EntertainmentStyleGrid({
 
   return (
     <div className="masonry-grid">
-      {items.map((item, idx) => (
+      {items.map(withoutRepeat).map((item, idx) => (
         <PlannableCard key={item.occurrenceKey || item.id || idx} item={item} onAddToPlan={onAddToPlan} className="nw-image-plan">
           <ImageCard
             article={item}
             href={item.link}
-            badge={shortenSourceLabel(item.source || item.platform || 'Up Ahead')}
+            showSource
             size="medium"
           />
           {item.groupedListings && <UpAheadRelatedListings item={item} />}
@@ -415,7 +421,7 @@ function UpAheadPage() {
 
   const rightElementUI = (
     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-      {isRefreshing && <div className="scanning-indicator" style={{ fontSize: '0.7rem', color: 'var(--accent-primary)' }}>Scanning...</div>}
+      {isRefreshing && <div className="scanning-indicator" style={{ fontSize: 'var(--nw-small)', color: 'var(--accent-primary)' }}>Scanning...</div>}
       {data && <DataStatePill mode={modeStr} label={modeLabel} />}
     </div>
   );
@@ -431,7 +437,6 @@ function UpAheadPage() {
         overflow: 'hidden',
         background: 'var(--bg-secondary)',
         color: 'var(--accent-primary)',
-        fontSize: '0.8rem',
         transition: pullDistance === 0 ? 'height 0.3s ease' : 'none',
       }}>
         {pullDistance > 40 ? 'Release to refresh' : 'Pull to refresh'}
@@ -445,7 +450,7 @@ function UpAheadPage() {
         shellRuntimeProps={shellRuntimeProps}
       />
 
-      <div style={{ textAlign: 'center', fontSize: '0.7rem', color: 'var(--text-muted)', padding: '6px', background: 'var(--bg-secondary)', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px' }}>
+      <div style={{ textAlign: 'center', fontSize: 'var(--nw-small)', color: 'var(--text-muted)', padding: '6px', background: 'var(--bg-secondary)', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px' }}>
         {isRefreshing ? (
           <>
             <div className="loading__spinner" style={{ width: '12px', height: '12px', borderWidth: '2px' }}></div>
@@ -502,9 +507,7 @@ function UpAheadPage() {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '4px',
-              fontSize: '0.75rem',
               fontWeight: '700',
-              fontFamily: 'inherit',
               transition: 'all 0.2s ease',
             }}
             onMouseEnter={e => e.currentTarget.style.borderColor = 'rgba(0, 212, 170, 0.42)'}
