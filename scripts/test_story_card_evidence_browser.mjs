@@ -27,7 +27,7 @@ try {
       await row.waitFor({timeout:30000});
       for (const font of [16,26,34]) {
         const measured = await row.evaluate((el, font) => {
-          document.documentElement.style.fontSize = font + 'px';
+          document.documentElement.style.setProperty('--text-size', font + 'px');
           const row = el.getBoundingClientRect();
           const items = [...el.querySelectorAll('.mnc-badge--breaking,button')].map(x=>x.getBoundingClientRect());
           const centers = items.map(x=>x.top+x.height/2);

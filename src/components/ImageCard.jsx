@@ -34,7 +34,7 @@ export function ImageCard({ article, size = 'medium', onClick, href, badge, show
                     style={{
                         position: 'absolute', top: '5px', right: '5px', zIndex: 20,
                         background: 'rgba(0,0,0,0.7)', color: '#00ff41',
-                        fontSize: '0.6rem', padding: '2px 4px', borderRadius: '4px', cursor: 'help',
+                        fontSize: '0.667rem', padding: '2px 4px', borderRadius: '4px', cursor: 'help',
                         border: '1px solid #00ff41'
                     }}
                 >

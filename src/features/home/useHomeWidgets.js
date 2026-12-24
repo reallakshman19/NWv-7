@@ -36,7 +36,7 @@ export function useHomeWidgets(rows, refreshArticles) {
     document.addEventListener('visibilitychange',resume);
     return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',resume);};
   },[breaking]);
-  const themeToggleProps={theme:settings?.theme||'dark',onToggleTheme:theme=>updateSettings({...settings,theme})};
+  const themeToggleProps={theme:settings?.theme||'dark',onToggleTheme:theme=>updateSettings({...settings,theme}),language:settings?.language||'en',onLanguageChange:language=>updateSettings({...settings,language})};
   const refresh=useCallback(async()=>{
     // Digest may derive from the current provider publication; refresh independently.
     const invoke=fn=>Promise.resolve().then(fn);

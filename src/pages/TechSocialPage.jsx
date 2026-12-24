@@ -168,7 +168,7 @@ function TechSocialPage() {
                 style={{
                     position: 'fixed', bottom: '90px', left: '50%', transform: 'translateX(-50%)', width: '44px', height: '44px',
                     borderRadius: '50%', background: 'rgba(0,0,0,0.6)', color: '#fff', border: '1px solid rgba(255,255,255,0.2)',
-                    fontSize: '20px', cursor: 'pointer', opacity: showBackToTop ? 1 : 0, visibility: showBackToTop ? 'visible' : 'hidden',
+                    fontSize: '1.111rem', cursor: 'pointer', opacity: showBackToTop ? 1 : 0, visibility: showBackToTop ? 'visible' : 'hidden',
                     transition: 'opacity 0.3s ease', zIndex: 900,
                 }}
             >

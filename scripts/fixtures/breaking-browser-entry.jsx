@@ -1,5 +1,6 @@
 import React from 'react';
 import {createRoot} from 'react-dom/client';
+import '../../src/index.css';
 import Banner from '../../src/components/BreakingNews.jsx';
 const root=createRoot(document.querySelector('#root'));
 const row=id=>({id,title:'Breaking '+id,link:'https://example.com/'+id,time:'now',source:'Example',publishedAt:Date.now(),isBreaking:true});

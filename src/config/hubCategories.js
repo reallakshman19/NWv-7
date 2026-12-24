@@ -379,6 +379,12 @@ export const TECH_PATHS = freeze({
   cryptocurrency: ['business', 'crypto'], crypto: ['business', 'crypto'],
 });
 
+/** A general report joins Tech when its headline has one. Names with other meanings (Gemini, Claude) stay out. */
+export const TECH_HEADLINE_TERMS = freeze([
+  'startup', 'startups', 'start-up', 'start-ups', 'technology', 'technologies', 'software', 'chip', 'chips', 'chipmaker', 'chipmakers',
+  'semiconductor', 'semiconductors', 'ai', 'artificial intelligence', 'openai', 'chatgpt',
+]);
+
 export const AI_TERMS = freeze([
   'ai', 'artificial intelligence', 'machine learning', 'deep learning', 'generative ai', 'chatgpt', 'gpt', 'openai', 'anthropic',
   'claude', 'gemini', 'llm', 'llms', 'large language model', 'large language models', 'copilot', 'deepmind', 'deepseek',

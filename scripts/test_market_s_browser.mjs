@@ -173,7 +173,8 @@ function look(size) {
   const box = element => element.getBoundingClientRect();
   return {
     text: root.innerText, sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth, screens: document.documentElement.scrollHeight / size.height,
-    sizes: [...new Set(all('*').filter(own).map(element => parseFloat(getComputedStyle(element).fontSize)))].sort((a, b) => a - b),
+    // As at the computer's default size of 18, whatever size this screen uses.
+    sizes: [...new Set(all('*').filter(own).map(element => Math.round(parseFloat(getComputedStyle(element).fontSize) / parseFloat(getComputedStyle(document.documentElement).fontSize) * 18)))].sort((a, b) => a - b),
     small: all('a, button, select, input:not([type=checkbox], [type=radio], [type=range])').filter(element => !inline(element) && (box(element).height < 43.5 || box(element).width < 24)).map(element => `${element.textContent.trim().slice(0, 30)} ${Math.round(box(element).width)}x${Math.round(box(element).height)}`),
     files: [...root.querySelectorAll('input[type=file], a[download]')].length,
     controls: all('a, button, summary, [role=button]').map(element => element.textContent.trim()).filter(text => /\b(save|download|csv|export|import|back ?up|restore)\b/i.test(text)),

@@ -100,7 +100,7 @@ async function views(browser, run) {
       assert.ok(!BROKEN.test(text), 'broken words: ' + text.match(new RegExp('.{0,40}(?:' + BROKEN.source + ').{0,20}'))?.[0]);
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       assert.ok(wide <= 1, `the page scrolls sideways by ${wide}px`);
-      const small = await page.evaluate(() => [...document.querySelectorAll('.mb *')].filter(item => item.childNodes.length && [...item.childNodes].some(node => node.nodeType === 3 && node.textContent.trim()) && item.getClientRects().length).map(item => getComputedStyle(item).fontSize).filter(font => !['12px', '14px', '18px', '28px'].includes(font)));
+      const small = await page.evaluate(() => [...document.querySelectorAll('.mb *')].filter(item => item.childNodes.length && [...item.childNodes].some(node => node.nodeType === 3 && node.textContent.trim()) && item.getClientRects().length).map(item => Math.round(parseFloat(getComputedStyle(item).fontSize) * 10) / 10 + 'px').filter(font => !['12px', '14px', '18px', '28px'].includes(font)));
       const kept = await page.evaluate(() => [...document.querySelectorAll('.mb .mb-table')].filter(table => { const place = table.closest('.ms-box, .mb-panel, dialog'); return !place || place.querySelectorAll('[aria-label="Export this table"]').length < place.querySelectorAll('.mb-table').length; }).map(table => table.closest('.ms-box, .mb-panel, dialog')?.getAttribute('aria-label') ?? table.innerText.slice(0, 60)));
       assert.deepEqual(kept, [], 'tables without an export');
       assert.equal(small.length, 0, 'other text sizes: ' + [...new Set(small)]);

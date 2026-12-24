@@ -105,7 +105,7 @@ export function SettingsProvider({ children }) {
 
     useEffect(() => {
         if (settings.fontSize) {
-            document.documentElement.style.fontSize = settings.fontSize + 'px';
+            document.documentElement.style.setProperty('--text-size', settings.fontSize + 'px');
         }
     }, [settings.fontSize]);
 

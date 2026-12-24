@@ -1,6 +1,6 @@
 import React from 'react';
 import {useSettings} from '../../../context/SettingsContext.jsx';
-import HomeHeaderActions from '../HomeHeaderActions.jsx';
+import HomeHeaderActions,{HomeDataActions} from '../HomeHeaderActions.jsx';
 import HomeUtilityJump from '../HomeUtilityJump.jsx';
 import Header from '../../../components/Header.jsx';
 import BreakingNews from '../../../components/BreakingNews.jsx';
@@ -31,7 +31,7 @@ function NewspaperReadingPage({model}){
   const saved=archive.entries.find(entry=>entry.day===archive.selected);
   const sections=[{id:'paper-headlines',label:'Top Stories',count:edition.headlines.length},{id:'paper-leads',label:'More From Today',count:edition.leads.length},{id:'paper-briefs',label:'News Briefs',count:edition.briefs.length}].filter(x=>x.count);
   return <div className="page-container mode-newspaper-home">
-    <Header title="Newspaper" showMarket marketTickerProps={marketTickerProps} themeToggleProps={themeToggleProps} actions={<HomeHeaderActions refresh={widgets.refresh} label="Newspaper"/>}/>
+    <Header title="Newspaper" showMarket marketTickerProps={marketTickerProps} themeToggleProps={themeToggleProps} dataActions={<HomeDataActions refresh={widgets.refresh} label="Newspaper"/>} actions={<HomeHeaderActions/>}/>
     <SectionsDataSourceToggle/>
     <main className="main-content home-newspaper">
       <div role="status" style={{height:refreshing?36:pullDistance,overflow:'hidden'}}>{refreshing?'Refreshing…':'Pull to refresh'}</div>

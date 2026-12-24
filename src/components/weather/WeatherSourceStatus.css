@@ -1,13 +1,13 @@
 .weather-source-status{position:relative;display:inline-flex;flex:0 0 auto;z-index:12}
-.wss-button{width:34px;height:34px;display:inline-grid;place-items:center;border:1px solid rgba(148,163,184,.24);border-radius:10px;background:rgba(148,163,184,.06);color:#94a3b8;cursor:pointer}
+.wss-button{width:34px;height:34px;display:inline-grid;place-items:center;border:1px solid rgba(148,163,184,.24);border-radius:10px;background:rgba(148,163,184,.06);color:var(--ink-4);cursor:pointer}
 .wss-button:hover,.wss-button:focus-visible{border-color:#94a3b8;background:rgba(148,163,184,.12)}
 .wss-button:focus-visible{outline:2px solid #5eead4;outline-offset:2px}
-.wss-button--healthy{color:#5eead4}.wss-button--limited,.wss-button--stale,.wss-button--snapshot{color:#fbbf24}
-.wss-button--cached,.wss-button--unknown{color:#cbd5e1}.wss-button--unavailable{color:#fca5a5}
-.wss-detail{position:absolute;right:0;top:calc(100% + 7px);width:min(300px,calc(100vw - 28px));padding:14px;border-radius:12px;border:1px solid #475569;background:#0f172a;box-shadow:0 14px 36px rgba(0,0,0,.42);color:#f1f5f9;font-size:.79rem;line-height:1.45;text-align:left}
+.wss-button--healthy{color:var(--ink-teal-3)}.wss-button--limited,.wss-button--stale,.wss-button--snapshot{color:var(--ink-amber)}
+.wss-button--cached,.wss-button--unknown{color:var(--ink-3)}.wss-button--unavailable{color:var(--ink-red)}
+.wss-detail{position:absolute;right:0;top:calc(100% + 7px);width:min(300px,calc(100vw - 28px));padding:14px;border-radius:12px;border:1px solid var(--ink-4);background:rgb(var(--fill-panel));box-shadow:0 14px 36px rgba(0,0,0,.42);color:var(--ink-1);font-size:.79rem;line-height:1.45;text-align:left}
 .wss-detail__top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.wss-detail__top strong{font-size:.84rem}.wss-detail__top button{display:grid;place-items:center;width:28px;height:28px;border:0;color:#e2e8f0;background:transparent;cursor:pointer}
-.wss-detail p{margin:7px 0 0;color:#cbd5e1}.wss-detail small{display:block;margin-top:10px;color:#94a3b8}
+.wss-detail__top strong{font-size:.84rem}.wss-detail__top button{display:grid;place-items:center;width:28px;height:28px;border:0;color:var(--ink-2);background:transparent;cursor:pointer}
+.wss-detail p{margin:7px 0 0;color:var(--ink-3)}.wss-detail small{display:block;margin-top:10px;color:var(--ink-4)}
 .weather-source-status--compact .wss-button{width:30px;height:30px;border-radius:9px}
 
 /* Align disclosure with the entire Quick Weather toolbar, not the small icon.
@@ -28,13 +28,13 @@
 
 .wss-metrics{display:grid;gap:4px;margin-top:9px}
 .wss-metrics>div{display:flex;align-items:center;justify-content:space-between;gap:9px}
-.wss-metrics strong{font-size:12px;color:#e2e8f0;font-weight:650}
+.wss-metrics strong{font-size:0.667rem;color:var(--ink-2);font-weight:650}
 
 /* Explicit pixel typography prevents app-wide font scaling from turning
    the opt-in diagnostic sheet into an oversized second dashboard. */
-.wss-detail{font-size:13px;line-height:1.42;padding:12px}
-.wss-detail__top strong{font-size:14px;line-height:1.25}
-.wss-detail p{font-size:12px;line-height:1.4;margin:6px 0 0}
-.wss-detail small{font-size:11px;line-height:1.4;margin-top:8px}
+.wss-detail{font-size:0.722rem;line-height:1.42;padding:12px}
+.wss-detail__top strong{font-size:0.778rem;line-height:1.25}
+.wss-detail p{font-size:0.667rem;line-height:1.4;margin:6px 0 0}
+.wss-detail small{font-size:0.667rem;line-height:1.4;margin-top:8px}
 .wss-metrics{gap:4px;margin-top:7px}
-.wss-metrics span,.wss-metrics strong{font-size:12px;line-height:1.35}
+.wss-metrics span,.wss-metrics strong{font-size:0.667rem;line-height:1.35}

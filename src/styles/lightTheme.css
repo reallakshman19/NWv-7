@@ -1,0 +1,56 @@
+/* Light mode for surfaces that were drawn for a dark page only.
+   Plain colours belong in the [data-theme="light"] palette in index.css. */
+[data-theme='light'] {
+  color-scheme: light;
+  --desktop-card-bg: #fff; --desktop-card-bg-strong: #fff; --desktop-card-border: rgba(15, 23, 42, .16);
+  --desktop-text-primary: #111827; --desktop-text-secondary: #374151; --desktop-text-muted: #5b6472;
+  --desktop-polish-panel: #fff; --desktop-polish-panel-strong: #fff; --desktop-polish-border: rgba(15, 23, 42, .16);
+  --desktop-polish-text: #111827; --desktop-polish-muted: #374151;
+}
+html[data-theme='light'][data-layout-mode='desktop'] { color-scheme: light; --desktop-polish-panel: #fff; --desktop-polish-panel-strong: #fff; --desktop-polish-border: rgba(15, 23, 42, .16); --desktop-polish-text: #111827; --desktop-polish-muted: #374151; }
+html[data-theme='light'] body, html[data-theme='light'][data-layout-mode='desktop'] body { background: var(--bg-primary); color: var(--text-primary); }
+html[data-theme='light'][data-layout-mode='desktop'] :is(.header__title, .timeline-header__title, h1, h2, h3) { color: var(--text-primary); }
+html[data-theme='light'][data-layout-mode='desktop'] :is(.header, .timeline-header) { background: rgba(255, 255, 255, .94); border-bottom-color: var(--border-default); }
+
+/* Weather and travel panels */
+:root[data-theme='light'] {
+  --weather-shell-bg: #fff; --weather-card-bg: #fff; --weather-card-bg-soft: #fff;
+  --weather-card-border: rgba(15, 23, 42, .16); --weather-card-border-strong: rgba(0, 112, 92, .5);
+  --weather-accent: #00705c; --weather-good-bg: rgba(0, 112, 92, .1); --weather-good-border: rgba(0, 112, 92, .35);
+  --weather-danger-bg: rgba(180, 35, 47, .08); --weather-warn-bg: rgba(154, 75, 0, .1);
+  --weather-shadow: 0 2px 10px rgba(15, 23, 42, .08);
+}
+html[data-theme='light'] .wcs-chip.wcs-chip--active, html[data-theme='light'] .quick-weather-card .weather-city-strip--compact .wcs-chip[aria-current='true'] {
+  background: #d6efe9 !important; border-color: #00705c !important; box-shadow: inset 0 0 0 1px #00705c; color: #0b3d35 !important;
+}
+html[data-theme='light'] .wcs-chip--active * { color: inherit !important; }
+html[data-theme='light'] :is(.dw-container, .dw-content) { background: none; }
+html[data-theme='light'] .travel-location-banner { background: #fff4e0; }
+
+/* Main menu */
+html[data-theme='light'] .bottom-nav.bottom-nav { background: rgba(255, 255, 255, .96); border-color: var(--border-default); box-shadow: 0 0 12px rgba(15, 23, 42, .08); }
+html[data-theme='light'] .bottom-nav .bottom-nav__item { color: var(--text-secondary); }
+html[data-theme='light'] .bottom-nav .bottom-nav__item.active { color: var(--accent-primary); }
+html[data-theme='light'] .bottom-nav--desktop .bottom-nav__item:is(:hover, .active) { background: rgba(0, 112, 92, .1); border-color: rgba(0, 112, 92, .35); box-shadow: none; }
+html[data-theme='light'] .bottom-nav__item.active .bottom-nav__icon { text-shadow: none; }
+html[data-theme='light'] .bottom-nav__layout-toggle { background: var(--bg-tertiary); color: var(--text-primary); }
+
+/* News cards and badges */
+html[data-theme='light'] .modern-news-card { border-color: rgba(15, 23, 42, .16); }
+html[data-theme='light'] .mnc-critics { color: var(--text-secondary); }
+html[data-theme='light'] .mnc-critics strong { color: var(--accent-secondary); }
+html[data-theme='light'] .mnc-stars { color: #b45309; }
+html[data-theme='light'] .mnc-badge--breaking { color: #a81e2b; }
+html[data-theme='light'] .mnc-badge--trending { color: #854000; }
+html[data-theme='light'] .mnc-badge--consensus { background: var(--bg-tertiary); color: var(--text-secondary); }
+html[data-theme='light'] .data-state-badge { background: var(--bg-tertiary) !important; border-color: var(--border-default) !important; color: var(--text-secondary) !important; }
+html[data-theme='light'] .data-state-badge--positive { background: #ddf3e2 !important; color: #17642e !important; }
+html[data-theme='light'] .data-state-badge--warning { background: #fdeed8 !important; color: #7a3d00 !important; }
+html[data-theme='light'] .data-state-badge--danger { background: #fde3e5 !important; color: #a81e2b !important; }
+html[data-theme='light'] .data-pill { color: var(--text-secondary); }
+html[data-theme='light'] .ua-toggle-btn.ua-quality-btn { background: #fff; }
+html[data-theme='light'] .ua-tab-count { color: #fff; }
+html[data-theme='light'] .obs-glyph--unknown { color: #5b6472; }
+html[data-theme='light'] :is(.dw-city-title, .dw-current-temp, .dw-temp-val) { color: var(--text-primary); }
+html[data-theme='light'] :is(.dw-header-sub, .dw-detail-text, .dw-desc) { color: var(--text-secondary); }
+html[data-theme='light'] :is(.travel-location-banner, .travel-location-banner__copy strong) { color: #6b3a00; }

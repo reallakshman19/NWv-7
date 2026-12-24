@@ -10,7 +10,7 @@ import { loadBuzzRetainedSnapshot, loadHubRetainedSnapshot } from '../../adapter
 import { loadAppSections, sectionPreferenceKey } from '../orchestrator/appSectionsRequest.js';
 import { getSettings } from '../../utils/storage.js';
 import { hubCategory } from '../../config/hubCategories.js';
-import { classifyEntertainment as classifyEntertainmentStory, classifySocialRegion, hasTrendSignal, isAiStory } from '../../services/hub/hubClassifier.js';
+import { classifyEntertainment as classifyEntertainmentStory, classifySocialRegion, hasTrendSignal, isAiStory, isTechHeadline } from '../../services/hub/hubClassifier.js';
 import { distinctBuzzArticles as uniqByBuzzItem } from '../../services/buzzArticleDedupe.js';
 
 function textOf(item) {
@@ -23,11 +23,6 @@ function textOf(item) {
     item?.category,
     item?.section,
   ].filter(Boolean).join(' ').toLowerCase();
-}
-
-function includesAny(item, terms) {
-  const text = textOf(item);
-  return terms.some(term => text.includes(term));
 }
 
 // Region tags supplied by feeds are often wrong, so wording and URL decide.
@@ -95,7 +90,7 @@ function getTechnologyItemsWithFallback(sectionsEnv, diagnostics = []) {
   const fromBuckets = uniqByBuzzItem([
     ...(sourceSections.technology || []),
     ...(rawSections.technology || []),
-    ...frontPage.filter(item => item?.section === 'technology' || includesAny(item, ['startup', 'technology', 'software', 'chip', 'ai'])),
+    ...frontPage.filter(item => item?.section === 'technology' || isTechHeadline(item)),
   ]);
 
   if (fromBuckets.length > 0) {
@@ -265,4 +260,5 @@ export const __buzzDatasetInternalsForTest = {
   sourceDominance,
   hasAiSignal,
   splitTechnologyCards,
+  getTechnologyItemsWithFallback,
 };

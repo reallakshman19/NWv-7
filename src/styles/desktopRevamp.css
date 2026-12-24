@@ -327,7 +327,7 @@ html[data-layout-mode='desktop'] .news-section__title,
 html[data-layout-mode='desktop'] .news-card__title,
 html[data-layout-mode='desktop'] .news-item__title,
 html[data-layout-mode='desktop'] .newspaper-item__title {
-  color: #f9fcff !important;
+  color: var(--ink-1) !important;
 }
 
 html[data-layout-mode='desktop'] .news-card__summary,
@@ -451,7 +451,7 @@ html[data-layout-mode='desktop'] .dw-card.expanded {
 html[data-layout-mode='desktop'] .dw-city-title,
 html[data-layout-mode='desktop'] .dw-current-temp,
 html[data-layout-mode='desktop'] .dw-temp-val {
-  color: #f7fbff;
+  color: var(--ink-1);
 }
 
 html[data-layout-mode='desktop'] .dw-header-sub,

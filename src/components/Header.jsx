@@ -1,9 +1,10 @@
 import { useManagedHealth } from './observability/pageHealthActions.js';
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FaHome } from 'react-icons/fa';
+import { FaBars, FaHome } from 'react-icons/fa';
 import MarketTicker from './MarketTicker';
 import ThemeToggle from './ThemeToggle';
+import LanguageToggle from './LanguageToggle';
 import FetchModeToggle from './FetchModeToggle';
 import { toggleDevMobileViewOverride, useMediaQuery } from '../hooks/useMediaQuery';
 
@@ -25,6 +26,8 @@ function Header({
     showBack = false,
     backTo = '/',
     actions,
+    dataActions = null,
+    badge = null,
     pills,
     activePill,
     onPillChange,
@@ -37,9 +40,12 @@ function Header({
     stateLabel,
     stateType,
 }) {
-    const { isDesktop, isDevMobileView } = useMediaQuery();
+    const { isDevMobileView } = useMediaQuery();
     const managedHealth = useManagedHealth();
     const isDevMode = import.meta.env.DEV;
+    const statePill = stateLabel && (!managedHealth || stateType !== 'live')
+        ? <DataStatePill mode={stateType || 'live'} label={stateLabel} />
+        : null;
 
     const getPillIcon = (pillName) => {
         if (pillName.includes('Morning')) return '🌅';
@@ -57,8 +63,6 @@ function Header({
                 </Link>
             ) : (
                 <div className="header__identity">
-                    {isDesktop && <ThemeToggle {...(themeToggleProps || {})} />}
-
                     {isDevMode && (
                         <button
                             type="button"
@@ -84,6 +88,7 @@ function Header({
                     <h1 className="header__title">
                         {title}
                     </h1>
+                    {statePill}
                 </div>
             )}
 
@@ -110,19 +115,26 @@ function Header({
             )}
 
             <div className="header__right">
-                <FetchModeToggle />
-                {stateLabel && (!managedHealth || stateType !== 'live') && <DataStatePill mode={stateType || 'live'} label={stateLabel} />}
+                <div className="header__group" role="group" aria-label="News data">
+                    <FetchModeToggle />
+                    {dataActions}
+                </div>
+                {showBack && statePill}
+                {themeToggleProps && (
+                    <div className="header__group" role="group" aria-label="Display">
+                        <LanguageToggle {...themeToggleProps} />
+                        <ThemeToggle {...(themeToggleProps || {})} />
+                    </div>
+                )}
+                {(actions || !showBack) && <div className="header__group header__group--app" role="group" aria-label="App">
                 {actions}
-
                 {!showBack && (
                     <Link to="/more" className="header__action-btn" title="More Options">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <line x1="3" y1="12" x2="21" y2="12"></line>
-                            <line x1="3" y1="6" x2="21" y2="6"></line>
-                            <line x1="3" y1="18" x2="21" y2="18"></line>
-                        </svg>
+                        <FaBars aria-hidden="true" />
                     </Link>
                 )}
+                </div>}
+                {badge}
             </div>
         </header>
     );

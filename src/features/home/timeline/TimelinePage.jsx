@@ -2,7 +2,7 @@ import React,{useMemo,useState} from 'react';
 import {useSettings} from '../../../context/SettingsContext.jsx';
 import StoryPhoto from '../StoryPhoto.jsx';
 import StoryFrame from '../StoryFrame.jsx';
-import HomeHeaderActions from '../HomeHeaderActions.jsx';
+import HomeHeaderActions,{HomeDataActions} from '../HomeHeaderActions.jsx';
 import HomeUtilityJump from '../HomeUtilityJump.jsx';
 import TimelineHeader from '../../../components/TimelineHeader.jsx';
 import BreakingNews from '../../../components/BreakingNews.jsx';
@@ -68,7 +68,7 @@ function TimelineReadingPage({model}){
   const marketTickerProps=null;
   const {pullDistance,refreshing}=usePullToRefresh(widgets.refresh);
   return <div className="page-container mode-timeline">
-    <TimelineHeader title="Timeline" marketTickerProps={marketTickerProps} themeToggleProps={themeToggleProps} actions={<HomeHeaderActions refresh={widgets.refresh} label="Timeline"/>}/>
+    <TimelineHeader title="Timeline" marketTickerProps={marketTickerProps} themeToggleProps={themeToggleProps} dataActions={<HomeDataActions refresh={widgets.refresh} label="Timeline"/>} actions={<HomeHeaderActions/>}/>
     <SectionsDataSourceToggle/>
     <main className="main-content home-timeline">
       <div role="status" style={{height:refreshing?36:pullDistance,overflow:'hidden'}}>{refreshing?'Refreshing…':'Pull to refresh'}</div>

@@ -5,7 +5,7 @@
   border-radius: 20px;
   background:
     radial-gradient(420px 160px at 100% 0%, rgba(20, 184, 166, 0.12), transparent 70%),
-    linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(15, 23, 42, 0.76));
+    linear-gradient(135deg, rgb(var(--fill-panel) / 0.92), rgb(var(--fill-panel) / 0.76));
   color: var(--text-primary, #f8fafc);
   box-shadow: 0 16px 42px rgba(0, 0, 0, 0.24);
 }
@@ -24,7 +24,7 @@
 }
 
 .wlm-collapsed__copy strong {
-  color: #99f6e4;
+  color: var(--ink-teal-2);
   font-size: 0.72rem;
   font-weight: 950;
   letter-spacing: 0.12em;
@@ -33,7 +33,7 @@
 
 .wlm-collapsed__copy span {
   margin-top: 3px;
-  color: #cbd5e1;
+  color: var(--ink-3);
   font-size: 0.82rem;
   line-height: 1.35;
 }
@@ -58,8 +58,8 @@
 
 .wlm-eyebrow,
 .wlm-section-label {
-  color: #99f6e4;
-  font-size: 0.66rem;
+  color: var(--ink-teal-2);
+  font-size: 0.667rem;
   font-weight: 950;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -67,19 +67,19 @@
 
 .wlm-header h3 {
   margin: 2px 0 4px;
-  color: #f8fafc;
+  color: var(--ink-1);
   font-size: 1rem;
 }
 
 .wlm-header p {
   margin: 0;
-  color: #94a3b8;
+  color: var(--ink-4);
   font-size: 0.78rem;
   line-height: 1.35;
 }
 
 .wlm-header p strong {
-  color: #e2e8f0;
+  color: var(--ink-2);
 }
 
 .wlm-toggle,
@@ -92,7 +92,7 @@
   border: 1px solid rgba(45, 212, 191, 0.30);
   border-radius: 999px;
   background: rgba(20, 184, 166, 0.14);
-  color: #ccfbf1;
+  color: var(--ink-teal-1);
   cursor: pointer;
   font-weight: 900;
 }
@@ -107,7 +107,7 @@
 .wlm-add-colombo {
   background: rgba(59, 130, 246, 0.14);
   border-color: rgba(147, 197, 253, 0.28);
-  color: #bfdbfe;
+  color: var(--ink-blue);
 }
 
 .wlm-help {
@@ -119,12 +119,12 @@
   padding: 10px 12px;
   border: 1px dashed rgba(45, 212, 191, 0.28);
   border-radius: 16px;
-  background: rgba(2, 6, 23, 0.30);
+  background: rgb(var(--fill-inset) / 0.30);
 }
 
 .wlm-help span,
 .wlm-help strong {
-  color: #cbd5e1;
+  color: var(--ink-3);
   font-size: 0.8rem;
 }
 
@@ -147,8 +147,8 @@
   padding: 6px 7px 6px 11px;
   border: 1px solid rgba(148, 163, 184, 0.18);
   border-radius: 999px;
-  background: rgba(2, 6, 23, 0.42);
-  color: #e2e8f0;
+  background: rgb(var(--fill-inset) / 0.42);
+  color: var(--ink-2);
   font-size: 0.82rem;
   font-weight: 750;
 }
@@ -161,7 +161,7 @@
   border: 0;
   border-radius: 999px;
   background: rgba(248, 113, 113, 0.18);
-  color: #fecaca;
+  color: var(--ink-red);
   cursor: pointer;
   font-size: 1rem;
   font-weight: 950;
@@ -188,8 +188,8 @@
   min-height: 38px;
   border: 1px solid rgba(148, 163, 184, 0.26);
   border-radius: 999px;
-  background: rgba(2, 6, 23, 0.70);
-  color: #f8fafc;
+  background: rgb(var(--fill-inset) / 0.70);
+  color: var(--ink-1);
   padding: 0 12px;
 }
 
@@ -227,11 +227,11 @@
   padding: 0 12px;
   background: rgba(59, 130, 246, 0.12);
   border-color: rgba(147, 197, 253, 0.24);
-  color: #bfdbfe;
+  color: var(--ink-blue);
 }
 
 .wlm-message {
-  color: #bfdbfe;
+  color: var(--ink-blue);
   font-size: 0.78rem;
   font-weight: 800;
 }

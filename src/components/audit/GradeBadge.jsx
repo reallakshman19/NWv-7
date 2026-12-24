@@ -1,5 +1,6 @@
 import { useManagedHealth,usePageAuditReceipt,usePageHealthAction } from '../observability/pageHealthActions.js';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import AuditDetailModal from './AuditDetailModal.jsx';
 import { auditGradeLabel, auditGradeTone } from '../../services/pageAuditGrading.js';
 import { getGradeBadgeClassName, getGradeBadgeStyle } from './gradeBadgePlacement.js';
@@ -50,12 +51,12 @@ export default function GradeBadge({
         <span className="grade-badge__letter">{grade}</span>
       </button>}
 
-      {open && (
+      {/* On the page itself: a header with a blurred background would trap the dialog inside it. */}
+      {open && createPortal(
         <AuditDetailModal
           audit={audit}
           onClose={() => setOpen(false)}
-        />
-      )}
+        />, document.body)}
     </>
   );
 }

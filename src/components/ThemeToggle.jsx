@@ -1,4 +1,5 @@
 import React from 'react';
+import { FaMoon, FaSun } from 'react-icons/fa';
 
 const ThemeToggle = ({
   theme = 'dark',
@@ -26,15 +27,9 @@ const ThemeToggle = ({
       onClick={toggleTheme}
       className="header__action-btn"
       title={isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
-      style={{
-        background: 'transparent',
-        border: 'none',
-        cursor: 'pointer',
-        padding: '0 8px',
-        color: 'var(--text-primary)',
-      }}
+      aria-label={isLight ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
     >
-      {isLight ? '🌙' : '☀️'}
+      {isLight ? <FaMoon aria-hidden="true" /> : <FaSun aria-hidden="true" />}
     </button>
   );
 };

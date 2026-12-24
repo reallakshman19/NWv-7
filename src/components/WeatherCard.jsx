@@ -127,7 +127,7 @@ function WeatherCard({ weatherData, isDesktop }) {
                 </div>
                  {/* Variation Warning */}
                 {data.probSpread > 20 && (
-                    <div style={{ fontSize: '0.65rem', color: 'var(--accent-warning)', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <div style={{ fontSize: '0.667rem', color: 'var(--accent-warning)', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                         ⚠️ High Variation
                     </div>
                 )}
