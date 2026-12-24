@@ -5,7 +5,8 @@ import { useNews } from '../context/NewsContext';
 import { useSettings } from '../context/SettingsContext';
 import { useDataset } from '../data/orchestrator/useDataset.js';
 import { distinctBuzzArticles as uniqueByStory } from '../services/buzzArticleDedupe.js';
-import { normalizeHubSettings } from '../config/hubCategories.js';
+import { isHubCategoryOff, normalizeHubSettings } from '../config/hubCategories.js';
+import { useTamilNews } from '../hooks/useTamilNews.js';
 import { classifyEntertainment, entertainmentTerms } from '../services/hub/hubClassifier.js';
 import { HUB_LANES, buildHubFeed, placeHubStories } from '../services/hub/hubFeed.js';
 import { DEFAULT_SETTINGS } from '../utils/storage.js';
@@ -311,12 +312,15 @@ function makeBuzzDisplayEnvelope(envelope, displayData, hasDisplayContent, hasMi
 
 export function useTechSocialPageViewModel() {
   const {
-    newsData,
+    newsData: contextNews,
     refreshNews,
     loading: contextLoading,
   } = useNews();
 
   const { settings, updateSettings } = useSettings();
+  const wantsTamil = !isHubCategoryOff(normalizeHubSettings(settings?.hub), 'tamil-news', settings?.language);
+  const { stories: tamilNews, reload: reloadTamilNews } = useTamilNews(wantsTamil);
+  const newsData = useMemo(() => (tamilNews.length ? { ...asRecord(contextNews), 'tamil-news': tamilNews } : contextNews), [contextNews, tamilNews]);
   const {
     envelope: buzzEnvelope,
     loading: buzzDatasetLoading,
@@ -432,9 +436,10 @@ export function useTechSocialPageViewModel() {
     const results = await Promise.allSettled([
       sections,
       Promise.resolve().then(() => reloadBuzzDataset?.(true)),
+      reloadTamilNews(),
     ]);
     return results[0].value ?? results[1].value ?? null;
-  }, [refreshNews, reloadBuzzDataset]);
+  }, [refreshNews, reloadBuzzDataset, reloadTamilNews]);
 
   const scrollToTop = useCallback(() => {
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
@@ -450,6 +455,7 @@ export function useTechSocialPageViewModel() {
     overviewCount,
     hubSettings,
     updateHubSettings,
+    language: settings?.language || 'en',
 
     contextLoading,
     buzzDatasetLoading,

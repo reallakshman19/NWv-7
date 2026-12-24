@@ -14,7 +14,9 @@ function matcher(terms) {
   const key = list.join('\u0000');
   if (!compiled.has(key)) {
     if (compiled.size > 200) compiled.clear();
-    compiled.set(key, new RegExp(`(?<![\\p{L}\\p{N}])(?:${[...new Set(list)].sort((a, b) => b.length - a.length).map(escape).join('|')})(?![\\p{L}\\p{N}])`, 'giu'));
+    // Tamil joins endings to the word: "கோவை" is also meant in "கோவையில்".
+    const whole = term => (/[\u0b80-\u0bff]$/.test(term) ? escape(term) : `${escape(term)}(?![\\p{L}\\p{N}])`);
+    compiled.set(key, new RegExp(`(?<![\\p{L}\\p{N}])(?:${[...new Set(list)].sort((a, b) => b.length - a.length).map(whole).join('|')})`, 'giu'));
   }
   return compiled.get(key);
 }
@@ -176,6 +178,7 @@ export function classifyHubStory(story, lane, terms = ENTERTAINMENT_TERMS) {
       // Dated, publisher-filed rows may sit in "More"; unverified ones may not.
       return sub ? place('entertainment', sub) : story?._buzzRetained ? place('entertainment', 'other') : null;
     }
+    case 'tamil-news': return place('tamil-news', hubCategory('tamil-news').subs.some(row => row.id === story?.hubGroup) ? story.hubGroup : 'tamilnadu');
     case 'sports': return place('sports', classifySport(story));
     case 'technology': return classifyTechnology(story, terms);
     case 'business': {

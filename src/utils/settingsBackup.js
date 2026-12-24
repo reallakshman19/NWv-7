@@ -50,7 +50,7 @@ const rules = [
   ]),
   ...group('sectionKeywords', Object.keys(DEFAULT_SETTINGS.sections), textList),
   ...group('buzzRegionKeywords', Object.keys(DEFAULT_SETTINGS.buzzRegionKeywords), textList),
-  ...group('hub', ['order', 'hidden', 'hiddenSubs', 'favourites'], textList),
+  ...group('hub', ['order', 'hidden', 'shown', 'hiddenSubs', 'favourites'], textList),
   ['feedBlockedKeywords', textList],
   ...group('storyDeduplication', ['similarityThreshold', 'secondarySimilarityThreshold', 'tokenOverlapThreshold', 'strongTokenOverlapThreshold'], between(0, 1, true)),
   ...group('rankingWeights.impact', ['boost', 'highImpactBoost'], between(0.5, 5, true)),

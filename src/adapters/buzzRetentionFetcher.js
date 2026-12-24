@@ -17,6 +17,9 @@ const BUZZ = Object.freeze({ kind: 'buzz_rolling_retention', policy: 'buzz-reten
   sections: ['entertainment', 'social', 'technology'], path: 'newsdata/buzz_retained_latest.json', origin: 'github_rss_rolling' });
 const HUB = Object.freeze({ kind: 'hub_rolling_retention', policy: 'hub-retention-v1',
   sections: ['sports', 'science', 'health', 'gaming', 'technology', 'entertainment', 'business'], path: 'newsdata/hub_retained_latest.json', origin: 'github_rss_hub' });
+// Headlines of Tamil publishers, read only by people who want them.
+const TAMIL = Object.freeze({ kind: 'tamil_rolling_retention', policy: 'tamil-retention-v1',
+  sections: ['tamil-news'], path: 'newsdata/tamil_retained_latest.json', origin: 'github_rss_tamil' });
 const LOW = new Set(['low', 'unknown', 'fallback']);
 const SOURCE_BAD = new Set(['missing', 'invalid', 'fetch_time_fallback', 'fetchedat', 'unknown']);
 const BLOCKED = new Set(['withdrawn', 'retracted', 'removed', 'cancelled', 'canceled']);
@@ -155,4 +158,7 @@ export function loadBuzzRetainedSnapshot(options) {
 /** Sports, science, health, gaming and extra publishers for the Hub. */
 export function loadHubRetainedSnapshot(options) {
   return options !== undefined ? readBuzzRetainedSnapshot({ ...options, spec: HUB }) : loadShared(HUB);
+}
+export function loadTamilRetainedSnapshot(options) {
+  return options !== undefined ? readBuzzRetainedSnapshot({ ...options, spec: TAMIL }) : loadShared(TAMIL);
 }

@@ -788,7 +788,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                 </div>
                 <div style={{ flex: 1, overflowY: 'auto' }}>
                     {buzzSubTab === 'layout' ? (
-                        <HubCustomise value={settings.hub} onChange={(change) => updateNested('hub', { ...settings.hub, ...change })} />
+                        <HubCustomise value={settings.hub} language={settings.language} onChange={(change) => updateNested('hub', { ...settings.hub, ...change })} />
                     ) : buzzSubTab === 'social' ? (
                         <div>
                             <SectionTitle icon="🔥" title="Social Trends" />

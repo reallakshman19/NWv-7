@@ -1,6 +1,6 @@
 // The Hub's one pipeline: admitted stories in, ordered categories out.
 // classify → drop exact copies → group reports of one story → rank.
-import { HUB_THIN_COUNT, hubCategory, normalizeHubSettings } from '../../config/hubCategories.js';
+import { HUB_THIN_COUNT, TAMIL_HARSH_WORDS, hubCategory, isHubCategoryOff, normalizeHubSettings } from '../../config/hubCategories.js';
 import { distinctBuzzArticles } from '../buzzArticleDedupe.js';
 import { groupStoryReports, storyWords } from '../storyGrouping.js';
 import { classifyHubStory, countHubTerms, entertainmentTerms, hasHubTerm } from './hubClassifier.js';
@@ -8,7 +8,7 @@ import { classifyHubStory, countHubTerms, entertainmentTerms, hasHubTerm } from 
 const HOUR = 3_600_000;
 // Dedicated desks first: a chess report also carried by a general lane keeps
 // the desk's filing. Broad lanes only contribute what nobody else claimed.
-export const HUB_LANES = Object.freeze(['sports', 'science', 'health', 'gaming', 'entertainment', 'technology', 'business',
+export const HUB_LANES = Object.freeze(['tamil-news', 'sports', 'science', 'health', 'gaming', 'entertainment', 'technology', 'business',
   'social', 'chennai', 'trichy', 'local', 'india', 'world']);
 const MAX_PER_CATEGORY = 160;
 // Existing keyword settings keep working; AI shares the Technology panel.
@@ -92,7 +92,8 @@ function scoreCard(card, category, settings, now) {
     + 0.35 * keywordPreference(text, settings?.buzz?.[KEYWORD_PANEL[category.id]])
     + (card._buzzRetained ? 0.04 : 0)
     + (card.imageUrl ? 0.04 : 0)
-    + (card.favourite ? 0.6 : 0);
+    + (card.favourite ? 0.6 : 0)
+    - (category.id === 'tamil-news' && hasHubTerm(card.title, TAMIL_HARSH_WORDS) ? 0.5 : 0);
 }
 
 /** Best first, but each repeat of one publisher costs a little more. */
@@ -122,13 +123,13 @@ export function spreadPublishers(cards) {
 export function buildHubFeed(lanes, { settings = null, legacyTerms = null, now = Date.now() } = {}) {
   const hub = normalizeHubSettings(settings?.hub);
   const placed = placeHubStories(lanes, { settings, legacyTerms });
-  const hidden = new Set(hub.hidden);
   const hiddenSubs = new Set(hub.hiddenSubs);
   const categories = hub.order.map(id => {
+    const off = isHubCategoryOff(hub, id, settings?.language);
     const category = hubCategory(id);
     const mine = placed.filter(story => story.hubCategory === id);
     const wanted = mine.filter(story => !hiddenSubs.has(`${id}:${story.hubSub}`))
-      .sort((a, b) => timeOf(b) - timeOf(a)).slice(0, MAX_PER_CATEGORY);
+      .sort((a, b) => timeOf(b) - timeOf(a)).slice(0, category.cap || MAX_PER_CATEGORY);
     // Group inside each sub-category, so "final" in chess never meets football.
     const bySub = Map.groupBy ? Map.groupBy(wanted, story => story.hubSub) : wanted.reduce((map, story) => map.set(story.hubSub, [...(map.get(story.hubSub) || []), story]), new Map());
     const cards = [...bySub.values()].flatMap(rows => groupStoryReports(rows.map((row, index) => ({ ...row, publishedAt: timeOf(row), _at: index })))
@@ -137,8 +138,8 @@ export function buildHubFeed(lanes, { settings = null, legacyTerms = null, now =
     const thin = cards.length < HUB_THIN_COUNT;
     return {
       id, label: category.label, icon: category.icon, thin,
-      hidden: hidden.has(id) || Boolean(category.hideWhenThin && thin),
-      switchedOff: hidden.has(id),
+      hidden: off || Boolean(category.hideWhenThin && thin),
+      switchedOff: off,
       stories: spreadPublishers(cards),
       subs: category.subs.map(sub => ({ ...sub, off: hiddenSubs.has(`${id}:${sub.id}`),
         count: cards.filter(card => card.hubSub === sub.id).length,

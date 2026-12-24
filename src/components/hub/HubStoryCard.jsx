@@ -11,6 +11,7 @@ export default function HubStoryCard({ card, lead = false, subLabel = '' }) {
   const [open, setOpen] = useState(false);
   const [broken, setBroken] = useState(false);
   const title = sanitizeHtmlText(card.title);
+  const lang = card.language === 'ta' ? 'ta' : undefined;
   const others = card.reports.filter(row => link(row) !== link(card));
   return (
     <article className={`hub-card${lead ? ' hub-card--lead' : ''}`}>
@@ -18,8 +19,8 @@ export default function HubStoryCard({ card, lead = false, subLabel = '' }) {
         {card.imageUrl && !broken && <img src={card.imageUrl} alt="" loading="lazy" onError={() => setBroken(true)} />}
         <span className="hub-card__body">
           {(card.favourite || subLabel) && <span className="hub-card__tag">{card.favourite ? `★ ${card.favourite}` : subLabel}</span>}
-          <strong className="hub-card__title">{title}</strong>
-          {lead && card.summary && <span className="hub-card__summary">{sanitizeHtmlText(card.summary, { maxLength: 180 })}</span>}
+          <strong className="hub-card__title" lang={lang}>{title}</strong>
+          {lead && card.summary && <span className="hub-card__summary" lang={lang}>{sanitizeHtmlText(card.summary, { maxLength: 180 })}</span>}
           <span className="hub-card__meta"><span title={card.source}>{shortenSourceLabel(card.source)}</span> · {storyAge(card.latestAt)}</span>
         </span>
       </a>

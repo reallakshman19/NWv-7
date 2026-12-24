@@ -23,7 +23,7 @@ function startingDraft(topic, prefill) {
     }
     const story = prefill?.type === 'story';
     return { name: shorten(String(prefill?.name || '')), query: story ? headlineQuery(prefill.name) : '', type: story ? 'story' : '', timeRange: story ? '30d' : '7d',
-        country: '', lang: 'en', includes: '', excludes: '', alerts: 'major' };
+        country: '', lang: /[\u0b80-\u0bff]/.test(prefill?.name || '') ? 'ta' : 'en', includes: '', excludes: '', alerts: 'major' };
 }
 
 /** Sets up a new topic, or edits one when `topic` is given. */

@@ -18,7 +18,7 @@
 .hub-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--u) * .8); }
 .hub-section__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .hub-section__head h2 { font-size: calc(var(--u) * 1.2); }
-.hub-section__head button, .hub-more { min-height: 40px; border: 0; background: none; color: var(--accent-secondary); font-size: calc(var(--u) * .88); font-weight: 600; cursor: pointer; }
+.hub-section__head button, .hub-section__head a, .hub-more { min-height: 40px; border: 0; background: none; color: var(--accent-secondary); font-size: calc(var(--u) * .88); font-weight: 600; cursor: pointer; }
 .hub-more { justify-self: center; padding: 0 20px; border: 1px solid var(--border-default); border-radius: 999px; }
 .hub-note { margin: 0; color: var(--text-muted); font-size: calc(var(--u) * .85); }
 

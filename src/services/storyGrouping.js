@@ -59,8 +59,15 @@ for (const [word, others] of Object.entries(SAME_MEANING)) for (const other of [
 // "V80FE" is "V80 FE".
 const JOINED_MODEL = /\b([a-z]*\d+)(fe|pro|ultra|plus|lite)\b/gi;
 
+// One Tamil letter with the sign that belongs to it.
+const TAMIL_LETTER = /[\u0b85-\u0bb9][\u0bbe-\u0bcd\u0bd7]*/g;
+const TAMIL_ENDING = /(?<=[\u0b85-\u0bb9].*)(?:[யவ](?:ில்|ின்|ும்|ுடன்|ிடம்|ால்|ுக்கு|ிலிருந்து)|யை|க்கு)$/;
+const TAMIL_WORD = /^(?:[\u0b85-\u0bb9][\u0bbe-\u0bcd\u0bd7]*)+$/;
+
 function stem(word) {
   if (Object.hasOwn(FOLD, word)) return FOLD[word];
+  // Tamil endings change the last letters: கோவை, கோவையில்; பெட்ரோல், பெட்ரோலுக்கு.
+  if (TAMIL_WORD.test(word)) return (word.replace(TAMIL_ENDING, '') || word).match(TAMIL_LETTER).slice(0, 4).join('').replace(/[\u0bbe-\u0bcd\u0bd7]+$/, '');
   if (!/^[a-z]{5,}$/.test(word)) return word;
   if (word.endsWith('ies')) return `${word.slice(0, -3)}y`;
   if (/(?:ss|us|is)$/.test(word)) return word;
@@ -89,6 +96,9 @@ const GENERIC = new Set(['play', 'player', 'team', 'seri', 'series', 'match', 'p
   'movie', 'price', 'share', 'state', 'govt', 'government', 'court', 'police', 'man', 'woman', 'fan', 'off', 'near', 'co', 'help', 'gaming', 'cloud',
   // When something happens is not what happens.
   'january', 'february', 'march', 'april', 'june', 'july', 'august', 'september', 'october', 'november', 'december', 'month', 'coming', 'upcoming', 'expect', 'debut',
+  // The same in Tamil: minister, leader, price, today, match, film, government, always, must, new.
+  'முதல்வர்', 'முதலமைச்சர்', 'முதல்', 'அமைச்சர்', 'பிரதமர்', 'தலைவர்', 'விலை', 'இன்று', 'இன்றைய', 'நாள்', 'நினைவு', 'தினம்', 'போட்டி', 'தொடர்', 'அணி', 'படம்', 'படத்தில்', 'திரைப்படம்',
+  'நடிகர்', 'நடிகை', 'அரசு', 'போலீசார்', 'கைது', 'பலி', 'என்றும்', 'வேண்டும்', 'புதிய', 'புகழ்', 'தமிழக', 'தமிழ்நாடு', 'இந்தியா', 'இந்திய', 'என்ன', 'மக்கள்', 'விஜய்',
   ...Array.from({ length: 12 }, (_, index) => String(2020 + index))].map(stem));
 
 const OPPOSITES = [

@@ -5,7 +5,8 @@ Settings > General > **Language / மொழி** switches between English and Ta
 | In Tamil | Still in English |
 | --- | --- |
 | Menu, page headers, Home, Up Ahead, Planner, Following, Weather, Hub, Settings, More, Refresh | Insight, Newspaper, both Market pages, the data health pages and the data audit windows |
-| Dates and times ("Thu 24 Dec"), the main cities, weather words | News headlines and summaries, names of people, teams and publishers |
+| Dates and times ("Thu 24 Dec"), the main cities, weather words | Headlines of English publishers, names of people, teams and publishers |
+| **Tamil news** from Tamil publishers, first on Home and in the Hub | The Timeline and Newspaper layouts of Home |
 
 ## How it works
 
@@ -35,9 +36,21 @@ When an English text in the app changes, its Tamil stops matching and the Englis
 - "On This Day" must stay in English. Its switch finds that box by its heading.
 - To add a page, take it out of `NOT_YET` in `pageTranslator.js` once its words are in.
 
+## Tamil news
+
+Headlines, short summaries and pictures come from the publishers' own RSS feeds, and each one links to the publisher. Nothing is translated.
+
+- `config/tamil_sources.json` lists the feeds. A story's place (Tamil Nadu, India, World, Gulf, Cinema, Sports, Business) comes from the folder in its web address, listed in `pathGroups`. A story in any other folder is left out, and `skipPaths` leaves out horoscopes, crime desks and videos. Folders with an empty value go by the words in `wording`.
+- `scripts/fetch_hub_categories.py --config config/tamil_sources.json` collects them, and the retention scripts with `config/tamil_retention_policy.json` write `public/newsdata/tamil_retained_latest.json`. The "Buzz Rolling Retention" job does this every three hours. When it fails, the last good file stays.
+- The app downloads that file only for people who read the app in Tamil or switched **Tamil news** on under Customise Hub. The same switch turns it off, on Home too.
+- Headlines about violent crime are ranked lower, not removed (`TAMIL_HARSH_WORDS` in `src/config/hubCategories.js`).
+
+A publisher whose site refuses the collector is left out. Do not disguise the collector to get around that. Oneindia Tamil refuses it, and News18 Tamil, Zee Tamil and Dinakaran refused when tried in December 2026.
+
 ## Check
 
 ```bash
-npx vitest run src/i18n
+npx vitest run src/i18n src/hooks/useTamilNews.cert.test.jsx src/services/hub
+python -m unittest discover -s scripts -p 'test_hub_categories.py'
 npm run build && TAMIL_DIST=dist node scripts/test_tamil_browser.mjs
 ```
