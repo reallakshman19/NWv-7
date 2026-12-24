@@ -23,7 +23,7 @@ import { FLEXI, makePdf, PAYER, statementPages } from '../market-b/test/statemen
 const option = name => { const at = process.argv.indexOf('--' + name); return at > 0 ? process.argv[at + 1] : null; };
 const SHOTS = option('shots'), ONLY = option('only'), SERVE = process.argv.includes('--serve');
 const TOKEN = 'made-up-token-for-the-browser-check-0001', SITE = fileURLToPath(new URL('../market-b/dist', import.meta.url));
-const VIEWS = ['tab=desk', 'tab=desk&item=trading', 'tab=desk&item=expiry-day', 'tab=desk&item=weekend', 'tab=desk&item=long-term', 'tab=day&sub=live', 'tab=day&sub=options', 'tab=day&sub=scanners', 'tab=day&sub=futures', 'tab=invest&sub=stock', 'tab=invest&sub=screener', 'tab=invest&sub=compare', 'tab=invest&sub=value', 'tab=funds&sub=all', 'tab=funds&sub=fund', 'tab=funds&sub=compare', 'tab=funds&sub=sip', 'tab=currency&sub=board', 'tab=currency&sub=converter', 'tab=currency&sub=economy', 'tab=portfolio&sub=holdings', 'tab=portfolio&sub=trades', 'tab=portfolio&sub=returns', 'tab=portfolio&sub=tax', 'tab=portfolio&sub=plan', 'tab=news&sub=feed', 'tab=news&sub=ipo', 'tab=news&sub=ipo&item=sample-d', 'tab=news&sub=results', 'tab=news&sub=events', 'tab=news&sub=flows', 'tab=alerts&sub=rules', 'tab=alerts&sub=history', 'tab=alerts&sub=channels', 'tab=data&sub=sources', 'tab=data&sub=jobs', 'tab=data&sub=gaps', 'tab=data&sub=export', 'tab=data&sub=backup', 'tab=data&sub=settings'];
+const VIEWS = ['tab=desk', 'tab=desk&item=trading', 'tab=desk&item=expiry-day', 'tab=desk&item=weekend', 'tab=desk&item=long-term', 'tab=day&sub=live', 'tab=day&sub=options', 'tab=day&sub=scanners', 'tab=day&sub=futures', 'tab=invest&sub=stock', 'tab=invest&sub=screener', 'tab=invest&sub=compare', 'tab=invest&sub=value', 'tab=funds&sub=all', 'tab=funds&sub=fund', 'tab=funds&sub=compare', 'tab=funds&sub=sip', 'tab=currency&sub=board', 'tab=currency&sub=converter', 'tab=currency&sub=economy', 'tab=portfolio&sub=holdings', 'tab=portfolio&sub=trades', 'tab=portfolio&sub=returns', 'tab=portfolio&sub=tax', 'tab=portfolio&sub=plan', 'tab=news&sub=feed', 'tab=news&sub=ipo', 'tab=news&sub=ipo&item=sample-d', 'tab=news&sub=results', 'tab=news&sub=events', 'tab=news&sub=flows', 'tab=alerts&sub=rules', 'tab=alerts&sub=history', 'tab=alerts&sub=channels', 'tab=data&sub=sources', 'tab=data&sub=jobs', 'tab=data&sub=gaps', 'tab=data&sub=export', 'tab=data&sub=shared', 'tab=data&sub=backup', 'tab=data&sub=settings'];
 const SIZES = [['small', 1280, 800], ['usual', 1440, 900], ['wide', 1920, 1080]];
 const BROKEN = /undefined|\bNaN\b|\[object|Invalid Date|\bnull\b|Infinity/;
 const failures = [], notes = [];
@@ -76,7 +76,17 @@ async function windowOn(browser, run, { width = 1440, height = 900 } = {}) {
   const go = async address => { await page.goto(`${run.base}/#/market-b?${address}`); await page.waitForTimeout(150); };
   return { context, page, trouble, outside, go };
 }
-const settled = async page => { await until(async () => !/\b(Getting|Opening) (?!range)/.test(await page.locator('.mb').innerText()), 'the page to fill: ' + (await page.locator('.mb').innerText()).match(/\b(Getting|Opening) (?!range)[^\n]*/)?.[0]); await page.waitForTimeout(250); };
+/** Filled, with nothing still being fetched. Eight seconds at the same words is stuck. "Getting the past of 16 funds" counts down and may take longer. */
+async function settled(page) {
+  const waiting = async () => (await page.locator('.mb').innerText()).match(/\b(Getting|Opening) (?!range)[^\n]*/)?.[0], most = Date.now() + 60_000;
+  for (let at = await waiting(), since = Date.now(); at;) {
+    if (Date.now() - since > 8_000) throw new Error('the page stayed at: ' + at);
+    if (Date.now() > most) throw new Error('not filled after a minute: ' + at);
+    await new Promise(resolve => setTimeout(resolve, 60));
+    const next = await waiting(); if (next !== at) { at = next; since = Date.now(); }
+  }
+  await page.waitForTimeout(250);
+}
 const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true }); } };
 
 async function views(browser, run) {
@@ -242,7 +252,7 @@ async function own(browser, run) {
   });
   await step('a screen gets a score of my own, and stays apart from the scans', async () => {
     await go('tab=invest&sub=screener'); await settled(page); await button('Steady growth', false).click(); await button('Columns and my score').click(); await page.getByLabel('Formula').fill('round(ROCE + PROFIT_3Y)'); await dialog.getByLabel('Name', { exact: true }).fill('Mine'); await button('Add the column').click(); await button('Close').click();
-    await button('Keep my own copy').click(); await until(() => app.store.docs('scan').some(scan => scan.screen && scan.labels['round(ROCE + PROFIT_3Y)'] === 'Mine'), 'the screen'); await settled(page); assert.match(await page.locator('.mb-table thead').innerText(), /Mine/); await shot(page, 'own-screen');
+    await button('Keep my own copy').click(); await until(() => app.store.docs('scan').some(scan => scan.screen && scan.labels['round(ROCE + PROFIT_3Y)'] === 'Mine'), 'the screen'); await until(async () => /Mine/.test(await page.locator('.mb-table thead').innerText()), 'my own score in the table'); await settled(page); await shot(page, 'own-screen');
     await go('tab=day&sub=scanners'); await settled(page); assert.ok(!/Steady growth/.test(await words())); 
   });
   await step('funds are narrowed, opened, compared and planned for', async () => {
@@ -286,6 +296,12 @@ async function own(browser, run) {
     const [saved] = await Promise.all([page.waitForEvent('download'), button('Save it').click()]), file = await saved.path(), text = fs.readFileSync(file, 'utf8'); assert.ok(!text.includes(TOKEN)); assert.ok(!/"kind":\s*"holding"|"account"/.test(text)); app.store.dropDoc('settings', 'keys');
     await page.getByLabel('Load one').setInputFiles({ name: 'setup.json', mimeType: 'application/json', buffer: Buffer.from(text) }); await until(() => app.store.doc('settings', 'keys')?.own[0]?.key === 'g', 'the key to come back'); await page.getByLabel('Load one').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') }); await until(async () => /not a set-up file/.test(await words()), 'the refusal'); trouble.splice(0, trouble.length, ...trouble.filter(line => !/400 .*\/setup$/.test(line)));
   });
+  await step('a shared list becomes my copy, and my own lists become text to share', async () => {
+    await go('tab=data&sub=shared'); await settled(page); const row = name => page.locator('tr', { hasText: name }); await until(() => row('Large companies').count(), 'the shared lists'); assert.match(await row('Large companies').innerText(), /RELIANCE, INFY\. Not known here: NOTLISTED/); await shot(page, 'own-shared');
+    assert.ok(await row('Broken').getByRole('button').isDisabled()); await row('Large companies').getByRole('button', { name: 'Add a copy' }).click(); await until(async () => /You have it/.test(await row('Large companies').innerText()), 'the copy'); assert.ok(app.store.docs('list').some(list => list.name === 'Large companies' && list.keys.length === 2)); assert.ok(app.store.doc('list', 'my-list'), 'my own list stays');
+    await row('Two charts').getByRole('button', { name: 'Add a copy' }).click(); await until(() => app.store.docs('layout').some(layout => layout.name === 'Two charts'), 'the layout');
+    await page.getByLabel('Large companies', { exact: true }).check(); await button('Show the text').click(); await until(async () => /\[Stocks: Large companies\]\nRELIANCE, INFY/.test(await page.getByLabel('Text to share').inputValue()), 'the text'); await shot(page, 'own-share-text');
+  });
   await step('a disk that runs full is said at the top, and the old file can be brought in from the backup page', async () => {
     let room = { free: 80 * 1024 * 1024, full: false }; await page.route('**/api/mb/v1/state', async route => { const reply = await route.fetch(), json = await reply.json(); return route.fulfill({ response: reply, json: { ...json, room } }); });
     await go('tab=data&sub=backup'); await page.reload(); await until(async () => /Only 80 MB left on the disk/.test(await words()), 'the warning'); room = { free: 0, full: true }; await page.reload(); await until(async () => /The disk is full, so nothing new is kept/.test(await words()), 'the notice'); await shot(page, 'own-full-disk'); await page.unroute('**/api/mb/v1/state');
@@ -307,8 +323,8 @@ async function own(browser, run) {
   await context.close();
 }
 /** A first start, before there is a token: prices come from NSE's feed, a few minutes late. */
-async function bare(browser) {
-  const run = await program({ token: false }), { context, page, trouble, go } = await windowOn(browser, run), mb = page.locator('.mb');
+async function bare(browser, run) {
+  const { context, page, trouble, go } = await windowOn(browser, run), mb = page.locator('.mb');
   await check('without a token the page has prices, says how late they are, and doesn\'t nag', async () => {
     await settled(page); assert.match(await page.locator('.mb-state').innerText(), /^NSE open until 15:30 IST\. Prices are a few minutes late/); await until(async () => /BANKNIFTY\s+[\d,.]+/.test(await mb.innerText()), 'prices'); await shot(page, 'bare-desk');
     for (const view of VIEWS) { await go(view); await until(async () => !/\bGetting /.test(await mb.innerText()), view); assert.ok(!BROKEN.test(await mb.innerText()), view); await shot(page, 'bare-' + view.replace(/\w+=/g, '').replace(/&/g, '-')); }
@@ -327,12 +343,13 @@ const browser = SERVE ? null : await chromium.launch({ ...(process.env.MARKET_BR
 const run = await program();
 if (!ONLY || ONLY === 'views' || SERVE) fillPortfolio(run.app);
 if (SERVE) { console.log(run.link()); await new Promise(() => {}); }
-// The first and the last run on their own programs, so all four can go at once.
+// Each has its own program, so all four can go at once. All programs are ready before the first window opens.
+const [used, mine, plain] = await Promise.all([['use'], ['own'], ['bare', { token: false }]].map(([name, how]) => (!ONLY || ONLY === name ? program(how) : null)));
 await Promise.all([
   !ONLY || ONLY === 'views' ? views(browser, run) : null,
-  !ONLY || ONLY === 'use' ? program().then(async own => { await use(browser, own); await own.stop(); }) : null,
-  !ONLY || ONLY === 'own' ? program().then(async mine => { await own(browser, mine); await mine.stop(); }) : null,
-  !ONLY || ONLY === 'bare' ? bare(browser) : null,
+  used ? use(browser, used).then(used.stop) : null,
+  mine ? own(browser, mine).then(mine.stop) : null,
+  plain ? bare(browser, plain) : null,
 ]);
 await run.stop();
 await browser.close();

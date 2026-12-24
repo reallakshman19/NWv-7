@@ -61,12 +61,12 @@ export function createFundBook({ store, clock, funds, live, log = () => {} }) {
     if (working || !queue.length) return;
     working = true;
     (async () => {
-      let done = 0, failures = 0;
-      while (queue.length && failures < 5) {
+      let failures = 0;
+      for (let turn = 1; queue.length && failures < 5; turn += 1) {
         const batch = queue.splice(0, 4), before = failures;
-        await Promise.all(batch.map(code => funds.history(code, { background: true }).then(() => { done += 1; }, error => { failed.set(code, clock.now()); if (error.status !== 404) failures += 1; })));
+        await Promise.all(batch.map(code => funds.history(code, { background: true }).catch(error => { failed.set(code, clock.now()); if (error.status !== 404) failures += 1; })));
         if (failures === before) failures = 0;
-        if (done % 8 === 0 || !queue.length) live.tell('funds', { left: queue.length });
+        if (turn % 2 === 0 || !queue.length) live.tell('funds', { left: queue.length });
       }
       if (failures >= 5) { queue = []; log('Fund histories paused: MFapi did not answer'); live.tell('funds', { left: 0 }); }
     })().catch(error => log('Fund histories stopped: ' + error.message)).finally(() => { working = false; });

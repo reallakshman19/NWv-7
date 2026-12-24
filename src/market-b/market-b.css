@@ -116,6 +116,7 @@
 .ms.mb :is(.mb-panel-body, .mb-area-list, .mb-chart) .mb-tools { gap: 6px; } .ms.mb :is(.mb-panel-body, .mb-area-list, .mb-chart) .mb-tools :is(button, select) { padding-inline: 8px; }
 .mb-line[data-tall] > div { height: 340px; } .mb i[data-dash] { height: 3px; margin-bottom: 3px; }
 .mb-own { display: inline-grid; grid-template-columns: 40px 90px auto auto; align-items: center; gap: 8px; } .mb-own .mb-range { margin: 0; } .mb-own small { color: var(--text-secondary); }
+.mb-wrap { display: block; max-width: 70ch; white-space: normal; text-align: left; } .mb textarea.mb-share { margin-top: 10px; font: 12px/1.5 ui-monospace, Consolas, monospace; }
 .mb-short { max-height: 420px; overflow: auto; } .ms.mb .mb-short-input { width: 90px; }
 .mb-case textarea { margin-bottom: 8px; } .mb-form.mb-form-wide :is(label:not(.ms-switch), .mb-row) { grid-template-columns: 280px minmax(240px, auto); }
 .mb-thirds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; } .mb-trend { display: block; width: 90px; margin-left: auto; }

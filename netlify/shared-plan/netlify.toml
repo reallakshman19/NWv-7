@@ -1,0 +1,13 @@
+# A Netlify project that only keeps shared Planner plans. It is optional and
+# nothing uses it until VITE_SHARED_PLAN_URL is set. In Netlify set
+# "Base directory" to netlify/shared-plan.
+# Steps: docs/operations/SHARED_PLAN_NETLIFY.md
+[build]
+  command = "echo 'Nothing to build'"
+  publish = "public"
+  functions = "functions"
+  # Exit code 0 skips the deploy, so news data commits do not use the plan's allowance.
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet \"$CACHED_COMMIT_REF\" \"$COMMIT_REF\" -- ."
+
+[build.environment]
+  NODE_VERSION = "22"

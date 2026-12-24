@@ -182,6 +182,18 @@ KEY   [Button]   *Selected*   (o) on   ( ) off   ~~~ trend line   > opens more  
                                                                        +------------------------------+
 ```
 
+**A5b. Shared lists.** Under Stocks > My list and under Funds > My funds, only when the owner shares something. Everything in a list is named before it is added, and nothing already there changes.
+
+```text
++-------------------------------------------------------------------+  +------------------------------+
+| SHARED LISTS                                                      |  | SHARED LISTS                 |
+| Picked by the person who runs this site. Not advice.              |  | Picked by the person who ... |
+| Large companies                                [Add 2 to mine]    |  | Large companies              |
+| Reliance Industries, Infosys, HDFC Bank                           |  | Reliance Industries, Infosys |
+| Banks                                          All in your list   |  | [Add 2 to mine]              |
++-------------------------------------------------------------------+  +------------------------------+
+```
+
 **A6. Stocks > Research.** The address keeps the symbol, so a page can be bookmarked. On a phone one score box shows at a time.
 
 ```text
@@ -387,7 +399,7 @@ KEY   [Button]   *Selected*   (o) on   ( ) off   ~~~ trend line   > opens more  
                                                                        +------------------------------+
 ```
 
-**A16. News > Calendar.** 2027 holidays appear once I can add NSE's own list.
+**A16. News > Calendar.** The holidays are NSE's own list for 2026 and 2027. From 2028 on, the page says when a year is missing.
 
 ```text
 +-------------------------------------------------------------------+  +------------------------------+
@@ -395,7 +407,7 @@ KEY   [Button]   *Selected*   (o) on   ( ) off   ~~~ trend line   > opens more  
 +-------------------------------------------------------------------+  +------------------------------+
 | MARKET DAYS                                                       |  | Fri 25 Dec  NSE closed       |
 | Fri 25 Dec  NSE closed, Christmas   Tue 29 Dec  monthly expiry    |  | Tue 29 Dec  monthly expiry   |
-| 2027 holidays: not in the app yet                                 |  +------------------------------+
+| Tue 26 Jan  NSE closed, Republic Day                              |  +------------------------------+
 +----------------------------------+--------------------------------+  | W: RESULTS THIS WEEK         |
 | W: RESULTS THIS WEEK             | W: ECONOMIC EVENTS, India, US  |  |  Tue 22  Company E           |
 |    Tue 22   Company E            |  23 Dec  US GDP, final         |  |  Wed 23  Company F, G        |
@@ -770,4 +782,5 @@ The same key applies, and all figures are samples. The app's own menu is not dra
 | Alerts > Channels | Pop-up and sound on this PC. Email or phone only if you ask for it later | Test |
 | Data > Jobs, Gaps | Last and next run of each job, missing days or minutes by symbol | Run now, fill now |
 | Data > Export, Backup | Tables to CSV or JSON, nightly copies, old Market file | Export, schedule, restore, import |
+| Data > Shared | Lists, scans and layouts from the shared file, each with what is inside | Add a copy, choose your own and copy the text for the file |
 | Data > Settings | Token status, source order, refresh speed, how long to keep data, theme, spacing, keys | Change any of them |

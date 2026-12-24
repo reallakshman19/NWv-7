@@ -6,7 +6,7 @@ const isWebLink = value => { try { return ['https:', 'http:'].includes(new URL(v
 
 // Add your own item, or edit your own details on any saved item. The title and
 // link of an Up Ahead item belong to its source and are shown, not edited.
-export default function PlannerItemForm({ item, date, onSave, onClose }) {
+export default function PlannerItemForm({ item, date, onSave, onClose, heading = item ? 'Edit item' : 'Add to your plan', saveLabel = item ? 'Save changes' : 'Add item', hint }) {
   const id = useId();
   const raw = item?.raw || {};
   const own = !item || raw.type === 'manual';
@@ -28,7 +28,8 @@ export default function PlannerItemForm({ item, date, onSave, onClose }) {
     if (result?.ok) onClose(); else setError(result?.error || 'This could not be saved.');
   };
   return (
-    <PlannerSheet title={item ? 'Edit item' : 'Add to your plan'} onClose={onClose}>
+    <PlannerSheet title={heading} onClose={onClose}>
+      {hint && <p className="nw-hint">{hint}</p>}
       <form className="nw-form" onSubmit={submit} noValidate>
         {own ? <label htmlFor={`${id}-title`}>Title
           <input id={`${id}-title`} value={values.title} onChange={set('title')} maxLength={200} required /></label>
@@ -48,7 +49,7 @@ export default function PlannerItemForm({ item, date, onSave, onClose }) {
           <input id={`${id}-link`} type="url" inputMode="url" value={values.link} onChange={set('link')} maxLength={2000} placeholder="https://" /></label>}
         {error && <p className="nw-form__error" role="alert">{error}</p>}
         <div className="nw-sheet__actions">
-          <button type="submit" className="nw-btn nw-btn--primary">{item ? 'Save changes' : 'Add item'}</button>
+          <button type="submit" className="nw-btn nw-btn--primary">{saveLabel}</button>
           <button type="button" className="nw-btn" onClick={onClose}>Cancel</button>
         </div>
       </form>

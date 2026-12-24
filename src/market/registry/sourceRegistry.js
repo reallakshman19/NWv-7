@@ -1,3 +1,5 @@
+import { PUBLIC_STORE } from '../../config/publicStore.js';
+
 /**
  * Registry describes permitted UI workflows, NOT legal authorization for
  * acquiring/re-publishing native NSE/BSE prices.
@@ -97,6 +99,8 @@ export const MARKET_SOURCES = Object.freeze({
     ['LINK','BROWSER_FETCH'],'https://www.thehindubusinessline.com/rssfeeds/','Feed for personal, non-commercial reading; headline, time and link only'),
   'news-rbi':entry('news-rbi','Reserve Bank of India','DIRECT_ON_DEMAND','BROWSER_DIRECT_CONDITIONAL',
     ['LINK','BROWSER_FETCH'],'https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx','Press release titles, reproduced with the RBI named as source'),
+  'shared-lists':entry('shared-lists','Shared lists','LICENSED_OPEN_DATA','BROWSER_DIRECT_CONDITIONAL',
+    ['LINK','BROWSER_FETCH'],'https://github.com/' + PUBLIC_STORE,'Names of stocks and funds the owner shares in a public text file; no prices'),
   'trendlyne-widgets':entry('trendlyne-widgets','Trendlyne','PROVIDER_EMBED','DISPLAY_PROVIDER_ONLY',
     ['LINK','EMBED'],'https://trendlyne.com/web-widget/showcase','Free widgets Trendlyne offers for other sites; shown whole, never read'),
   'tradingview-market-info':entry('tradingview-market-info','TradingView','PROVIDER_EMBED','DISPLAY_PROVIDER_ONLY',
@@ -148,6 +152,7 @@ export const MARKET_SOURCE_HOSTS = Object.freeze({
   'coinbase':Object.freeze(['www.coinbase.com','api.coinbase.com']),
   'bis':Object.freeze(['data.bis.org','stats.bis.org']),
   'captnemo-nav':Object.freeze(['mf.captnemo.in']),
+  'shared-lists':Object.freeze(['raw.githubusercontent.com','github.com']),
   'news-pulse':Object.freeze(['pulse.zerodha.com','www.feedrapp.info','api.rss2json.com']),
   'news-mint':Object.freeze(['www.livemint.com','www.feedrapp.info','api.rss2json.com']),
   'news-line':Object.freeze(['www.thehindubusinessline.com','www.feedrapp.info','api.rss2json.com']),

@@ -19,6 +19,9 @@ on:
       - 'scripts/pages_release_inputs.mjs'
       - 'scripts/test_pages_release_inputs.mjs'
       - 'scripts/test_netlify_release.mjs'
+      - 'scripts/public_store.mjs'
+      - 'scripts/publish_family_site.mjs'
+      - 'scripts/pack_market_desktop.mjs'
   push:
     branches: [main]
   workflow_dispatch:
@@ -100,6 +103,8 @@ jobs:
       VITE_SECTIONS_LIVE_BUDGET_MS: ${{ vars.VITE_SECTIONS_LIVE_BUDGET_MS }}
       # Optional own topic search, docs/operations/TOPIC_SEARCH_NETLIFY.md. Without it, topics are searched only on request.
       VITE_TOPIC_SEARCH_URL: ${{ vars.VITE_TOPIC_SEARCH_URL }}
+      # Optional shared Planner plan, docs/operations/SHARED_PLAN_NETLIFY.md. Off, and left out of the build, while this is not set.
+      VITE_SHARED_PLAN_URL: ${{ vars.VITE_SHARED_PLAN_URL }}
     outputs:
       entry: ${{ steps.release.outputs.entry }}
       sha256: ${{ steps.release.outputs.sha256 }}
@@ -188,3 +193,47 @@ jobs:
         run: |
           node scripts/verify_pages_release.mjs served "$PAGES_URL" "$ENTRY_PATH" "$ENTRY_SHA256"
           node scripts/pages_data_release.mjs verify "$PAGES_URL" "$DATA_INPUT"
+
+  # The same build for family and friends, in a public repository that names neither this project nor its owner.
+  # See docs/operations/FAMILY_SITE.md. It neither holds up nor fails the site above.
+  family:
+    name: Publish the family site
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.build.outputs.publish == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.build.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: built
+      - name: See whether Market(Desktop) has a new version to download
+        id: desktop
+        run: |
+          mkdir site && tar -xf built/artifact.tar -C site
+          node scripts/pack_market_desktop.mjs needed | tee -a "$GITHUB_OUTPUT"
+      - name: Make the download
+        if: steps.desktop.outputs.needed == 'true'
+        # New data still goes out when only the download has a problem.
+        continue-on-error: ${{ github.event_name != 'push' }}
+        env:
+          COMMIT_REF: ${{ needs.build.outputs.revision }}
+        run: |
+          npm ci --no-audit --no-fund
+          env -u GITHUB_SHA -u COMMIT_REF npm run market:b:build
+          node scripts/pack_market_desktop.mjs desktop
+      - name: Search it for private names, then publish it
+        env:
+          TOPIC_STORE_TOKEN: ${{ secrets.TOPIC_STORE_TOKEN }}
+          COMMIT_REF: ${{ needs.build.outputs.revision }}
+        run: |
+          if [ -f desktop/market-desktop.json ]; then node scripts/publish_family_site.mjs site desktop; else node scripts/publish_family_site.mjs site; fi

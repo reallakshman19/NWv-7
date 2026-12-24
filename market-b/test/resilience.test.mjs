@@ -122,6 +122,23 @@ test('a backup opens on an empty PC with the same totals', async t => {
   // A damaged copy changes nothing.
   fs.writeFileSync(path.join(fresh.app.paths.backups, 'market-b-2026-12-01.sqlite'), 'not a database'); await assert.rejects(fresh.ask('/restore', { name: 'market-b-2026-12-01.sqlite' })); assert.deepEqual(await totals(fresh), await totals(old));
 });
+/** Something on the port that is busy at first and then answers with this number. */
+async function onPort(t, answer, busy) {
+  const code = `require('node:http').createServer((_, reply) => { reply.statusCode = ${answer}; reply.end('{}'); }).listen(0, '127.0.0.1', function () { require('node:fs').writeSync(1, this.address().port + '\\n'); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${busy}); });`;
+  const child = spawn(process.execPath, ['-e', code], { stdio: ['ignore', 'pipe', 'inherit'] }); t.after(() => child.kill('SIGKILL'));
+  return new Promise(resolve => { child.stdout.once('data', text => resolve(Number(text))); });
+}
+function startOn(t, port, home) {
+  const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', fileURLToPath(new URL('../server/index.mjs', import.meta.url)), '--no-browser'], { env: { ...process.env, MARKET_B_HOME: home, MARKET_B_PORT: String(port) } }); t.after(() => child.kill('SIGKILL'));
+  let text = ''; for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', more => { text += more; });
+  return new Promise(resolve => { child.on('exit', code => resolve({ code, text })); });
+}
+test('a second start waits for a busy program and opens its page, and another program on the port is named as such', async t => {
+  const { home, secrets } = tempFolder(), link = 'http://127.0.0.1/open?key=made-up'; fs.mkdirSync(secrets); fs.writeFileSync(path.join(secrets, 'open-link'), link);
+  const [mine, other] = await Promise.all([onPort(t, 401, 4_000).then(port => startOn(t, port, home)), onPort(t, 200, 0).then(port => startOn(t, port, tempFolder().home))]);
+  assert.equal(mine.code, 0); assert.match(mine.text, /is busy[\s\S]*is already running/); assert.ok(mine.text.includes(link));
+  assert.equal(other.code, 1); assert.match(other.text, /Another program is using port/); assert.ok(!/is busy/.test(other.text));
+});
 test('a crash is written down and ends in a restart, and every start after it opens no second page', () => {
   const start = fs.readFileSync(fileURLToPath(new URL('../server/index.mjs', import.meta.url)), 'utf8'), batch = fs.readFileSync(fileURLToPath(new URL('../../run_market_b.bat', import.meta.url)), 'utf8');
   assert.match(start, /START_AGAIN = 70/); assert.match(start, /uncaughtException/); assert.match(batch, /%errorlevel% equ 70/); assert.match(batch, /--again/);

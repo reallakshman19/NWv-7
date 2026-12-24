@@ -165,6 +165,16 @@
 .nw-import-list { margin: 0; padding: 0; list-style: none; }
 .nw-import-list li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--border-default); font-size: var(--nw-text); }
 .nw-import-list span { flex: 0 0 auto; color: var(--text-secondary); }
+/* Shared plan (optional, see sharedPlanOption.js) */
+.nw-shared-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.nw-shared-header h2 { margin: 0; font-size: var(--nw-title); overflow-wrap: anywhere; }
+.nw-shared-status { display: flex; align-items: center; gap: 4px; min-width: 0; color: var(--text-secondary); font-size: var(--nw-small); }
+.nw-shared-status p { margin: 0; font-size: inherit; }
+.nw-removed-list li { align-items: center; }
+.nw-removed-list span { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.nw-careful { margin-top: 8px; padding: 12px; border: 1px solid var(--nw-danger-text); border-radius: 10px; }
+.nw-careful p { margin: 0; font-size: var(--nw-text); }
+.nw-shared-past summary { min-height: 44px; padding-block: 12px; color: var(--text-secondary); font-weight: 600; cursor: pointer; }
 
 /* The text copy panel sits inside the transfer sheet without a second frame. */
 .nw-sheet .planner-agenda-export { margin: 0; padding: 0; border: 0; background: none; }
@@ -242,14 +252,16 @@
 .nw-groups + .nw-groups { margin-top: 20px; }
 
 /* Planner tabs */
-.nw-tabs { display: grid; grid-template-columns: repeat(4, minmax(max-content, 1fr)); gap: 4px; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; border-bottom: 1px solid var(--border-default); }
+.nw-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: 4px; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; border-bottom: 1px solid var(--border-default); }
 .nw-tabs button {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 48px; padding: 0 2px; border: 0; border-bottom: 3px solid transparent;
   background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--nw-text); font-weight: 600; cursor: pointer;
 }
 .nw-tabs button[aria-selected='true'] { border-bottom-color: var(--nw-accent-text); color: var(--nw-accent-text); }
 .nw-tabs__count { font-size: var(--nw-small); font-weight: 400; }
-.nw-planner--desktop .nw-tabs { grid-template-columns: repeat(4, minmax(110px, max-content)); }
+/* With the optional fifth tab the counts move below the words, so that all fit a narrow phone. */
+.nw-planner:not(.nw-planner--desktop) .nw-tabs:has(> :nth-child(5)) button { flex-direction: column; gap: 0; line-height: 1.25; }
+.nw-planner--desktop .nw-tabs { grid-auto-columns: minmax(110px, max-content); }
 
 .nw-ideas__filters { display: grid; gap: 8px; margin-bottom: 10px; }
 .nw-ideas__filters label { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: var(--nw-text); }

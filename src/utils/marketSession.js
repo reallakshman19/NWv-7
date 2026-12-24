@@ -145,8 +145,8 @@ export function getMarketSessionState({
         withinContinuousHours: false,
     };
 
-    // NSE's 2026 special Muhurat Sunday session has a separately notified
-    // timetable; Sunday alone does not prove the exchange is closed all day.
+    // The special Muhurat session on Diwali has a separately notified
+    // timetable; a Sunday or holiday alone does not prove the exchange is closed all day.
     if (official?.exceptionalSessionDates?.includes(todayKey)) {
         return {
             ...baseState,
@@ -163,7 +163,7 @@ export function getMarketSessionState({
             label: 'Closed (scheduled)',
             tone: 'muted',
             reason: isWeekend ? 'Weekend' : isOfficialHoliday
-                ? 'NSE 2026 capital-market circular holiday' : 'Listed holiday (unverified)',
+                ? `NSE ${parts.year} capital-market circular holiday` : 'Listed holiday (unverified)',
             isOpen: false,
         };
     }
@@ -186,7 +186,7 @@ export function getMarketSessionState({
         label: verifiedHolidayYear ? 'Scheduled NSE Hours' : 'Indicative NSE Hours',
         tone: verifiedHolidayYear ? 'muted' : 'warning',
         reason: verifiedHolidayYear
-            ? 'Within the NSE 2026 regular timetable; live/exceptions not checked'
+            ? `Within the NSE ${parts.year} regular timetable; live/exceptions not checked`
             : 'Within regular timetable; official holiday calendar unverified',
         isOpen: null,
     };

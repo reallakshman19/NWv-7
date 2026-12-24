@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'src/market/**'
+      - 'src/market-s/**'
+      - 'src/App.jsx'
       - 'src/config/settings_market.js'
       - 'src/utils/marketSession.js'
       - 'public/data/**'

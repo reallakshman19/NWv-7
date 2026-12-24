@@ -1,4 +1,7 @@
-/** Before Market_B starts: the right Node, the libraries it needs, and a page built from the files as they are now. */
+/**
+ * Before Market_B starts: the right Node, the libraries it needs, and a page built from the files as they are now.
+ * The downloaded version, made by scripts/pack_market_desktop.mjs, has its page ready and needs only the right Node.
+ */
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -30,7 +33,7 @@ function run(command, what) {
   if (status !== 0) { console.error('That did not work. The lines above say why.'); process.exit(1); }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) && !fs.existsSync(at('market-b', 'packaged.json'))) {
   const libraries = stateOf(ROOT, ['package-lock.json']), librariesFile = at('node_modules', '.market-b-libraries');
   if (read(librariesFile) !== libraries) {
     run('npm ci --include=dev --no-audit --no-fund', 'Getting the libraries. This takes a few minutes the first time.');

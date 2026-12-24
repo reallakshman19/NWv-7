@@ -21,8 +21,10 @@ import { createPast } from './past.mjs';
 import { createPhone } from './phone.mjs';
 import { createPortfolio } from './portfolio.mjs';
 import { createScans } from './scans.mjs';
+import { createShared } from './shared.mjs';
 import { createFunds } from './sources/funds.mjs';
 import { createNse } from './sources/nse.mjs';
+import { createNewer } from './newer.mjs';
 import { createUpstox } from './sources/upstox.mjs';
 import { createWorld } from './sources/world.mjs';
 import { createStore } from './store.mjs';
@@ -60,6 +62,8 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
   const phone = createPhone({ folder: paths.secrets, clock, fetchImpl, wait, log, onChange: () => live.tell('phone', {}) });
   const alerts = createAlerts({ store, clock, live, scans, symbols, mine: portfolio.keys, log, onFire: phone.tell });
   const exports = createExports({ store, clock, scans, portfolio, folder: paths.exports });
+  const shared = createShared({ store, symbols, fetchImpl, health });
+  const newer = createNewer({ store, fetchImpl });
   const options = createOptions({ store, clock, upstox, live, symbols, log });
   const world = makeWorld({ store, clock, health, ...(describe ? { describe } : {}), onChange: showWorld, log });
 
@@ -225,6 +229,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
       { id: 'share-news', label: 'News on your shares', at: ['08:40', '11:00', '13:00', '15:00', '18:00'], days: 'all', ready: hasToken, run: saveShareNews },
       { id: 'rates-past', label: 'Currency rates since 1999', at: ['03:30'], days: 'all', run: () => world.loadLongHistory() },
       { id: 'exports', label: 'Tables to files', get at() { return [exports.settings().at]; }, days: 'trading', ready: () => exports.settings().tables.length > 0, why: 'Nothing chosen. Data > Export', run: () => exports.write() },
+      ...(newer.packaged ? [{ id: 'newer', label: 'Look for a newer version', at: ['08:20'], days: 'all', run: newer.look }] : []),
       { id: 'backup', label: 'Backup and tidy', at: ['23:45'], days: 'all', run: () => { clean(); return backup(); } },
     ],
   });
@@ -258,7 +263,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
   }
 
   const app = {
-    store, clock, health, upstox, nse, live, symbols, history, board, scans, alerts, phone, past, options, funds, fundBook, companies, portfolio, exports, world, jobs, tokens, paths, log,
+    store, clock, health, upstox, nse, live, symbols, history, board, scans, alerts, phone, past, options, funds, fundBook, companies, portfolio, exports, shared, newer, world, jobs, tokens, paths, log,
     keepLists, knowNames, runBoard, backup, clean, fill,
     start() {
       live.start(); world.start(); jobs.start();
@@ -328,7 +333,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
       for (const [key, name] of [[NIFTY, 'NIFTY'], ['NSE_INDEX|Nifty Bank', 'Bank NIFTY']]) for (const expiry of symbols.expiries(key).slice(0, 2)) if (dayText(expiry) <= last) rows.push({ day: dayText(expiry), text: `${name} options expire` });
       for (const row of store.all("SELECT json FROM ipos WHERE status='open'")) { const issue = JSON.parse(row.json); const day = String(issue.bidding_end_date ?? '').slice(0, 10); if (day >= today && day <= last) rows.push({ day, text: `${issue.name ?? issue.symbol} IPO closes` }); }
       for (const event of companies.events(app.ownShares(), dayNumber(today), dayNumber(last))) rows.push({ day: dayText(event.day), text: `${event.symbol} ex-date: ${event.text}` });
-      if (!clock.calendarKnown()) rows.unshift({ day: today, text: `The ${today.slice(0, 4)} holiday list is missing. Add your Upstox token to load it` });
+      if (!clock.calendarKnown()) rows.unshift({ day: today, text: `The ${today.slice(0, 4)} holiday list is missing. Get the newest Market(Desktop), or add an Upstox token to load it` });
       return rows.sort((a, b) => a.day.localeCompare(b.day)).slice(0, 14);
     },
     backups: () => (fs.existsSync(paths.backups) ? fs.readdirSync(paths.backups).filter(name => /^market-b-[\w-]+\.sqlite$/.test(name)).map(name => ({ name, bytes: fs.statSync(path.join(paths.backups, name)).size, t: fs.statSync(path.join(paths.backups, name)).mtimeMs })).sort((a, b) => b.t - a.t) : []),

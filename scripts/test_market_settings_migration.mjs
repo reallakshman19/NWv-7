@@ -37,7 +37,7 @@ test('obsolete layout and cache preference cannot influence quote retention', ()
 test('custom dates survive in sorted order, invalid dates are rejected without changing true dates', () => {
   const dates = ['2026-11-19', '2025-01-26', '2026-11-19', '2027-02-29', '2027-01-26', 'abc'];
   const result = normalizeMarketSettings({ tradingHolidays: dates, tradingHolidayYears:[2026,2027,2027,'2028'] });
-  const expected = [...new Set([...MARKET_TRADING_HOLIDAY_CALENDAR[2026], '2025-01-26', '2026-11-19', '2027-01-26'])].sort();
+  const expected = [...new Set([...MARKET_TRADING_HOLIDAY_CALENDAR[2026], ...MARKET_TRADING_HOLIDAY_CALENDAR[2027], '2025-01-26', '2026-11-19', '2027-01-26'])].sort();
   assert.deepEqual(result.tradingHolidays, expected);
   assert.deepEqual(result.tradingHolidayYears,[2026,2027]);
 });
@@ -54,7 +54,7 @@ test('corrupt values cannot override the documented default booleans', () => {
   assert.equal(next.showIndices,true);
   assert.equal(next.showGlobalIndices,false);
   assert.equal(next.showCurrency,true);
-  assert.deepEqual(next.tradingHolidayYears,[2026]);
+  assert.deepEqual(next.tradingHolidayYears,[2026,2027]);
 });
 test('quote caches use new v4 keys while personal saved items are outside the quote cache', () => {
   assert.equal(MARKET_CACHE_SCHEMA_VERSION,'market-v4');
