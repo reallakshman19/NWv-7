@@ -1,6 +1,7 @@
 /**
  * Notification Utility for handling permissions and triggering alerts
  */
+import { say } from '../i18n/language.js';
 
 export async function requestNotificationPermission() {
     if (!('Notification' in window)) {
@@ -20,7 +21,9 @@ export async function requestNotificationPermission() {
     return false;
 }
 
-export function sendNotification(title, options = {}) {
+export function sendNotification(heading, details = {}) {
+    const title = say(heading);
+    const options = details.body ? { ...details, body: say(details.body) } : details;
     if (Notification.permission === 'granted') {
         // Use Service Worker if available (better for mobile)
         if (navigator.serviceWorker && navigator.serviceWorker.ready) {

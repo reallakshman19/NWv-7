@@ -62,6 +62,7 @@ export const DEFAULT_SETTINGS = {
     homeExecution: 'adaptive',
     customSortTopStories: true,
     theme: 'dark',
+    language: 'en',
     fontSize: 26,
     freshnessLimitHours: 36,
     hideOlderThanHours: DEFAULT_NEWS_SETTINGS.hideOlderThanHours,

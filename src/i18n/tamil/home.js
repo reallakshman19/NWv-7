@@ -1,0 +1,12 @@
+/** The Home page. "On This Day" stays in English: OnThisDayVisibilityController finds that box by its heading. */
+export const HOME = {
+  Breaking: 'முக்கியச் செய்தி', 'Breaking news': 'முக்கியச் செய்திகள்', 'Breaking News': 'முக்கியச் செய்திகள்', '+{n} more': 'மேலும் +{n}',
+  'Daily Digest': 'இன்றைய சுருக்கம்', 'Daily Digest sources': 'சுருக்கத்தின் மூலங்கள்', Digest: 'சுருக்கம்', 'Live digest · current Sections authority': 'நேரடிச் சுருக்கம்', 'Detailed quality audit': 'விரிவான தர ஆய்வு', 'Local feed checked': 'உள்ளூர்ச் செய்திகள் சரிபார்க்கப்பட்டன',
+  'Main tab quality grade: {a}': 'முகப்புப் பக்கத்தின் தரம்: {a}', 'Main tab quality grade: {a}. Open audit details': 'முகப்புப் பக்கத்தின் தரம்: {a}. விவரங்களைத் திற',
+  'Impact score {n1}; {n2} of 5 stars': 'முக்கியத்துவம் {n1}; 5இல் {n2} நட்சத்திரம்', 'Other views (no distinct viewpoints found)': 'பிற கருத்துகள் (வேறு கருத்துகள் இல்லை)', 'Other views ({n})': 'பிற கருத்துகள் ({n})',
+  'Section health: {a} for {b}.': 'பகுதியின் நிலை: {b}.', 'Prioritising {a} local stories · quick-weather': '{a} உள்ளூர்ச் செய்திகளுக்கு முன்னுரிமை', 'Prioritising {a} local stories': '{a} உள்ளூர்ச் செய்திகளுக்கு முன்னுரிமை',
+  'Jump to news section': 'செய்திப் பகுதிக்குச் செல்', 'Muscat / Local': 'மஸ்கட் / உள்ளூர்', 'Chennai / India': 'சென்னை / இந்தியா', 'Live · Auto-selected': 'நேரடி · தானாகத் தேர்ந்தது', '#{n} Sources': '{n} மூலங்கள்', '{n} Sources': '{n} மூலங்கள்',
+  'Travel local stories': 'உள்ளூர்ச் செய்திகள்', 'Local stories': 'உள்ளூர்ச் செய்திகள்',
+  'Opening classic…': 'முகப்பு திறக்கிறது…', 'Opening timeline…': 'காலவரிசை திறக்கிறது…', 'Opening newspaper…': 'நாளிதழ் திறக்கிறது…', 'Main is loading…': 'முகப்பு திறக்கிறது…', 'Loading Updates...': 'செய்திகள் வருகின்றன…', 'Trending now: {a}': 'இப்போது பேசப்படுபவை: {a}', 'Travel local': 'பயண இடச் செய்திகள்', 'Story info': 'செய்தி விவரம்', '{a} score {n} of 1; {n1} of 5 stars': '{a}: மதிப்பெண் {n}; 5இல் {n1} நட்சத்திரம்', 'Tap to fold/unfold. Health: {a}': 'விரிக்க அல்லது மடிக்க அழுத்தவும்',
+  'Section health: {a} for {b}. Reasons: {c}': 'பகுதியின் நிலை: {b}', 'Sources ({n} independent linked source[s])': 'மூலங்கள் ({n})', Warning: 'எச்சரிக்கை'
+};

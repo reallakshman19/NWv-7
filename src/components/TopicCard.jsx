@@ -1,3 +1,4 @@
+import { say } from '../i18n/language.js';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import './TopicCard.css';
@@ -72,7 +73,7 @@ export function TopicCard({
                 className="topic-card__remove"
                 onClick={(event) => {
                     event.stopPropagation();
-                    if (window.confirm(`Stop following "${topic.name}"?`)) {
+                    if (window.confirm(say(`Stop following "${topic.name}"?`))) {
                         onRemove(topic.id);
                     }
                 }}

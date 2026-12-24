@@ -3448,3 +3448,6 @@ body { background-color: #0A0D11; }
   font-size: 0.68rem !important;
   font-family: 'JetBrains Mono', monospace !important;
 }
+
+/* Tamil: letters of one word must not be pulled apart or squeezed, and signs above and below need room. */
+html[lang='ta'] body * { letter-spacing: normal; }
