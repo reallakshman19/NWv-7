@@ -4,6 +4,7 @@ import {civicPlannerItem} from './civicService.js';
 import {civicStatus} from './civicProjection.js';
 import PlanButton from '../../components/planner/PlanButton.jsx';
 import PlannableCard,{PlanMenuButton} from '../../components/planner/PlannableCard.jsx';
+import {useShowMore} from '../../components/up-ahead/ShowMore.jsx';
 import UpAheadRelatedListings from '../../components/up-ahead/UpAheadRelatedListings.jsx';
 import './CivicPanel.css';
 const LABELS={road:'Traffic',power:'Electricity',water:'Water',transport:'Transport',weather:'Weather',education:'Education',health:'Public health',safety:'Public safety',municipal:'Public services'};
@@ -50,13 +51,14 @@ export function NoticeCard({row,now,onAddToPlan}){
   <div className="civic-v2-footer"><span className="ua-source-context">{row.source||'Public notice'}</span>{native&&row.sources?.length>1&&<details className="ua-source-context"><summary>{row.sources.length} reports</summary>{row.sources.map((source,i)=>{let url;try{const u=new URL(source.url);if(['https:','http:'].includes(u.protocol)&&!u.username&&!u.password)url=u.href;}catch{/* Ignore malformed optional links. */}return url&&<div key={i}><a href={url} target="_blank" rel="noopener noreferrer">{source.source||'Report'}</a></div>;})}</details>}{href&&<a href={href} target="_blank" rel="noopener noreferrer" className="ua-source-link">Details ↗</a>}{planItem&&<><PlanButton item={planItem} onAddToPlan={onAddToPlan}/><PlanMenuButton item={planItem}/></>}</div>
  </article></PlannableCard>;
 }
-export function CivicPanel({items,filtered=false,state,channel,onAddToPlan,emptyMessage}){
+export function CivicPanel({items,filtered=false,state,channel,onAddToPlan,emptyMessage,pageSize,alwaysShown=0}){
+ const {list,shown,buttons}=useShowMore(items.length,pageSize,{atLeast:alwaysShown});
  const coverage=state.coverage||[];
  const empty=filtered?emptyMessage:state.loading?'Loading city notices…':coverage.length&&coverage.every(c=>!c.recent)?'Current notices could not be confirmed from the city sources.':coverage.some(c=>c.recent)?'No current notices found in the sources checked.':emptyMessage||'No current notices found. This does not mean all services are unaffected.';
  return <section className="civic-v2-panel" aria-label={channel==='alerts'?'City alerts':'Civic notices'}>
   <div className="civic-v2-toolbar"><span>{items.length} notices</span><button className="nw-btn nw-btn--compact" type="button" onClick={state.refresh}>{state.loading?'Refreshing…':'Refresh notices'}</button></div>
   {coverage.length>0&&<Coverage cities={coverage}/>}
   {state.errors.length>0&&<p className="ua-source-context" role="status">Some updates are unavailable. Showing available notices.</p>}
-  {items.length?<div className="civic-v2-grid">{items.map((row,i)=><NoticeCard key={row.id||row.link||i} row={row} now={state.now} onAddToPlan={onAddToPlan}/>)}</div>:<div className="modern-card empty-state"><p>{empty}</p></div>}
+  {items.length?<><div ref={list} className="civic-v2-grid">{items.slice(0,shown).map((row,i)=><NoticeCard key={row.id||row.link||i} row={row} now={state.now} onAddToPlan={onAddToPlan}/>)}</div>{buttons}</>:<div className="modern-card empty-state"><p>{empty}</p></div>}
  </section>;
 }
