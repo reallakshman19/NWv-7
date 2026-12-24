@@ -4,7 +4,7 @@ GitHub Pages cannot run code, so a scheduled job searches Google News for
 Following. It reads a list of topics from a separate public repository, saves
 what it finds there, and the app reads the result.
 
-That repository is named once, in `src/services/topicStore.js`. It holds two files:
+That repository is named once, in `src/config/publicStore.js`. It also holds the [site for family and friends](FAMILY_SITE.md). The search uses two files there:
 
 | File | Written by | Contents |
 | --- | --- | --- |

@@ -1,6 +1,7 @@
 /**
  * Market_B on a real Windows PC, started the way the owner starts it: run_market_b.bat, in a fresh copy of this repository.
  * It gets the libraries, builds the page, opens, survives a second start, a crash and a power cut, and keeps what was written.
+ * With --folder <folder> it does the same with the extracted download, which has its libraries and page ready.
  * Only for a machine nobody uses, because it writes to %LOCALAPPDATA%\Market_B. Elsewhere, --start <command> tries this file itself.
  */
 import assert from 'node:assert/strict';
@@ -12,7 +13,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { homeFolder, paths } from '../market-b/server/config.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), BASE = 'http://127.0.0.1:4310', API = BASE + '/api/mb/v1', WINDOWS = process.platform === 'win32';
-const own = process.argv.indexOf('--start') > 0 ? process.argv[process.argv.indexOf('--start') + 1] : null, places = paths(homeFolder());
+const option = name => { const at = process.argv.indexOf('--' + name); return at > 0 ? process.argv[at + 1] : null; };
+const own = option('start'), folder = option('folder'), places = paths(homeFolder());
 if (!WINDOWS && !own) throw new Error('This check is for Windows');
 if (fs.existsSync(places.home)) throw new Error(`${places.home} already exists. This check needs a PC without Market(Desktop)`);
 
@@ -25,7 +27,7 @@ const read = file => { try { return fs.readFileSync(file, 'utf8'); } catch { ret
 const crash = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'market b crash ')), 'crash.mjs');
 fs.writeFileSync(crash, "if (process.argv[1]?.replaceAll('\\\\', '/').endsWith('market-b/server/index.mjs') && !process.argv.includes('--again')) setTimeout(() => { throw new Error('made-up crash'); }, 75_000);\n");
 function start({ crashes = false } = {}) {
-  const env = { ...process.env, ...(crashes ? { NODE_OPTIONS: `--import=${pathToFileURL(crash)}` } : {}) }, options = { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'], detached: !WINDOWS };
+  const env = { ...process.env, ...(crashes ? { NODE_OPTIONS: `--import=${pathToFileURL(crash)}` } : {}) }, options = { cwd: folder ? path.resolve(folder) : ROOT, env, stdio: ['ignore', 'pipe', 'pipe'], detached: !WINDOWS };
   const child = WINDOWS && !own ? spawn('cmd.exe', ['/d', '/c', 'run_market_b.bat'], options) : spawn('bash', ['-c', own], options), window_ = { text: '', ended: null };
   for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', text => { window_.text += text; });
   child.on('exit', code => { window_.ended = code ?? 'killed'; });
@@ -37,7 +39,7 @@ const windows = [], up = async (run, seconds) => until(async () => { if (run.end
 
 try {
   const first = start({ crashes: true }); await up(first, 900); say('started: libraries, page and program');
-  assert.match(first.text, /Getting the libraries[\s\S]*Building the page/); assert.match(first.text, /Market\(Desktop\) runs at http:\/\/127\.0\.0\.1:4310/);
+  if (folder) assert.ok(!/Getting the libraries|Building the page/.test(first.text), 'the download has both already'); else assert.match(first.text, /Getting the libraries[\s\S]*Building the page/); assert.match(first.text, /Market\(Desktop\) runs at http:\/\/127\.0\.0\.1:4310/);
   const linkFile = path.join(places.secrets, 'open-link'), shown = read(linkFile);
   const opened = await until(() => read(linkFile) !== shown, 'the browser', 25).catch(() => false);
   say(opened ? 'the usual browser opened the page by itself' : 'NOTE: no browser opened the page by itself here');

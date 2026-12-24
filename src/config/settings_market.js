@@ -1,5 +1,5 @@
 /**
- * Source-backed NSE Capital Market equity calendar for 2026 only.
+ * Source-backed NSE Capital Market equity calendars, 2026 and 2027.
  * A year appearing in the legacy list is not evidence its list is complete.
  */
 export const NSE_CAPITAL_MARKET_CALENDAR_AUTHORITY = Object.freeze({
@@ -10,6 +10,14 @@ export const NSE_CAPITAL_MARKET_CALENDAR_AUTHORITY = Object.freeze({
         url: 'https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf',
         weekdayHolidayCount: 15,
         exceptionalSessionDates: Object.freeze(['2026-11-08'])
+    }),
+    2027: Object.freeze({
+        source: 'NSE',
+        circular: 'NSE/CMTR/78111',
+        published: '2026-12-22',
+        url: 'https://nsearchives.nseindia.com/content/circulars/CMTR78111.pdf',
+        weekdayHolidayCount: 10,
+        exceptionalSessionDates: Object.freeze(['2027-10-29'])
     })
 });
 
@@ -34,6 +42,13 @@ export const MARKET_TRADING_HOLIDAY_CALENDAR = {
         '2026-04-03', '2026-04-14', '2026-05-01', '2026-05-28',
         '2026-06-26', '2026-09-14', '2026-10-02', '2026-10-20',
         '2026-11-10', '2026-11-24', '2026-12-25',
+    ],
+    // NSE Capital Market circular NSE/CMTR/78111, 22 Dec 2026, 10 weekday closures.
+    // Diwali, 29 October, is a holiday with a special Muhurat session. NSE announces its time later.
+    2027: [
+        '2027-01-26', '2027-03-10', '2027-03-22', '2027-03-26',
+        '2027-04-14', '2027-04-15', '2027-04-19', '2027-05-17',
+        '2027-06-16', '2027-10-29',
     ],
 };
 
@@ -96,17 +111,19 @@ export function normalizeMarketSettings(source = {}) {
         settings[key] = typeof raw[key] === 'boolean' ? raw[key] : DEFAULT_MARKET_SETTINGS[key];
     }
     const custom = Array.isArray(raw.tradingHolidays) ? raw.tradingHolidays : DEFAULT_MARKET_SETTINGS.tradingHolidays;
+    // Only years with an NSE circular are added to a saved list.
+    const sourcedYears = Object.keys(NSE_CAPITAL_MARKET_CALENDAR_AUTHORITY).map(Number);
     // The old built-in list persisted March 4 as Holi. Remove that obsolete
     // default while preserving other valid saved dates and the official calendar.
     settings.tradingHolidays = Array.isArray(raw.tradingHolidays)
         ? [...new Set([
-            ...MARKET_TRADING_HOLIDAY_CALENDAR[2026],
+            ...sourcedYears.flatMap(year => MARKET_TRADING_HOLIDAY_CALENDAR[year]),
             ...custom.filter(date => date !== '2026-03-04' && validCalendarDate(date))
         ])].sort().slice(0, 512)
         : [...DEFAULT_MARKET_SETTINGS.tradingHolidays];
     const customYears = Array.isArray(raw.tradingHolidayYears)
         ? raw.tradingHolidayYears.filter(year => Number.isInteger(year) && year >= 2020 && year <= 2100)
         : DEFAULT_MARKET_SETTINGS.tradingHolidayYears;
-    settings.tradingHolidayYears = [...new Set([2026, ...customYears])].sort((a, b) => a - b);
+    settings.tradingHolidayYears = [...new Set([...sourcedYears, ...customYears])].sort((a, b) => a - b);
     return settings;
 }

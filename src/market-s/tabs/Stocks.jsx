@@ -9,6 +9,7 @@ import { bseSymbol, plenitude, quotesList, smallChart, tradingView, trendlyne } 
 import { useMarketS } from '../ui/context.js';
 import { FindStock } from '../ui/FindStock.jsx';
 import { formatNumber } from '../ui/format.js';
+import { SharedStocks } from '../ui/SharedLists.jsx';
 import { Choice } from '../ui/parts.jsx';
 import { useWide } from '../ui/useWide.js';
 import { WidgetBox } from '../ui/WidgetBox.jsx';
@@ -55,7 +56,7 @@ function MyList({ itemKey }) {
       <button type="button" onClick={() => removeKey('NSE:' + selected)}>Remove from list</button>
     </div>
   </div>;
-  if (!symbols.length) return <div className="ms-stack"><FindStock onPick={research} /><p className="ms-quiet">Your list is empty. Find a stock, then choose “Add to my list”.</p></div>;
+  if (!symbols.length) return <div className="ms-stack"><FindStock onPick={research} /><p className="ms-quiet">Your list is empty. Find a stock, then choose “Add to my list”.</p><SharedStocks /></div>;
   return <div className="ms-stack">
     <FindStock onPick={research} />
     <div className="ms-columns">
@@ -73,6 +74,7 @@ function MyList({ itemKey }) {
       </div>
       {wide && detail}
     </div>
+    <SharedStocks />
   </div>;
 }
 

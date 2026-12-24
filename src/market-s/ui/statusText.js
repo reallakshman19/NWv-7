@@ -3,7 +3,7 @@ import { METALS } from '../data/metals.js';
 import { formatWhen } from './format.js';
 
 const NAMES = {
-  rates: 'Currency', daystart: 'Gold day change', crypto: 'Crypto', policy: 'Policy rates', inflation: 'Inflation', growth: 'GDP growth',
+  rates: 'Currency', daystart: 'Gold day change', crypto: 'Crypto', shared: 'Shared lists', policy: 'Policy rates', inflation: 'Inflation', growth: 'GDP growth',
   'news:pulse': 'News', 'news:mint': 'News', 'news:line': 'News', 'news:rbi': 'RBI releases', 'news:official': 'Official releases',
 };
 export function itemName(id, state) {

@@ -12,7 +12,8 @@ const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const files = folder => fs.readdirSync(path.join(ROOT, folder), { recursive: true, withFileTypes: true }).filter(item => item.isFile()).map(item => path.relative(ROOT, path.join(item.parentPath, item.name)).replaceAll('\\', '/'));
 
 test('only the Market(Desktop) page leads to Market(Desktop) code, and only when the build says so', () => {
-  const callers = files('src').filter(file => /\.jsx?$/.test(file) && !file.startsWith('src/market-b/')).filter(file => /['"][^'"]*market-b\//.test(read(file)));
+  // Tests may name these files. They are in no build.
+  const callers = files('src').filter(file => /(?<!\.test)\.jsx?$/.test(file) && !file.startsWith('src/market-b/')).filter(file => /['"][^'"]*market-b\//.test(read(file)));
   assert.deepEqual(callers, ['src/pages/MarketBPage.jsx']);
   const page = read('src/pages/MarketBPage.jsx');
   assert.match(page, /import\.meta\.env\.VITE_MARKET_B === '1' \? lazy\(\(\) => import\('\.\.\/market-b\/MarketB\.jsx'\)\) : null/);

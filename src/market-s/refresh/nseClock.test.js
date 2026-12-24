@@ -20,7 +20,8 @@ describe('NSE clock', () => {
 
   it('says so when the holiday list for the year is missing', () => {
     expect(describeNseSession(at('2026-12-31T12:00')).calendarKnown).toBe(true);
-    expect(describeNseSession(at('2027-01-04T12:00')).calendarKnown).toBe(false);
+    expect(describeNseSession(at('2027-01-04T12:00')).calendarKnown).toBe(true);
+    expect(describeNseSession(at('2028-01-04T12:00')).calendarKnown).toBe(false);
   });
 
   it('knows trading days, closes, holidays and monthly expiry', () => {
@@ -31,6 +32,8 @@ describe('NSE clock', () => {
     expect(latestCloseDate(at('2026-12-22T15:41'))).toBe('2026-12-22');
     expect(latestCloseDate(at('2026-12-27T15:00'))).toBe('2026-12-24');
     expect(nextNseHoliday(at('2026-12-22T15:00'))).toEqual([{ date: '2026-12-25', name: 'Christmas' }]);
+    expect(nextNseHoliday(at('2026-12-26T15:00'), 3).map(row => row.name)).toEqual(['Republic Day', 'Eid al-Fitr', 'Holi']);
+    expect(describeNseSession(at('2027-10-29T12:00'))).toMatchObject({ open: false, special: true, text: 'Special Diwali session today, see NSE for the time. NSE closed. Opens Mon 1 09:15 IST' });
     expect(monthlyExpiry('2026-12-22')).toBe('2026-12-29');
     expect(istDate(at('2026-12-22T00:10'))).toBe('2026-12-22');
   });

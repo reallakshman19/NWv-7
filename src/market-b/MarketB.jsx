@@ -5,7 +5,7 @@ import { useAppThemeMode } from '../market/services/liveFeedsPreference.js';
 import { isFund, isShare, pageOf } from './address.js';
 import { connect, hear, useData, useDoc, useLine } from './client.js';
 import { MarketBContext } from './context.js';
-import { formatBytes, formatClock } from './format.js';
+import { formatBytes, formatClock, formatDay } from './format.js';
 import { addressOf, MARKET_B_TABS, parseAddress } from './registry.js';
 import { chime, leadWindow, popup } from './sound.js';
 import { Dialog } from './ui/Parts.jsx';
@@ -88,6 +88,7 @@ export default function MarketB() {
       <Line line={line} now={now} /><Link className="ms-button" to={addressOf({ tab: 'alerts', sub: 'history' })}>Alerts today {fired ?? 0}</Link><button type="button" onClick={() => setHelp(true)}>Keys</button></header>
     <nav className="ms-tabs" aria-label="Market(Desktop) sections">{MARKET_B_TABS.map((entry, index) => <Link key={entry.id} to={addressOf({ tab: entry.id })} title={`Key ${index + 1}`} aria-current={entry.id === tab ? 'page' : undefined}>{entry.label}</Link>)}</nav>
     {current.subs.length > 0 && <nav className="ms-subs" aria-label={current.label + ' views'}>{current.subs.map(entry => <Link key={entry.id} to={addressOf({ tab, sub: entry.id })} aria-current={entry.id === sub ? 'page' : undefined}>{entry.label}</Link>)}</nav>}</>}
+    {!panel && program?.newer && <p className="mb-room" role="status">A newer Market(Desktop) of {formatDay(program.newer.built.slice(0, 10))} is ready. <a href={program.newer.page} target="_blank" rel="noreferrer">Get it</a>, close the black window, and start the new one. Your data stays.</p>}
     {!panel && (room?.full || (room?.free !== null && room?.free < LITTLE_ROOM)) && <p className="mb-room ms-warn" role="alert">{room.full ? 'The disk is full, so nothing new is kept. Free some space, and it goes on by itself.' : `Only ${formatBytes(room.free)} left on the disk. Market(Desktop) needs about 2 GB.`}</p>}
     <p className="mb-narrow">Market(Desktop) is made for a desktop screen at least 1280 px wide.</p>
     <main className="ms-body ms-stack">{body}</main>

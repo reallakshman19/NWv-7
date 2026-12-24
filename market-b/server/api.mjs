@@ -37,7 +37,7 @@ export function createApi(app) {
   const routes = {
     'GET /state': () => ({
       ...live.status(), now: clock.now(), token: tokens.status(), board: board.info(), symbols: symbols.count(), history: { ...history.backlog(), ...history.totals() },
-      sources: health.list().filter(row => row.error).map(row => row.label), alerts: store.get('SELECT COUNT(*) AS count FROM alert_log WHERE t>?', clock.now() - 86_400_000).count, size: store.size(), room: store.room(),
+      sources: health.list().filter(row => row.error).map(row => row.label), alerts: store.get('SELECT COUNT(*) AS count FROM alert_log WHERE t>?', clock.now() - 86_400_000).count, size: store.size(), room: store.room(), newer: app.newer.found(),
     }),
     /** Funds come after shares and the rest, unless only one kind is wanted. */
     'GET /search': ({ query }) => {
@@ -109,6 +109,10 @@ export function createApi(app) {
       portfolio.changed(); live.tell('restored', {});
       return { kept: docs.length, alerts: rules, left: left.slice(0, 20) };
     },
+
+    'GET /shared': async () => { await app.knowNames(); return app.shared.look(); },
+    'POST /shared/add': async ({ body }) => { await app.knowNames(); const made = await app.shared.make(String(body.kind), String(body.name)); const doc = store.putDoc(made.kind, made.id, checkDoc(made.kind, made.value)); app.keepLists(); live.tell('doc', { kind: made.kind, id: made.id }); return { name: doc.name }; },
+    'POST /shared/text': ({ body }) => app.shared.write(Array.isArray(body.chosen) ? body.chosen.slice(0, 100).map(String) : []),
 
     'GET /alerts': () => ({ rules: alerts.list().map(({ was: _, ...rule }) => rule), log: alerts.log(200) }),
     'PUT /alerts/:id': ({ id, body }) => { const { was: _, ...saved } = alerts.save(idOf(id), body); return saved; },

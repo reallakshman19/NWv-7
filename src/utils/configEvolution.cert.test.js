@@ -98,8 +98,8 @@ describe('config evolution', () => {
 
   it('uses an explicit weekday-rules guard beyond the maintained market holiday calendar', () => {
     const state = getMarketSessionState({
-      now: new Date('2027-01-26T04:30:00.000Z'),
-      lastUpdated: new Date('2027-01-26T04:29:00.000Z').getTime(),
+      now: new Date('2028-01-26T04:30:00.000Z'),
+      lastUpdated: new Date('2028-01-26T04:29:00.000Z').getTime(),
       tradingHolidays: DEFAULT_MARKET_SETTINGS.tradingHolidays,
     });
 

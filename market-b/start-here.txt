@@ -1,0 +1,40 @@
+MARKET(DESKTOP)
+
+A market desk that runs on your own Windows PC and opens in your browser.
+Nobody else can open it, it can't place orders, and your records stay on
+your PC.
+
+START IT
+
+1. Install Node.js LTS (22.13 or newer) from https://nodejs.org
+2. If you opened this from inside the ZIP, close it. Right-click the ZIP
+   file, choose Extract All, and open the new folder.
+3. Double-click run_market_b.bat. If Windows says it protected your PC,
+   choose More info, then Run anyway. It says so about every downloaded
+   file it doesn't know.
+4. Your browser opens Market(Desktop). Keep the black window open: closing
+   it stops Market(Desktop).
+
+It needs about 2 GB of free space. On the first day it fetches prices in the
+background, so some tables fill up over a few hours.
+
+BRING IN WHAT YOU OWN
+
+Portfolio > Import takes a Zerodha tradebook, and one PDF with all mutual
+funds from CAMS and KFintech. The page says how to get both.
+
+Prices come from NSE's own feed, a few minutes late. Live prices and options
+need your own Upstox account: add its Analytics Token in Data > Settings.
+
+A NEWER VERSION
+
+Market(Desktop) says so at the top of the page when there is one. Download it,
+close the black window, and extract the new ZIP. You can delete the old folder,
+because your data is not in it. It is in %LOCALAPPDATA%\Market_B
+
+SOMETHING IS WRONG
+
+The black window closed    Start run_market_b.bat again.
+A source shows an error    Look at Data > Sources. Most come back by themselves.
+Another PC                 Copy a file from Data > Backup into the backups
+                           folder there, then restore it in Data > Backup.

@@ -20,6 +20,9 @@ const PREOPEN_MIN = 9 * 60;
 const HOLIDAY_NAMES = Object.freeze({
   '12-25': 'Christmas', '01-26': 'Republic Day', '05-01': 'Maharashtra Day', '10-02': 'Gandhi Jayanti',
   '04-14': 'Ambedkar Jayanti', '08-15': 'Independence Day',
+  // These move from year to year.
+  '2027-03-10': 'Eid al-Fitr', '2027-03-22': 'Holi', '2027-03-26': 'Good Friday', '2027-04-15': 'Ram Navami',
+  '2027-04-19': 'Mahavir Jayanti', '2027-05-17': 'Bakri Eid', '2027-06-16': 'Muharram', '2027-10-29': 'Diwali',
 });
 
 /** Calendar date in India, as YYYY-MM-DD. */
@@ -44,7 +47,7 @@ export function nextNseHoliday(now, count = 1) {
   const today = istDate(now);
   return Object.values(MARKET_TRADING_HOLIDAY_CALENDAR).flat()
     .filter(date => date >= today).sort().slice(0, count)
-    .map(date => ({ date, name: HOLIDAY_NAMES[date.slice(5)] ?? 'Market holiday' }));
+    .map(date => ({ date, name: HOLIDAY_NAMES[date] ?? HOLIDAY_NAMES[date.slice(5)] ?? 'Market holiday' }));
 }
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

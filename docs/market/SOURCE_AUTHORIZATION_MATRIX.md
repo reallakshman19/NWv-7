@@ -44,6 +44,7 @@ Market_S (`#/market-s`) reads or embeds these in the visitor's own browser. Noth
 | captnemo | Fund NAV by ISIN | Read | Free service | Use as second source |
 | Pulse by Zerodha, Mint, BusinessLine | Headlines | Headline, time and link, read through Feedr or rss2json | Feeds offered for personal, non-commercial reading | Use. No article text or picture. Every headline opens the publisher |
 | Reserve Bank of India | Press release titles | Read, same route | Reproduction allowed with the source named | Use |
+| Shared lists | Names of stocks and funds the owner shares | Read | The owner's own public text file, no prices | Use. See `docs/operations/FAMILY_SITE.md` |
 | Plenitude, TradingView, AlphaTradeAI | Index, sector, stock, IPO, results, world, event boxes | Provider's own box | Offered for embedding | Embed whole. Never read, copied or tested by robot |
 | Trendlyne | Stock score, SWOT, checklist, technical boxes | Provider's own box | Widget page invites embedding | Embed whole. Never read, copied or tested by robot |
 | Upstox | Nothing in Market_S | Not contacted | Private use only, not for other users of a website | Market_B on the owner's PC only |

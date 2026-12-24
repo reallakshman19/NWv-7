@@ -1,7 +1,7 @@
 /**
  * For each number: its sources in order, how often it changes, and the checks
  * it must pass. Item ids: rates, metal:XAU, crypto, policy, inflation, growth,
- * daystart,
+ * daystart, shared,
  * news:pulse, fund:122639, fundfull:122639.
  */
 import { CRYPTO_SOURCES } from '../data/crypto.js';
@@ -10,6 +10,7 @@ import { checkFund, fundAsOf, fundSources, isFundCode } from '../data/funds.js';
 import { METALS, checkMetal, dayStartSource, metalSources, metalsAgree } from '../data/metals.js';
 import { FEEDS, feedSources, officialSource, sectionsSource } from '../data/news.js';
 import { RATE_SOURCES, checkRates, ratesAgree, ratesAsOf } from '../data/rates.js';
+import { sharedSource } from '../data/sharedSource.js';
 import { DAY_MS, nextNavUpdate } from './nseClock.js';
 
 const MINUTE = 60_000;
@@ -28,6 +29,7 @@ const fixed = {
     confirm: { source: RATE_SOURCES.erApi, every: DAY_MS / 2, agree: ratesAgree },
   },
   daystart: { sources: [dayStartSource], asOf: value => Date.parse(value.date), nextDue: nextDayStart },
+  shared: { sources: [sharedSource], asOf: value => value.at, nextDue: every(60 * MINUTE) },
   crypto: { sources: CRYPTO_SOURCES, asOf: value => value.at, nextDue: every(MINUTE) },
   policy: { sources: [policySource], asOf: bisAsOf, nextDue: every(DAY_MS) },
   inflation: { sources: [worldBankSource('inflation')], asOf: value => Date.UTC(value.year, 0, 1), nextDue: every(DAY_MS) },

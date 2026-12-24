@@ -107,6 +107,10 @@ html[data-layout-mode='desktop'] .ms-bar { top: 55px; }
 .ms-rows .ms-change, .ms-rows small { text-align: right; }
 .ms .ms-stories li > a { grid-template-columns: minmax(0, 1fr) auto; }
 .ms .ms-short li > :is(a, button) { grid-template-columns: minmax(0, 1fr) auto 56px; }
+.ms-steps { display: grid; gap: 6px; padding-left: 20px; } .ms-next { margin-top: 12px; }
+.ms-sharedlists li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 0; }
+.ms-sharedlists li + li { border-top: 1px solid var(--ms-line); }
+.ms-sharedlists li > p:first-child { flex: 1 1 220px; min-width: 0; }
 .ms-coming { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ms .ms-coming > h2 { margin: 0 8px 0 0; }
 

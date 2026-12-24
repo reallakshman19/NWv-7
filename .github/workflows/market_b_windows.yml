@@ -11,6 +11,8 @@ on:
       - 'src/market-b/**'
       - 'scripts/test_market_b_*.mjs'
       - 'package*.json'
+      - 'scripts/pack_market_desktop.mjs'
+      - 'src/config/publicStore.js'
       - 'vite.config.js'
   workflow_dispatch:
 
@@ -49,6 +51,14 @@ jobs:
         env:
           MARKET_BROWSER_EXECUTABLE: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
         run: node --disable-warning=ExperimentalWarning scripts/test_market_b_browser.mjs --shots ../shots
+      - name: Extract the download as a person would, and start it there
+        if: success() || failure()
+        run: |
+          node scripts/pack_market_desktop.mjs ../download
+          powershell -NoProfile -Command "Expand-Archive -LiteralPath '../download/market-desktop.zip' -DestinationPath '../Extracted here'"
+          # Inside the profile, as on a real PC, so the data is closed to other Windows users. The first run's data is beside it.
+          export LOCALAPPDATA="$LOCALAPPDATA\\second-person"
+          node scripts/test_market_b_windows.mjs --folder "../Extracted here/Market-Desktop"
       - name: Keep the pictures, made-up prices only
         if: success() || failure()
         uses: actions/upload-artifact@v4

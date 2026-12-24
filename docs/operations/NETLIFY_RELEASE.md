@@ -9,6 +9,8 @@ Use the private repository as source and snapshot storage. Netlify must build an
 - Only server-side variables may hold secrets. Do not use client VITE_ variables for credentials.
 - This build scan is a targeted release safeguard, not a comprehensive secret or binary forensic audit. Browser JavaScript cannot be made private; proprietary algorithms require private execution.
 
+To offer the Market(Desktop) download there, see [FAMILY_SITE.md](FAMILY_SITE.md).
+
 ## Live Sections relay
 Set the server-only Netlify Functions environment variable `SECTIONS_UPSTREAM_URL` to the existing trusted HTTPS Sections preview endpoint. It is not a VITE_ variable. The browser receives only the same-origin `/api/public/sections/latest` route. If the relay is unavailable, the application uses the published static snapshot. Configure the independent private mirror using the repository variable `SECTIONS_MIRROR_URL` if required.
 

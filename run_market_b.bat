@@ -1,6 +1,11 @@
 @echo off
 title Market^(Desktop^)
 cd /d "%~dp0"
+if not exist market-b\prepare.mjs (
+  echo Extract the whole ZIP first: right-click it, choose Extract All, then start this file in the new folder.
+  pause
+  exit /b 1
+)
 where node >nul 2>nul
 if errorlevel 1 (
   echo Market^(Desktop^) needs Node.js. Get the LTS version from https://nodejs.org, then start this file again.
