@@ -167,7 +167,11 @@ export function createApi(app) {
     'GET /portfolio/missing': ({ query }) => portfolio.suggested(accountOf(query)),
     'POST /portfolio/missing': ({ body }) => (body.dismiss ? portfolio.dismiss(idsOf(body.ids)) : portfolio.takeSuggested(idsOf(body.ids))),
     'POST /portfolio/holding': ({ body }) => (body.is ? portfolio.rename(keysOf([body.key])[0], keysOf([body.is])[0]) : portfolio.setHolding({ ...body, key: keysOf([body.key])[0] })),
-    'POST /portfolio/open': ({ body }) => portfolio.open(String(body.name ?? ''), body.text, body.account),
+    'POST /portfolio/open': async ({ body }) => {
+      const complete = await app.knowNames(), seen = portfolio.open(String(body.name ?? ''), body.text, body.account);
+      if (!complete && seen.unknown.length) fail('The lists of shares and funds have not arrived yet, so the names in this file can\'t be matched. Check the internet connection and choose the file again in a few minutes', 503);
+      return seen;
+    },
     'POST /portfolio/preview': ({ body }) => portfolio.preview(body),
     'POST /portfolio/import': ({ body }) => { const result = portfolio.take(body); app.keepLists(); alerts.load(); return result; },
     'GET /portfolio/imports': () => portfolio.imports(),

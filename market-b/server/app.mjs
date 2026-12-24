@@ -211,6 +211,8 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
     store, clock, log, onChange: id => live.tell('job', { id }),
     jobs: [
       { id: 'symbols', label: 'Symbol lists', at: ['08:30'], days: 'all', run: async () => { const note = await symbols.refresh(); showWorld('rates'); portfolio.changed(); alerts.load(); fill(); return note; } },
+      // Before the slow ones: on a new PC a file with funds can only be read once the fund list is here.
+      { id: 'nav', label: 'Fund NAVs', at: ['05:15', '10:15', '21:15'], days: 'all', run: async () => { const note = await funds.refreshAll(); portfolio.changed(); return note; } },
       { id: 'holidays', label: 'Exchange holidays', at: ['08:32'], days: 'all', ready: hasToken, run: saveHolidays },
       { id: 'warm', label: 'Averages for the scans', at: ['08:45'], days: 'trading', run: async () => `${(await history.warm(symbols.shares().map(row => row.key))).toLocaleString('en-IN')} shares` },
       { id: 'close', label: 'Closing bars', at: ['15:50'], days: 'trading', ready: () => symbols.count() > 1_000, run: async () => { const note = await board.closeDay(); fill(); return note; } },
@@ -218,7 +220,6 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
       { id: 'index-day', label: 'Index value and breadth', at: ['18:45', '20:45'], days: 'trading', run: saveIndexDay },
       { id: 'index-past', label: 'Two years of index P/E', at: ['19:00'], days: 'all', long: true, run: backfillIndexValue },
       { id: 'flows', label: 'FII and DII', at: ['18:45', '20:45'], days: 'trading', ready: hasToken, run: saveFlows },
-      { id: 'nav', label: 'Fund NAVs', at: ['05:15', '10:15', '21:15'], days: 'all', run: async () => { const note = await funds.refreshAll(); portfolio.changed(); return note; } },
       { id: 'ipos', label: 'IPO list', at: ['09:05', '13:05', '17:05'], days: 'all', ready: hasToken, run: saveIpos },
       { id: 'events', label: 'Dividends, splits and bonuses', at: ['07:40'], days: 'all', long: true, ready: () => symbols.count() > 1_000, run: () => companies.fillActions([...new Set([...listKeys(), ...order().slice(0, 700)])]) },
       { id: 'share-news', label: 'News on your shares', at: ['08:40', '11:00', '13:00', '15:00', '18:00'], days: 'all', ready: hasToken, run: saveShareNews },
@@ -229,6 +230,13 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
   });
 
   const issues = new Map();
+
+  const listsHere = () => ({ symbols: symbols.count() > 0, nav: Boolean(store.get('SELECT 1 AS x FROM schemes LIMIT 1')) });
+  /** An import turns names into shares and funds, so it waits for a new PC's first lists. True when both are here. */
+  async function knowNames() {
+    for (const [id, here] of Object.entries(listsHere())) await (jobs.current(id) ?? (here ? null : jobs.runNow(id)));
+    return Object.values(listsHere()).every(Boolean);
+  }
 
   // ---- while the market trades ----
   const timers = new Set();
@@ -251,7 +259,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
 
   const app = {
     store, clock, health, upstox, nse, live, symbols, history, board, scans, alerts, phone, past, options, funds, fundBook, companies, portfolio, exports, world, jobs, tokens, paths, log,
-    keepLists, runBoard, backup, clean, fill,
+    keepLists, knowNames, runBoard, backup, clean, fill,
     start() {
       live.start(); world.start(); jobs.start();
       every(5_000, async () => { const fresh = first; await runBoard(); if (fresh && !first) await board.fillRange(); }, 'Prices');

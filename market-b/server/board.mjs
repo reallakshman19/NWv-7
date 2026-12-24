@@ -1,10 +1,12 @@
 /**
  * The latest figures for every NSE share, index and future, once a minute while NSE trades.
- * With a token they come from Upstox. Without one, shares and indices come from NSE's own feed, a few minutes late.
+ * With a token they come from Upstox. Without one, shares and indices come from NSE's own feed, a few minutes late,
+ * and the rest of what you follow (SENSEX, shares only on BSE) from price bars that need no token.
  */
-import { clockTime, dayNumber, HOURS, istDate } from './clock.mjs';
+import { clockTime, dayNumber, dayText, HOURS, istDate, istInstant } from './clock.mjs';
+import { isListed } from './live.mjs';
 
-const FIRST_QUARTER = clockTime('09:30');
+const FIRST_QUARTER = clockTime('09:30'), MOST_OTHERS = 80;
 
 export function createBoard({ clock, store, live, symbols, upstox, nse, history, tokens, log = () => {} }) {
   let firstRange = { day: 0, rows: new Map() };
@@ -61,10 +63,24 @@ export function createBoard({ clock, store, live, symbols, upstox, nse, history,
     }, [...live.keptKeys()].map(key => symbols.get(key)?.symbol).filter(symbol => symbols.bySymbol(symbol)));
     return quotes;
   }
+  /** What you follow and NSE's feed doesn't have. Before the day's first bar it is the last close. */
+  async function fromBars(known) {
+    const others = [...live.keptKeys()].filter(key => isListed(key) && !known.has(key)).slice(0, MOST_OTHERS), quotes = [];
+    const one = async key => {
+      if (!store.days(key, 1).length) await history.fillDays(key);
+      const bars = await upstox.todayMinutes(key, 1, true), days = store.days(key, 3), today = bars.length ? dayNumber(istDate(bars[0][0] * 60_000)) : null;
+      if (!today) { const [before, last] = days.slice(-2).length === 2 ? days.slice(-2) : [null, days.at(-1)]; if (last) live.put(key, { key, ltp: last.c, prev: before?.c ?? null, o: last.o, h: last.h, l: last.l, v: last.v, t: istInstant(dayText(last.day), HOURS.close) }, 'bars'); return; }
+      const quote = { key, ltp: bars.at(-1)[4], prev: days.filter(row => row.day < today).at(-1)?.c ?? null, o: bars[0][1], h: Math.max(...bars.map(bar => bar[2])), l: Math.min(...bars.map(bar => bar[3])), v: bars.reduce((sum, bar) => sum + bar[5], 0), t: (bars.at(-1)[0] + 1) * 60_000 };
+      quotes.push(quote); live.put(key, quote, 'bars');
+    };
+    await Promise.all(others.map(key => one(key).catch(() => { /* that one simply has no price without a token */ })));
+    return quotes;
+  }
   function pull() {
     pulling ??= (async () => {
       const withToken = Boolean(tokens.read());
-      const quotes = await (withToken ? fromUpstox() : fromNse());
+      let quotes = await (withToken ? fromUpstox() : fromNse());
+      if (!withToken) quotes = [...quotes, ...await fromBars(new Set(quotes.map(quote => quote.key)))];
       source = withToken ? 'Upstox' : 'NSE feed, a few minutes late';
       pulledAt = clock.now();
       noteRange(quotes);

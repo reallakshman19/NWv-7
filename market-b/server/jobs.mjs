@@ -30,9 +30,13 @@ export function createJobs({ store, clock, jobs, log = () => {}, setTimer = setT
   /** A result that could not be written down is remembered, or the job would run again and again. */
   const record = id => state.get(id).unwritten ?? store.get('SELECT * FROM jobs WHERE id=?', id);
 
-  async function run(job) {
+  const runs = new Map();
+  function run(job) {
+    if (state.get(job.id).running) return Promise.resolve(record(job.id));
+    const work = doRun(job).finally(() => runs.delete(job.id)); runs.set(job.id, work); return work;
+  }
+  async function doRun(job) {
     const own = state.get(job.id);
-    if (own.running) return record(job.id);
     own.running = true;
     const started = clock.now();
     let ok = 1, note = '';
@@ -72,6 +76,8 @@ export function createJobs({ store, clock, jobs, log = () => {}, setTimer = setT
     stop() { if (timer !== 'stopped') clearTimer(timer); timer = 'stopped'; },
     check, lastDue, nextDue,
     runNow: id => { const job = jobs.find(item => item.id === id); if (!job) throw Object.assign(new Error('There is no such job'), { status: 404 }); return run(job); },
+    /** The run that is on its way, to wait for. */
+    current: id => runs.get(id) ?? null,
     list: () => jobs.map(job => {
       const last = record(job.id), own = state.get(job.id);
       return { id: job.id, label: job.label, at: job.at, days: job.days, running: own.running, ready: job.ready?.() !== false, why: job.why ?? null, last: last ? { started: last.started, finished: last.finished, ok: Boolean(last.ok), note: last.note } : null, next: nextDue(job) };

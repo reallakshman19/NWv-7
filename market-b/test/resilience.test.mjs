@@ -103,6 +103,12 @@ test('without a token the indices and my own shares come first, and each part sh
   app.nse.board = (take, wanted) => { assert.ok(wanted.includes('INFY')); assert.ok(app.live.get('NSE_INDEX|Nifty 50')?.ltp); return board(rows => { take(rows); seen.push(rows.map(row => row.symbol)); if (rows.some(row => row.symbol === 'INFY')) assert.ok(app.live.get(app.symbols.bySymbol('INFY').key)?.ltp); }, wanted); };
   await app.runBoard(true); assert.equal(seen.length, 36); assert.equal(new Set(seen.flat()).size, seen.flat().length); assert.ok(seen.findIndex(part => part.includes('INFY')) < 6); assert.ok(app.board.info().at); assert.ok(calls('') >= 37);
 });
+test('without a token, what NSE\'s feed lacks gets its price from bars, and the last close before the first bar', async t => {
+  const { app, market, later } = await program(t, { token: null, pull: false }), key = app.symbols.search('GOLD', 20).find(row => row.key.startsWith('MCX_'))?.key; assert.ok(key); app.live.keep('list', [key]); assert.equal(app.store.days(key, 1).length, 0);
+  market.fault.reply = url => (url.pathname.includes('/intraday/') ? new Response(JSON.stringify({ status: 'success', data: { candles: [] } })) : null);
+  await app.runBoard(true); const early = app.live.get(key), closes = app.store.days(key, 2); assert.deepEqual([early.ltp, early.prev], [closes[1].c, closes[0].c]); assert.equal(early.t, Date.parse('2026-12-21T15:30:00+05:30'));
+  market.fault.reply = null; later(10 * 60_000); await app.runBoard(true); const quote = app.live.get(key); assert.equal(quote.prev, closes[1].c); assert.ok(quote.t > early.t && quote.t <= app.clock.now() + 60_000); assert.ok(quote.l <= quote.ltp && quote.ltp <= quote.h);
+});
 test('a new PC started in the evening gets the newest close, once', async t => {
   const { app, later, calls } = await program(t, { pull: false }); later(9 * 3_600_000); assert.equal(app.clock.session().phase, 'closed'); assert.equal(app.board.info().at, null);
   await app.runBoard(); assert.ok(app.board.info().at); const asked = calls('/v3/market-quote/quotes'); later(10 * 60_000); await app.runBoard(); assert.equal(calls('/v3/market-quote/quotes'), asked);

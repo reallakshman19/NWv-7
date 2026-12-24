@@ -7,9 +7,9 @@ A market desk that runs on your own Windows PC and opens in your browser at `htt
 1. Install Node.js LTS (22.13 or newer) from https://nodejs.org. You need about 2 GB of free space.
 2. Double-click `run_market_b.bat` in this repository's folder. The first start takes a few minutes, because it gets the libraries and builds the page.
 3. Your browser opens Market(Desktop). Keep the black window open: closing it stops Market(Desktop).
-4. Go to **Data > Settings** and paste your Upstox Analytics Token. Make one in your Upstox account under Developer Apps > Analytics. Never put it in a chat, an email or a file in this folder.
+4. Go to **Portfolio > Import** and bring in your trades. The page says how to get the file from Zerodha, and one PDF with all mutual funds from CAMS and KFintech.
 
-Without a token you still get prices from NSE's own feed, a few minutes late, but no option chains, futures prices, order book or live stream.
+**Upstox is optional.** Without it, prices come from NSE's own feed, a few minutes late, and there are no option chains, futures prices, order book, live stream, company figures, IPO list or FII/DII. To add those, make an Analytics Token in an Upstox account under Developer Apps > Analytics and paste it in **Data > Settings**. Never put it in a chat, an email or a file in this folder.
 
 ## Good to know
 

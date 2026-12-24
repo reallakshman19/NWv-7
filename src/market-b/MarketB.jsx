@@ -30,7 +30,7 @@ const typing = element => element?.closest?.('input, textarea, select, [contente
 
 function Line({ line, now }) {
   const stream = line.status?.stream;
-  const [state, text] = line.state === 'lost' ? ['bad', 'Market(Desktop) stopped. Trying again'] : line.state === 'connecting' ? ['wait', 'Connecting'] : stream?.state === 'live' ? ['live', 'LIVE'] : stream?.state === 'reconnecting' || stream?.state === 'connecting' ? ['wait', 'Reconnecting to Upstox'] : line.status?.token !== 'ready' ? ['wait', 'No live prices: add your Upstox token'] : ['rest', line.status?.session.text ?? ''];
+  const [state, text] = line.state === 'lost' ? ['bad', 'Market(Desktop) stopped. Trying again'] : line.state === 'connecting' ? ['wait', 'Connecting'] : stream?.state === 'live' ? ['live', 'LIVE'] : stream?.state === 'reconnecting' || stream?.state === 'connecting' ? ['wait', 'Reconnecting to Upstox'] : ['expired', 'refused'].includes(line.status?.token) ? ['wait', 'Your Upstox token stopped working. Data > Settings'] : ['rest', (line.status?.session.text ?? '') + (line.status?.token === 'missing' && ['open', 'auction'].includes(line.status.session.phase) ? '. Prices are a few minutes late' : '')];
   return <p className="mb-state" data-state={state} role="status"><i aria-hidden="true" />{text} <time>{formatClock(now)}:{String(new Date(now).getUTCSeconds()).padStart(2, '0')} IST</time></p>;
 }
 

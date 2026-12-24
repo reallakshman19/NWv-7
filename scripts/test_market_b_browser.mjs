@@ -309,8 +309,8 @@ async function own(browser, run) {
 /** A first start, before there is a token: prices come from NSE's feed, a few minutes late. */
 async function bare(browser) {
   const run = await program({ token: false }), { context, page, trouble, go } = await windowOn(browser, run), mb = page.locator('.mb');
-  await check('without a token the page has prices, and says what is missing', async () => {
-    await settled(page); assert.match(await mb.innerText(), /No live prices: add your Upstox token/); await until(async () => /BANKNIFTY\s+[\d,.]+/.test(await mb.innerText()), 'prices'); await shot(page, 'bare-desk');
+  await check('without a token the page has prices, says how late they are, and doesn\'t nag', async () => {
+    await settled(page); assert.match(await page.locator('.mb-state').innerText(), /^NSE open until 15:30 IST\. Prices are a few minutes late/); await until(async () => /BANKNIFTY\s+[\d,.]+/.test(await mb.innerText()), 'prices'); await shot(page, 'bare-desk');
     for (const view of VIEWS) { await go(view); await until(async () => !/\bGetting /.test(await mb.innerText()), view); assert.ok(!BROKEN.test(await mb.innerText()), view); await shot(page, 'bare-' + view.replace(/\w+=/g, '').replace(/&/g, '-')); }
     assert.deepEqual(trouble.filter(text => !/\/options\/|\/ipos\/sample-d$/.test(text)), []);
   });
