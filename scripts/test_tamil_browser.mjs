@@ -82,7 +82,7 @@ const checks = [
     await page.locator('.hub-card__actions a').click(); await page.locator('.topic-search__more select').first().waitFor();
     assert.ok((await page.locator('.topic-search__more select').evaluateAll(list => list.map(select => select.value))).includes('ta'), 'the search is in Tamil');
   }],
-  ['on a computer Tamil news uses the full width, and nothing is pushed down or squeezed', computer, { language: 'ta' }, async ({ page, open }) => {
+  ['on a computer Tamil news uses the full width, and nothing is pushed down or squeezed, and the weather stays in view', computer, { language: 'ta' }, async ({ page, open }) => {
     await tamilNews(page, NEWS); await open('', '#tamil-news .hub-card'); await page.locator('.quick-weather-card').first().waitFor();
     for (const width of [1900, 1366, 1100]) {
       await page.setViewportSize({ width, height: 900 }); await page.waitForTimeout(300);
@@ -90,16 +90,21 @@ const checks = [
       assert.ok(Math.abs(box.news.width - box.right.width) < 2 && Math.abs(box.top.width - box.right.width) < 2, `${width}: half of the page is empty`);
       assert.ok(box.weather.width > 300, `${width}: Quick Weather is squeezed`);
       if (width > 1180) assert.ok(Math.abs(box.left.y - box.right.y) < 2, `${width}: a gap above Quick Weather`); else assert.ok(box.right.y >= box.left.y + box.left.height, `${width}: the columns overlap`);
+      if (width <= 1180) continue;
+      const y = await page.evaluate(async () => { scrollTo({ top: 600, behavior: 'instant' }); await new Promise(done => setTimeout(done, 200)); const top = css => document.querySelector(css).getBoundingClientRect(); const seen = { scrolled: scrollY, menu: top('.bottom-nav').bottom, weather: top('.quick-weather-card').top, header: top('.header').bottom }; scrollTo({ top: 0, behavior: 'instant' }); return seen; });
+      assert.ok(y.scrolled > 300 && y.weather >= y.menu && y.weather < y.menu + 40, `${width}: the weather scrolls away`); assert.ok(y.header <= 0, `${width}: the page header stays`);
     }
   }],
   ['Trending says what it is about in both languages, and a tap opens the reports', phone, { language: 'ta' }, async ({ page, open }) => {
     const at = Date.now() - 600_000; const report = (like, title, source, i) => ({ ...like, title, source, sourceGroup: source.toLowerCase(), url: `https://example.com/t${i}`, summary: 'What happened.', publishedAt: at, id: `trend-test-${i}`, legacyId: `trend-test-${i}`, language: 'en' });
     await page.route('**/newsdata/sections_latest.json', async route => {
       const answer = await route.fetch(); const body = await answer.json(); const like = body.sections.world[0];
+      // The day's real stories count as one publisher, so only the topic below can trend, whatever the news is.
+      for (const lane of Object.keys(body.sections)) body.sections[lane] = body.sections[lane].map(story => ({ ...story, source: 'Example', sourceGroup: 'example' }));
       body.sections.world = [report(like, 'Crowds greet Zubair Karimov in Samarkand', 'BBC', 1), report(like, 'Why Samarkand waited years for Zubair Karimov', 'Reuters', 2), report(like, 'Zubair Karimov opens a school in Samarkand in 2026', 'NDTV', 3), ...body.sections.world];
       await route.fulfill({ response: answer, json: body });
     });
-    await open('', '#trending .trending__row'); const row = page.locator('.trending__row').first();
+    await open('', '#trending .trending__row'); const row = page.locator('.trending__row').first(); assert.equal(await page.locator('.trending__row').count(), 1);
     assert.match(await page.locator('#trending h2').innerText(), /பேசப்படுபவை/); assert.match(await row.innerText(), /Zubair Karimov[\s\S]*3 மூலங்கள்/);
     assert.doesNotMatch(await page.locator('#trending').innerText(), /#/); assert.equal(await page.locator('.trending__more').count(), 0);
     await row.tap(); assert.equal(await page.locator('.trending__more li a').count(), 3); await page.locator('.trending__more').getByText('＋ பின்தொடர்').waitFor();

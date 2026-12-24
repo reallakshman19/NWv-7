@@ -145,6 +145,19 @@ html[data-layout-mode='desktop'] .right-col {
   position: relative;
 }
 
+/* Home: the weather column stays in view below the menu. A wrapper that hides
+   sideways overflow would switch that off for everything in it, so it clips. */
+html[data-layout-mode='desktop'] #root:has(.main-page-grid),
+html[data-layout-mode='desktop'] .app:has(.main-page-grid) {
+  overflow-x: clip;
+}
+
+/* The page header scrolls away, as on the other tabs. */
+html[data-layout-mode='desktop'] .page-container:has(.main-page-grid) > .header {
+  position: relative;
+  top: auto;
+}
+
 html[data-layout-mode='desktop'] .news-sections {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
