@@ -7,6 +7,7 @@ import React, { useState, useEffect, useId } from 'react';
 import Header from '../components/Header';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
 import Toggle from '../components/Toggle';
+import { LANGUAGES, say } from '../i18n/language.js';
 import { DEFAULT_SETTINGS, getDefaultSettings } from '../utils/storage';
 import { useSettingsPageViewModel } from '../viewModels/useSettingsPageViewModel';
 import { discoverFeeds } from '../utils/feedDiscovery';
@@ -112,7 +113,7 @@ function SettingsPage() {
     };
 
     const handleReset = () => {
-        if (window.confirm('Reset all settings to defaults?')) {
+        if (window.confirm(say('Reset all settings to defaults?'))) {
             updateSettings(getDefaultSettings());
         }
     };
@@ -220,6 +221,11 @@ function SettingsPage() {
                     <div className="settings-tab-content">
                         <SectionTitle icon="📱" title="Interface" />
                         <SettingCard>
+                            <SettingItem label="Language / மொழி" subLabel="Menus and main pages. News stays in its own language.">
+                                <select translate="no" aria-label="Language / மொழி" className="settings-select" value={settings.language || 'en'} onChange={(e) => updateSettings({ ...settings, language: e.target.value })}>
+                                    {LANGUAGES.map(([code, name]) => <option key={code} value={code} lang={code}>{name}</option>)}
+                                </select>
+                            </SettingItem>
                             <SettingItem label="Home Layout" subLabel="Timeline / Classic / Newspaper">
                                 <select value={settings.uiMode || 'classic'} onChange={(e) => updateSettings({ ...settings, uiMode: e.target.value })} className="settings-select">
                                     <option value="timeline">📱 Timeline</option>
@@ -985,7 +991,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                     // Try removing from global list?
                     const globalList = getEffectiveGlobalNegatives();
                     if (globalList.includes(val)) {
-                        if (window.confirm(`"${val}" is a global negative keyword. Remove it from ALL categories?`)) {
+                        if (window.confirm(say(`"${val}" is a global negative keyword. Remove it from ALL categories?`))) {
                              const newGlobal = globalList.filter(k => k !== val);
                              updateNested(`upAhead.keywords.negative`, newGlobal);
                         }

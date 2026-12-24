@@ -3,6 +3,7 @@ import { tabPlaces } from '../services/upAheadTabPlaces.js';
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { getSettings, saveSettings, fetchSettingsFromApi, acceptRemoteSettings } from '../utils/storage';
 import { FOLLOWED_TOPICS_CHANGED } from '../utils/settingsEvents.js';
+import { applyLanguage } from '../i18n/language.js';
 import { getRuntimeCapabilities } from "../runtime/runtimeCapabilities.js";
 import { STORAGE_WRITE_FAILURE_MESSAGE } from '../data/safeStorage.js';
 import {useHealthRoster} from '../components/observability/useHealthRoster.js';
@@ -22,6 +23,7 @@ function globalDatasetSettings(settings) {
     delete dataSettings.lastUpdated;
     // Home presentation preferences never invalidate the application-wide dataset.
     delete dataSettings.uiMode;
+    delete dataSettings.language;
     delete dataSettings.homeExecution;
     delete dataSettings.timeline;
     delete dataSettings.newspaper;
@@ -110,6 +112,8 @@ export function SettingsProvider({ children }) {
     useEffect(() => {
         document.documentElement.setAttribute('data-theme', settings.theme || 'dark');
     }, [settings.theme]);
+
+    useEffect(() => { void applyLanguage(settings.language); }, [settings.language]);
 
     return (
         <SettingsContext.Provider value={{ settings, updateSettings, reloadSettings, settingsVersion, settingsError }}>

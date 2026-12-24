@@ -4,6 +4,7 @@ import { OFFER_CATEGORIES, OFFER_TYPES } from './offerCategories.js';
 import { UP_AHEAD_TABS } from '../services/upAheadTabPlaces.js';
 import { EVENT_ORDERS } from '../services/upAheadEventOrder.js';
 import { TAB_FILTERS } from '../services/tabFilters.js';
+import { LANGUAGE_CODES } from '../i18n/language.js';
 import { MARKET_VISIBILITY_CONTROLS } from '../config/settings_market.js';
 
 const FORMAT = 'newsnweather-settings';
@@ -25,6 +26,7 @@ const rules = [
   ['uiMode', oneOf('timeline', 'classic', 'newspaper')],
   ['homeExecution', oneOf('adaptive','parallel','on-demand')],
   ['theme', oneOf('dark', 'light')],
+  ['language', oneOf(...LANGUAGE_CODES)],
   ['fontSize', between(14, 34)],
   ['customSortTopStories', bool],
   ['enableCache', bool],

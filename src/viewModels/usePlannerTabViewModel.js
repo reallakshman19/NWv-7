@@ -1,3 +1,4 @@
+import { say } from '../i18n/language.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDataset } from '../data/orchestrator/useDataset.js';
 import { useMountedRef } from '../hooks/useMountedRef.js';
@@ -104,7 +105,7 @@ function safeConfirm(message) {
     return true;
   }
 
-  return window.confirm(message);
+  return window.confirm(say(message));
 }
 
 function safePrint() {

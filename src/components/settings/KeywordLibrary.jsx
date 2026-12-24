@@ -1,4 +1,5 @@
 /* eslint-disable */
+import { say } from '../../i18n/language.js';
 import React, { useState, useMemo } from 'react';
 import { SECTION_KEYWORDS } from '../../data/sectionKeywords.js';
 import { DEFAULT_SETTINGS } from '../../utils/storage.js';
@@ -362,7 +363,7 @@ export default function KeywordLibrary({ settings, updateNested }) {
   };
 
   const handleResetAll = () => {
-    if (!window.confirm('Clear all your custom keyword additions? Built-in defaults are unaffected.')) return;
+    if (!window.confirm(say('Clear all your custom keyword additions? Built-in defaults are unaffected.'))) return;
     updateNested('sectionKeywords', {});
     updateNested('buzzRegionKeywords', {});
   };
