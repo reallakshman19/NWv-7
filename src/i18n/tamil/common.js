@@ -1,5 +1,6 @@
 /** Menu, page headers, places, times and words that several pages share. */
 export const COMMON = {
+  Jannal: 'ஜன்னல்',
   // Menu
   Main: 'முகப்பு', Insight: 'அலசல்', 'Up Ahead': 'வருபவை', Planner: 'திட்டம்', 'Quick Market info': 'சந்தை',
   'Market(Desktop)': 'சந்தை (கணினி)',

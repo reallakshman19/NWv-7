@@ -117,7 +117,7 @@ export default function MarketNewPage(){
     lookup:lookupNse,feed:closingFeed};
   useEffect(()=>{
     const previous=document.title;
-    document.title='Market_NEW | NewsnWeather';
+    document.title='Market_NEW | Jannal';
     const timer=setInterval(()=>setClock(Date.now()),15000);
     return()=>{clearInterval(timer);document.title=previous;};
   },[]);

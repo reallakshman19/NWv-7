@@ -73,8 +73,8 @@ function BottomNav() {
     >
       {isDesktopNav && (
         <div className="bottom-nav__brand" title={`Layout: ${layoutMode} (${layoutReason})`}>
-          <span className="bottom-nav__brand-mark">NW</span>
-          <span className="bottom-nav__brand-text">News Desk</span>
+          <img className="bottom-nav__brand-mark" src={`${import.meta.env.BASE_URL}app-icon.svg`} alt="" />
+          <span className="bottom-nav__brand-text">Jannal</span>
         </div>
       )}
 
