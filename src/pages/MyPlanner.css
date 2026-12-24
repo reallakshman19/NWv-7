@@ -51,14 +51,14 @@
 .planner-evidence h2 {
     margin: 4px 0;
     color: var(--text-primary, #FFFFFF);
-    font-size: 1.08rem;
+    font-size: var(--nw-title);
     line-height: 1.18;
 }
 
 .planner-evidence p {
     margin: 0;
     color: var(--text-secondary, #9CA5B0);
-    font-size: 0.84rem;
+    font-size: var(--nw-text);
     line-height: 1.45;
 }
 
@@ -75,7 +75,7 @@
 .planner-evidence__score span {
     display: block;
     color: var(--text-secondary, #9CA5B0);
-    font-size: 0.58rem;
+    font-size: var(--nw-small);
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: 0.10em;
@@ -84,7 +84,7 @@
 .planner-evidence__score strong {
     display: block;
     color: var(--nw-accent-text);
-    font-size: 1.45rem;
+    font-size: var(--nw-big);
     font-weight: 950;
     line-height: 1;
 }
@@ -107,7 +107,7 @@
 .planner-evidence__tile span {
     display: block;
     color: var(--text-secondary, #9CA5B0);
-    font-size: 0.64rem;
+    font-size: var(--nw-small);
     font-weight: 850;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -117,7 +117,7 @@
     display: block;
     margin-top: 5px;
     color: var(--text-primary, #FFFFFF);
-    font-size: 1rem;
+    font-size: var(--nw-title);
     font-variant-numeric: tabular-nums;
 }
 
@@ -134,8 +134,7 @@
     color: var(--text-secondary);
     background: rgba(168, 85, 247, 0.10);
     border: 1px solid rgba(168, 85, 247, 0.18);
-    font-size: 0.68rem;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: var(--nw-small);
 }
 
 .planner-evidence__upcoming {
@@ -146,7 +145,7 @@
 
 .planner-evidence__section-title {
     color: var(--text-secondary);
-    font-size: 0.7rem;
+    font-size: var(--nw-small);
     font-weight: 900;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -166,13 +165,13 @@
 .planner-evidence__upcoming-item span,
 .planner-evidence__upcoming-item em {
     color: var(--text-muted, #8b949e);
-    font-size: 0.72rem;
+    font-size: var(--nw-small);
     font-style: normal;
 }
 
 .planner-evidence__upcoming-item strong {
     color: var(--text-primary, #FFFFFF);
-    font-size: 0.82rem;
+    font-size: var(--nw-small);
     line-height: 1.3;
 }
 
@@ -185,7 +184,7 @@
 .planner-evidence__details summary {
     cursor: pointer;
     color: var(--text-secondary);
-    font-size: 0.78rem;
+    font-size: var(--nw-small);
     font-weight: 850;
 }
 
@@ -193,7 +192,7 @@
     margin: 10px 0 0;
     padding-left: 18px;
     color: var(--text-secondary);
-    font-size: 0.8rem;
+    font-size: var(--nw-small);
     line-height: 1.45;
 }
 
@@ -230,14 +229,14 @@
 .planner-controls h2 {
     margin: 4px 0;
     color: var(--text-primary, #FFFFFF);
-    font-size: 1.08rem;
+    font-size: var(--nw-title);
     line-height: 1.18;
 }
 
 .planner-controls p {
     margin: 0;
     color: var(--text-secondary, #9CA5B0);
-    font-size: 0.84rem;
+    font-size: var(--nw-text);
     line-height: 1.45;
 }
 
@@ -256,7 +255,7 @@
 
 .planner-controls__field span {
     color: var(--text-secondary, #9CA5B0);
-    font-size: 0.64rem;
+    font-size: var(--nw-small);
     font-weight: 850;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -342,14 +341,14 @@
     display: block;
     margin-top: 4px;
     color: var(--text-primary, #FFFFFF);
-    font-size: 0.98rem;
+    font-size: var(--nw-title);
 }
 
 .planner-bulk__copy span {
     display: block;
     margin-top: 3px;
     color: var(--text-secondary, #9CA5B0);
-    font-size: 0.78rem;
+    font-size: var(--nw-small);
 }
 
 .planner-bulk__actions {
@@ -450,14 +449,14 @@
 .planner-inspector h2 {
     margin: 5px 0;
     color: var(--text-primary, #FFFFFF);
-    font-size: 1.08rem;
+    font-size: var(--nw-title);
     line-height: 1.25;
 }
 
 .planner-inspector p {
     margin: 0;
     color: var(--text-secondary, #9CA5B0);
-    font-size: 0.84rem;
+    font-size: var(--nw-text);
     line-height: 1.45;
 }
 
@@ -476,7 +475,7 @@
     grid-template-columns: auto minmax(0, 1fr);
     gap: 6px 14px;
     margin: 8px 0 0;
-    font-size: 0.82rem;
+    font-size: var(--nw-small);
 }
 
 .planner-inspector__facts dt {
@@ -494,7 +493,7 @@
     color: var(--nw-accent-text);
     text-decoration: none;
     font-weight: 850;
-    font-size: 0.84rem;
+    font-size: var(--nw-text);
 }
 
 .planner-inspector__actions {
@@ -511,7 +510,7 @@
     background: var(--bg-primary);
     color: var(--text-primary);
     font: inherit;
-    font-size: var(--nw-control);
+    font-size: var(--nw-text);
     font-weight: 600;
     line-height: 1.2;
     cursor: pointer;
@@ -557,14 +556,14 @@
 .planner-agenda-export h2 {
     margin: 4px 0;
     color: var(--text-primary, #FFFFFF);
-    font-size: 1.08rem;
+    font-size: var(--nw-title);
     line-height: 1.18;
 }
 
 .planner-agenda-export p {
     margin: 0;
     color: var(--text-secondary, #9CA5B0);
-    font-size: 0.84rem;
+    font-size: var(--nw-text);
     line-height: 1.45;
 }
 
@@ -581,8 +580,7 @@
     color: var(--text-secondary);
     background: rgba(14, 165, 233, 0.10);
     border: 1px solid rgba(14, 165, 233, 0.18);
-    font-size: 0.68rem;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: var(--nw-small);
 }
 
 .planner-agenda-export__actions {
@@ -663,14 +661,14 @@
 .planner-interaction-quality h2 {
     margin: 4px 0;
     color: var(--text-primary, #FFFFFF);
-    font-size: 1.08rem;
+    font-size: var(--nw-title);
     line-height: 1.18;
 }
 
 .planner-interaction-quality p {
     margin: 0;
     color: var(--text-secondary, #9CA5B0);
-    font-size: 0.84rem;
+    font-size: var(--nw-text);
     line-height: 1.45;
 }
 
@@ -691,7 +689,7 @@
 .planner-interaction-quality__check span {
     display: block;
     color: var(--text-secondary, #9CA5B0);
-    font-size: 0.62rem;
+    font-size: var(--nw-small);
     font-weight: 900;
     letter-spacing: 0.07em;
     text-transform: uppercase;
@@ -701,7 +699,7 @@
     display: block;
     margin-top: 4px;
     color: var(--text-primary, #FFFFFF);
-    font-size: 0.78rem;
+    font-size: var(--nw-small);
     line-height: 1.35;
 }
 
@@ -716,7 +714,7 @@
     margin: 12px 0 0;
     padding-left: 18px;
     color: var(--text-secondary);
-    font-size: 0.8rem;
+    font-size: var(--nw-small);
     line-height: 1.45;
 }
 
@@ -750,14 +748,14 @@
 .planner-state-hygiene h2 {
     margin: 4px 0;
     color: var(--text-primary, #FFFFFF);
-    font-size: 1.08rem;
+    font-size: var(--nw-title);
     line-height: 1.18;
 }
 
 .planner-state-hygiene p {
     margin: 0;
     color: var(--text-secondary, #9CA5B0);
-    font-size: 0.84rem;
+    font-size: var(--nw-text);
     line-height: 1.45;
 }
 
@@ -765,7 +763,7 @@
     margin: 12px 0 0;
     padding-left: 18px;
     color: var(--text-secondary);
-    font-size: 0.8rem;
+    font-size: var(--nw-small);
     line-height: 1.45;
 }
 
@@ -775,6 +773,6 @@
     }
 }
 
-.planner-civic-update{margin:.25rem 0;color:var(--text-secondary);font-size:.82rem;overflow-wrap:anywhere}
+.planner-civic-update{margin:.25rem 0;color:var(--text-secondary);font-size:var(--nw-small);overflow-wrap:anywhere}
 .planner-civic-update strong{color:var(--text-primary)}
 .planner-civic-update ul{padding-inline-start:1.25rem}
