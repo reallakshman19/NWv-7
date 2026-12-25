@@ -5,7 +5,7 @@
 - Collector: `insight-collector-json-v5`
 - Content hash: `35120cd27db297ae`
 - Stories: `1000`
-- Usable 36h stories: `766`
+- Usable 36h stories: `765`
 - Source groups: `15`
 - Angle hint coverage: `100%`
 - Non-base angle stories: `669`
