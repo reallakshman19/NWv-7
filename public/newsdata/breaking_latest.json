@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": 1798188824687,
-  "contentHash": "228d20bfb52e",
+  "fetchedAt": 1798191011649,
+  "contentHash": "1245d2b65c14",
   "breaking": [
     {
       "title": "Cars swept away by flash floods in DR Congo amid deadly torrential rains",
@@ -144,7 +144,7 @@
       "sourceOrigin": "al_jazeera",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 3.835,
+      "breakingScore": 3.784,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -185,7 +185,7 @@
       "sourceOrigin": "hindustan_times",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 3.824,
+      "breakingScore": 3.774,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -250,6 +250,59 @@
       ]
     },
     {
+      "title": "China says U.S. should ‘cease threats of force’ against Cuba",
+      "summary": "Trump's remarks suggested he did not expect an intervention against the island before the end of the year, a timeline media reports had said his administration might be considering",
+      "source": "The Hindu",
+      "sourceGroup": "the_hindu",
+      "url": "https://www.thehindu.com/news/international/china-says-us-should-cease-threats-of-force-against-cuba/article71855885.ece",
+      "publishedAt": 1798190610000,
+      "publishedAtSource": "feed_published",
+      "timestampConfidence": "high",
+      "category": "topStories",
+      "region": "in",
+      "language": "en",
+      "id": "e35825ad146dbe20",
+      "discoveredAt": 1798191011649,
+      "updatedAt": 1798190610000,
+      "sourceOrigin": "the_hindu",
+      "suppressionReason": null,
+      "isBreaking": true,
+      "breakingScore": 2.991,
+      "breakingReasons": [
+        "multi_source_velocity"
+      ],
+      "sourceCount": 2,
+      "allSources": [
+        "ndtv",
+        "the_hindu"
+      ],
+      "firstSeen": 1798187508000,
+      "newsEvidenceRows": [
+        {
+          "url": "https://www.thehindu.com/news/international/china-says-us-should-cease-threats-of-force-against-cuba/article71855885.ece",
+          "title": "China says U.S. should ‘cease threats of force’ against Cuba",
+          "source": "The Hindu",
+          "sourceGroup": "the_hindu",
+          "sourceOrigin": "the_hindu",
+          "publishedAt": 1798190610000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "Trump's remarks suggested he did not expect an intervention against the island before the end of the year, a timeline media reports had said his administration might be considering"
+        },
+        {
+          "url": "https://www.ndtv.com/world-news/china-backs-cuba-against-us-says-trump-should-cease-threats-of-force-12511473#publisher=newsstand",
+          "title": "Trump Should \"Cease Threats Of Force\": China Backs Cuba Against US",
+          "source": "NDTV",
+          "sourceGroup": "ndtv",
+          "sourceOrigin": "ndtv",
+          "publishedAt": 1798187508000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "Washington has launched devastating new sanctions and an oil blockade against Cuba since January."
+        }
+      ]
+    },
+    {
       "title": "CBI Brings Back Key Mahadev Betting Case Accused Anil Agrawal From Dubai",
       "summary": "The CBI said Agrawal left India for Dubai in August 2022 and did not return thereafter to face the law.",
       "source": "NDTV",
@@ -301,56 +354,15 @@
           "summary": "Anil Agrawal is an alleged co-owner/partner in the Mahadev Online Book betting syndicate, which is under investigation by the CBI, ED and Chhattisgarh EOW."
         }
       ]
-    },
-    {
-      "title": "Another encounter in West Bengal, Kaliganj accident accused shot dead",
-      "summary": "This is the seventh incident of an accused being shot dead in a police encounter since the Bharatiya Janata Party (BJP) government came to power in West Bengal",
-      "source": "The Hindu",
-      "sourceGroup": "the_hindu",
-      "url": "https://www.thehindu.com/news/national/west-bengal/bengal-school-van-crash-accused-truck-driver-killed-in-police-encounter/article71855611.ece",
-      "publishedAt": 1798180370000,
-      "publishedAtSource": "feed_published",
-      "timestampConfidence": "high",
-      "category": "topStories",
-      "region": "in",
-      "language": "en",
-      "id": "4a081a14d182d261",
-      "discoveredAt": 1798182578681,
-      "updatedAt": 1798180370000,
-      "sourceOrigin": "the_hindu",
-      "suppressionReason": null,
-      "isBreaking": true,
-      "breakingScore": 2.449,
-      "breakingReasons": [
-        "severity_lexicon"
-      ],
-      "sourceCount": 1,
-      "allSources": [
-        "the_hindu"
-      ],
-      "firstSeen": 1798180370000,
-      "newsEvidenceRows": [
-        {
-          "url": "https://www.thehindu.com/news/national/west-bengal/bengal-school-van-crash-accused-truck-driver-killed-in-police-encounter/article71855611.ece",
-          "title": "Another encounter in West Bengal, Kaliganj accident accused shot dead",
-          "source": "The Hindu",
-          "sourceGroup": "the_hindu",
-          "sourceOrigin": "the_hindu",
-          "publishedAt": 1798180370000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "This is the seventh incident of an accused being shot dead in a police encounter since the Bharatiya Janata Party (BJP) government came to power in West Bengal"
-        }
-      ]
     }
   ],
   "scan": {
-    "attemptedAt": 1798188824687,
-    "lastSuccessfulAt": 1798188824687,
+    "attemptedAt": 1798191011649,
+    "lastSuccessfulAt": 1798191011649,
     "lastCompleteAt": 1798182578681,
     "status": "partial",
     "successfulFeeds": 12,
     "expectedFeeds": 13,
-    "recoveredReports": 7
+    "recoveredReports": 5
   }
 }
