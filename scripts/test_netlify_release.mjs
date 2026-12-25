@@ -193,3 +193,14 @@ test('Netlify builds for a change to the app and not for news, data or notes',as
     assert.equal(builds('0'.repeat(40),later),true);
   }finally{await rm(root,{recursive:true,force:true});}
 });
+test('a clean copy holds only code and no private name',async()=>{
+  const root=await mkdtemp(join(tmpdir(),'clean-copy-'));
+  try{
+    execFileSync('node',['scripts/clean-copy/make.mjs',root],{encoding:'utf8',env:{...process.env,NODE_ENV:'production'}});
+    const files=execFileSync('git',['ls-files','--others','--exclude-standard'],{cwd:(execFileSync('git',['init','-q'],{cwd:root}),root),encoding:'utf8'}).trim().split('\n');
+    assert.ok(files.includes('src/main.jsx')&&files.includes('netlify/functions/topic-search.mjs')&&files.includes('scripts/links.mjs'));
+    assert.deepEqual(files.filter(file=>/^docs|^\.github|^public\/(?:newsdata|data)|\.test\.|\.md$/.test(file)),[]);
+    const store=FAMILY_SITE.split('/')[2].split('.')[0];
+    for(const file of files)assert.ok(!(await readFile(join(root,file),'latin1')).includes(store),file);
+  }finally{await rm(root,{recursive:true,force:true});}
+});

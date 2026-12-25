@@ -1,0 +1,29 @@
+# Netlify builds every update of this repository. Lock auto publishing under Deploys, then publish by hand.
+# One setting is needed: the environment variable NEWS_SOURCE, see scripts/links.mjs.
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+  VITE_STATIC_FRONTEND = "true"
+  VITE_SECTIONS_AUTHORITY = "github"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(), microphone=(), payment=()"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, must-revalidate"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache, must-revalidate"
