@@ -1,31 +1,31 @@
 {
   "activeWithdrawalTombstones": 0,
   "explicitWithdrawals": 0,
-  "generatedAt": 1798213924394,
+  "generatedAt": 1798225306333,
   "metrics": {
     "accepted": 400,
     "byCategory": {
       "tamil-news": 400
     },
-    "eligibleBeforeCap": 518,
+    "eligibleBeforeCap": 465,
     "rejectedByBytes": 0,
-    "rejectedByCapacity": 118,
+    "rejectedByCapacity": 65,
     "rejectedByCategory": {
-      "tamil-news": 118
+      "tamil-news": 65
     },
-    "snapshotBytes": 565594
+    "snapshotBytes": 572786
   },
   "policyVersion": "tamil-retention-v1",
-  "retainedAcrossSourceGap": 258,
+  "retainedAcrossSourceGap": 285,
   "schemaVersion": 1,
-  "snapshotSha256": "0914737b0ceacf14b5ce9f84a027eba97382ab2c59a27466801c57d5b50e2ab7",
+  "snapshotSha256": "5b1ca0669e6d1d74b2da7d9aeab42ded8c1cc718f7d794195e2c8984950a33eb",
   "source": {
-    "contentHash": "821287df431c",
+    "contentHash": "7292d4a8c50c",
     "eligible": true,
-    "fetchedAt": 1798213923744,
-    "qualifiedInputRows": 166,
+    "fetchedAt": 1798225305874,
+    "qualifiedInputRows": 144,
     "reason": "publisher_snapshot"
   },
-  "sourceReverifiedRows": 166,
+  "sourceReverifiedRows": 144,
   "status": "WARN"
 }
