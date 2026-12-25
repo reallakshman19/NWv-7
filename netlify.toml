@@ -2,11 +2,14 @@
   command = "npm run build:netlify"
   publish = "dist"
   functions = "netlify/functions"
+  # Only a change to the app needs a build; see docs/operations/NETLIFY_RELEASE.md.
+  ignore = "bash ./scripts/netlify_should_build.sh"
 
 [build.environment]
   NODE_VERSION = "22"
   VITE_STATIC_FRONTEND = "true"
-  VITE_SECTIONS_AUTHORITY = "cloudflare"
+  # The saved news. "cloudflare" needs the live relay in docs/operations/NETLIFY_RELEASE.md; without it Insight is empty.
+  VITE_SECTIONS_AUTHORITY = "github"
 
 [[redirects]]
   from = "/api/public/sections/latest"
@@ -17,6 +20,19 @@
   from = "/api/public/topic-search"
   to = "/.netlify/functions/topic-search"
   status = 200
+
+# News and data come from the family site, which the collectors keep fresh, so a published version never shows old news.
+[[redirects]]
+  from = "/newsdata/*"
+  to = "https://reallakshman-web.github.io/common/newsdata/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/data/*"
+  to = "https://reallakshman-web.github.io/common/data/:splat"
+  status = 200
+  force = true
 
 [[headers]]
   for = "/*"

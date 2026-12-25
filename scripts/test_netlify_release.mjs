@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, readFile, rm, access } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { FAMILY_SITE } from '../src/config/publicStore.js';
 import { prepareRelease } from './prepare_netlify_release.mjs';
 
 // Generate negative-control values only inside tests. Production code never
@@ -157,4 +159,48 @@ test('same-origin relay preserves genuine attribution and links byte-for-byte',a
  const result=await serveSections(request,{endpoint:'https://private.example.test/latest',fetcher:async()=>new Response(body)});
  assert.equal(result.status,200);
  assert.equal(await result.text(),body);
+});
+test('news and data pass through to the family site, also over a file of the build',async()=>{
+  const config=await readFile('netlify.toml','utf8');
+  assert.match(config,/^\s*VITE_SECTIONS_AUTHORITY = "github"$/m,'without the relay Insight is empty');
+  const rules=config.split('[[redirects]]').slice(1);
+  for(const dir of ['newsdata','data']){
+    const rule=rules.find(text=>text.includes('from = "/'+dir+'/*"'));
+    assert.ok(rule?.includes('to = "'+FAMILY_SITE+dir+'/:splat"'),dir);
+    assert.match(rule,/status = 200\s+force = true/);
+  }
+});
+test('Netlify builds for a change to the app and not for news, data or notes',async()=>{
+  const root=await mkdtemp(join(tmpdir(),'should-build-'));
+  try{
+    const git=(...args)=>execFileSync('git',['-c','user.name=t','-c','user.email=t@example.test','-c','commit.gpgsign=false',...args],{cwd:root,encoding:'utf8'}).trim();
+    const save=async(...files)=>{for(const file of files){await mkdir(join(root,file,'..'),{recursive:true});await writeFile(join(root,file),String(Math.random()));}git('add','-A');git('commit','-qm','x');return git('rev-parse','HEAD');};
+    const script=resolve('scripts/netlify_should_build.sh');
+    const builds=(last,now)=>spawnSync('bash',[script],{cwd:root,env:{...process.env,CACHED_COMMIT_REF:last,COMMIT_REF:now}}).status===1;
+    git('init','-q');
+    const first=await save('src/app.js','public/newsdata/a.json');
+    const news=await save('public/newsdata/a.json','public/data/b.json','docs/c.md','README.md','.github/workflows/d.yml');
+    const app=await save('src/app.js');
+    const icon=await save('public/app-icon.svg');
+    const later=await save('public/newsdata/a.json');
+    assert.equal(builds(first,news),false);
+    assert.equal(builds(news,app),true);
+    assert.equal(builds(app,icon),true);
+    assert.equal(builds(news,later),true,'an app change before the newest data still counts');
+    assert.equal(builds(icon,later),false);
+    assert.equal(builds('',later),true);
+    assert.equal(builds(later,later),true,'the first build');
+    assert.equal(builds('0'.repeat(40),later),true);
+  }finally{await rm(root,{recursive:true,force:true});}
+});
+test('a clean copy holds only code and no private name',async()=>{
+  const root=await mkdtemp(join(tmpdir(),'clean-copy-'));
+  try{
+    execFileSync('node',['scripts/clean-copy/make.mjs',root],{encoding:'utf8',env:{...process.env,NODE_ENV:'production'}});
+    const files=execFileSync('git',['ls-files','--others','--exclude-standard'],{cwd:(execFileSync('git',['init','-q'],{cwd:root}),root),encoding:'utf8'}).trim().split('\n');
+    assert.ok(files.includes('src/main.jsx')&&files.includes('netlify/functions/topic-search.mjs')&&files.includes('scripts/links.mjs'));
+    assert.deepEqual(files.filter(file=>/^docs|^\.github|^public\/(?:newsdata|data)|\.test\.|\.md$/.test(file)),[]);
+    const store=FAMILY_SITE.split('/')[2].split('.')[0];
+    for(const file of files)assert.ok(!(await readFile(join(root,file),'latin1')).includes(store),file);
+  }finally{await rm(root,{recursive:true,force:true});}
 });
