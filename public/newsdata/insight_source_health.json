@@ -1,5 +1,5 @@
 {
-  "lastChecked": 1798224185322,
+  "lastChecked": 1798224756360,
   "sources": {
     "al_jazeera": {
       "ok": true,
@@ -48,20 +48,20 @@
     "business_line": {
       "ok": true,
       "items": 40,
-      "lastCheckedAt": 1798209901239,
+      "lastCheckedAt": 1798224752487,
       "zeroItemRuns": 0,
-      "lastNonZeroSuccess": 1798209901239,
-      "lastSuccess": 1798209901239,
+      "lastNonZeroSuccess": 1798224752487,
+      "lastSuccess": 1798224752487,
       "feedUrl": "https://www.thehindubusinessline.com/news/feeder/default.rss",
       "status": "ok",
       "feeds": {
         "https://www.thehindubusinessline.com/news/feeder/default.rss": {
           "ok": true,
           "items": 40,
-          "lastCheckedAt": 1798209901239,
+          "lastCheckedAt": 1798224752487,
           "zeroItemRuns": 0,
-          "lastNonZeroSuccess": 1798209901239,
-          "lastSuccess": 1798209901239,
+          "lastNonZeroSuccess": 1798224752487,
+          "lastSuccess": 1798224752487,
           "feedUrl": "https://www.thehindubusinessline.com/news/feeder/default.rss",
           "status": "ok"
         }
@@ -103,21 +103,21 @@
     },
     "espn": {
       "ok": true,
-      "items": 28,
-      "lastCheckedAt": 1798209901239,
+      "items": 27,
+      "lastCheckedAt": 1798224752487,
       "zeroItemRuns": 0,
-      "lastNonZeroSuccess": 1798209901239,
-      "lastSuccess": 1798209901239,
+      "lastNonZeroSuccess": 1798224752487,
+      "lastSuccess": 1798224752487,
       "feedUrl": "https://www.espncricinfo.com/rss/content/story/feeds/0.xml",
       "status": "ok",
       "feeds": {
         "https://www.espncricinfo.com/rss/content/story/feeds/0.xml": {
           "ok": true,
-          "items": 28,
-          "lastCheckedAt": 1798209901239,
+          "items": 27,
+          "lastCheckedAt": 1798224752487,
           "zeroItemRuns": 0,
-          "lastNonZeroSuccess": 1798209901239,
-          "lastSuccess": 1798209901239,
+          "lastNonZeroSuccess": 1798224752487,
+          "lastSuccess": 1798224752487,
           "feedUrl": "https://www.espncricinfo.com/rss/content/story/feeds/0.xml",
           "status": "ok"
         }
@@ -203,24 +203,25 @@
       }
     },
     "indian_express": {
-      "ok": true,
-      "items": 59,
-      "lastCheckedAt": 1798224178971,
-      "zeroItemRuns": 0,
+      "ok": false,
+      "items": 0,
+      "lastCheckedAt": 1798224752487,
+      "zeroItemRuns": 1,
       "lastNonZeroSuccess": 1798224178971,
       "lastSuccess": 1798224178971,
-      "lastFailure": 1798194063833,
-      "feedUrl": "https://indianexpress.com/section/india/feed/",
-      "status": "ok",
+      "lastFailure": 1798224752487,
+      "lastError": "403 Client Error: Forbidden for url: https://indianexpress.com/section/business/feed/",
+      "feedUrl": "https://indianexpress.com/section/business/feed/",
+      "status": "fail",
       "feeds": {
         "https://indianexpress.com/section/business/feed/": {
           "ok": false,
           "items": 0,
-          "lastCheckedAt": 1798194063833,
-          "zeroItemRuns": 1,
+          "lastCheckedAt": 1798224752487,
+          "zeroItemRuns": 2,
           "lastNonZeroSuccess": 1798179374496,
           "lastSuccess": 1798179374496,
-          "lastFailure": 1798194063833,
+          "lastFailure": 1798224752487,
           "lastError": "403 Client Error: Forbidden for url: https://indianexpress.com/section/business/feed/",
           "feedUrl": "https://indianexpress.com/section/business/feed/",
           "status": "fail"
@@ -252,20 +253,20 @@
     "mint": {
       "ok": true,
       "items": 35,
-      "lastCheckedAt": 1798209901239,
+      "lastCheckedAt": 1798224752487,
       "zeroItemRuns": 0,
-      "lastNonZeroSuccess": 1798209901239,
-      "lastSuccess": 1798209901239,
+      "lastNonZeroSuccess": 1798224752487,
+      "lastSuccess": 1798224752487,
       "feedUrl": "https://www.livemint.com/rss/markets",
       "status": "ok",
       "feeds": {
         "https://www.livemint.com/rss/markets": {
           "ok": true,
           "items": 35,
-          "lastCheckedAt": 1798209901239,
+          "lastCheckedAt": 1798224752487,
           "zeroItemRuns": 0,
-          "lastNonZeroSuccess": 1798209901239,
-          "lastSuccess": 1798209901239,
+          "lastNonZeroSuccess": 1798224752487,
+          "lastSuccess": 1798224752487,
           "feedUrl": "https://www.livemint.com/rss/markets",
           "status": "ok"
         }
