@@ -1,21 +1,21 @@
 {
-  "activeBytes": 273742,
+  "activeBytes": 318945,
   "categoryCounts": {
-    "events": 102,
+    "events": 126,
     "movies": 28,
     "shopping": 5,
     "weather_alerts": 6
   },
   "contentClassCounts": {
     "upahead_alert": 6,
-    "upahead_event": 130,
+    "upahead_event": 154,
     "upahead_offer": 5
   },
-  "contentHash": "56725aa7d930",
+  "contentHash": "c7723b75f11f",
   "contractVersion": "upahead-lifecycle-v1",
   "errors": [],
-  "fetchedAt": 1798194087900,
-  "generatedAt": 1798194169171,
+  "fetchedAt": 1798195319108,
+  "generatedAt": 1798195358155,
   "horizon": {
     "alertFallbackHours": 36,
     "eventPastGraceHours": 24,
@@ -23,31 +23,31 @@
     "offerFallbackHours": 48,
     "plannerPastGraceHours": 6
   },
-  "itemCount": 141,
+  "itemCount": 165,
   "lifecycleSummary": {
     "categoryCounts": {
-      "events": 102,
+      "events": 126,
       "movies": 28,
       "shopping": 5,
       "weather_alerts": 6
     },
     "contentClassCounts": {
       "upahead_alert": 6,
-      "upahead_event": 130,
+      "upahead_event": 154,
       "upahead_offer": 5
     },
     "horizonViolationCount": 0,
     "horizonViolationSample": [],
-    "itemCount": 141,
-    "plannerEligibleByLifecycleCount": 119,
-    "visibleItemCount": 141
+    "itemCount": 165,
+    "plannerEligibleByLifecycleCount": 142,
+    "visibleItemCount": 165
   },
   "pendingItemCount": 41,
-  "plannerEligibleByLifecycleCount": 119,
-  "publishedSnapshotBytes": 586359,
+  "plannerEligibleByLifecycleCount": 142,
+  "publishedSnapshotBytes": 631983,
   "retention": {
-    "activeBytes": 273742,
-    "activeItemCount": 141,
+    "activeBytes": 318945,
+    "activeItemCount": 165,
     "futureAdmissionDays": 180,
     "historyDays": 7,
     "maxActiveBytes": 3000000,
@@ -78,9 +78,9 @@
     "minVisibleItems": 3,
     "plannerPastGraceHours": 6
   },
-  "visibleItemCount": 141,
+  "visibleItemCount": 165,
   "warnings": [
-    "3 acquisition sources failed; coverage is partial",
+    "2 acquisition sources failed; coverage is partial",
     "airlines: no currently active items",
     "alerts: no currently active items",
     "sports: no currently active items",
