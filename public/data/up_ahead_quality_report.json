@@ -1,22 +1,22 @@
 {
-  "activeBytes": 254939,
+  "activeBytes": 257728,
   "categoryCounts": {
-    "events": 95,
+    "events": 99,
     "movies": 25,
     "shopping": 6,
     "sports": 1,
-    "weather_alerts": 4
+    "weather_alerts": 2
   },
   "contentClassCounts": {
-    "upahead_alert": 4,
-    "upahead_event": 121,
+    "upahead_alert": 2,
+    "upahead_event": 125,
     "upahead_offer": 6
   },
-  "contentHash": "a15f06a62244",
+  "contentHash": "748578708eb0",
   "contractVersion": "upahead-lifecycle-v1",
   "errors": [],
-  "fetchedAt": 1798224384193,
-  "generatedAt": 1798224420354,
+  "fetchedAt": 1798239699925,
+  "generatedAt": 1798239743306,
   "horizon": {
     "alertFallbackHours": 36,
     "eventPastGraceHours": 24,
@@ -24,32 +24,32 @@
     "offerFallbackHours": 48,
     "plannerPastGraceHours": 6
   },
-  "itemCount": 131,
+  "itemCount": 133,
   "lifecycleSummary": {
     "categoryCounts": {
-      "events": 95,
+      "events": 99,
       "movies": 25,
       "shopping": 6,
       "sports": 1,
-      "weather_alerts": 4
+      "weather_alerts": 2
     },
     "contentClassCounts": {
-      "upahead_alert": 4,
-      "upahead_event": 121,
+      "upahead_alert": 2,
+      "upahead_event": 125,
       "upahead_offer": 6
     },
     "horizonViolationCount": 0,
     "horizonViolationSample": [],
-    "itemCount": 131,
-    "plannerEligibleByLifecycleCount": 106,
-    "visibleItemCount": 131
+    "itemCount": 133,
+    "plannerEligibleByLifecycleCount": 109,
+    "visibleItemCount": 133
   },
   "pendingItemCount": 40,
-  "plannerEligibleByLifecycleCount": 106,
-  "publishedSnapshotBytes": 578462,
+  "plannerEligibleByLifecycleCount": 109,
+  "publishedSnapshotBytes": 574773,
   "retention": {
-    "activeBytes": 254939,
-    "activeItemCount": 131,
+    "activeBytes": 257728,
+    "activeItemCount": 133,
     "futureAdmissionDays": 180,
     "historyDays": 7,
     "maxActiveBytes": 3000000,
@@ -80,9 +80,9 @@
     "minVisibleItems": 3,
     "plannerPastGraceHours": 6
   },
-  "visibleItemCount": 131,
+  "visibleItemCount": 133,
   "warnings": [
-    "3 acquisition sources failed; coverage is partial",
+    "2 acquisition sources failed; coverage is partial",
     "airlines: no currently active items",
     "alerts: no currently active items",
     "civic: no currently active items"
