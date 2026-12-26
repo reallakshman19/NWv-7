@@ -2,19 +2,19 @@
   "schemaVersion": 1,
   "cityId": "chennai",
   "city": "Chennai",
-  "fetchedAt": 1798263279203,
+  "fetchedAt": 1798267162941,
   "runReceipt": {
     "schemaVersion": 1,
-    "runId": "civic-chennai-1798263279203",
-    "observedAt": 1798263279203,
+    "runId": "civic-chennai-1798267162941",
+    "observedAt": 1798267162941,
     "offline": false,
     "decisionAudit": {
       "schemaVersion": 1,
-      "total": 400,
+      "total": 379,
       "captured": 241,
       "phaseCounts": {
-        "join": 202,
-        "recognition": 197,
+        "join": 191,
+        "recognition": 187,
         "merge": 1
       },
       "phaseCaptured": {
@@ -25,6 +25,201 @@
       "rows": [
         {
           "ordinal": 1,
+          "phase": "join",
+          "recordDigest": "c63285b0cd99cc96105688d5c49d4e5f126c75ab6c667dc06bf79f3bc0d84698",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "d3dd89caa45514846bbe8f6e2cb13ec86ff29dd62fda985b6d76936b585e39bf"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 2,
+          "phase": "join",
+          "recordDigest": "5ccd5ec4cc6785ea2a349e425c38fecf81e4a36a8762351411c6973ee6349354",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "10ebbc0d4d73b8c909a8f3c7c4e32d3e9bb9a64df59da5faf7bb16d65289016a"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 3,
+          "phase": "join",
+          "recordDigest": "243f00e764928960f3657230a1d19c031edbfc5ec874f6d07bcbcfc2b42ef27e",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "167de0d3e265b65d296aedcf179ef97bcbfed8810a436447a0bd2ac0b689981b"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 4,
+          "phase": "join",
+          "recordDigest": "629823888f960bf8099e8e1a48fa864601fb1c726cc699c468ace849bf70f0ba",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "7d2a200f74527657a46f58c534fd11160c55ab68feac4929e10c7d128ea6177f"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 5,
+          "phase": "join",
+          "recordDigest": "2d1a3e96ca5ecaada90ab4fd3af01e058e1c043aa2104faa847e451fef5569ef",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "bf86445430e6dee234f75e7751ef41ca6b29796e866f4f394438241a30c40cec"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 6,
+          "phase": "join",
+          "recordDigest": "b4d83c44c6ea706d08999f117a3af306a5481f3ddf9910cb934b5a733c68122b",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "3aa951fcf42452c0a4693b99f55b543ce976dfc31cd9fe1421baf34d8931715b"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 7,
+          "phase": "join",
+          "recordDigest": "7900a7b0cd575ca6ce8a0ba5b125129b3df48c2dfe7e0705a716c79f72aa6634",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "b13a39432b15edd99634e8a67959c98df252f17539ce6db86d8c0a85bb61d8cb"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 8,
+          "phase": "join",
+          "recordDigest": "d40617adde9f3dd1e72f8c60bd379614dd20a181556769ed0c4b9917453eacb3",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "fd69b30df574da06d849de5f4cf1789b2236506d46a0da621405a41afecf9feb"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 9,
+          "phase": "join",
+          "recordDigest": "900b6789681c4b3d0a222d01c02c13a900baab0239338178d0ee8b76746708cb",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "b20a3689f8efd1ff99586baab1b889864011ef680e9894b9da0d0efe76a42386"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 10,
+          "phase": "join",
+          "recordDigest": "e518b9f272cb732b64b734a73643cc348ac1895a6dca21878ae7fc7e6b0c2769",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "bb8b38c2c6a79603e21c6943e6e7cbb56397156f0b6353adbd72c1a4b48844b6"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 11,
+          "phase": "join",
+          "recordDigest": "51d9d2162d5f5bb885a9c43b4552582968ff73a946d41af004dcdb0578ab698b",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "3888b6fd5f2b47cc5e020852a3247d057381f57d738a37b18cf25c151d23c7fd"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 12,
+          "phase": "join",
+          "recordDigest": "8fd75b934621231a5a0275cff8df73e161963091197020ec686c65a17c4182e7",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "4aca06cbe2c6d3280de8dbf81dfe64954514fe4ba733d1086501720698553552"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 13,
+          "phase": "join",
+          "recordDigest": "94deddc9fb8af29eb73c9132eccec29a4b452e35e0aefaba500fa5b175ecfb0f",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "011df7786ff699868ab640a6f010ecbdbb002dee481f2df47808dd9f86dc205f"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 14,
+          "phase": "join",
+          "recordDigest": "85e4e5acef893d6a0c1dff9deaa58b593e9bf068ddd7b072ce5ada29ff94c99c",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "991534f8b8e6961eb4e6e9ef5e006c4f2d1517ec7d5fa0af2315499b98d99c32"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 15,
+          "phase": "join",
+          "recordDigest": "2909d8a22473409f85c9e9e55ee50ca503f3b50548648daaf1e1cebf24f48f8f",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "62a342299083da3ede44eb4ef1b84c397d85e51457fa6c5d473581331d32cf11"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 16,
           "phase": "join",
           "recordDigest": "2b77f272d059c12b62a1ba895a60edb3fa4d10debf2225c5fcfc373fe7bc915e",
           "disposition": "RECOGNIZED",
@@ -37,7 +232,7 @@
           "values": {}
         },
         {
-          "ordinal": 2,
+          "ordinal": 17,
           "phase": "join",
           "recordDigest": "24c8b4de415a781691bb57e6f40300ea420a49b51b0b80cb957d3a837c972d01",
           "disposition": "RECOGNIZED",
@@ -50,20 +245,7 @@
           "values": {}
         },
         {
-          "ordinal": 3,
-          "phase": "join",
-          "recordDigest": "5eb8d24591b2cbc3d49384fd54a877f7fc0fb399134908a1460f3b8066cacd9b",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "dfc0ef18c6db1814a436a24bb4398692f0ec71bc52cc61265c8a093b54f58251"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 4,
+          "ordinal": 18,
           "phase": "join",
           "recordDigest": "67d8b0523f365b6b4e5f8f0ce75eefc7aebc7a622c49553a251a3e47a7debba2",
           "disposition": "RECOGNIZED",
@@ -76,7 +258,7 @@
           "values": {}
         },
         {
-          "ordinal": 5,
+          "ordinal": 19,
           "phase": "join",
           "recordDigest": "60d6dd1ebc6945cf56a6168bc13ac7a7af63b2755bd0cd990e7d55e0944c21ad",
           "disposition": "RECOGNIZED",
@@ -89,7 +271,7 @@
           "values": {}
         },
         {
-          "ordinal": 6,
+          "ordinal": 20,
           "phase": "join",
           "recordDigest": "7c54508464a64163fd6e040477556651f5a2dea237865050bca1d4d762191db1",
           "disposition": "RECOGNIZED",
@@ -102,7 +284,7 @@
           "values": {}
         },
         {
-          "ordinal": 7,
+          "ordinal": 21,
           "phase": "join",
           "recordDigest": "595f96a7327e8fe6007dab3af2f5f3da1ab063975331fc67d8e83f2c8ca973de",
           "disposition": "RECOGNIZED",
@@ -115,7 +297,7 @@
           "values": {}
         },
         {
-          "ordinal": 8,
+          "ordinal": 22,
           "phase": "join",
           "recordDigest": "bbe38e6332349cbeafecc096a82f8fd6cdc7e2ce20f969306ad30c3de652e0ae",
           "disposition": "RECOGNIZED",
@@ -128,7 +310,7 @@
           "values": {}
         },
         {
-          "ordinal": 9,
+          "ordinal": 23,
           "phase": "join",
           "recordDigest": "bf251bcd99d059fac50f868d00a3c8940ab57305cf71acfd7162cd2188cc7396",
           "disposition": "RECOGNIZED",
@@ -141,7 +323,7 @@
           "values": {}
         },
         {
-          "ordinal": 10,
+          "ordinal": 24,
           "phase": "join",
           "recordDigest": "2e8fdabea97fbbeb42f93802df9b20a183e75111a3419e98ac17ca18d0201f09",
           "disposition": "RECOGNIZED",
@@ -154,7 +336,7 @@
           "values": {}
         },
         {
-          "ordinal": 11,
+          "ordinal": 25,
           "phase": "join",
           "recordDigest": "99888e15baf63cd26e730bfd22a96644b13d8ca82539d9bd6033dbc0db093061",
           "disposition": "RECOGNIZED",
@@ -167,7 +349,7 @@
           "values": {}
         },
         {
-          "ordinal": 12,
+          "ordinal": 26,
           "phase": "join",
           "recordDigest": "4b46706f380fd05d12a0144259408376e3e64d6fd0e41441e8a7a4e8551c96d7",
           "disposition": "RECOGNIZED",
@@ -180,7 +362,7 @@
           "values": {}
         },
         {
-          "ordinal": 13,
+          "ordinal": 27,
           "phase": "join",
           "recordDigest": "d5a43ac1f16fbe5bc207fdb518ddf7741ad327cae26a3e16db21e4e1a823e051",
           "disposition": "RECOGNIZED",
@@ -193,7 +375,7 @@
           "values": {}
         },
         {
-          "ordinal": 14,
+          "ordinal": 28,
           "phase": "join",
           "recordDigest": "1d7d71b0d4656a207099e25ec05cccb0dcb3ded5ab9f536b9121af93cbfd6b5a",
           "disposition": "RECOGNIZED",
@@ -206,7 +388,7 @@
           "values": {}
         },
         {
-          "ordinal": 15,
+          "ordinal": 29,
           "phase": "join",
           "recordDigest": "91d7049b2e2376e384ccad9c9e44bc037b6919e1a94e0823af537de9e0b1975b",
           "disposition": "RECOGNIZED",
@@ -219,7 +401,7 @@
           "values": {}
         },
         {
-          "ordinal": 16,
+          "ordinal": 30,
           "phase": "join",
           "recordDigest": "0393d68d2c5e81454e18001125da7e7b50adfc54414b0f4e6bffdfd068ac75d6",
           "disposition": "RECOGNIZED",
@@ -228,188 +410,6 @@
           ],
           "outputDigests": [
             "69f214ac8432bd31f4a585fe1fdb53846e02e01ad01f4557e48201a0ffad4eae"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 17,
-          "phase": "join",
-          "recordDigest": "12e879750185082854f11788be6daf4ffc1669bb4ebbc963683fae129f160a53",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "2a185a1bcc470ad5f1996f27a34c357e28df7e7dcc26c6cc650849009f43ad5d"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 18,
-          "phase": "join",
-          "recordDigest": "8995ce6abc49479022cc9d2ed1eace9f68350c88c646f3756c54bc931f8cd515",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "05b9553de202cdb71108a1370e3ecea88f07f8a7b246f0e3f45c999e5b3fc206"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 19,
-          "phase": "join",
-          "recordDigest": "91f9c765eea94d6654ec60829c374d0086551aac5eaa62fe27bd7cf044aaf871",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "8ab5d7b5d161dc5e3e3a680a5bd755922076765da7c063458bb299789ab9cda6"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 20,
-          "phase": "join",
-          "recordDigest": "d26c71a3484f2bd1ea59f2324aa66d19b2a8219740b419f134a78d873394ef11",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "a514bb85d8e9746cc43afd1ac81f938091f5c30f0c9af08dba489b353f778151"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 21,
-          "phase": "join",
-          "recordDigest": "4b11a60c050426f2811813d4e6675a39913a785b4d15984379f23d3244127447",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "99b593d9f8baba7517ba207d193a16f368c45b73b946ad809448ca26a9ec2dc7"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 22,
-          "phase": "join",
-          "recordDigest": "88145f7290cd9534c1882568d9395c02e585a008ded15111d92f41de14c70dd0",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "848503fc30ef7778b1ed22f05fb5e8cae25634ad7816a27f0b96d6f680e51789"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 23,
-          "phase": "join",
-          "recordDigest": "ffcdd0affd2975eea26d833760cbf2800936d1f789d6c1e83c63711cd9fbdcb9",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "c2e4b4ade0cb132cd30a838212679dd787b828df0a15fcbd36bce8e2060d8bc0"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 24,
-          "phase": "join",
-          "recordDigest": "65c7bf8b83ff8f6d398ab9f9c84c4dcf0b33ef6f424fbd8a24e88453df189dea",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "a7c323e6568beb9145e9d30f6da1a6995de8c6800e253d3d883649e364cbae13"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 25,
-          "phase": "join",
-          "recordDigest": "be96c1ffb274e6d32732afac3e85f293d7bd01cc436cbf29f289b672c61c6ba7",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "4e46669264bd89b9457cc4a5ad148f9e495dc45d39277ae7d0c682d4c35bdc5a"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 26,
-          "phase": "join",
-          "recordDigest": "82de7215a078866f1b8a252c4a2685f47abfa182bc181e92c7bcec230f1cc75a",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "a447bc5dc8ff50dc2fefaaa9b57285dffce3892e52f5b65ef31bbd99adb703fd"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 27,
-          "phase": "join",
-          "recordDigest": "42ff3b6c136d9c0858fd9cb42ca972ce274717d5aa90c1aa1de80dff5e1f4f05",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "3781fe06d178fdc797fca77a9b2a9deded9212f9ffcb0839a88a765d33d30b98"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 28,
-          "phase": "join",
-          "recordDigest": "5bf3b1cd20e387bf0a0f95b79592bc3b69e5359d9fa578768673f29c4f3227ef",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "28467e31b9a7f381026039d519ed294c0a8db1df0b06c97d323466e497124bb4"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 29,
-          "phase": "join",
-          "recordDigest": "12c812e33c9d8e539ad37f43372da9729acc36cb838d224b147bae785d32d7ab",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "f36f2e510c8c4b4923d0c432711b8e12816748662f50e7ef72206477e434536c"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 30,
-          "phase": "join",
-          "recordDigest": "926cc1682b36a59b547ee83140ddf394693af6b15940d65e4b3422a7fe045669",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "4bb0b81f557b8bd8a39c9c8b109f888ba78a47ab0fe43e5aa2b41678c36ddc10"
           ],
           "values": {}
         },
@@ -689,291 +689,135 @@
         {
           "ordinal": 52,
           "phase": "join",
-          "recordDigest": "c9bf305481b369ef578aed6f9037949c052c5bb5540c67a06bc0ee4112ed791f",
+          "recordDigest": "8c622856c5bfe158fc3820aae215791268bb981b5abcbafb8aa6e8d0c0e755f2",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "c9bf305481b369ef578aed6f9037949c052c5bb5540c67a06bc0ee4112ed791f"
+            "8c622856c5bfe158fc3820aae215791268bb981b5abcbafb8aa6e8d0c0e755f2"
           ],
           "values": {}
         },
         {
           "ordinal": 53,
           "phase": "join",
-          "recordDigest": "3cf5940799ef50d4dbc3535a0ff961ba1b7c974ba27969151cc98a1afe374d9e",
+          "recordDigest": "9a036dd4c86b00a143a4f43b2e5847c1787adc8b0b62c15e7007b04c6c631443",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "3cf5940799ef50d4dbc3535a0ff961ba1b7c974ba27969151cc98a1afe374d9e"
+            "9a036dd4c86b00a143a4f43b2e5847c1787adc8b0b62c15e7007b04c6c631443"
           ],
           "values": {}
         },
         {
           "ordinal": 54,
           "phase": "join",
-          "recordDigest": "574257f5aea7b82c47087192293a2c6afb269f8ba37d1c65fa8c5cb6fdd42319",
+          "recordDigest": "942ce04b1c009a12cac781588a2b3edf295614068a273960e291ee38d89226bf",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "574257f5aea7b82c47087192293a2c6afb269f8ba37d1c65fa8c5cb6fdd42319"
+            "942ce04b1c009a12cac781588a2b3edf295614068a273960e291ee38d89226bf"
           ],
           "values": {}
         },
         {
           "ordinal": 55,
           "phase": "join",
-          "recordDigest": "c41321dd3fb369c2f7a51deb18adeebe6779c73388bbfd4b7e422be60f2cce0c",
+          "recordDigest": "26588fc48b9527c110bf75fbe7a9560f1dd6522927d60e0c9c6cfe4dfb9797dd",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "c41321dd3fb369c2f7a51deb18adeebe6779c73388bbfd4b7e422be60f2cce0c"
+            "26588fc48b9527c110bf75fbe7a9560f1dd6522927d60e0c9c6cfe4dfb9797dd"
           ],
           "values": {}
         },
         {
           "ordinal": 56,
           "phase": "join",
-          "recordDigest": "e8127e8f5a718335c136ba629c1a49cbcd97a38c54af237bf56d7d9b66a0c9b1",
+          "recordDigest": "d057e07755d6bf7cc12b7210868b0e8b725b0ff0df6263448c56043bbe82e65b",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "e8127e8f5a718335c136ba629c1a49cbcd97a38c54af237bf56d7d9b66a0c9b1"
+            "d057e07755d6bf7cc12b7210868b0e8b725b0ff0df6263448c56043bbe82e65b"
           ],
           "values": {}
         },
         {
           "ordinal": 57,
           "phase": "join",
-          "recordDigest": "54dffe7174b56f0f8f83eb70d088fd13f928546db52b394e36b41e10502b54b6",
+          "recordDigest": "ec357a50bd05d17eda618bb1c142ce2cd5a2ecb26a0032b9b6cdfa56c9b9bc3d",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "54dffe7174b56f0f8f83eb70d088fd13f928546db52b394e36b41e10502b54b6"
+            "ec357a50bd05d17eda618bb1c142ce2cd5a2ecb26a0032b9b6cdfa56c9b9bc3d"
           ],
           "values": {}
         },
         {
           "ordinal": 58,
           "phase": "join",
-          "recordDigest": "976c0812d2c9abe0f9f08b619c244755e6198140e7d708af5b996fe340a0ab71",
+          "recordDigest": "1cb492606bee08d3f14734e6f9df1ab21cc6b9026bf53df1114bf69a9ed50049",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "976c0812d2c9abe0f9f08b619c244755e6198140e7d708af5b996fe340a0ab71"
+            "1cb492606bee08d3f14734e6f9df1ab21cc6b9026bf53df1114bf69a9ed50049"
           ],
           "values": {}
         },
         {
           "ordinal": 59,
           "phase": "join",
-          "recordDigest": "034e1ed78a8a50127451a7f81a430dfc6bcad85c4b83367f705887a72bd2ad4a",
+          "recordDigest": "126719c3b627130c45b8163a885f60a97dfcfb254a7d54ae3057c2233bb595f5",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "034e1ed78a8a50127451a7f81a430dfc6bcad85c4b83367f705887a72bd2ad4a"
+            "126719c3b627130c45b8163a885f60a97dfcfb254a7d54ae3057c2233bb595f5"
           ],
           "values": {}
         },
         {
           "ordinal": 60,
           "phase": "join",
-          "recordDigest": "b77b6c61a12bb92b5c487297bafd7b6b13fb74d64fb253c5d63a6d25260d1f1e",
+          "recordDigest": "a68d19330f070d145d82179312dfa37785dabc948cc8501399423b49436afda0",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "b77b6c61a12bb92b5c487297bafd7b6b13fb74d64fb253c5d63a6d25260d1f1e"
+            "a68d19330f070d145d82179312dfa37785dabc948cc8501399423b49436afda0"
           ],
           "values": {}
         },
         {
           "ordinal": 61,
           "phase": "join",
-          "recordDigest": "706c3c1a8f98aa3216f9359d79a31d99cc5aead39d16205310fae7c9cb399cdb",
+          "recordDigest": "0acf0165742b7c06faad445a66c44cd05e6f7e528578578f65fad907fe10c361",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "706c3c1a8f98aa3216f9359d79a31d99cc5aead39d16205310fae7c9cb399cdb"
+            "0acf0165742b7c06faad445a66c44cd05e6f7e528578578f65fad907fe10c361"
           ],
           "values": {}
         },
         {
           "ordinal": 62,
-          "phase": "join",
-          "recordDigest": "32ed367bb811d86828a94acd7f3020c3a38146a91908ec226284050c839669e6",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "32ed367bb811d86828a94acd7f3020c3a38146a91908ec226284050c839669e6"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 63,
-          "phase": "join",
-          "recordDigest": "45ee665c61e82f340709de36e0efccacb54a1469da00612ff111bd51fba7c0c0",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "45ee665c61e82f340709de36e0efccacb54a1469da00612ff111bd51fba7c0c0"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 64,
-          "phase": "join",
-          "recordDigest": "5c3c0d019b8bf9bbf9244d7f379ecaf13479996393c4a0e4668407233478a3d8",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "5c3c0d019b8bf9bbf9244d7f379ecaf13479996393c4a0e4668407233478a3d8"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 65,
-          "phase": "join",
-          "recordDigest": "10331611af3dfd9c09fc25ab38db088a592a91700c738dfe831487915b01f86b",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "10331611af3dfd9c09fc25ab38db088a592a91700c738dfe831487915b01f86b"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 66,
-          "phase": "join",
-          "recordDigest": "479245e91b856d7f9cf1e6a37109d42afbd54856925c45d37cda0e712a047eff",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "479245e91b856d7f9cf1e6a37109d42afbd54856925c45d37cda0e712a047eff"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 67,
-          "phase": "join",
-          "recordDigest": "bbbbb49c9615fcbead108d0ecb59202dbe3ae4b017d516ad5f37784f64064bda",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "bbbbb49c9615fcbead108d0ecb59202dbe3ae4b017d516ad5f37784f64064bda"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 68,
-          "phase": "join",
-          "recordDigest": "bea95ae0ba31e13012f044e1a733ee43744696b56cb20eae2d78cb59d2bbad26",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "bea95ae0ba31e13012f044e1a733ee43744696b56cb20eae2d78cb59d2bbad26"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 69,
-          "phase": "join",
-          "recordDigest": "adb2bd8d796ecbe5c80208d55b34496c46c946d4b3769385b51e373c9b82e394",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "adb2bd8d796ecbe5c80208d55b34496c46c946d4b3769385b51e373c9b82e394"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 70,
-          "phase": "join",
-          "recordDigest": "d964cb34278b1e94d0751f0c106e2fde78d01ece24b7c84bb072e2510fa289c0",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "d964cb34278b1e94d0751f0c106e2fde78d01ece24b7c84bb072e2510fa289c0"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 71,
-          "phase": "join",
-          "recordDigest": "ae5d39d0097573829abf6a91e5fd55fd60882205c60ca515b6721bba9048ecdc",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "ae5d39d0097573829abf6a91e5fd55fd60882205c60ca515b6721bba9048ecdc"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 72,
-          "phase": "join",
-          "recordDigest": "c29b2b0bd8411c0e62db6a66386deb89eec7247a1840cef708fd91b2f049d848",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "c29b2b0bd8411c0e62db6a66386deb89eec7247a1840cef708fd91b2f049d848"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 73,
-          "phase": "join",
-          "recordDigest": "2fb1e1e8a6b15b1d74c6dc87b24b10cad27d5ff8562dafa8a2c63044846069b9",
-          "disposition": "RECOGNIZED",
-          "reasons": [
-            "document_accepted"
-          ],
-          "outputDigests": [
-            "2fb1e1e8a6b15b1d74c6dc87b24b10cad27d5ff8562dafa8a2c63044846069b9"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 74,
           "phase": "join",
           "recordDigest": "9b326626ec043451f1999aa4b6adbc98deb15c8e8a2d3bcba21b5f0cc4b39ffc",
           "disposition": "RECOGNIZED",
@@ -986,7 +830,7 @@
           "values": {}
         },
         {
-          "ordinal": 75,
+          "ordinal": 63,
           "phase": "join",
           "recordDigest": "6e81289dcab3acd1524283290ac0fe413aa7903b9fe6e3b851769bf0ad1158b8",
           "disposition": "RECOGNIZED",
@@ -999,20 +843,20 @@
           "values": {}
         },
         {
-          "ordinal": 76,
+          "ordinal": 64,
           "phase": "join",
-          "recordDigest": "ca2afa7f0debec9993bbe426f0f57479328b50bd5f2605bba13401b79bb8c445",
+          "recordDigest": "577c8ee0a80047c904a5b3cd52b8a8cc9377d52da20aeb2164d3fc6eee377628",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "ca2afa7f0debec9993bbe426f0f57479328b50bd5f2605bba13401b79bb8c445"
+            "577c8ee0a80047c904a5b3cd52b8a8cc9377d52da20aeb2164d3fc6eee377628"
           ],
           "values": {}
         },
         {
-          "ordinal": 77,
+          "ordinal": 65,
           "phase": "join",
           "recordDigest": "fca11c1327331b04521bcc9e83524528beda157145145a3cdbd7411e035b8c33",
           "disposition": "RECOGNIZED",
@@ -1025,7 +869,7 @@
           "values": {}
         },
         {
-          "ordinal": 78,
+          "ordinal": 66,
           "phase": "join",
           "recordDigest": "fd1c16fad3d76e22ffb34df9c4bb5cd0c16b3fdbdf368598023f2e9c25d2513f",
           "disposition": "RECOGNIZED",
@@ -1038,7 +882,7 @@
           "values": {}
         },
         {
-          "ordinal": 79,
+          "ordinal": 67,
           "phase": "join",
           "recordDigest": "b3b22a14835024faa16997b71c831bb2b0c930797042909f743d3419417aabb5",
           "disposition": "RECOGNIZED",
@@ -1051,7 +895,7 @@
           "values": {}
         },
         {
-          "ordinal": 80,
+          "ordinal": 68,
           "phase": "join",
           "recordDigest": "fbb01126ae5934a71178edbc55a7936239add94172d214cedec0fd163f1f9022",
           "disposition": "RECOGNIZED",
@@ -1064,7 +908,7 @@
           "values": {}
         },
         {
-          "ordinal": 81,
+          "ordinal": 69,
           "phase": "join",
           "recordDigest": "adc2258789a48ee7d5980eba9384a47b2ed4d75631ed97cc666ee60faf35a120",
           "disposition": "RECOGNIZED",
@@ -1077,7 +921,7 @@
           "values": {}
         },
         {
-          "ordinal": 82,
+          "ordinal": 70,
           "phase": "join",
           "recordDigest": "6beb05e9e7652d1afb2b82e513a77626221c9f01c51bd1871a58658dcb1d33a4",
           "disposition": "RECOGNIZED",
@@ -1090,7 +934,7 @@
           "values": {}
         },
         {
-          "ordinal": 83,
+          "ordinal": 71,
           "phase": "join",
           "recordDigest": "2eb0e9d85cb7ab89fd1c69063acac81b50ff73353bdfe82f76a50b6473e5b2de",
           "disposition": "RECOGNIZED",
@@ -1103,7 +947,7 @@
           "values": {}
         },
         {
-          "ordinal": 84,
+          "ordinal": 72,
           "phase": "join",
           "recordDigest": "00464cdacd64f1e3ead87a2fe63ffabeff19e1ceeb7c8a4c4b9b0c69b6eb4380",
           "disposition": "RECOGNIZED",
@@ -1116,7 +960,7 @@
           "values": {}
         },
         {
-          "ordinal": 85,
+          "ordinal": 73,
           "phase": "join",
           "recordDigest": "3bf6ae8403022dc61020f8db9e7c1c87638e45403d5462be47b23b3bf328ac38",
           "disposition": "RECOGNIZED",
@@ -1129,7 +973,7 @@
           "values": {}
         },
         {
-          "ordinal": 86,
+          "ordinal": 74,
           "phase": "join",
           "recordDigest": "33a0dd53b12d0673f839bddecbe0d79a0ac47e6a5b77d8be770da5ea4fd3d5d6",
           "disposition": "RECOGNIZED",
@@ -1142,7 +986,20 @@
           "values": {}
         },
         {
-          "ordinal": 87,
+          "ordinal": 75,
+          "phase": "join",
+          "recordDigest": "6126823a0c6f39a0bac240d02548ce87cfc53d3998f6beeaa8c6bf3730b9d6f0",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "6126823a0c6f39a0bac240d02548ce87cfc53d3998f6beeaa8c6bf3730b9d6f0"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 76,
           "phase": "join",
           "recordDigest": "6ae3df3f91620ad9f67ed4c956923303b1a9f70d756ebc9b8ac857ccf0e73c62",
           "disposition": "RECOGNIZED",
@@ -1155,7 +1012,7 @@
           "values": {}
         },
         {
-          "ordinal": 88,
+          "ordinal": 77,
           "phase": "join",
           "recordDigest": "d8b8e424c1824e82df1bc00dbff4b9b7b96ec3530059f9475322658d0b7ade32",
           "disposition": "RECOGNIZED",
@@ -1168,7 +1025,7 @@
           "values": {}
         },
         {
-          "ordinal": 89,
+          "ordinal": 78,
           "phase": "join",
           "recordDigest": "2d6d659dae9817691b6cc404cbb9771513ccf44fc582c5c608354a9baf3659f2",
           "disposition": "RECOGNIZED",
@@ -1181,7 +1038,7 @@
           "values": {}
         },
         {
-          "ordinal": 90,
+          "ordinal": 79,
           "phase": "join",
           "recordDigest": "23f3be1544638501b32bbc32a03ef96f476be3f91a8b04a98036d7cdac78867b",
           "disposition": "RECOGNIZED",
@@ -1194,7 +1051,7 @@
           "values": {}
         },
         {
-          "ordinal": 91,
+          "ordinal": 80,
           "phase": "join",
           "recordDigest": "4163c4c59234abfdc03daf609fcefee97a4ae4dcf0978c663774ad1b607f9e50",
           "disposition": "RECOGNIZED",
@@ -1207,7 +1064,7 @@
           "values": {}
         },
         {
-          "ordinal": 92,
+          "ordinal": 81,
           "phase": "join",
           "recordDigest": "b3fed88b93030c99cfa4e9ac67adfe3b59cb06036ec6f23ce64f1609ccb69dbc",
           "disposition": "RECOGNIZED",
@@ -1220,7 +1077,7 @@
           "values": {}
         },
         {
-          "ordinal": 93,
+          "ordinal": 82,
           "phase": "join",
           "recordDigest": "c8af5f34390eb0af6fc99121c22d35a343f322f74fa41a62ac706ca35659778b",
           "disposition": "RECOGNIZED",
@@ -1233,7 +1090,7 @@
           "values": {}
         },
         {
-          "ordinal": 94,
+          "ordinal": 83,
           "phase": "join",
           "recordDigest": "05ed713167e1790895aafd785407851bda4beb77d1df58c19975ce69e418dd38",
           "disposition": "RECOGNIZED",
@@ -1246,7 +1103,7 @@
           "values": {}
         },
         {
-          "ordinal": 95,
+          "ordinal": 84,
           "phase": "join",
           "recordDigest": "f91343988b6257b5b39ff1de3bc9f3cc2b07aef5109befec2d16cf35c435b5dc",
           "disposition": "RECOGNIZED",
@@ -1259,7 +1116,7 @@
           "values": {}
         },
         {
-          "ordinal": 96,
+          "ordinal": 85,
           "phase": "join",
           "recordDigest": "7c397c2facd5c29e270275340038eadc2c555b23566e4a9f30e873ec53d9adfe",
           "disposition": "RECOGNIZED",
@@ -1272,7 +1129,7 @@
           "values": {}
         },
         {
-          "ordinal": 97,
+          "ordinal": 86,
           "phase": "join",
           "recordDigest": "2ec12558ed2b6350c18952ef146599542cb3c5d2bba5c59fe2665401f7c65020",
           "disposition": "RECOGNIZED",
@@ -1285,7 +1142,7 @@
           "values": {}
         },
         {
-          "ordinal": 98,
+          "ordinal": 87,
           "phase": "join",
           "recordDigest": "f8bb1c955fa4e35b05838de3674a678d8d1b0be9486437717623d152876e64b2",
           "disposition": "RECOGNIZED",
@@ -1298,7 +1155,7 @@
           "values": {}
         },
         {
-          "ordinal": 99,
+          "ordinal": 88,
           "phase": "join",
           "recordDigest": "915b0abf056ea3c1f5e01ee785d948454cdeb6b2a297261b206e99e8a066dd76",
           "disposition": "RECOGNIZED",
@@ -1311,7 +1168,7 @@
           "values": {}
         },
         {
-          "ordinal": 100,
+          "ordinal": 89,
           "phase": "join",
           "recordDigest": "e04b82282fa12e9c094dd1f203f40db5b8185bac9f8fef6fed43a4d13dff5c7c",
           "disposition": "RECOGNIZED",
@@ -1324,7 +1181,7 @@
           "values": {}
         },
         {
-          "ordinal": 101,
+          "ordinal": 90,
           "phase": "join",
           "recordDigest": "1a6bd8e8d5644dc5e3cc7019a8ee7ad3e92f4835da9e81d9922666b4d7f0e886",
           "disposition": "RECOGNIZED",
@@ -1337,7 +1194,7 @@
           "values": {}
         },
         {
-          "ordinal": 102,
+          "ordinal": 91,
           "phase": "join",
           "recordDigest": "14759ee6f0d4eda92b96b078891307983ec1da7f661b199c22f5201d1ab763ff",
           "disposition": "RECOGNIZED",
@@ -1350,7 +1207,7 @@
           "values": {}
         },
         {
-          "ordinal": 103,
+          "ordinal": 92,
           "phase": "join",
           "recordDigest": "7e9bb302db23ef96cb7ac8edf7a7531d49b2400e809b1cad5adb62bec30cd60b",
           "disposition": "RECOGNIZED",
@@ -1363,7 +1220,7 @@
           "values": {}
         },
         {
-          "ordinal": 104,
+          "ordinal": 93,
           "phase": "join",
           "recordDigest": "2992e603541abb053d8f7fef6e6ade965e78f614df2e6d4169059b867b14d87a",
           "disposition": "RECOGNIZED",
@@ -1376,7 +1233,7 @@
           "values": {}
         },
         {
-          "ordinal": 105,
+          "ordinal": 94,
           "phase": "join",
           "recordDigest": "981cf00077bba428c540b981a853784f9da3fbba74a92b30aa1797ebc54abf01",
           "disposition": "RECOGNIZED",
@@ -1389,7 +1246,7 @@
           "values": {}
         },
         {
-          "ordinal": 106,
+          "ordinal": 95,
           "phase": "join",
           "recordDigest": "4819c985bcd99349e32dcd90f01ce63ec211205d3b754c4c34ea1287b82cd788",
           "disposition": "RECOGNIZED",
@@ -1402,7 +1259,7 @@
           "values": {}
         },
         {
-          "ordinal": 107,
+          "ordinal": 96,
           "phase": "join",
           "recordDigest": "12ce04413e292a98d6b7f7c944d16ef95cd91ab93d4d9a5402db74bf6b55cdfe",
           "disposition": "RECOGNIZED",
@@ -1415,7 +1272,7 @@
           "values": {}
         },
         {
-          "ordinal": 108,
+          "ordinal": 97,
           "phase": "join",
           "recordDigest": "03a4b3f5b88aa8097a4857e21220c39e0aded33b76b47c32d38afdf0ef436679",
           "disposition": "RECOGNIZED",
@@ -1428,7 +1285,7 @@
           "values": {}
         },
         {
-          "ordinal": 109,
+          "ordinal": 98,
           "phase": "join",
           "recordDigest": "f140892c72f257772bbf751d04babdf7e117930127f68867514ef3827b7f6a3a",
           "disposition": "RECOGNIZED",
@@ -1441,7 +1298,7 @@
           "values": {}
         },
         {
-          "ordinal": 110,
+          "ordinal": 99,
           "phase": "join",
           "recordDigest": "a142a29e331890bb832fe3b31e7077761c6f0c39029906ab28e06fa39413d051",
           "disposition": "RECOGNIZED",
@@ -1454,7 +1311,7 @@
           "values": {}
         },
         {
-          "ordinal": 111,
+          "ordinal": 100,
           "phase": "join",
           "recordDigest": "dcd8e65bebea6bfc1553e12fbe0044ceda6a2306badfdb5a26f0913b929a35ad",
           "disposition": "RECOGNIZED",
@@ -1467,7 +1324,7 @@
           "values": {}
         },
         {
-          "ordinal": 112,
+          "ordinal": 101,
           "phase": "join",
           "recordDigest": "87df354886e890c4a4aae0039c5236023269344d24ca3fd93083f56f9b0e7299",
           "disposition": "RECOGNIZED",
@@ -1480,7 +1337,7 @@
           "values": {}
         },
         {
-          "ordinal": 113,
+          "ordinal": 102,
           "phase": "join",
           "recordDigest": "276244757a7c3806010723e3a2ca334821580b4c5b2400680e4e271070f3db83",
           "disposition": "RECOGNIZED",
@@ -1493,7 +1350,7 @@
           "values": {}
         },
         {
-          "ordinal": 114,
+          "ordinal": 103,
           "phase": "join",
           "recordDigest": "f067bfd6966c4d7857d937e16808b2846f9aea88782e90bb77c7261de30453eb",
           "disposition": "RECOGNIZED",
@@ -1506,46 +1363,33 @@
           "values": {}
         },
         {
-          "ordinal": 115,
+          "ordinal": 104,
           "phase": "join",
-          "recordDigest": "63d1f578ecb21d186e1bf1d3a96cb834b8e5b29ba8b191bd32d6c4db8591aac8",
+          "recordDigest": "63f858bd86c548718c50604d51084a0e2681ee14bc36fcf5324698e99d219370",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "63d1f578ecb21d186e1bf1d3a96cb834b8e5b29ba8b191bd32d6c4db8591aac8"
+            "63f858bd86c548718c50604d51084a0e2681ee14bc36fcf5324698e99d219370"
           ],
           "values": {}
         },
         {
-          "ordinal": 116,
+          "ordinal": 105,
           "phase": "join",
-          "recordDigest": "9b326626ec043451f1999aa4b6adbc98deb15c8e8a2d3bcba21b5f0cc4b39ffc",
+          "recordDigest": "577c8ee0a80047c904a5b3cd52b8a8cc9377d52da20aeb2164d3fc6eee377628",
           "disposition": "MERGED",
           "reasons": [
             "same_publisher_join"
           ],
           "outputDigests": [
-            "9b326626ec043451f1999aa4b6adbc98deb15c8e8a2d3bcba21b5f0cc4b39ffc"
+            "577c8ee0a80047c904a5b3cd52b8a8cc9377d52da20aeb2164d3fc6eee377628"
           ],
           "values": {}
         },
         {
-          "ordinal": 117,
-          "phase": "join",
-          "recordDigest": "ca2afa7f0debec9993bbe426f0f57479328b50bd5f2605bba13401b79bb8c445",
-          "disposition": "MERGED",
-          "reasons": [
-            "same_publisher_join"
-          ],
-          "outputDigests": [
-            "ca2afa7f0debec9993bbe426f0f57479328b50bd5f2605bba13401b79bb8c445"
-          ],
-          "values": {}
-        },
-        {
-          "ordinal": 118,
+          "ordinal": 106,
           "phase": "join",
           "recordDigest": "b3b22a14835024faa16997b71c831bb2b0c930797042909f743d3419417aabb5",
           "disposition": "MERGED",
@@ -1558,20 +1402,20 @@
           "values": {}
         },
         {
-          "ordinal": 119,
+          "ordinal": 107,
           "phase": "join",
-          "recordDigest": "49d068c7328535f79125516794c41386c9e43998c28705b6dd887c385327b1a1",
+          "recordDigest": "41fdb7f258cec1c04b158fbf2d5c0dbe8aa66821b9e85ada42d8f77a4b7566d0",
           "disposition": "RECOGNIZED",
           "reasons": [
             "document_accepted"
           ],
           "outputDigests": [
-            "49d068c7328535f79125516794c41386c9e43998c28705b6dd887c385327b1a1"
+            "41fdb7f258cec1c04b158fbf2d5c0dbe8aa66821b9e85ada42d8f77a4b7566d0"
           ],
           "values": {}
         },
         {
-          "ordinal": 120,
+          "ordinal": 108,
           "phase": "join",
           "recordDigest": "6e81289dcab3acd1524283290ac0fe413aa7903b9fe6e3b851769bf0ad1158b8",
           "disposition": "MERGED",
@@ -1584,9 +1428,308 @@
           "values": {}
         },
         {
+          "ordinal": 109,
+          "phase": "join",
+          "recordDigest": "b7eb861bb3e533a185cfab24635c00f1296bb5bb121fbb9cf3ab5a49c7a88cbd",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "b7eb861bb3e533a185cfab24635c00f1296bb5bb121fbb9cf3ab5a49c7a88cbd"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 110,
+          "phase": "join",
+          "recordDigest": "e444ce208a36ef35a78056ec75507becc424116815060bf55486ebb59dbdc994",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "e444ce208a36ef35a78056ec75507becc424116815060bf55486ebb59dbdc994"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 111,
+          "phase": "join",
+          "recordDigest": "f9e5df74ab6c51d9e7c3d6e80835ea149326fdb255bf027ef204fe4d6b97e7f1",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "f9e5df74ab6c51d9e7c3d6e80835ea149326fdb255bf027ef204fe4d6b97e7f1"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 112,
+          "phase": "join",
+          "recordDigest": "3e1b0b46eec8af50b452b382f5d2b2158c896eb42e955ef2527605f238a24336",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "3e1b0b46eec8af50b452b382f5d2b2158c896eb42e955ef2527605f238a24336"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 113,
+          "phase": "join",
+          "recordDigest": "bc8f26ba781df9beec007a4384486ab9f7a16998b5f6d927b590139eea42e66e",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "bc8f26ba781df9beec007a4384486ab9f7a16998b5f6d927b590139eea42e66e"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 114,
+          "phase": "join",
+          "recordDigest": "d721b9b0deeb58016dabce22dbd5fac44cd50f047fa6c755dca670fef116ea7e",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "d721b9b0deeb58016dabce22dbd5fac44cd50f047fa6c755dca670fef116ea7e"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 115,
+          "phase": "join",
+          "recordDigest": "f0afe25fd3971d292f8220a8bff449590e6496fba4c727f4781d33c4d5cc3b43",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "f0afe25fd3971d292f8220a8bff449590e6496fba4c727f4781d33c4d5cc3b43"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 116,
+          "phase": "join",
+          "recordDigest": "0dad4e6a08b2aa43ec4da0667968253b4d63f8723124393eeddc18d5caeac325",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "0dad4e6a08b2aa43ec4da0667968253b4d63f8723124393eeddc18d5caeac325"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 117,
+          "phase": "join",
+          "recordDigest": "048cbf5290d20bf758b5b26c4cc1612ae9fe8e339a582290a5260e9f609a1592",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "048cbf5290d20bf758b5b26c4cc1612ae9fe8e339a582290a5260e9f609a1592"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 118,
+          "phase": "join",
+          "recordDigest": "9bc4dd1dff66d2c4aa3021b24bbfe24231d389e38298353bacc0c9cc423f56af",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "9bc4dd1dff66d2c4aa3021b24bbfe24231d389e38298353bacc0c9cc423f56af"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 119,
+          "phase": "join",
+          "recordDigest": "aa6843df08bcf525a6ef43fbdba966d8b4e79667dddda2fd637af9d9c9b063f1",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "aa6843df08bcf525a6ef43fbdba966d8b4e79667dddda2fd637af9d9c9b063f1"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 120,
+          "phase": "join",
+          "recordDigest": "17493b25175d354627b756b9ccf9eca4fa7d36ca846857d91d3de8971f6ce431",
+          "disposition": "RECOGNIZED",
+          "reasons": [
+            "document_accepted"
+          ],
+          "outputDigests": [
+            "17493b25175d354627b756b9ccf9eca4fa7d36ca846857d91d3de8971f6ce431"
+          ],
+          "values": {}
+        },
+        {
+          "ordinal": 192,
+          "phase": "recognition",
+          "recordDigest": "d3dd89caa45514846bbe8f6e2cb13ec86ff29dd62fda985b6d76936b585e39bf",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 193,
+          "phase": "recognition",
+          "recordDigest": "10ebbc0d4d73b8c909a8f3c7c4e32d3e9bb9a64df59da5faf7bb16d65289016a",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 194,
+          "phase": "recognition",
+          "recordDigest": "167de0d3e265b65d296aedcf179ef97bcbfed8810a436447a0bd2ac0b689981b",
+          "disposition": "REJECTED",
+          "reasons": [
+            "notice_expired"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 195,
+          "phase": "recognition",
+          "recordDigest": "7d2a200f74527657a46f58c534fd11160c55ab68feac4929e10c7d128ea6177f",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 196,
+          "phase": "recognition",
+          "recordDigest": "bf86445430e6dee234f75e7751ef41ca6b29796e866f4f394438241a30c40cec",
+          "disposition": "REJECTED",
+          "reasons": [
+            "notice_expired"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 197,
+          "phase": "recognition",
+          "recordDigest": "3aa951fcf42452c0a4693b99f55b543ce976dfc31cd9fe1421baf34d8931715b",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 198,
+          "phase": "recognition",
+          "recordDigest": "b13a39432b15edd99634e8a67959c98df252f17539ce6db86d8c0a85bb61d8cb",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 199,
+          "phase": "recognition",
+          "recordDigest": "fd69b30df574da06d849de5f4cf1789b2236506d46a0da621405a41afecf9feb",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 200,
+          "phase": "recognition",
+          "recordDigest": "b20a3689f8efd1ff99586baab1b889864011ef680e9894b9da0d0efe76a42386",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 201,
+          "phase": "recognition",
+          "recordDigest": "bb8b38c2c6a79603e21c6943e6e7cbb56397156f0b6353adbd72c1a4b48844b6",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 202,
+          "phase": "recognition",
+          "recordDigest": "3888b6fd5f2b47cc5e020852a3247d057381f57d738a37b18cf25c151d23c7fd",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
           "ordinal": 203,
           "phase": "recognition",
-          "recordDigest": "ad085e35f8320467bf1dbb3abf0ac34fe170cb05771a361e70d2e3bb97f75b29",
+          "recordDigest": "4aca06cbe2c6d3280de8dbf81dfe64954514fe4ba733d1086501720698553552",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -1599,7 +1742,7 @@
         {
           "ordinal": 204,
           "phase": "recognition",
-          "recordDigest": "144a43b964e2e0ae4a4f2ed1a2b423b2686543db37744e2e05e38435d4affaf1",
+          "recordDigest": "011df7786ff699868ab640a6f010ecbdbb002dee481f2df47808dd9f86dc205f",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -1612,7 +1755,7 @@
         {
           "ordinal": 205,
           "phase": "recognition",
-          "recordDigest": "dfc0ef18c6db1814a436a24bb4398692f0ec71bc52cc61265c8a093b54f58251",
+          "recordDigest": "991534f8b8e6961eb4e6e9ef5e006c4f2d1517ec7d5fa0af2315499b98d99c32",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -1625,7 +1768,7 @@
         {
           "ordinal": 206,
           "phase": "recognition",
-          "recordDigest": "9c9681a18ae8317b538296e8cfc2ee8d6830c3bd8901f59c637aeeb38e6a503f",
+          "recordDigest": "62a342299083da3ede44eb4ef1b84c397d85e51457fa6c5d473581331d32cf11",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -1638,7 +1781,7 @@
         {
           "ordinal": 207,
           "phase": "recognition",
-          "recordDigest": "d53341bb30e8f11d9e671e88b4b41059019f78399b077e7e4f209847c3b68f40",
+          "recordDigest": "ad085e35f8320467bf1dbb3abf0ac34fe170cb05771a361e70d2e3bb97f75b29",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -1651,7 +1794,7 @@
         {
           "ordinal": 208,
           "phase": "recognition",
-          "recordDigest": "1ee5d7dbfb3922ca2adf0f79c9dd99dd41fa9a662c8f2713ec80652b4fab380c",
+          "recordDigest": "144a43b964e2e0ae4a4f2ed1a2b423b2686543db37744e2e05e38435d4affaf1",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -1664,7 +1807,7 @@
         {
           "ordinal": 209,
           "phase": "recognition",
-          "recordDigest": "a804c02bdf849f507dd19133f018f363736e45b4e146a617493fc04b4f422fec",
+          "recordDigest": "9c9681a18ae8317b538296e8cfc2ee8d6830c3bd8901f59c637aeeb38e6a503f",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -1677,7 +1820,7 @@
         {
           "ordinal": 210,
           "phase": "recognition",
-          "recordDigest": "3b1d5b94ce325e2c4d3ee40a178633004c5360c92e44f79aa2e24cffec49d22e",
+          "recordDigest": "d53341bb30e8f11d9e671e88b4b41059019f78399b077e7e4f209847c3b68f40",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -1690,7 +1833,7 @@
         {
           "ordinal": 211,
           "phase": "recognition",
-          "recordDigest": "0dc57d2500e71e05969a8299470b611d8d327997d01e4881dcbce617ac0c9259",
+          "recordDigest": "1ee5d7dbfb3922ca2adf0f79c9dd99dd41fa9a662c8f2713ec80652b4fab380c",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -1703,7 +1846,7 @@
         {
           "ordinal": 212,
           "phase": "recognition",
-          "recordDigest": "15999d39755d4c137bb53360648390cca4d443000b4898ec28a356268d783aab",
+          "recordDigest": "a804c02bdf849f507dd19133f018f363736e45b4e146a617493fc04b4f422fec",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -1716,7 +1859,7 @@
         {
           "ordinal": 213,
           "phase": "recognition",
-          "recordDigest": "e008a3fefbecb53fa4e26d0bbfa71e3ae6ef2e083a8592680e533d172b9886fc",
+          "recordDigest": "3b1d5b94ce325e2c4d3ee40a178633004c5360c92e44f79aa2e24cffec49d22e",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -1729,7 +1872,7 @@
         {
           "ordinal": 214,
           "phase": "recognition",
-          "recordDigest": "abc9aa74894d8ee51eda5562a72274b821fd551aea7d4edaba2684a8b72107ce",
+          "recordDigest": "0dc57d2500e71e05969a8299470b611d8d327997d01e4881dcbce617ac0c9259",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -1742,7 +1885,7 @@
         {
           "ordinal": 215,
           "phase": "recognition",
-          "recordDigest": "364ca9909c94c7765d6136f9b9f57869d228456a00c8fc79155b5b9be4620b29",
+          "recordDigest": "15999d39755d4c137bb53360648390cca4d443000b4898ec28a356268d783aab",
           "disposition": "REJECTED",
           "reasons": [
             "no_relevant_civic_kind"
@@ -1755,6 +1898,45 @@
         {
           "ordinal": 216,
           "phase": "recognition",
+          "recordDigest": "e008a3fefbecb53fa4e26d0bbfa71e3ae6ef2e083a8592680e533d172b9886fc",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 217,
+          "phase": "recognition",
+          "recordDigest": "abc9aa74894d8ee51eda5562a72274b821fd551aea7d4edaba2684a8b72107ce",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 218,
+          "phase": "recognition",
+          "recordDigest": "364ca9909c94c7765d6136f9b9f57869d228456a00c8fc79155b5b9be4620b29",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 219,
+          "phase": "recognition",
           "recordDigest": "c5b2c4a7b83bab66bbb32d60858b1f4881ef0e6b73b206f7b0d6d75cc6210300",
           "disposition": "REJECTED",
           "reasons": [
@@ -1766,7 +1948,7 @@
           }
         },
         {
-          "ordinal": 217,
+          "ordinal": 220,
           "phase": "recognition",
           "recordDigest": "46c905cfb099cc7de68377aa1f06b7aa51eca634973b8051f4b76d0bdced3ebd",
           "disposition": "REJECTED",
@@ -1779,7 +1961,7 @@
           }
         },
         {
-          "ordinal": 218,
+          "ordinal": 221,
           "phase": "recognition",
           "recordDigest": "69f214ac8432bd31f4a585fe1fdb53846e02e01ad01f4557e48201a0ffad4eae",
           "disposition": "RECOGNIZED",
@@ -1794,189 +1976,7 @@
           }
         },
         {
-          "ordinal": 219,
-          "phase": "recognition",
-          "recordDigest": "2a185a1bcc470ad5f1996f27a34c357e28df7e7dcc26c6cc650849009f43ad5d",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 220,
-          "phase": "recognition",
-          "recordDigest": "05b9553de202cdb71108a1370e3ecea88f07f8a7b246f0e3f45c999e5b3fc206",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 221,
-          "phase": "recognition",
-          "recordDigest": "8ab5d7b5d161dc5e3e3a680a5bd755922076765da7c063458bb299789ab9cda6",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
           "ordinal": 222,
-          "phase": "recognition",
-          "recordDigest": "a514bb85d8e9746cc43afd1ac81f938091f5c30f0c9af08dba489b353f778151",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 223,
-          "phase": "recognition",
-          "recordDigest": "99b593d9f8baba7517ba207d193a16f368c45b73b946ad809448ca26a9ec2dc7",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 224,
-          "phase": "recognition",
-          "recordDigest": "848503fc30ef7778b1ed22f05fb5e8cae25634ad7816a27f0b96d6f680e51789",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 225,
-          "phase": "recognition",
-          "recordDigest": "c2e4b4ade0cb132cd30a838212679dd787b828df0a15fcbd36bce8e2060d8bc0",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 226,
-          "phase": "recognition",
-          "recordDigest": "a7c323e6568beb9145e9d30f6da1a6995de8c6800e253d3d883649e364cbae13",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 227,
-          "phase": "recognition",
-          "recordDigest": "4e46669264bd89b9457cc4a5ad148f9e495dc45d39277ae7d0c682d4c35bdc5a",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 228,
-          "phase": "recognition",
-          "recordDigest": "a447bc5dc8ff50dc2fefaaa9b57285dffce3892e52f5b65ef31bbd99adb703fd",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 229,
-          "phase": "recognition",
-          "recordDigest": "3781fe06d178fdc797fca77a9b2a9deded9212f9ffcb0839a88a765d33d30b98",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 230,
-          "phase": "recognition",
-          "recordDigest": "28467e31b9a7f381026039d519ed294c0a8db1df0b06c97d323466e497124bb4",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 231,
-          "phase": "recognition",
-          "recordDigest": "f36f2e510c8c4b4923d0c432711b8e12816748662f50e7ef72206477e434536c",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 232,
-          "phase": "recognition",
-          "recordDigest": "4bb0b81f557b8bd8a39c9c8b109f888ba78a47ab0fe43e5aa2b41678c36ddc10",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 233,
           "phase": "recognition",
           "recordDigest": "6c2b37ff923db5655e01d7d2f0bce89f77738dc38424454f1ccca1b6aa2aa321",
           "disposition": "REJECTED",
@@ -1989,7 +1989,7 @@
           }
         },
         {
-          "ordinal": 234,
+          "ordinal": 223,
           "phase": "recognition",
           "recordDigest": "e865b36f81e678ed21b0cedc38848188d9bc2c99da4023f498df3bc77cbf6f39",
           "disposition": "REJECTED",
@@ -2002,7 +2002,7 @@
           }
         },
         {
-          "ordinal": 235,
+          "ordinal": 224,
           "phase": "recognition",
           "recordDigest": "a27b534ebdc3ad90790cbb3acbdf4507fbe9484ed87b0a2ab63ee3e737c99333",
           "disposition": "REJECTED",
@@ -2015,7 +2015,7 @@
           }
         },
         {
-          "ordinal": 236,
+          "ordinal": 225,
           "phase": "recognition",
           "recordDigest": "125b8b4372e27cfc31e254155fe75277590b63e18ba2f8c2c298b06f5c70b9b5",
           "disposition": "REJECTED",
@@ -2028,7 +2028,7 @@
           }
         },
         {
-          "ordinal": 237,
+          "ordinal": 226,
           "phase": "recognition",
           "recordDigest": "c67e2f30e776b51bbb8f055fd93922ee3782610a79eec554760852ae134dc4d7",
           "disposition": "REJECTED",
@@ -2041,7 +2041,7 @@
           }
         },
         {
-          "ordinal": 238,
+          "ordinal": 227,
           "phase": "recognition",
           "recordDigest": "6124c5e531d24dca0f6c4441cbd65ac81e122c9c75bab1208ea294186dc83877",
           "disposition": "REJECTED",
@@ -2054,7 +2054,7 @@
           }
         },
         {
-          "ordinal": 239,
+          "ordinal": 228,
           "phase": "recognition",
           "recordDigest": "214b2a903727864d12cad86ff0f2ad14bb62479f28ad1626e1ebc31b61798dbe",
           "disposition": "REJECTED",
@@ -2067,7 +2067,7 @@
           }
         },
         {
-          "ordinal": 240,
+          "ordinal": 229,
           "phase": "recognition",
           "recordDigest": "deb8d48b90579f02da3e5e09a1378cb3b04a2ae43eeb556b4af50dc00f77561f",
           "disposition": "REJECTED",
@@ -2080,7 +2080,7 @@
           }
         },
         {
-          "ordinal": 241,
+          "ordinal": 230,
           "phase": "recognition",
           "recordDigest": "54d57b4562f552130e9043ccfa84d412f6299397bf67269f37ec58cec59b1c2b",
           "disposition": "REJECTED",
@@ -2093,7 +2093,7 @@
           }
         },
         {
-          "ordinal": 242,
+          "ordinal": 231,
           "phase": "recognition",
           "recordDigest": "b0adad58e9d92f1600078a065e9d75a5104c8fba8389211d9deb2b6f14691b5e",
           "disposition": "REJECTED",
@@ -2106,7 +2106,7 @@
           }
         },
         {
-          "ordinal": 243,
+          "ordinal": 232,
           "phase": "recognition",
           "recordDigest": "2c7394b7b648f3abfec92036d5d1d9a994bc5ec03b6bef5f049e4bbb53955514",
           "disposition": "REJECTED",
@@ -2119,7 +2119,7 @@
           }
         },
         {
-          "ordinal": 244,
+          "ordinal": 233,
           "phase": "recognition",
           "recordDigest": "6f46edc3a3f4867dc8137bbe0590ea64c082e84d4305205c15668a80eb852cc7",
           "disposition": "REJECTED",
@@ -2132,7 +2132,7 @@
           }
         },
         {
-          "ordinal": 245,
+          "ordinal": 234,
           "phase": "recognition",
           "recordDigest": "2ec415814f67e7be3097dfdab8984f8fb1b622566a22ed886ee9278810508701",
           "disposition": "REJECTED",
@@ -2145,7 +2145,7 @@
           }
         },
         {
-          "ordinal": 246,
+          "ordinal": 235,
           "phase": "recognition",
           "recordDigest": "66aa10a59eb0c2c03afd39420a6998550be7015bb4f7b436b4a9b7899a793a49",
           "disposition": "REJECTED",
@@ -2158,7 +2158,7 @@
           }
         },
         {
-          "ordinal": 247,
+          "ordinal": 236,
           "phase": "recognition",
           "recordDigest": "f438b3d8dfa689df15761aa9d3d7e15a8f6006af421155775ea3fc299e0c29eb",
           "disposition": "REJECTED",
@@ -2171,7 +2171,7 @@
           }
         },
         {
-          "ordinal": 248,
+          "ordinal": 237,
           "phase": "recognition",
           "recordDigest": "5f9bd7a2c80c81010fa75443d3d2bf68b73d9e22c833778c9039e52fc5a917f3",
           "disposition": "REJECTED",
@@ -2184,7 +2184,7 @@
           }
         },
         {
-          "ordinal": 249,
+          "ordinal": 238,
           "phase": "recognition",
           "recordDigest": "93ffd53b140b92ce75d7f2a096f335063e380c4c4e1d389ccb153b847481d8e0",
           "disposition": "REJECTED",
@@ -2197,7 +2197,7 @@
           }
         },
         {
-          "ordinal": 250,
+          "ordinal": 239,
           "phase": "recognition",
           "recordDigest": "e5784be5bdb65a03bd0519a445b867eade45fcc94aea3f2ef008da3ffea6d90f",
           "disposition": "REJECTED",
@@ -2210,7 +2210,7 @@
           }
         },
         {
-          "ordinal": 251,
+          "ordinal": 240,
           "phase": "recognition",
           "recordDigest": "ceae438a2431290198699c159fd67ae9297f48a4941d381d884942fa9c7ced8d",
           "disposition": "REJECTED",
@@ -2223,7 +2223,7 @@
           }
         },
         {
-          "ordinal": 252,
+          "ordinal": 241,
           "phase": "recognition",
           "recordDigest": "5194d58406fea11b4d31c0d35ddbbee2e840e3192263f77bc3f974fd96e9633c",
           "disposition": "REJECTED",
@@ -2236,7 +2236,7 @@
           }
         },
         {
-          "ordinal": 253,
+          "ordinal": 242,
           "phase": "recognition",
           "recordDigest": "e9761cd682932234329fb6405c53ed83454bea1020491edcd699e97b4bf1148e",
           "disposition": "REJECTED",
@@ -2249,165 +2249,9 @@
           }
         },
         {
-          "ordinal": 254,
+          "ordinal": 243,
           "phase": "recognition",
-          "recordDigest": "c9bf305481b369ef578aed6f9037949c052c5bb5540c67a06bc0ee4112ed791f",
-          "disposition": "REJECTED",
-          "reasons": [
-            "outside_observation_window"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 255,
-          "phase": "recognition",
-          "recordDigest": "3cf5940799ef50d4dbc3535a0ff961ba1b7c974ba27969151cc98a1afe374d9e",
-          "disposition": "REJECTED",
-          "reasons": [
-            "outside_observation_window"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 256,
-          "phase": "recognition",
-          "recordDigest": "574257f5aea7b82c47087192293a2c6afb269f8ba37d1c65fa8c5cb6fdd42319",
-          "disposition": "REJECTED",
-          "reasons": [
-            "outside_observation_window"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 257,
-          "phase": "recognition",
-          "recordDigest": "c41321dd3fb369c2f7a51deb18adeebe6779c73388bbfd4b7e422be60f2cce0c",
-          "disposition": "REJECTED",
-          "reasons": [
-            "outside_observation_window"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 258,
-          "phase": "recognition",
-          "recordDigest": "e8127e8f5a718335c136ba629c1a49cbcd97a38c54af237bf56d7d9b66a0c9b1",
-          "disposition": "REJECTED",
-          "reasons": [
-            "outside_observation_window"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 259,
-          "phase": "recognition",
-          "recordDigest": "54dffe7174b56f0f8f83eb70d088fd13f928546db52b394e36b41e10502b54b6",
-          "disposition": "REJECTED",
-          "reasons": [
-            "outside_observation_window"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 260,
-          "phase": "recognition",
-          "recordDigest": "976c0812d2c9abe0f9f08b619c244755e6198140e7d708af5b996fe340a0ab71",
-          "disposition": "REJECTED",
-          "reasons": [
-            "outside_observation_window"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 261,
-          "phase": "recognition",
-          "recordDigest": "034e1ed78a8a50127451a7f81a430dfc6bcad85c4b83367f705887a72bd2ad4a",
-          "disposition": "REJECTED",
-          "reasons": [
-            "outside_observation_window"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 262,
-          "phase": "recognition",
-          "recordDigest": "b77b6c61a12bb92b5c487297bafd7b6b13fb74d64fb253c5d63a6d25260d1f1e",
-          "disposition": "REJECTED",
-          "reasons": [
-            "outside_observation_window"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 263,
-          "phase": "recognition",
-          "recordDigest": "706c3c1a8f98aa3216f9359d79a31d99cc5aead39d16205310fae7c9cb399cdb",
-          "disposition": "REJECTED",
-          "reasons": [
-            "outside_observation_window"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 264,
-          "phase": "recognition",
-          "recordDigest": "32ed367bb811d86828a94acd7f3020c3a38146a91908ec226284050c839669e6",
-          "disposition": "REJECTED",
-          "reasons": [
-            "outside_observation_window"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 265,
-          "phase": "recognition",
-          "recordDigest": "45ee665c61e82f340709de36e0efccacb54a1469da00612ff111bd51fba7c0c0",
-          "disposition": "REJECTED",
-          "reasons": [
-            "outside_observation_window"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 266,
-          "phase": "recognition",
-          "recordDigest": "5c3c0d019b8bf9bbf9244d7f379ecaf13479996393c4a0e4668407233478a3d8",
+          "recordDigest": "8c622856c5bfe158fc3820aae215791268bb981b5abcbafb8aa6e8d0c0e755f2",
           "disposition": "REJECTED",
           "reasons": [
             "notice_expired"
@@ -2418,9 +2262,9 @@
           }
         },
         {
-          "ordinal": 267,
+          "ordinal": 244,
           "phase": "recognition",
-          "recordDigest": "10331611af3dfd9c09fc25ab38db088a592a91700c738dfe831487915b01f86b",
+          "recordDigest": "9a036dd4c86b00a143a4f43b2e5847c1787adc8b0b62c15e7007b04c6c631443",
           "disposition": "REJECTED",
           "reasons": [
             "notice_expired"
@@ -2431,9 +2275,9 @@
           }
         },
         {
-          "ordinal": 268,
+          "ordinal": 245,
           "phase": "recognition",
-          "recordDigest": "479245e91b856d7f9cf1e6a37109d42afbd54856925c45d37cda0e712a047eff",
+          "recordDigest": "942ce04b1c009a12cac781588a2b3edf295614068a273960e291ee38d89226bf",
           "disposition": "REJECTED",
           "reasons": [
             "notice_expired"
@@ -2444,9 +2288,9 @@
           }
         },
         {
-          "ordinal": 269,
+          "ordinal": 246,
           "phase": "recognition",
-          "recordDigest": "bbbbb49c9615fcbead108d0ecb59202dbe3ae4b017d516ad5f37784f64064bda",
+          "recordDigest": "26588fc48b9527c110bf75fbe7a9560f1dd6522927d60e0c9c6cfe4dfb9797dd",
           "disposition": "REJECTED",
           "reasons": [
             "notice_expired"
@@ -2457,9 +2301,9 @@
           }
         },
         {
-          "ordinal": 270,
+          "ordinal": 247,
           "phase": "recognition",
-          "recordDigest": "bea95ae0ba31e13012f044e1a733ee43744696b56cb20eae2d78cb59d2bbad26",
+          "recordDigest": "d057e07755d6bf7cc12b7210868b0e8b725b0ff0df6263448c56043bbe82e65b",
           "disposition": "REJECTED",
           "reasons": [
             "notice_expired"
@@ -2470,9 +2314,9 @@
           }
         },
         {
-          "ordinal": 271,
+          "ordinal": 248,
           "phase": "recognition",
-          "recordDigest": "adb2bd8d796ecbe5c80208d55b34496c46c946d4b3769385b51e373c9b82e394",
+          "recordDigest": "ec357a50bd05d17eda618bb1c142ce2cd5a2ecb26a0032b9b6cdfa56c9b9bc3d",
           "disposition": "REJECTED",
           "reasons": [
             "notice_expired"
@@ -2483,9 +2327,9 @@
           }
         },
         {
-          "ordinal": 272,
+          "ordinal": 249,
           "phase": "recognition",
-          "recordDigest": "d964cb34278b1e94d0751f0c106e2fde78d01ece24b7c84bb072e2510fa289c0",
+          "recordDigest": "1cb492606bee08d3f14734e6f9df1ab21cc6b9026bf53df1114bf69a9ed50049",
           "disposition": "REJECTED",
           "reasons": [
             "notice_expired"
@@ -2496,9 +2340,9 @@
           }
         },
         {
-          "ordinal": 273,
+          "ordinal": 250,
           "phase": "recognition",
-          "recordDigest": "ae5d39d0097573829abf6a91e5fd55fd60882205c60ca515b6721bba9048ecdc",
+          "recordDigest": "126719c3b627130c45b8163a885f60a97dfcfb254a7d54ae3057c2233bb595f5",
           "disposition": "REJECTED",
           "reasons": [
             "notice_expired"
@@ -2509,9 +2353,9 @@
           }
         },
         {
-          "ordinal": 274,
+          "ordinal": 251,
           "phase": "recognition",
-          "recordDigest": "c29b2b0bd8411c0e62db6a66386deb89eec7247a1840cef708fd91b2f049d848",
+          "recordDigest": "a68d19330f070d145d82179312dfa37785dabc948cc8501399423b49436afda0",
           "disposition": "REJECTED",
           "reasons": [
             "notice_expired"
@@ -2522,9 +2366,9 @@
           }
         },
         {
-          "ordinal": 275,
+          "ordinal": 252,
           "phase": "recognition",
-          "recordDigest": "2fb1e1e8a6b15b1d74c6dc87b24b10cad27d5ff8562dafa8a2c63044846069b9",
+          "recordDigest": "0acf0165742b7c06faad445a66c44cd05e6f7e528578578f65fad907fe10c361",
           "disposition": "REJECTED",
           "reasons": [
             "notice_expired"
@@ -2535,7 +2379,7 @@
           }
         },
         {
-          "ordinal": 276,
+          "ordinal": 253,
           "phase": "recognition",
           "recordDigest": "9b326626ec043451f1999aa4b6adbc98deb15c8e8a2d3bcba21b5f0cc4b39ffc",
           "disposition": "REJECTED",
@@ -2548,7 +2392,7 @@
           }
         },
         {
-          "ordinal": 277,
+          "ordinal": 254,
           "phase": "recognition",
           "recordDigest": "6e81289dcab3acd1524283290ac0fe413aa7903b9fe6e3b851769bf0ad1158b8",
           "disposition": "REJECTED",
@@ -2561,9 +2405,9 @@
           }
         },
         {
-          "ordinal": 278,
+          "ordinal": 255,
           "phase": "recognition",
-          "recordDigest": "ca2afa7f0debec9993bbe426f0f57479328b50bd5f2605bba13401b79bb8c445",
+          "recordDigest": "577c8ee0a80047c904a5b3cd52b8a8cc9377d52da20aeb2164d3fc6eee377628",
           "disposition": "REJECTED",
           "reasons": [
             "notice_expired"
@@ -2574,7 +2418,7 @@
           }
         },
         {
-          "ordinal": 279,
+          "ordinal": 256,
           "phase": "recognition",
           "recordDigest": "fca11c1327331b04521bcc9e83524528beda157145145a3cdbd7411e035b8c33",
           "disposition": "REJECTED",
@@ -2587,7 +2431,7 @@
           }
         },
         {
-          "ordinal": 280,
+          "ordinal": 257,
           "phase": "recognition",
           "recordDigest": "fd1c16fad3d76e22ffb34df9c4bb5cd0c16b3fdbdf368598023f2e9c25d2513f",
           "disposition": "REJECTED",
@@ -2600,7 +2444,7 @@
           }
         },
         {
-          "ordinal": 281,
+          "ordinal": 258,
           "phase": "recognition",
           "recordDigest": "b3b22a14835024faa16997b71c831bb2b0c930797042909f743d3419417aabb5",
           "disposition": "REJECTED",
@@ -2613,7 +2457,7 @@
           }
         },
         {
-          "ordinal": 282,
+          "ordinal": 259,
           "phase": "recognition",
           "recordDigest": "fbb01126ae5934a71178edbc55a7936239add94172d214cedec0fd163f1f9022",
           "disposition": "REJECTED",
@@ -2626,7 +2470,7 @@
           }
         },
         {
-          "ordinal": 283,
+          "ordinal": 260,
           "phase": "recognition",
           "recordDigest": "adc2258789a48ee7d5980eba9384a47b2ed4d75631ed97cc666ee60faf35a120",
           "disposition": "REJECTED",
@@ -2639,7 +2483,7 @@
           }
         },
         {
-          "ordinal": 284,
+          "ordinal": 261,
           "phase": "recognition",
           "recordDigest": "6beb05e9e7652d1afb2b82e513a77626221c9f01c51bd1871a58658dcb1d33a4",
           "disposition": "REJECTED",
@@ -2652,7 +2496,7 @@
           }
         },
         {
-          "ordinal": 285,
+          "ordinal": 262,
           "phase": "recognition",
           "recordDigest": "2eb0e9d85cb7ab89fd1c69063acac81b50ff73353bdfe82f76a50b6473e5b2de",
           "disposition": "REJECTED",
@@ -2665,7 +2509,7 @@
           }
         },
         {
-          "ordinal": 286,
+          "ordinal": 263,
           "phase": "recognition",
           "recordDigest": "00464cdacd64f1e3ead87a2fe63ffabeff19e1ceeb7c8a4c4b9b0c69b6eb4380",
           "disposition": "REJECTED",
@@ -2678,7 +2522,7 @@
           }
         },
         {
-          "ordinal": 287,
+          "ordinal": 264,
           "phase": "recognition",
           "recordDigest": "3bf6ae8403022dc61020f8db9e7c1c87638e45403d5462be47b23b3bf328ac38",
           "disposition": "REJECTED",
@@ -2691,7 +2535,7 @@
           }
         },
         {
-          "ordinal": 288,
+          "ordinal": 265,
           "phase": "recognition",
           "recordDigest": "33a0dd53b12d0673f839bddecbe0d79a0ac47e6a5b77d8be770da5ea4fd3d5d6",
           "disposition": "REJECTED",
@@ -2704,7 +2548,20 @@
           }
         },
         {
-          "ordinal": 289,
+          "ordinal": 266,
+          "phase": "recognition",
+          "recordDigest": "6126823a0c6f39a0bac240d02548ce87cfc53d3998f6beeaa8c6bf3730b9d6f0",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 267,
           "phase": "recognition",
           "recordDigest": "6ae3df3f91620ad9f67ed4c956923303b1a9f70d756ebc9b8ac857ccf0e73c62",
           "disposition": "REJECTED",
@@ -2717,7 +2574,7 @@
           }
         },
         {
-          "ordinal": 290,
+          "ordinal": 268,
           "phase": "recognition",
           "recordDigest": "d8b8e424c1824e82df1bc00dbff4b9b7b96ec3530059f9475322658d0b7ade32",
           "disposition": "REJECTED",
@@ -2730,7 +2587,7 @@
           }
         },
         {
-          "ordinal": 291,
+          "ordinal": 269,
           "phase": "recognition",
           "recordDigest": "2d6d659dae9817691b6cc404cbb9771513ccf44fc582c5c608354a9baf3659f2",
           "disposition": "REJECTED",
@@ -2743,7 +2600,7 @@
           }
         },
         {
-          "ordinal": 292,
+          "ordinal": 270,
           "phase": "recognition",
           "recordDigest": "23f3be1544638501b32bbc32a03ef96f476be3f91a8b04a98036d7cdac78867b",
           "disposition": "REJECTED",
@@ -2756,7 +2613,7 @@
           }
         },
         {
-          "ordinal": 293,
+          "ordinal": 271,
           "phase": "recognition",
           "recordDigest": "4163c4c59234abfdc03daf609fcefee97a4ae4dcf0978c663774ad1b607f9e50",
           "disposition": "REJECTED",
@@ -2769,7 +2626,7 @@
           }
         },
         {
-          "ordinal": 294,
+          "ordinal": 272,
           "phase": "recognition",
           "recordDigest": "b3fed88b93030c99cfa4e9ac67adfe3b59cb06036ec6f23ce64f1609ccb69dbc",
           "disposition": "REJECTED",
@@ -2782,7 +2639,7 @@
           }
         },
         {
-          "ordinal": 295,
+          "ordinal": 273,
           "phase": "recognition",
           "recordDigest": "c8af5f34390eb0af6fc99121c22d35a343f322f74fa41a62ac706ca35659778b",
           "disposition": "REJECTED",
@@ -2795,7 +2652,7 @@
           }
         },
         {
-          "ordinal": 296,
+          "ordinal": 274,
           "phase": "recognition",
           "recordDigest": "05ed713167e1790895aafd785407851bda4beb77d1df58c19975ce69e418dd38",
           "disposition": "REJECTED",
@@ -2808,7 +2665,7 @@
           }
         },
         {
-          "ordinal": 297,
+          "ordinal": 275,
           "phase": "recognition",
           "recordDigest": "f91343988b6257b5b39ff1de3bc9f3cc2b07aef5109befec2d16cf35c435b5dc",
           "disposition": "REJECTED",
@@ -2821,7 +2678,7 @@
           }
         },
         {
-          "ordinal": 298,
+          "ordinal": 276,
           "phase": "recognition",
           "recordDigest": "7c397c2facd5c29e270275340038eadc2c555b23566e4a9f30e873ec53d9adfe",
           "disposition": "REJECTED",
@@ -2834,7 +2691,7 @@
           }
         },
         {
-          "ordinal": 299,
+          "ordinal": 277,
           "phase": "recognition",
           "recordDigest": "2ec12558ed2b6350c18952ef146599542cb3c5d2bba5c59fe2665401f7c65020",
           "disposition": "REJECTED",
@@ -2847,7 +2704,7 @@
           }
         },
         {
-          "ordinal": 300,
+          "ordinal": 278,
           "phase": "recognition",
           "recordDigest": "f8bb1c955fa4e35b05838de3674a678d8d1b0be9486437717623d152876e64b2",
           "disposition": "REJECTED",
@@ -2860,7 +2717,7 @@
           }
         },
         {
-          "ordinal": 301,
+          "ordinal": 279,
           "phase": "recognition",
           "recordDigest": "915b0abf056ea3c1f5e01ee785d948454cdeb6b2a297261b206e99e8a066dd76",
           "disposition": "REJECTED",
@@ -2873,7 +2730,7 @@
           }
         },
         {
-          "ordinal": 302,
+          "ordinal": 280,
           "phase": "recognition",
           "recordDigest": "e04b82282fa12e9c094dd1f203f40db5b8185bac9f8fef6fed43a4d13dff5c7c",
           "disposition": "REJECTED",
@@ -2886,7 +2743,7 @@
           }
         },
         {
-          "ordinal": 303,
+          "ordinal": 281,
           "phase": "recognition",
           "recordDigest": "1a6bd8e8d5644dc5e3cc7019a8ee7ad3e92f4835da9e81d9922666b4d7f0e886",
           "disposition": "REJECTED",
@@ -2899,7 +2756,7 @@
           }
         },
         {
-          "ordinal": 304,
+          "ordinal": 282,
           "phase": "recognition",
           "recordDigest": "14759ee6f0d4eda92b96b078891307983ec1da7f661b199c22f5201d1ab763ff",
           "disposition": "REJECTED",
@@ -2912,7 +2769,7 @@
           }
         },
         {
-          "ordinal": 305,
+          "ordinal": 283,
           "phase": "recognition",
           "recordDigest": "7e9bb302db23ef96cb7ac8edf7a7531d49b2400e809b1cad5adb62bec30cd60b",
           "disposition": "REJECTED",
@@ -2925,7 +2782,7 @@
           }
         },
         {
-          "ordinal": 306,
+          "ordinal": 284,
           "phase": "recognition",
           "recordDigest": "2992e603541abb053d8f7fef6e6ade965e78f614df2e6d4169059b867b14d87a",
           "disposition": "REJECTED",
@@ -2938,7 +2795,7 @@
           }
         },
         {
-          "ordinal": 307,
+          "ordinal": 285,
           "phase": "recognition",
           "recordDigest": "981cf00077bba428c540b981a853784f9da3fbba74a92b30aa1797ebc54abf01",
           "disposition": "REJECTED",
@@ -2951,7 +2808,7 @@
           }
         },
         {
-          "ordinal": 308,
+          "ordinal": 286,
           "phase": "recognition",
           "recordDigest": "4819c985bcd99349e32dcd90f01ce63ec211205d3b754c4c34ea1287b82cd788",
           "disposition": "REJECTED",
@@ -2964,7 +2821,7 @@
           }
         },
         {
-          "ordinal": 309,
+          "ordinal": 287,
           "phase": "recognition",
           "recordDigest": "12ce04413e292a98d6b7f7c944d16ef95cd91ab93d4d9a5402db74bf6b55cdfe",
           "disposition": "REJECTED",
@@ -2977,7 +2834,7 @@
           }
         },
         {
-          "ordinal": 310,
+          "ordinal": 288,
           "phase": "recognition",
           "recordDigest": "03a4b3f5b88aa8097a4857e21220c39e0aded33b76b47c32d38afdf0ef436679",
           "disposition": "REJECTED",
@@ -2990,7 +2847,7 @@
           }
         },
         {
-          "ordinal": 311,
+          "ordinal": 289,
           "phase": "recognition",
           "recordDigest": "f140892c72f257772bbf751d04babdf7e117930127f68867514ef3827b7f6a3a",
           "disposition": "REJECTED",
@@ -3003,7 +2860,7 @@
           }
         },
         {
-          "ordinal": 312,
+          "ordinal": 290,
           "phase": "recognition",
           "recordDigest": "a142a29e331890bb832fe3b31e7077761c6f0c39029906ab28e06fa39413d051",
           "disposition": "REJECTED",
@@ -3016,7 +2873,7 @@
           }
         },
         {
-          "ordinal": 313,
+          "ordinal": 291,
           "phase": "recognition",
           "recordDigest": "dcd8e65bebea6bfc1553e12fbe0044ceda6a2306badfdb5a26f0913b929a35ad",
           "disposition": "REJECTED",
@@ -3029,7 +2886,7 @@
           }
         },
         {
-          "ordinal": 314,
+          "ordinal": 292,
           "phase": "recognition",
           "recordDigest": "87df354886e890c4a4aae0039c5236023269344d24ca3fd93083f56f9b0e7299",
           "disposition": "REJECTED",
@@ -3042,7 +2899,7 @@
           }
         },
         {
-          "ordinal": 315,
+          "ordinal": 293,
           "phase": "recognition",
           "recordDigest": "276244757a7c3806010723e3a2ca334821580b4c5b2400680e4e271070f3db83",
           "disposition": "REJECTED",
@@ -3055,7 +2912,7 @@
           }
         },
         {
-          "ordinal": 316,
+          "ordinal": 294,
           "phase": "recognition",
           "recordDigest": "f067bfd6966c4d7857d937e16808b2846f9aea88782e90bb77c7261de30453eb",
           "disposition": "REJECTED",
@@ -3068,9 +2925,9 @@
           }
         },
         {
-          "ordinal": 317,
+          "ordinal": 295,
           "phase": "recognition",
-          "recordDigest": "63d1f578ecb21d186e1bf1d3a96cb834b8e5b29ba8b191bd32d6c4db8591aac8",
+          "recordDigest": "63f858bd86c548718c50604d51084a0e2681ee14bc36fcf5324698e99d219370",
           "disposition": "REJECTED",
           "reasons": [
             "notice_expired"
@@ -3081,9 +2938,9 @@
           }
         },
         {
-          "ordinal": 318,
+          "ordinal": 296,
           "phase": "recognition",
-          "recordDigest": "49d068c7328535f79125516794c41386c9e43998c28705b6dd887c385327b1a1",
+          "recordDigest": "41fdb7f258cec1c04b158fbf2d5c0dbe8aa66821b9e85ada42d8f77a4b7566d0",
           "disposition": "REJECTED",
           "reasons": [
             "outside_city_scope"
@@ -3094,7 +2951,7 @@
           }
         },
         {
-          "ordinal": 319,
+          "ordinal": 297,
           "phase": "recognition",
           "recordDigest": "b7eb861bb3e533a185cfab24635c00f1296bb5bb121fbb9cf3ab5a49c7a88cbd",
           "disposition": "REJECTED",
@@ -3107,20 +2964,7 @@
           }
         },
         {
-          "ordinal": 320,
-          "phase": "recognition",
-          "recordDigest": "f9e5df74ab6c51d9e7c3d6e80835ea149326fdb255bf027ef204fe4d6b97e7f1",
-          "disposition": "REJECTED",
-          "reasons": [
-            "no_relevant_civic_kind"
-          ],
-          "outputDigests": [],
-          "values": {
-            "outputCount": 0
-          }
-        },
-        {
-          "ordinal": 321,
+          "ordinal": 298,
           "phase": "recognition",
           "recordDigest": "e444ce208a36ef35a78056ec75507becc424116815060bf55486ebb59dbdc994",
           "disposition": "REJECTED",
@@ -3133,7 +2977,20 @@
           }
         },
         {
-          "ordinal": 322,
+          "ordinal": 299,
+          "phase": "recognition",
+          "recordDigest": "f9e5df74ab6c51d9e7c3d6e80835ea149326fdb255bf027ef204fe4d6b97e7f1",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 300,
           "phase": "recognition",
           "recordDigest": "3e1b0b46eec8af50b452b382f5d2b2158c896eb42e955ef2527605f238a24336",
           "disposition": "REJECTED",
@@ -3146,7 +3003,150 @@
           }
         },
         {
-          "ordinal": 400,
+          "ordinal": 301,
+          "phase": "recognition",
+          "recordDigest": "bc8f26ba781df9beec007a4384486ab9f7a16998b5f6d927b590139eea42e66e",
+          "disposition": "REJECTED",
+          "reasons": [
+            "outside_city_scope"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 302,
+          "phase": "recognition",
+          "recordDigest": "d721b9b0deeb58016dabce22dbd5fac44cd50f047fa6c755dca670fef116ea7e",
+          "disposition": "REJECTED",
+          "reasons": [
+            "outside_city_scope"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 303,
+          "phase": "recognition",
+          "recordDigest": "f0afe25fd3971d292f8220a8bff449590e6496fba4c727f4781d33c4d5cc3b43",
+          "disposition": "REJECTED",
+          "reasons": [
+            "outside_city_scope"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 304,
+          "phase": "recognition",
+          "recordDigest": "0dad4e6a08b2aa43ec4da0667968253b4d63f8723124393eeddc18d5caeac325",
+          "disposition": "REJECTED",
+          "reasons": [
+            "outside_city_scope"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 305,
+          "phase": "recognition",
+          "recordDigest": "048cbf5290d20bf758b5b26c4cc1612ae9fe8e339a582290a5260e9f609a1592",
+          "disposition": "REJECTED",
+          "reasons": [
+            "outside_city_scope"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 306,
+          "phase": "recognition",
+          "recordDigest": "9bc4dd1dff66d2c4aa3021b24bbfe24231d389e38298353bacc0c9cc423f56af",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 307,
+          "phase": "recognition",
+          "recordDigest": "aa6843df08bcf525a6ef43fbdba966d8b4e79667dddda2fd637af9d9c9b063f1",
+          "disposition": "REJECTED",
+          "reasons": [
+            "no_relevant_civic_kind"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 308,
+          "phase": "recognition",
+          "recordDigest": "17493b25175d354627b756b9ccf9eca4fa7d36ca846857d91d3de8971f6ce431",
+          "disposition": "REJECTED",
+          "reasons": [
+            "outside_city_scope"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 309,
+          "phase": "recognition",
+          "recordDigest": "c5497d6538c1ae6ebb729fdac5a8c5ac4705a4c061dd5855c78ceff17e581fce",
+          "disposition": "REJECTED",
+          "reasons": [
+            "outside_city_scope"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 310,
+          "phase": "recognition",
+          "recordDigest": "cdd61e45521500358839b565e5456caa82da01037bc85a26a62187e34a82f290",
+          "disposition": "REJECTED",
+          "reasons": [
+            "outside_city_scope"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 311,
+          "phase": "recognition",
+          "recordDigest": "685a7b48fdb21708caa80a17f108109d2a520ef316239139217769a356e9330f",
+          "disposition": "REJECTED",
+          "reasons": [
+            "outside_city_scope"
+          ],
+          "outputDigests": [],
+          "values": {
+            "outputCount": 0
+          }
+        },
+        {
+          "ordinal": 379,
           "phase": "merge",
           "recordDigest": "civic-2b0e86f1fc7bcc4b8dccecd4",
           "disposition": "MERGED",
@@ -3162,19 +3162,19 @@
         }
       ]
     },
-    "expectedCount": 17,
-    "checkedCount": 17,
-    "successfulCount": 15,
-    "failedCount": 2,
-    "skippedCount": 0,
-    "inputCount": 202,
-    "normalizedCount": 197,
+    "expectedCount": 18,
+    "checkedCount": 13,
+    "successfulCount": 12,
+    "failedCount": 1,
+    "skippedCount": 5,
+    "inputCount": 191,
+    "normalizedCount": 187,
     "suppressedCount": 0,
-    "rejectedCount": 196,
+    "rejectedCount": 186,
     "outputCount": 1,
     "visibleCount": 3,
-    "acquisitionMs": 36075,
-    "processingMs": 11784
+    "acquisitionMs": 8127,
+    "processingMs": 2782
   },
   "items": [
     {
@@ -3272,7 +3272,7 @@
       "source": "LiveChennai",
       "publishedAt": 1798207159000,
       "firstSeenAt": 1798224121680,
-      "lastSeenAt": 1798263279203,
+      "lastSeenAt": 1798267162941,
       "areas": [
         "Chennai"
       ],
@@ -3372,12 +3372,12 @@
     "toi": {
       "state": "available",
       "documents": 20,
-      "checkedAt": 1798263279203,
-      "lastSuccessAt": 1798263279203,
+      "checkedAt": 1798267162941,
+      "lastSuccessAt": 1798267162941,
       "failures": 0,
       "name": "toi",
       "refreshMinutes": 60,
-      "nextExpectedAt": 1798266879203
+      "nextExpectedAt": 1798270762941
     },
     "cmrl": {
       "state": "available",
@@ -3437,113 +3437,123 @@
     "livechennai-power": {
       "state": "available",
       "documents": 10,
-      "checkedAt": 1798263279203,
-      "lastSuccessAt": 1798263279203,
+      "checkedAt": 1798267162941,
+      "lastSuccessAt": 1798267162941,
       "failures": 0,
       "name": "LiveChennai",
       "refreshMinutes": 60,
-      "nextExpectedAt": 1798266879203,
+      "nextExpectedAt": 1798270762941,
       "message": "page.goto: Timeout 18000ms exceeded.\nCall log:\n  - navigating to \"https://www.livechennai.com/powercut_schedule.asp?page=1\", waiting until \"domcontentloaded\"\n"
     },
     "maalai-tamilnadu": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1798263279203,
-      "lastSuccessAt": 1798263279203,
+      "checkedAt": 1798267162941,
+      "lastSuccessAt": 1798267162941,
       "failures": 0,
       "name": "Maalai Malar",
       "refreshMinutes": 60,
-      "nextExpectedAt": 1798266879203
+      "nextExpectedAt": 1798270762941
     },
     "spirit-power": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1798263279203,
-      "lastSuccessAt": 1798263279203,
+      "checkedAt": 1798267162941,
+      "lastSuccessAt": 1798267162941,
       "failures": 0,
       "name": "Spirit of Chennai",
       "refreshMinutes": 60,
-      "nextExpectedAt": 1798266879203
+      "nextExpectedAt": 1798270762941
     },
     "oneindia-power": {
       "state": "empty",
       "documents": 0,
-      "checkedAt": 1798263279203,
-      "lastSuccessAt": 1798263279203,
+      "checkedAt": 1798267162941,
+      "lastSuccessAt": 1798267162941,
       "failures": 0,
       "name": "Oneindia",
       "refreshMinutes": 60,
-      "nextExpectedAt": 1798266879203
+      "nextExpectedAt": 1798270762941
     },
     "discovery-en-0": {
       "state": "available",
-      "documents": 14,
-      "checkedAt": 1798263279203,
-      "lastSuccessAt": 1798263279203,
+      "documents": 15,
+      "checkedAt": 1798267162941,
+      "lastSuccessAt": 1798267162941,
       "failures": 0,
       "name": "discovery-en-0",
       "message": "HTTP 429",
-      "nextExpectedAt": 1798266879203
+      "nextExpectedAt": 1798270762941
     },
     "discovery-en-1": {
       "state": "available",
       "documents": 23,
-      "checkedAt": 1798263279203,
-      "lastSuccessAt": 1798263279203,
+      "checkedAt": 1798267162941,
+      "lastSuccessAt": 1798267162941,
       "failures": 0,
       "name": "discovery-en-1",
       "message": "fetch failed",
-      "nextExpectedAt": 1798266879203
+      "nextExpectedAt": 1798270762941
     },
     "discovery-en-2": {
-      "state": "empty",
+      "state": "unavailable",
       "documents": 0,
-      "checkedAt": 1798263279203,
+      "checkedAt": 1798267162941,
       "lastSuccessAt": 1798263279203,
-      "failures": 0,
+      "failures": 1,
       "name": "discovery-en-2",
-      "nextExpectedAt": 1798266879203,
-      "message": "fetch failed"
+      "nextExpectedAt": 1798268962941,
+      "message": "HTTP 429"
     },
     "discovery-en-3": {
       "state": "available",
-      "documents": 11,
-      "checkedAt": 1798263279203,
-      "lastSuccessAt": 1798263279203,
+      "documents": 10,
+      "checkedAt": 1798267162941,
+      "lastSuccessAt": 1798267162941,
       "failures": 0,
       "name": "discovery-en-3",
       "message": "HTTP 429",
-      "nextExpectedAt": 1798266879203
+      "nextExpectedAt": 1798270762941
     },
     "discovery-ta-0": {
       "state": "available",
-      "documents": 56,
-      "checkedAt": 1798263279203,
-      "lastSuccessAt": 1798263279203,
+      "documents": 57,
+      "checkedAt": 1798267162941,
+      "lastSuccessAt": 1798267162941,
       "failures": 0,
       "name": "discovery-ta-0",
-      "nextExpectedAt": 1798266879203,
+      "nextExpectedAt": 1798270762941,
       "message": "HTTP 429"
     },
     "discovery-ta-1": {
       "state": "available",
       "documents": 15,
-      "checkedAt": 1798263279203,
-      "lastSuccessAt": 1798263279203,
+      "checkedAt": 1798267162941,
+      "lastSuccessAt": 1798267162941,
       "failures": 0,
       "name": "discovery-ta-1",
-      "nextExpectedAt": 1798266879203,
+      "nextExpectedAt": 1798270762941,
       "message": "HTTP 429"
     },
     "discovery-ta-2": {
       "state": "available",
       "documents": 10,
-      "checkedAt": 1798263279203,
-      "lastSuccessAt": 1798263279203,
+      "checkedAt": 1798267162941,
+      "lastSuccessAt": 1798267162941,
       "failures": 0,
       "name": "discovery-ta-2",
-      "nextExpectedAt": 1798266879203,
+      "nextExpectedAt": 1798270762941,
       "message": "HTTP 503"
+    },
+    "event-35ae72725459": {
+      "state": "empty",
+      "name": "event-35ae72725459",
+      "refreshMinutes": 30,
+      "documents": 0,
+      "checkedAt": 1798267162941,
+      "lastSuccessAt": 1798267162941,
+      "failures": 0,
+      "nextExpectedAt": 1798268962941
     }
   }
 }
