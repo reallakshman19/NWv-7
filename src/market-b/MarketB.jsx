@@ -28,9 +28,18 @@ function useNow() {
 }
 const typing = element => element?.closest?.('input, textarea, select, [contenteditable]');
 
-function Line({ line, now }) {
-  const stream = line.status?.stream;
-  const [state, text] = line.state === 'lost' ? ['bad', 'Market(Desktop) stopped. Trying again'] : line.state === 'connecting' ? ['wait', 'Connecting'] : stream?.state === 'live' ? ['live', 'LIVE'] : stream?.state === 'reconnecting' || stream?.state === 'connecting' ? ['wait', 'Reconnecting to Upstox'] : ['expired', 'refused'].includes(line.status?.token) ? ['wait', 'Your Upstox token stopped working. Data > Settings'] : ['rest', (line.status?.session.text ?? '') + (line.status?.token === 'missing' && ['open', 'auction'].includes(line.status.session.phase) ? '. Prices are a few minutes late' : '')];
+/** Said beside the clock while something other than the usual source brings the prices. */
+function insteadOf(board, token, trading) {
+  if (board?.step === 'nse') return trading ? (token === 'missing' ? 'Prices are a few minutes late' : 'Prices from NSE, a few minutes late') : null;
+  if (board?.step === 'bars') return 'NSE does not answer. New prices only for what you follow';
+  if (board?.step === 'kept') return `No price source answers. ${board.at ? `Prices of ${formatClock(board.at)} stay` : 'The last prices stay'}`;
+  return trading && token === 'missing' ? 'Prices are a few minutes late' : null;
+}
+function Line({ line, now, board }) {
+  const stream = line.status?.stream, token = line.status?.token, session = line.status?.session, instead = insteadOf(board, token, ['open', 'auction'].includes(session?.phase));
+  const [state, text] = line.state === 'lost' ? ['bad', 'Market(Desktop) stopped. Trying again'] : line.state === 'connecting' ? ['wait', 'Connecting'] : stream?.state === 'live' ? ['live', 'LIVE']
+    : stream?.state === 'reconnecting' || stream?.state === 'connecting' ? ['wait', ['Reconnecting to Upstox', instead].filter(Boolean).join('. ')] : ['expired', 'refused'].includes(token) ? ['wait', ['Your Upstox token stopped working. Data > Settings', instead].filter(Boolean).join('. ')]
+      : [['bars', 'kept'].includes(board?.step) ? 'wait' : 'rest', [session?.text, instead].filter(Boolean).join('. ')];
   return <p className="mb-state" data-state={state} role="status"><i aria-hidden="true" />{text} <time>{formatClock(now)}:{String(new Date(now).getUTCSeconds()).padStart(2, '0')} IST</time></p>;
 }
 
@@ -40,7 +49,7 @@ export default function MarketB() {
   const [groups, saveGroups] = useDoc('settings', 'groups', FIRST), [look] = useDoc('settings', 'look', null), [keys] = useDoc('settings', 'keys', NO_KEYS), own = keys.own ?? NO_KEYS.own;
   const [toasts, setToasts] = useState([]), [help, setHelp] = useState(false);
   const search = useRef(null), lead = useRef(false);
-  const program = useData('/state', { on: 'alert', every: 60_000 }).data, fired = program?.alerts, room = program?.room;
+  const program = useData('/state', { on: 'alert board', every: 60_000 }).data, fired = program?.alerts, room = program?.room;
   const go = useCallback(address => navigate(addressOf(address)), [navigate]);
   const notify = useCallback(text => {
     const id = Math.random();
@@ -85,7 +94,7 @@ export default function MarketB() {
   return <MarketBContext.Provider value={context}><div className="ms mb" data-market-b={tab} data-tight={look?.tight || undefined}>
     {!panel && <><header className="mb-head"><h1>Market(Desktop)</h1>
       <Search inputRef={search} placeholder="/  Find a symbol, page or command" label="Find a symbol, page or command" commands={commands} onPick={open} />
-      <Line line={line} now={now} /><Link className="ms-button" to={addressOf({ tab: 'alerts', sub: 'history' })}>Alerts today {fired ?? 0}</Link><button type="button" onClick={() => setHelp(true)}>Keys</button></header>
+      <Line line={line} now={now} board={program?.board} /><Link className="ms-button" to={addressOf({ tab: 'alerts', sub: 'history' })}>Alerts today {fired ?? 0}</Link><button type="button" onClick={() => setHelp(true)}>Keys</button></header>
     <nav className="ms-tabs" aria-label="Market(Desktop) sections">{MARKET_B_TABS.map((entry, index) => <Link key={entry.id} to={addressOf({ tab: entry.id })} title={`Key ${index + 1}`} aria-current={entry.id === tab ? 'page' : undefined}>{entry.label}</Link>)}</nav>
     {current.subs.length > 0 && <nav className="ms-subs" aria-label={current.label + ' views'}>{current.subs.map(entry => <Link key={entry.id} to={addressOf({ tab, sub: entry.id })} aria-current={entry.id === sub ? 'page' : undefined}>{entry.label}</Link>)}</nav>}</>}
     {!panel && program?.newer && <p className="mb-room" role="status">A newer Market(Desktop) of {formatDay(program.newer.built.slice(0, 10))} is ready. <a href={program.newer.page} target="_blank" rel="noreferrer">Get it</a>, close the black window, and start the new one. Your data stays.</p>}

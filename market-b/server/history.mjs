@@ -9,7 +9,8 @@ import { lineStats } from './calc/line.mjs';
 import { isListed } from './live.mjs';
 
 const DECADES = [['2020-01-01', null], ['2010-01-01', '2019-12-31'], ['2000-01-01', '2009-12-31']];
-const RETRY_AFTER = 6 * 3_600_000;
+const RETRY_AFTER = 6 * 3_600_000, REST_MS = 10 * 60_000;
+export const FROM_NSE = 'From NSE, two years at most. The rest comes when Upstox answers';
 export const MINUTE_DAYS = 90;
 
 /** Joins one-minute bars into longer ones that start at 09:15, as Indian charts do. */
@@ -26,8 +27,10 @@ export function joinBars(rows, size) {
   return out;
 }
 
-export function createHistory({ store, upstox, clock, book, symbols, log = () => {} }) {
+export function createHistory({ store, upstox, clock, book, symbols, second = null, isMine = () => false, log = () => {} }) {
   const flights = new Map(), stats = new Map();
+  /** Who brought daily prices last, and why the first one did not. */
+  let from_ = { source: 'upstox', problem: null };
   const cover = (key, kind) => store.get('SELECT * FROM coverage WHERE key=? AND kind=?', key, kind);
   const setCover = (key, kind, { first, last, complete = 0, error = null }) =>
     store.run('INSERT OR REPLACE INTO coverage VALUES (?,?,?,?,?,?,?)', key, kind, first ?? null, last ?? null, complete ? 1 : 0, clock.now(), error);
@@ -43,12 +46,14 @@ export function createHistory({ store, upstox, clock, book, symbols, log = () =>
     return target;
   }
   /** Newest first, and only as far back as the share existed. */
-  async function fetchAll(key, background) {
+  async function fetchAll(key, background, fresh = false) {
     let first = null, last = null;
     const today = clock.today();
     for (const [from, to] of DECADES) {
       const rows = await upstox.days(key, from, to ?? today, background);
       if (rows.length) {
+        // What is held goes only once something better is here.
+        if (fresh && !last) store.run('DELETE FROM candles_day WHERE key=?', key);
         store.putDays(key, rows);
         first = rows[0][0]; last ??= rows.at(-1)[0];
       }
@@ -59,26 +64,45 @@ export function createHistory({ store, upstox, clock, book, symbols, log = () =>
     stats.delete(key);
     return last;
   }
-  const fillDays = (key, { background = true, whole = false } = {}) => once('day|' + key, async () => {
+  const fillDays = (key, options) => once('day|' + key, () => askDays(key, options));
+  async function askDays(key, { background = true, whole = false } = {}) {
     const own = cover(key, 'day');
     try {
-      if (!own?.complete || whole) { if (whole) store.run('DELETE FROM candles_day WHERE key=?', key); return await fetchAll(key, background); }
+      if (!own?.complete || whole) { const last = await fetchAll(key, background, whole); from_ = { source: 'upstox', problem: null }; return last; }
       const target = dayNumber(clock.latestClose());
       if (own.last >= target) return own.last;
       const rows = await upstox.days(key, addDays(dayText(own.last ?? target), -12), clock.latestClose(), background);
+      from_ = { source: 'upstox', problem: null };
       // A split or bonus changes every older price at the source. The overlap shows it.
       const held = new Map(store.days(key, 30).map(row => [row.day, row.c]));
-      if (rows.some(row => held.has(row[0]) && Math.abs(held.get(row[0]) / row[4] - 1) > 0.02)) { store.run('DELETE FROM candles_day WHERE key=?', key); return await fetchAll(key, background); }
+      if (rows.some(row => held.has(row[0]) && Math.abs(held.get(row[0]) / row[4] - 1) > 0.02)) return await fetchAll(key, background, true);
       store.putDays(key, rows);
       const last = (await newestDay(key, Math.max(own.last ?? 0, rows.at(-1)?.[0] ?? 0), background)) || null;
       setCover(key, 'day', { first: own.first ?? last, last, complete: 1 });
       stats.delete(key);
       return last;
     } catch (error) {
+      // The whole market in the background waits for Upstox. What you look at or follow doesn't.
+      if (second && error.status !== 400 && (!background || isMine(key))) {
+        try { const last = await fromSecond(key, own); if (last) { from_ = { source: 'nse', problem: error.message }; return last; } } catch (other) { log(`${key}: the second price history failed too: ${other.message}`); }
+      }
+      if (error.status !== 400) from_ = { source: 'held', problem: error.message };
       setCover(key, 'day', { first: own?.first, last: own?.last, complete: own?.complete, error: error.message.slice(0, 160) });
       throw error;
     }
-  });
+  }
+  /** Adds what NSE has to what is held. Older prices are never thrown away: after a split they are brought to the new scale. */
+  async function fromSecond(key, own) {
+    const held = store.days(key, 30), rows = await second(key, held.length ? addDays(dayText(held.at(-1).day), -12) : null);
+    if (!rows.length) return null;
+    const closes = new Map(rows.map(row => [row[0], row[4]])), shared = held.filter(row => closes.has(row.day)).at(-1), factor = shared ? closes.get(shared.day) / shared.c : 1, moved = Math.abs(factor - 1) > 0.02;
+    if (moved) store.run('UPDATE candles_day SET o=o*?1,h=h*?1,l=l*?1,c=c*?1,v=v/?1 WHERE key=?2', factor, key);
+    store.putDays(key, moved || !held.length ? rows : rows.filter(row => row[0] > held.at(-1).day));
+    const { first, last } = store.get('SELECT MIN(day) AS first, MAX(day) AS last FROM candles_day WHERE key=?', key), whole = Boolean(own?.complete) && !moved && Boolean(shared);
+    setCover(key, 'day', { first, last, complete: whole, error: whole ? null : FROM_NSE });
+    stats.delete(key);
+    return last;
+  }
 
   /** One-minute bars, kept as one unbroken stretch of days. A day counts as held only when its bars arrived. */
   const fillMinutes = (key, days, { background = false } = {}) => once(`min|${key}|${days}`, async () => {
@@ -139,8 +163,10 @@ export function createHistory({ store, upstox, clock, book, symbols, log = () =>
   async function days(key, { count = 100_000, fetch = true } = {}) {
     if (!isListed(key)) return ownDays(key).slice(-count);
     const own = cover(key, 'day'), target = dayNumber(clock.latestClose());
+    const rested = !own || clock.now() - own.tried > REST_MS, current = own?.last >= target;
     let problem = null;
-    if (fetch && (!own?.complete || (own.last < target && clock.now() - own.tried > 10 * 60_000))) { try { await fillDays(key, { background: false }); } catch (error) { problem = error; } }
+    // Two years from NSE are looked at again once Upstox may be back, not at every click.
+    if (fetch && ((!own?.complete && !(current && !rested)) || (!current && rested))) { try { await fillDays(key, { background: false }); } catch (error) { problem = error; } }
     const rows = store.days(key, count);
     if (!rows.length && problem) throw problem;
     const quote = book.get(key), session = dayNumber(clock.latestSession());
@@ -223,7 +249,7 @@ export function createHistory({ store, upstox, clock, book, symbols, log = () =>
     days, minutes, fillDays, fillMinutes, statsOf, warm, fillInBackground,
     stopBackground() { stopped = true; },
     forget: key => { stats.delete(key); ownStats.delete(key); }, forgetAll: () => { stats.clear(); ownStats.clear(); },
-    backlog: () => ({ ...backlog, running }),
+    backlog: () => ({ ...backlog, running }), from: () => from_,
     /** The day's bar from the final prices, so 3,000 shares need no request each. */
     closeDay(date, quotes) {
       const day = dayNumber(date), before = dayNumber(clock.previousTradingDay(date));

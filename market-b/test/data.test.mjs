@@ -29,12 +29,13 @@ async function program(t, moment, { token = TOKEN, historyTo } = {}) {
 }
 const heard = app => { const events = []; app.live.addScreen('screen-1', (type, body) => events.push([type, body])); return events; };
 
-test('symbols: shares, indices and futures can be found, bonds and ended contracts are gone', async t => {
+test('symbols: shares, indices and futures can be found, bonds stay out of the shares and ended contracts are gone', async t => {
   const { app } = await program(t, '2026-12-22 10:00');
   assert.equal(app.symbols.shares().length, 4);
   assert.equal(app.symbols.search('aaa')[0].key, AAA); assert.equal(app.symbols.search('nifty')[0].key, NIFTY);
   assert.equal(app.symbols.search('aaa fut')[0].key, 'NSE_FO|2'); assert.equal(app.symbols.search('omr/inr')[0].key, 'FX|OMR/INR'); assert.equal(app.symbols.search('gold')[0].key, 'METAL|XAU');
-  assert.deepEqual(app.symbols.search('bond'), []); assert.deepEqual(app.symbols.search('  '), []); assert.deepEqual(app.symbols.search('%_'), []);
+  const [bond] = app.symbols.search('bond'); assert.deepEqual([bond.kind, bond.paper], ['Bond', true]); assert.equal(app.symbols.byIsin('INE000X07011').key, bond.key); assert.equal(app.scans.sharesIn('all').length, 4);
+  assert.deepEqual(app.symbols.search('  '), []); assert.deepEqual(app.symbols.search('%_'), []);
   assert.deepEqual(app.symbols.expiries(NIFTY), [20261229]);
   assert.deepEqual([...app.symbols.withFutures()], [AAA]);
   assert.equal(app.store.get("SELECT COUNT(*) AS n FROM instruments WHERE name='OLD'").n, 0);
@@ -110,7 +111,7 @@ test('scans: rules over all shares, with a token and without', async t => {
 
   const alone = await program(t, '2026-12-22 11:00', { token: '' });
   await alone.app.board.pull();
-  assert.equal(alone.app.board.info().source, 'NSE feed, a few minutes late');
+  assert.equal(alone.app.board.info().source, 'NSE\'s own service, a few minutes late');
   assert.equal(alone.app.scans.run({ rule: 'CHANGE > 3' }).found, 4); assert.equal(alone.app.live.get(NIFTY).ltp, 1010);
 });
 test('scans: 3,000 shares take well under two seconds', async t => {

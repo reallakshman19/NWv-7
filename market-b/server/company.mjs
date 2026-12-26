@@ -46,6 +46,7 @@ export function createCompanies({ store, clock, upstox, nse, symbols, live, hasT
     put(share.isin, 'actions', { data: (reply.actions ?? []).map(readAction).filter(Boolean).sort((a, b) => a.day - b.day) });
   }
   const actionsOf = isin => row(isin, 'actions')?.value.data ?? [];
+  const freshActions = async share => { if (isStale(share.isin, 'actions')) await fetchActions(share); return actionsOf(share.isin); };
 
   function partsOf(isin) {
     const out = {};
@@ -116,7 +117,7 @@ export function createCompanies({ store, clock, upstox, nse, symbols, live, hasT
   }
 
   return {
-    figures: isin => figures.get(isin) ?? null, load, count, actionsOf, partsOf, fillInBackground, fillActions, pricesOf,
+    figures: isin => figures.get(isin) ?? null, load, count, actionsOf, freshActions, partsOf, fillInBackground, fillActions, pricesOf,
     backlog: () => ({ ...backlog, running, held: figures.size }),
     /** Everything that happens to these shares between two days, oldest first. */
     events(shares, from, to) {

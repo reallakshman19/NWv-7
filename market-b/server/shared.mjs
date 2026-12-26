@@ -6,7 +6,7 @@ import { FIELDS } from './calc/fields.mjs';
 import { request, SourceError } from './net.mjs';
 import { READY_SCANS, READY_SCREENS } from './scans.mjs';
 
-const READY = new Set([...READY_SCANS, ...READY_SCREENS].map(scan => scan.id)), GROUPS = new Set(['all', 'main', 'futures', 'top500']);
+const READY = new Set([...READY_SCANS, ...READY_SCREENS].map(scan => scan.id)), GROUPS = new Set(['all', 'main', 'small', 'futures', 'top500', 'trusts']);
 const refuse = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
 const freshId = prefix => `${prefix}-${crypto.randomUUID().slice(0, 13)}`;
 const whole = (value, least, most) => Math.min(most, Math.max(least, Math.trunc(Number(value)) || 0));

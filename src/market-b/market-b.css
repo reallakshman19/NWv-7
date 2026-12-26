@@ -135,3 +135,6 @@
 .mb-steps { margin: 0 0 10px; padding-left: 20px; } .mb-steps li { padding: 4px 0; } .mb-topic { display: flex; align-items: center; gap: 8px; padding: 4px 0; } .mb-topic code { padding: 4px 10px; border: 1px solid var(--ms-line); border-radius: 6px; font-size: 18px; user-select: all; }
 .mb .mb-limits { display: grid; gap: 4px; padding-left: 18px; color: var(--text-secondary); list-style: disc; }
 .mb-past { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; } .mb-past > :is(.mb-row, .mb-tools) { grid-column: 1 / -1; } .mb-past + .ms-big, .mb-limits + *, .mb-tools + h3, .mb-short + h3, .ms-source + h3 { margin-top: 14px; }
+.mb-brief { width: 100%; margin: 6px 0 10px; border-collapse: collapse; } .mb-brief :is(th, td) { padding: 3px 0; text-align: right; font-weight: 400; } .mb-brief th { text-align: left; } .mb-brief td:first-of-type { font-size: 14px; font-weight: 600; }
+.mb .mb-link { min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; } .mb .mb-link:hover { text-decoration: underline; }
+.mb-line { margin: 10px 0 0; } .mb-line small { display: block; color: var(--text-secondary); } .mb-names { display: flex; flex-wrap: wrap; gap: 2px 14px; }

@@ -9,7 +9,7 @@ import { KINDS, moveWith, relieve, replay, sameMoney, together, worth, worthByYe
 import { lotsSold, lotTax, TAX_KINDS, TAX_RULES, taxYear, taxYearName, taxYears } from './calc/tax.mjs';
 import { taxedLikeShares } from './calc/fundKinds.mjs';
 import { dayNumber, dayText } from './clock.mjs';
-import { NIFTY } from './symbols.mjs';
+import { NIFTY, paperOf } from './symbols.mjs';
 
 export const MIXES = Object.freeze(['Stocks', 'Equity funds', 'Mixed funds', 'Debt', 'Overseas', 'Gold', 'Cash', 'Coins', 'Other']);
 const CASH = 'CASH|INR', DOLLAR = 'FX|USD/INR', FIRST_KIND = new Set(['split', 'bonus']), MONEY = new Set(['charge', 'deposit', 'withdraw']);
@@ -17,6 +17,8 @@ const DEBT_NAME = /liquid|gilt|g-?sec|bond|sdl|1d rate|overnight|money market/i,
 const INDICES = ['Nifty 50', 'Nifty 500', 'Nifty Next 50', 'NIFTY MIDCAP 150', 'NIFTY SMLCAP 250', 'NIFTY BANK'];
 const refuse = message => { throw Object.assign(new Error(message), { status: 400 }); };
 const docId = key => key.replace(/[^\w-]+/g, '-').slice(0, 60);
+/** How bonds and trusts count. Trusts are taxed like shares, listed bonds like gold funds on the exchange. */
+const PAPER_AS = { 'Gold bond': ['Gold', 'listed'], 'Property trust': ['Other', 'equity'], 'Infrastructure trust': ['Other', 'equity'], 'Partly paid share': ['Stocks', 'equity'] };
 const cleanText = (value, most) => String(value ?? '').replace(/[<>"\\\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, most);
 
 export function createPortfolio({ store, clock, symbols, live, history, funds, fundBook, companies, log = () => {} }) {
@@ -41,7 +43,9 @@ export function createPortfolio({ store, clock, symbols, live, history, funds, f
   function describe(key, name = '') {
     const own = store.doc('holding', docId(key)), row = symbols.get(key), [kind, code] = key.split('|');
     const out = { key, symbol: row?.symbol ?? (name || code), name: row?.name ?? name ?? code, asset: 'other', unit: '', feed: null, mix: 'Other', tax: 'other', isin: row?.isin ?? null, digits: 2 };
-    if (/_EQ$/.test(kind)) {
+    const paper = paperOf(row);
+    if (paper) { const [mix, tax] = PAPER_AS[paper] ?? ['Debt', 'listed']; Object.assign(out, { asset: 'share', feed: { keys: [key], times: 1 }, mix, tax }); }
+    else if (/_EQ$/.test(kind)) {
       const isFund = /^INF/.test(row?.isin ?? code), text = `${row?.symbol ?? ''} ${row?.name ?? ''}`, metal = /gold|silver/i.test(text), debt = DEBT_NAME.test(text), abroad = ABROAD_NAME.test(text);
       Object.assign(out, { asset: isFund ? 'etf' : 'share', feed: { keys: [key], times: 1 }, mix: !isFund ? 'Stocks' : metal ? 'Gold' : debt ? 'Debt' : abroad ? 'Overseas' : 'Equity funds', tax: !isFund ? 'equity' : metal || abroad ? 'listed' : debt ? 'debt' : 'equity' });
     } else if (kind === 'FUND') {
@@ -61,7 +65,7 @@ export function createPortfolio({ store, clock, symbols, live, history, funds, f
     if (isin) { const share = symbols.byIsin(isin); if (share) return share.key; const fund = store.get('SELECT code FROM schemes WHERE isin=?1 OR isin2=?1', isin); if (fund) return 'FUND|' + fund.code; }
     const number = [code, exchange === 'FUND' ? symbol : null].find(text => /^\d{3,8}$/.test(text ?? ''));
     if (number && (exchange === 'FUND' || (!exchange && symbols.get('FUND|' + number)))) return 'FUND|' + number;
-    const text = String(symbol ?? '').trim(), plain = text.toUpperCase().replace(/-(?:EQ|BE|BZ|SM|ST)$/, '').replace(/\.(?:NS|BO)$/, '');
+    const text = String(symbol ?? '').trim(), plain = text.toUpperCase().replace(/-(?:EQ|BE|BZ|SM|ST|GB|RR|IV|GS|TB|SG)$/, '').replace(/\.(?:NS|BO)$/, '');
     if (/^BSE/.test(exchange ?? '')) { const share = symbols.onBse(code || plain) ?? symbols.onBse(plain); if (share) return symbols.byIsin(share.isin)?.key ?? share.key; }
     const share = symbols.bySymbol(plain) ?? symbols.onBse(plain); if (share) return share.key;
     if (text.length > 8) { const same = value => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), fund = fundBook.search(text, 12).find(item => same(item.name) === same(text)); if (fund) return fund.key; }

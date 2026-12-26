@@ -9,7 +9,7 @@ A market desk that runs on your own Windows PC and opens in your browser at `htt
 3. Your browser opens Market(Desktop). Keep the black window open: closing it stops Market(Desktop).
 4. Go to **Portfolio > Import** and bring in your trades. The page says how to get the file from Zerodha, and one PDF with all mutual funds from CAMS and KFintech.
 
-**Upstox is optional.** Without it, prices come from NSE's own feed, a few minutes late, and there are no option chains, futures prices, order book, live stream, company figures, IPO list or FII/DII. To add those, make an Analytics Token in an Upstox account under Developer Apps > Analytics and paste it in **Data > Settings**. Never put it in a chat, an email or a file in this folder.
+**Upstox is optional.** Without it, prices come from NSE's own service, a few minutes late, gold bonds, property trusts and small firms included. There are no option chains, futures prices, order book, live stream, company figures, IPO list or FII/DII. To add those, make an Analytics Token in an Upstox account under Developer Apps > Analytics and paste it in **Data > Settings**. Never put it in a chat, an email or a file in this folder.
 
 ## Good to know
 
@@ -23,6 +23,9 @@ A market desk that runs on your own Windows PC and opens in your browser at `htt
 | Do alerts work with the browser closed? | They are recorded, but pop-ups and sound need one Market(Desktop) page open. Phone alerts don't. |
 | Can alerts reach my phone? | Yes, through the free ntfy app. Turn it on in **Alerts > Channels** and follow the steps there. The PC has to be on. |
 | How do I bring in all my mutual funds? | With the detailed statement of CAMS and KFintech, one PDF for all fund houses. **Portfolio > Import** says how to get it. The PDF is opened in the page, and its password isn't kept. |
+| Does it need Claude? | No. It asks every source directly, so a Claude plan that ends or a connector that is down changes nothing. |
+| What if a source stops? | The next one takes over by itself, and the top line says so. **Data > Sources** shows who is in use now and who comes next. |
+| Can I get the day in a few lines? | Yes, in the panel **The day in brief**. **Alerts > Channels** also sends it to your phone after NSE closes, without anything you own in it. |
 | Would a scan have made money? | Open it in **Day trade > Scanners** or **Invest > Screener** and press **Test on past prices**. It uses daily prices, so conditions such as VWAP or P/E are left out. |
 
 ## Make it yours
@@ -48,6 +51,7 @@ On the public site, open **Settings > Market records** and save the backup file.
 | "Market(Desktop) stopped" on the page | Start `run_market_b.bat` again. The page goes on by itself. After an error the program restarts itself within seconds. |
 | The PC slept, restarted or was offline | Nothing. Prices come back, and missed days and minutes are filled in. Only order books and option chains of that time are lost. |
 | "Upstox refused the token" | Make a new one and paste it in **Data > Settings**. Prices come from NSE's feed until then. |
+| "NSE does not answer" or "No price source answers" | Nothing. The last prices stay, with their time, and new ones come as soon as a source answers. **Data > Sources** says why. |
 | "The disk is full" | Free some space. What was kept before is still there, and Market(Desktop) goes on by itself. |
 | Moving to another PC | Install Market(Desktop) there, copy a file from the `backups` folder into the same folder there, and restore it in **Data > Backup**. Then paste your token again. |
 | Something looks wrong after a change | **Data > Backup > Restore**. The state from before is kept beside it, in the file ending in `.before-restore`, until the next restore. |

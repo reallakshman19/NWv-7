@@ -5,7 +5,8 @@ import { topicsOf } from '../../src/market-s/data/news.js';
 import { pairView } from '../../src/market-s/data/rates.js';
 import { METALS, metalChange, metalIn } from '../../src/market-s/data/metals.js';
 import { createAlerts } from './alerts.mjs';
-import { createBoard } from './board.mjs';
+import { createBoard, STEPS } from './board.mjs';
+import { createBrief } from './brief.mjs';
 import { createCompanies } from './company.mjs';
 import { createExports } from './exports.mjs';
 import { createFundBook } from './fundBook.mjs';
@@ -21,6 +22,7 @@ import { createPast } from './past.mjs';
 import { createPhone } from './phone.mjs';
 import { createPortfolio } from './portfolio.mjs';
 import { createScans } from './scans.mjs';
+import { createSecondHistory } from './secondHistory.mjs';
 import { createShared } from './shared.mjs';
 import { createFunds } from './sources/funds.mjs';
 import { createNse } from './sources/nse.mjs';
@@ -28,7 +30,7 @@ import { createNewer } from './newer.mjs';
 import { createUpstox } from './sources/upstox.mjs';
 import { createWorld } from './sources/world.mjs';
 import { createStore } from './store.mjs';
-import { createSymbols, NIFTY, pairKey } from './symbols.mjs';
+import { createSymbols, isShareRow, NIFTY, pairKey, paperOf } from './symbols.mjs';
 
 export const FIRST_LIST = Object.freeze({
   name: 'My list',
@@ -36,7 +38,7 @@ export const FIRST_LIST = Object.freeze({
 });
 const VALUE_INDICES = ['Nifty 50', 'Nifty Next 50', 'Nifty 500', 'Nifty Midcap 150', 'Nifty Smallcap 250', 'Nifty Bank', 'Nifty IT', 'Nifty FMCG', 'Nifty Auto', 'Nifty Pharma', 'Nifty Metal', 'Nifty Financial Services', 'Nifty Realty', 'Nifty Energy', 'Nifty PSU Bank'];
 const SECTORS = ['Nifty Bank', 'Nifty IT', 'Nifty Auto', 'Nifty Pharma', 'Nifty Healthcare', 'Nifty FMCG', 'Nifty Metal', 'Nifty Energy', 'Nifty Oil and Gas', 'Nifty Realty', 'Nifty Financial Services', 'Nifty PSU Bank', 'Nifty Private Bank', 'Nifty Media', 'Nifty Consumer Durables', 'Nifty Infra'];
-const MINUTE = 60_000;
+const MINUTE = 60_000, HELD = 'What this PC holds, with its date';
 
 export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, WebSocketImpl, wait, haste, describe, makeWorld = createWorld, log = () => {} }) {
   const store = createStore(paths.database, { now });
@@ -54,13 +56,17 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
   symbols.load();
   const hasToken = () => Boolean(tokens.read());
   const companies = createCompanies({ store, clock, upstox, nse, symbols, live, hasToken, log });
-  const history = createHistory({ store, upstox, clock, book: live.book, symbols, log });
-  const board = createBoard({ clock, store, live, symbols, upstox, nse, history, tokens, log });
+  const history = createHistory({ store, upstox, clock, book: live.book, symbols, second: createSecondHistory({ nse, symbols, companies, clock }), isMine: key => live.keptKeys().has(key), log });
+  /** With nothing but price bars, the industries of the sector map are asked for too. */
+  const board = createBoard({ clock, store, live, symbols, upstox, nse, history, tokens, extras: () => ['BSE_INDEX|SENSEX', ...SECTORS.map(name => symbols.indexByName(name)?.key).filter(Boolean)], log });
   const portfolio = createPortfolio({ store, clock, symbols, live, history, funds, fundBook, companies, log });
   const scans = createScans({ store, clock, live, symbols, board, history, ratios: companies.figures, mine: portfolio.keys });
   const past = createPast({ store, clock, scans, live, log });
   const phone = createPhone({ folder: paths.secrets, clock, fetchImpl, wait, log, onChange: () => live.tell('phone', {}) });
   const alerts = createAlerts({ store, clock, live, scans, symbols, mine: portfolio.keys, log, onFire: phone.tell });
+  /** Industry indices for the sector map. */
+  const sectors = () => SECTORS.map(name => symbols.indexByName(name)).filter(Boolean).map(row => ({ key: row.key, name: row.name.replace(/^nifty\s+/i, '') }));
+  const brief = createBrief({ store, clock, live, symbols, board, portfolio, nse, sectors, phone, log });
   const exports = createExports({ store, clock, scans, portfolio, folder: paths.exports });
   const shared = createShared({ store, symbols, fetchImpl, health });
   const newer = createNewer({ store, fetchImpl });
@@ -202,6 +208,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
     store.run("UPDATE coverage SET first=MAX(first,?) WHERE kind='min'", before(days.minutes ?? MINUTE_DAYS));
     store.run("DELETE FROM snaps WHERE kind='chain' AND t<?", now() - (days.options ?? 60) * 1440 * MINUTE);
     store.run("DELETE FROM snaps WHERE kind='first15' AND t<?", before(30));
+    brief.tidy();
     store.run('DELETE FROM news WHERE t<?', now() - (days.news ?? 90) * 1440 * MINUTE);
     store.run('DELETE FROM alert_log WHERE t<?', now() - 365 * 1440 * MINUTE);
   }
@@ -220,6 +227,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
       { id: 'holidays', label: 'Exchange holidays', at: ['08:32'], days: 'all', ready: hasToken, run: saveHolidays },
       { id: 'warm', label: 'Averages for the scans', at: ['08:45'], days: 'trading', run: async () => `${(await history.warm(symbols.shares().map(row => row.key))).toLocaleString('en-IN')} shares` },
       { id: 'close', label: 'Closing bars', at: ['15:50'], days: 'trading', ready: () => symbols.count() > 1_000, run: async () => { const note = await board.closeDay(); fill(); return note; } },
+      { id: 'brief', label: 'The day in brief', at: ['15:55'], days: 'trading', ready: () => symbols.count() > 1_000, run: () => brief.close() },
       { id: 'minutes', label: 'One-minute bars of your lists', at: ['16:00'], days: 'trading', run: async () => { const keys = [...live.keptKeys()].filter(isListed); for (const key of keys) await history.fillMinutes(key, 5, { background: true }); return `${keys.length} symbols`; } },
       { id: 'index-day', label: 'Index value and breadth', at: ['18:45', '20:45'], days: 'trading', run: saveIndexDay },
       { id: 'index-past', label: 'Two years of index P/E', at: ['19:00'], days: 'all', long: true, run: backfillIndexValue },
@@ -252,14 +260,38 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
   };
   let boardAt = 0, first = true;
   async function runBoard(force = false) {
-    const session = clock.session(), minutes = store.doc('settings', 'speed')?.scans, gap = Math.max(hasToken() ? 1 : 3, [1, 2, 5, 10].includes(minutes) ? minutes : 1) * MINUTE;
+    const session = clock.session(), minutes = store.doc('settings', 'speed')?.scans, gap = Math.max(hasToken() && !['nse', 'bars'].includes(board.info().step) ? 1 : 3, [1, 2, 5, 10].includes(minutes) ? minutes : 1) * MINUTE;
     // The first look comes at any hour, so a new PC shows the newest close before NSE opens again.
     if (!symbols.count() || (!force && ((session.phase === 'closed' && !first) || now() - boardAt < gap - 2_000))) return;
     boardAt = now();
-    await board.pull();
+    try { await board.pull(); } catch (error) { live.tell('board', board.info()); throw error; }
     first = false;
     alerts.onScans(scans.runSaved());
     live.tell('board', board.info());
+  }
+
+  /**
+   * For each kind of data: who can bring it, in order, and who does now. The last name is always what this PC holds.
+   * Claude and its connectors are on none of these lines.
+   */
+  function inUse() {
+    const info = board.info(), token = tokens.status().state, sources = new Map(health.list().map(row => [row.id, row]));
+    const noToken = { missing: 'Upstox needs a token', expired: 'The Upstox token ended', refused: 'Upstox refused the token' }[token] ?? null;
+    const down = id => { const row = sources.get(id); return row?.error ? `${row.label}: ${row.error}` : null; };
+    const line = (what, names, at, problem = null) => ({ what, names, at, problem });
+    const world_ = (what, id) => {
+      const state = world.read(id) ?? {}, names = [...new Set((world.sourcesOf?.(id) ?? []).map(source => source.label.replace(', second route', '')))], at = names.indexOf(state.sourceLabel?.replace(', second route', ''));
+      return line(what, [...names, HELD], state.failures && state.value ? names.length : Math.max(0, at), state.failures ? state.error ?? 'no answer' : null);
+    };
+    const funds_ = sources.get('mfapi')?.error ? (!sources.get('amfi')?.error && sources.get('amfi')?.ok > sources.get('mfapi').failed - 5 * MINUTE ? 1 : 2) : 0, past_ = history.from();
+    return [
+      line('Prices', [STEPS.upstox, 'NSE\'s own service, a few minutes late', 'Price bars, only for what you follow', HELD], Math.max(0, Object.keys(STEPS).indexOf(info.step ?? (token === 'ready' ? 'upstox' : 'nse'))), token === 'ready' ? info.problem : info.step === 'nse' || !info.step ? noToken : info.problem),
+      line('Daily price history', ['Upstox, no token needed', 'NSE\'s own service, two years', HELD], ['upstox', 'nse', 'held'].indexOf(past_.source), past_.problem),
+      line('Options, order book, company accounts, FII and DII', ['Upstox, with your token', HELD], token === 'ready' && !down('upstox') ? 0 : 1, noToken ?? down('upstox')),
+      line('Index P/E', ['NSE\'s own service', HELD], down('nse') ? 1 : 0, down('nse')),
+      line('Fund NAVs', ['MFapi', 'AMFI', HELD], funds_, funds_ ? down('mfapi') : null),
+      world_('Currency', 'rates'), world_('Gold and silver', 'metal:XAU'), world_('Coins', 'crypto'), world_('News', 'news:pulse'),
+    ];
   }
 
   const app = {
@@ -268,6 +300,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
     start() {
       live.start(); world.start(); jobs.start();
       every(5_000, async () => { const fresh = first; await runBoard(); if (fresh && !first) await board.fillRange(); }, 'Prices');
+      every(10_000, async () => { if (!first) await board.fillNew(); }, 'New symbols');
       every(20_000, async () => { if (hasToken() && ['open', 'auction', 'late'].includes(clock.session().phase)) await options.snapKept(); }, 'Options');
       every(5 * MINUTE, () => { health.save(); if (clock.moving()) live.saveBook(); }, 'Saving');
       every(60 * MINUTE, () => fill(), 'History');
@@ -287,7 +320,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
       };
     },
     /** NSE shares on your lists and in your portfolio. */
-    ownShares: () => [...new Set([...listKeys(), ...portfolio.keys()])].map(symbols.get).filter(row => row?.segment === 'NSE_EQ'),
+    ownShares: () => [...new Set([...listKeys(), ...portfolio.keys()])].map(symbols.get).filter(isShareRow),
     /** Index P/E against its own past. */
     indexValue() {
       return VALUE_INDICES.map(name => {
@@ -303,11 +336,12 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
       if (!share?.isin || !/_EQ\|/.test(key)) throw Object.assign(new Error('Company figures exist for shares only'), { status: 400 });
       let problem = null;
       try { await history.days(key, { count: 1 }); } catch (error) { problem = error; }
-      problem = (await companies.load(share)) ?? problem;
+      const paper = paperOf(share);
+      problem = (await companies.load(share, paper ? { parts: [] } : {})) ?? problem;
       const figures = companies.count(share) ?? null, parts = companies.partsOf(share.isin), prices = companies.pricesOf(key), book_ = bookOf(parts.balance);
       const latest = prices.at(-1)?.c, now_ = (each, held) => (each > 0 && latest ? latest / each : held);
       const valued = figures ? { pe: valuedAt(prices, now_(figures.eps, figures.pe), parts.income?.net_profit, figures.earned), pb: valuedAt(prices, now_(figures.book, figures.pb), book_, Object.entries(book_).sort((a, b) => b[0] - a[0])[0]?.[1]) } : { pe: [], pb: [] };
-      return { key, about: { symbol: share.symbol, name: share.name, isin: share.isin }, hasToken: hasToken(), problem: problem?.message ?? null, figures, valued, ...parts, peers: (parts.peers ?? []).filter(peer => symbols.get(peer)) };
+      return { key, about: { symbol: share.symbol, name: share.name, isin: share.isin }, paper, hasToken: hasToken(), problem: problem?.message ?? null, figures, valued, ...parts, peers: (parts.peers ?? []).filter(peer => symbols.get(peer)) };
     },
     /** The newest quarterly results of your own shares, or of every share whose figures are held. */
     results(all = false) {
@@ -315,8 +349,7 @@ export function createApp({ paths, tokens, now = Date.now, fetchImpl = fetch, We
       if (hasToken()) for (const share of waiting) companies.load(share, { parts: ['quarters'], background: true, actions: false }).catch(error => log('Results: ' + error.message));
       return { rows: companies.results(shares).sort((a, b) => b.period - a.period || (b.newOn ?? 0) - (a.newOn ?? 0) || a.symbol.localeCompare(b.symbol)), shares: shares.length, waiting: waiting.length, ...(waiting.length && !hasToken() ? { token: false } : {}) };
     },
-    /** Industry indices for the sector map. */
-    sectors: () => SECTORS.map(name => symbols.indexByName(name)).filter(Boolean).map(row => ({ key: row.key, name: row.name.replace(/^nifty\s+/i, '') })),
+    sectors, brief, inUse,
     /** One issue with its lot, dates and, once it trades, its listing price. */
     async ipo(id) {
       const row = store.get('SELECT status,json FROM ipos WHERE id=?', id); if (!row) throw Object.assign(new Error('That issue is no longer listed'), { status: 404 });

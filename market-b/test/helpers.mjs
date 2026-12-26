@@ -54,7 +54,7 @@ export const NSE_FILE = [
   ...[900, 1000, 1100].flatMap((strike, index) => ['CE', 'PE'].map((type, side) => ({
     segment: 'NSE_FO', name: 'NIFTY', instrument_type: type, underlying_type: 'INDEX', underlying_key: 'NSE_INDEX|Nifty 50', instrument_key: `NSE_FO|${10 + index * 2 + side}`, expiry, strike_price: strike, lot_size: 50, trading_symbol: `NIFTY ${strike} ${type} 29 DEC 26`,
   }))),
-  // Bonds and the like are left out.
+  // A bond is known, but it is no share.
   { segment: 'NSE_EQ', name: 'SOME BOND', isin: 'INE000X07011', instrument_type: 'N1', instrument_key: 'NSE_EQ|INE000X07011', trading_symbol: 'BOND' },
 ];
 

@@ -117,5 +117,7 @@ export function readAction(row) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(row?.exDate ?? '')) return null;
   const text = String(row.purpose ?? '').replace(/\s+/g, ' ').trim(), type = String(row.actionType ?? 'OTHER').toUpperCase();
   const amounts = type === 'DIVIDEND' || /\bdiv(idend)?\b/i.test(text) ? [...text.matchAll(/R[se]\.?\s*([\d,]+(?:\.\d+)?)/gi)].map(match => toNumber(match[1])).filter(value => value > 0) : [];
+  // A trust names the whole payout first and then its parts.
+  if (/^distribution/i.test(text)) amounts.length = Math.min(1, amounts.length);
   return { day: dayNumber(row.exDate), type: amounts.length && type === 'OTHER' ? 'DIVIDEND' : type, text: text || type, amount: amounts.length ? amounts.reduce((sum, value) => sum + value, 0) : null, factor: row.adjustmentFactor > 0 ? row.adjustmentFactor : 1 };
 }
