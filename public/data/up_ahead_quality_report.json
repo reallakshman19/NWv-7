@@ -1,22 +1,22 @@
 {
-  "activeBytes": 313355,
+  "activeBytes": 310873,
   "categoryCounts": {
     "events": 127,
     "movies": 28,
-    "shopping": 4,
+    "shopping": 3,
     "sports": 1,
     "weather_alerts": 2
   },
   "contentClassCounts": {
     "upahead_alert": 2,
     "upahead_event": 156,
-    "upahead_offer": 4
+    "upahead_offer": 3
   },
-  "contentHash": "ca6da8807a89",
+  "contentHash": "0a0e602e4887",
   "contractVersion": "upahead-lifecycle-v1",
   "errors": [],
-  "fetchedAt": 1798279819762,
-  "generatedAt": 1798279898529,
+  "fetchedAt": 1798291796584,
+  "generatedAt": 1798291878060,
   "horizon": {
     "alertFallbackHours": 36,
     "eventPastGraceHours": 24,
@@ -24,32 +24,32 @@
     "offerFallbackHours": 48,
     "plannerPastGraceHours": 6
   },
-  "itemCount": 162,
+  "itemCount": 161,
   "lifecycleSummary": {
     "categoryCounts": {
       "events": 127,
       "movies": 28,
-      "shopping": 4,
+      "shopping": 3,
       "sports": 1,
       "weather_alerts": 2
     },
     "contentClassCounts": {
       "upahead_alert": 2,
       "upahead_event": 156,
-      "upahead_offer": 4
+      "upahead_offer": 3
     },
     "horizonViolationCount": 0,
     "horizonViolationSample": [],
-    "itemCount": 162,
-    "plannerEligibleByLifecycleCount": 138,
-    "visibleItemCount": 162
+    "itemCount": 161,
+    "plannerEligibleByLifecycleCount": 133,
+    "visibleItemCount": 161
   },
   "pendingItemCount": 42,
-  "plannerEligibleByLifecycleCount": 138,
-  "publishedSnapshotBytes": 647034,
+  "plannerEligibleByLifecycleCount": 133,
+  "publishedSnapshotBytes": 642040,
   "retention": {
-    "activeBytes": 313355,
-    "activeItemCount": 162,
+    "activeBytes": 310873,
+    "activeItemCount": 161,
     "futureAdmissionDays": 180,
     "historyDays": 7,
     "maxActiveBytes": 3000000,
@@ -80,7 +80,7 @@
     "minVisibleItems": 3,
     "plannerPastGraceHours": 6
   },
-  "visibleItemCount": 162,
+  "visibleItemCount": 161,
   "warnings": [
     "3 acquisition sources failed; coverage is partial",
     "airlines: no currently active items",
