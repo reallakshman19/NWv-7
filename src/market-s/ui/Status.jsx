@@ -18,13 +18,14 @@ export function StatusDialog({ snapshot, now, session, onClose }) {
     <header><h2>Status</h2><button type="button" onClick={() => dialog.current.close()}>Close</button></header>
     {!session.calendarKnown && <p className="ms-note">NSE holidays for this year are not in the app yet, so the open and closed times can be wrong on a holiday.</p>}
     <div className="ms-scroll"><table className="ms-table">
-      <thead><tr><th>Source</th><th className="ms-wide-only">Used for</th><th>Last answer</th><th>State</th></tr></thead>
+      <thead><tr><th>Source</th><th className="ms-wide-only">Used for</th><th>Last answer</th><th>State</th><th className="ms-wide-only">If it stops</th></tr></thead>
       <tbody>{sourceRows(snapshot, widgets).map(row => <tr key={row.id}>
         <td>{row.label}</td><td className="ms-wide-only">{row.use}</td><td>{formatWhen(row.okAt, now)}</td>
-        <td>{isOk(row) ? row.okText ?? 'OK' : <span className="ms-warn">{row.error ?? 'did not answer'}</span>}</td>
+        <td>{isOk(row) ? row.okText ?? 'OK' : <><span className="ms-warn">{row.error ?? 'did not answer'}</span> <small className="ms-narrow-only">Instead: {row.instead}</small></>}</td>
+        <td className="ms-wide-only">{row.instead}</td>
       </tr>)}</tbody>
     </table></div>
-    <p className="ms-note">All times are India time. “Loaded” means the box opened, but its provider does not confirm that it drew.</p>
+    <p className="ms-note">All times are India time. “Loaded” means the box opened, but its provider does not confirm that it drew. A figure that no source can renew stays, with its time.</p>
     <footer>
       <label className="ms-switch"><input type="checkbox" checked={allowed} onChange={event => setWidgetsAllowed(event.target.checked)} /> Provider widgets</label>
       <button type="button" onClick={() => marketSEngine.clear()}>Clear cached prices</button>

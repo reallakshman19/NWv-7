@@ -48,10 +48,12 @@ Market_S (`#/market-s`) reads or embeds these in the visitor's own browser. Noth
 | Plenitude, TradingView, AlphaTradeAI | Index, sector, stock, IPO, results, world, event boxes | Provider's own box | Offered for embedding | Embed whole. Never read, copied or tested by robot |
 | Trendlyne | Stock score, SWOT, checklist, technical boxes | Provider's own box | Widget page invites embedding | Embed whole. Never read, copied or tested by robot |
 | Upstox | Nothing in Market_S | Not contacted | Private use only, not for other users of a website | Market_B on the owner's PC only |
+| NSE's own data service (`mcp.nseindia.in`) | Nothing in Market_S | Not contacted. It also refuses other web pages | Educational and research use, not for republishing | Market_B on the owner's PC only |
+| AMFI NAV file | Nothing in Market_S | Not contacted | Personal, non-commercial use | Market_B on the owner's PC only, when MFapi is down |
 
 **Left out on purpose:** CNBC-TV18, The Economic Times and Moneycontrol feeds (their terms forbid showing them on another site), and SEBI releases (its site asks for permission by email, and its orders print personal tax numbers).
 
-`scripts/test_market_s_no_files.mjs` and `scripts/test_market_s_browser.mjs` fail if Market_S contacts Upstox, NSE, BSE, AMFI or a local address.
+`scripts/test_market_s_no_files.mjs` and `scripts/test_market_s_browser.mjs` fail if Market_S contacts Upstox, NSE, BSE, AMFI or a local address. Links that the reader presses are allowed.
 
 ## Specific permission to obtain
 

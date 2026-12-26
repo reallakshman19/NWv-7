@@ -33,7 +33,7 @@ html[data-layout-mode='desktop'] .ms { padding-top: 84px; }
 /* Doubled class: the desktop theme sets a pale colour on every heading. */
 .ms.ms :is(h1, h2) { color: var(--text-primary); }
 .ms h1 { font-size: 1rem; font-weight: 700; }
-.ms h2 { font-size: 0.778rem; font-weight: 600; }
+.ms h2, .ms h3 { font-size: 0.778rem; font-weight: 600; }
 .ms ul { list-style: none; }
 /* Doubled class: the desktop theme sets a colour on every link. */
 .ms.ms a { color: var(--ms-link); text-decoration: none; }
@@ -136,6 +136,10 @@ html[data-layout-mode='desktop'] .ms-bar { top: 55px; }
 .ms-frame[data-waiting] { visibility: hidden; }
 .ms-frame[data-light] { background: #fff; }
 .ms-wait { position: absolute; inset: 0; display: grid; place-content: center; font-size: 0.667rem; color: var(--text-secondary); }
+.ms-frames[data-gone] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; height: auto; padding: 12px; color: var(--text-secondary); }
+.ms-spare { margin-top: 10px; } .ms-spare .ms-source { margin-top: 4px; }
+.ms-notice { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 8px 12px; border: 1px solid var(--ms-line); border-left: 3px solid var(--ms-warn); border-radius: 8px; background: var(--ms-panel); }
+.ms-notice span { flex: 1; }
 .ms-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-height: 32px; margin-top: 6px; }
 .ms-foot button, .ms-foot > a { min-height: 32px; padding: 0; border: 0; background: none; font-size: 0.667rem; color: var(--ms-link); display: inline-flex; align-items: center; }
 

@@ -4,6 +4,11 @@ import { daysBefore, getJson, isIsoDate, positive, utcDate } from './http.js';
 
 const API = 'https://api.mfapi.in/mf/';
 export const INDEX_FUND = Object.freeze({ code: '120716', name: 'UTI Nifty 50 Index Fund' });
+/** A fund that holds the same shares as each index. India VIX and NIFTY IT have none in this list. */
+export const FOLLOWERS = Object.freeze({
+  'nifty-50': INDEX_FUND.code, 'nifty-bank': '147620', 'nifty-next-50': '143341', 'nifty-midcap-150': '147622', 'nifty-smallcap-250': '147623',
+  'nifty-500': '147625', 'nifty-financial-services': '152577', sensex: '119065',
+});
 const SUMMARY_DAYS = 3 * 366 + 12;
 
 export const isFundCode = value => /^\d{3,8}$/.test(String(value ?? ''));

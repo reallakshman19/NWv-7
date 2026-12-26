@@ -5,7 +5,7 @@ import { resolveNseResearchKey } from '../../market/features/equity/equityResear
 import { useWatchlist } from '../../market/features/equity/watchlistStore.js';
 import { stockName } from '../data/nseNames.js';
 import { targetIn } from '../data/notes.js';
-import { bseSymbol, plenitude, quotesList, smallChart, tradingView, trendlyne } from '../data/widgets.js';
+import { NSE_MOVERS_URL, bseSymbol, plenitude, quotesList, smallChart, tradingView, trendlyne } from '../data/widgets.js';
 import { useMarketS } from '../ui/context.js';
 import { FindStock } from '../ui/FindStock.jsx';
 import { formatNumber } from '../ui/format.js';
@@ -62,7 +62,7 @@ function MyList({ itemKey }) {
     <div className="ms-columns">
       <div className="ms-stack">
         <WidgetBox key={symbols.join()} title="My list, BSE last close" sources={[quotesList('My list', symbols.map(symbol => [bseSymbol(symbol), stockName(symbol) ?? symbol]), theme)]}
-          note="A stock listed only on NSE is missing here. Use its price card." />
+          note="A stock listed only on NSE is missing here. Use its price card." spare={<p>Choose a stock below. Its price card comes from another provider.</p>} />
         <section className="ms-box"><h2>Prices and notes</h2>
           <ul className="ms-rows ms-short">{symbols.map(symbol => {
             const target = targetIn(defaultNotesStore.getNote('NSE:' + symbol)?.text);
@@ -91,7 +91,7 @@ function Research({ itemKey }) {
   const symbol = symbolOf(key), listed = keys.includes(key);
   const pick = next => { setMessage(''); go({ tab: 'stocks', sub: 'research', key: next }); };
   const toggle = () => { const result = listed ? removeKey(key) : addKey(key); setMessage(result?.ok === false ? result.reason : ''); };
-  const box = kind => <WidgetBox key={kind + symbol} title={REVIEW_TITLES[kind]} sources={[trendlyne(kind, symbol)]} />;
+  const box = kind => <WidgetBox key={kind + symbol} title={REVIEW_TITLES[kind]} sources={[trendlyne(kind, symbol)]} links={[['NSE page', getNseQuoteUrl(symbol)]]} />;
   return <div className="ms-stack">
     <FindStock onPick={pick} />
     <div className="ms-line">
@@ -116,7 +116,7 @@ function Screener() {
   return <div className="ms-stack">
     <div className="ms-screener">
       <MoversBox count={5} />
-      <WidgetBox title="India screener, BSE stocks" sources={[tradingView('screener', { defaultColumn: 'overview', defaultScreen: 'top_gainers', market: 'india', showToolbar: true }, theme, 560, 850)]}
+      <WidgetBox title="India screener, BSE stocks" links={[['NSE gainers and losers', NSE_MOVERS_URL]]} sources={[tradingView('screener', { defaultColumn: 'overview', defaultScreen: 'top_gainers', market: 'india', showToolbar: true }, theme, 560, 850)]}
         note="Filters belong to TradingView and reset when the page is refreshed." />
     </div>
   </div>;

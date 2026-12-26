@@ -92,7 +92,8 @@ function Rates() {
       <PairTable rates={state.value} state={state} />
       <WidgetBox title="Market rate" sources={[quotesList('Currency', [
         ['FX_IDC:USDINR', 'USD/INR'], ['FX_IDC:OMRINR', 'OMR/INR'], ['FX_IDC:EURINR', 'EUR/INR'], ['FX_IDC:GBPINR', 'GBP/INR'],
-      ], theme)]} note="Moves during the day. The rates in the table change once a day." />
+      ], theme)]} note="Moves during the day. The rates in the table change once a day."
+        spare={<p>The rates in the table come from another source and still work.</p>} />
     </div>
     <SourceLine states={[state]} />
   </div>;

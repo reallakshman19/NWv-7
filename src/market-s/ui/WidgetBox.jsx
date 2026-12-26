@@ -3,7 +3,7 @@ import { useEmbedFrameLifecycle } from '../../market/services/useEmbedFrameLifec
 import { nextWidgetReload } from '../refresh/nseClock.js';
 import { useMarketS } from './context.js';
 import { formatClock } from './format.js';
-import { isSlow, noteSlow, noteWidget, useCountAsBusy, useWidgetSlot, useWidgetsAllowed } from './widgetState.js';
+import { isSlow, noteSlow, noteWidget, useCountAsBusy, useOnline, useOnPage, useWidgetSlot, useWidgetsAllowed } from './widgetState.js';
 
 const SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox';
 /** Boxes without a "drawn" message get this long before they replace the picture on screen. */
@@ -30,7 +30,7 @@ function Frame(props) {
     onRetry={() => setAttempt(attempt + 1)} />;
 }
 
-function FrameAttempt({ frameKey, source, title, waiting, replaces, attempt, asked, onRetry, onReady, onFail, onHeight }) {
+function FrameAttempt({ frameKey, source, title, waiting, replaces, trusted, attempt, asked, onRetry, onReady, onFail, onHeight }) {
   const { frameRef, frameLoaded, frameVerified, frameFailed, isOffline, frameHeight, onFrameLoad, onFrameError } =
     useEmbedFrameLifecycle({ active: true, embedSrc: source.src, frameInstanceKey: frameKey, requireProof: source.proof, timeoutMs: PATIENCE_MS });
   const [answer, setAnswer] = useState(null);
@@ -46,10 +46,12 @@ function FrameAttempt({ frameKey, source, title, waiting, replaces, attempt, ask
     const timer = setTimeout(() => setAnswer('yes'), ANSWER_MS);
     return () => clearTimeout(timer);
   }, [asking]);
-  // Not reached, or "loaded" before the provider had sent anything. After the last attempt the box is shown as it is.
-  const lost = frameLoaded && !frameVerified && attempt < RETRY_MS.length
+  // Not reached, or "loaded" before the provider had sent anything. The reader can say that the box is fine.
+  const lost = frameLoaded && !frameVerified && !trusted && attempt < RETRY_MS.length
     && (answer === 'no' || (answer === 'yes' && early && !source.proof && attempt === 0));
-  const ready = source.proof ? frameVerified : frameLoaded && !lost && Boolean(answer);
+  // Still not reached after the last attempt: a blocker, the network, or a provider that is down.
+  const unreached = frameLoaded && !frameVerified && !trusted && answer === 'no' && attempt >= RETRY_MS.length;
+  const ready = source.proof ? frameVerified : frameLoaded && !lost && !unreached && Boolean(answer);
   const calls = useRef(null);
   useEffect(() => { calls.current = { onReady, onFail, onHeight, onRetry }; });
   useEffect(() => {
@@ -64,13 +66,14 @@ function FrameAttempt({ frameKey, source, title, waiting, replaces, attempt, ask
     return () => clearTimeout(timer);
   }, [ready, isOffline, source.proof, replaces, asked]);
   // It opened but does not say that it drew: refused, or empty.
-  const silent = source.proof && frameLoaded && !frameVerified && !lost && !isOffline;
+  const silent = source.proof && frameLoaded && !frameVerified && !lost && !unreached && !isOffline;
   useEffect(() => {
     if (!silent) return undefined;
     const timer = setTimeout(() => calls.current.onFail(Date.now()), SLOW_MS);
     return () => clearTimeout(timer);
   }, [silent]);
   useEffect(() => { if (frameFailed) calls.current.onFail(Date.now()); }, [frameFailed]);
+  useEffect(() => { if (unreached && !isOffline) calls.current.onFail(Date.now()); }, [unreached, isOffline]);
   useEffect(() => { if (frameHeight) calls.current.onHeight(frameHeight); }, [frameHeight]);
   return <iframe ref={frameRef} className="ms-frame" data-waiting={waiting || undefined} data-light={source.light || undefined}
     title={`${title}, from ${source.label}`} src={source.src} sandbox={SANDBOX} referrerPolicy="no-referrer"
@@ -84,13 +87,17 @@ function FrameAttempt({ frameKey, source, title, waiting, replaces, attempt, ask
  * over when it draws.
  * A source with its own `title` or `note` replaces the ones of the box while it is shown.
  * A source with `lastResort` shows something else, so it starts only after the one before it has failed.
+ * `spare` is what our own page can say when the first source fails: figures it reads itself, or a way to them.
  * Give it a `key` that changes with its subject, for example the stock symbol.
  */
-export function WidgetBox({ title, sources, links = [], note = null, controls = null }) {
+export function WidgetBox({ title, sources, links = [], note = null, controls = null, spare = null }) {
   const { now, refreshCount } = useMarketS();
   const holder = useRef(null);
   const inSlot = useWidgetSlot(holder);
-  const active = useWidgetsAllowed() && inSlot;
+  const allowed = useWidgetsAllowed(), online = useOnline();
+  const active = allowed && inSlot;
+  const [trusted, setTrusted] = useState(false);
+  useOnPage(sources);
   const [home, setHome] = useState(0);
   const [choice, setChoice] = useState(0);
   const [round, setRound] = useState(0);
@@ -116,7 +123,7 @@ export function WidgetBox({ title, sources, links = [], note = null, controls = 
   const wanting = shown?.choice !== choice;
   if (first && failed[first.key] && wanting && second) setChoice(choice + 1);
 
-  const loading = Boolean(active && first && shown?.key !== first.key && !failed[first.key]);
+  const loading = Boolean(active && online && first && shown?.key !== first.key && !failed[first.key]);
   const racing = Boolean(loading && wanting && second && !second.source.lastResort);
   const slow = racing && isSlow(first.source.sourceId);
   const waitedLong = loading && late === first.key;
@@ -138,7 +145,7 @@ export function WidgetBox({ title, sources, links = [], note = null, controls = 
   // Always in the same order: a browser loads a frame again when it changes places.
   const frames = [active && shown, loading && first, helping && second].filter(Boolean)
     .sort((a, b) => a.round - b.round || a.choice - b.choice);
-  const giveUp = Boolean(first && failed[first.key] && !shown);
+  const giveUp = Boolean(active && first && failed[first.key] && !shown);
 
   const onReady = (frame, at, took) => {
     if (frame.key !== first.key && !(helping && frame.key === second.key)) return;
@@ -159,25 +166,33 @@ export function WidgetBox({ title, sources, links = [], note = null, controls = 
   const from = shown?.source ?? first?.source;
   const size = place && { '--ms-phone': place.phone + 'px', '--ms-desktop': place.desktop + 'px', height: heights[place.src] };
   const missing = shown && shown.choice > home ? sources[home].label : null;
-  const heading = from?.title ?? title, remark = from?.note === undefined ? note : from.note;
+  const asleep = allowed && !online && !shown, small = giveUp || asleep || !allowed;
+  const useSpare = spare && (small || (missing && !racing));
+  const names = [...new Set(sources.map(source => source.label))].join(' and ');
+  const waiting = `${waitedLong && !helping ? 'Still loading' : 'Loading'} from ${helping ? second.source.label : first?.source.label}`;
+  const heading = (small ? null : from?.title) ?? title, remark = from?.note === undefined ? note : from.note;
   return <section className="ms-box ms-widget" aria-label={heading}>
     <h2>{heading}</h2>
-    {controls}
-    <div ref={holder} className="ms-frames" style={size} data-empty={!frames.length || undefined}>
-      {frames.map(frame => <Frame key={frame.key} frameKey={frame.key} source={frame.source} title={title}
+    {!small && controls}
+    <div ref={holder} className="ms-frames" style={small ? undefined : size} data-empty={!frames.length || undefined} data-gone={small || undefined}>
+      {frames.map(frame => <Frame key={frame.key} frameKey={frame.key} source={frame.source} title={title} trusted={trusted}
         waiting={frame.key !== shown?.key} replaces={Boolean(shown)} onReady={(at, took) => onReady(frame, at, took)} onFail={at => onFail(frame, at)}
         onHeight={height => setHeights(old => ({ ...old, [frame.source.src]: height }))} />)}
-      {(loading || helping) && !shown && <p className="ms-wait">{waitedLong && !helping ? 'Still loading' : 'Loading'} from {helping ? second.source.label : first.source.label}</p>}
-      {giveUp && <p className="ms-wait">{first.source.label} did not answer.</p>}
+      {(loading || helping) && !shown && <p className="ms-wait">{waiting}</p>}
+      {asleep && <p>This box opens once you are online again.</p>}
+      {!allowed && <p>Provider boxes are switched off in Status.</p>}
+      {giveUp && <p>{names} did not answer. This box tries again every 5 minutes.</p>}
+      {giveUp && !first.source.proof && <button type="button" onClick={() => { setTrusted(true); startOver(); }}>Show the box anyway</button>}
     </div>
+    {useSpare && <div className="ms-spare">{spare}</div>}
     <footer className="ms-foot">
-      {from && <span>From <a href={from.href} target="_blank" rel="noreferrer">{from.label}</a>
+      {from && !small && <span>From <a href={from.href} target="_blank" rel="noreferrer">{from.label}</a>
         {missing && (racing ? `, ${missing} is still loading` : `, because ${missing} did not answer`)}
         {shown && failed[firstKey] > shown.at && `, loaded ${formatClock(shown.at)}`}</span>}
       <button type="button" onClick={() => startOver()} disabled={!active || (loading && !waitedLong)}>Reload</button>
-      {sources.length > 1 && <button type="button" onClick={tryNext}>Try another source</button>}
+      {sources.length > 1 && !small && <button type="button" onClick={tryNext}>Try another source</button>}
       {links.map(([label, href]) => <a key={href} href={href} target="_blank" rel="noreferrer">{label}</a>)}
     </footer>
-    {remark && <p className="ms-note">{remark}</p>}
+    {remark && !small && <p className="ms-note">{remark}</p>}
   </section>;
 }

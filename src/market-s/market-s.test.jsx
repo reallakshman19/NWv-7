@@ -8,8 +8,9 @@ import { mapOldMarketAddress, marketSPath, marketSSearch, parseMarketSAddress, M
 import { thin, ticksFor } from './ui/chartMath.js';
 import { MarketSContext } from './ui/context.js';
 import { directionOf, formatChange, formatDay, formatNumber, formatWhen, isLive } from './ui/format.js';
-import { cleanList } from './ui/lists.js';
-import { summarizeStatus } from './ui/statusText.js';
+import { FOLLOWERS, isFundCode } from './data/funds.js';
+import { INDEX_CHOICES, cleanList } from './ui/lists.js';
+import { insteadOf, noticeFor, summarizeStatus } from './ui/statusText.js';
 import { createSlots, isSlow, setWidgetsAllowed } from './ui/widgetState.js';
 import { WidgetBox } from './ui/WidgetBox.jsx';
 import { bseSymbol, plenitude, tradingView, trendlyne } from './data/widgets.js';
@@ -65,6 +66,24 @@ describe('words and numbers', () => {
     expect(summarizeStatus(snapshot, {}, NOW).text).toBe('1 of 2 sources OK. Currency: showing 15:02.');
     expect(summarizeStatus({ sources: {}, items: { rates: {} } }, {}, NOW).text).toBe('Getting the first answers.');
     expect(summarizeStatus({ sources: {}, items: {} }, {}, NOW).text).toBe('No live figures on this page.');
+  });
+  it('one line above the figures says what is wrong, and only about boxes that are here', () => {
+    const items = { rates: { value: {}, okAt: NOW - 33 * 60_000, failures: 0 } }, good = { label: 'Plenitude', okAt: NOW, failedAt: 0 }, bad = label => ({ label, okAt: NOW - 90 * 60_000, failedAt: NOW - 60_000 });
+    const say = more => noticeFor({ snapshot: { sources: {}, items }, widgets: {}, boxes: { p: 1, t: 1 }, online: true, now: NOW, ...more });
+    expect(say({ widgets: { p: good } })).toBeNull();
+    expect(say({ online: false }).text).toBe('You are offline. The figures here are from 15:02 or before. They renew by themselves once you are back.');
+    expect(say({ widgets: { p: bad('Plenitude') } })).toEqual({ kind: 'down', text: 'Plenitude does not answer. Each box says what it shows instead.' });
+    expect(say({ widgets: { p: bad('Plenitude'), t: bad('TradingView') } }).text).toMatch(/^Plenitude and TradingView do not answer\. An ad blocker/);
+    expect(say({ widgets: { p: bad('Plenitude') }, boxes: { p: 0 } })).toBeNull();
+    expect(say({ widgets: { p: { ...bad('Plenitude'), failedAt: NOW - 45 * 60_000 } } })).toBeNull();
+    const dead = { label: 'x', okAt: 0, failedAt: NOW - 5 };
+    expect(say({ snapshot: { sources: { a: dead, b: dead }, items } }).text).toBe('No source answers. The figures here are from 15:02 or before.');
+    expect(say({ snapshot: { sources: { a: dead, b: { ...dead, okAt: NOW } }, items } })).toBeNull();
+  });
+  it('Status names what takes over from each source', () => {
+    expect(insteadOf('gold-api', 'metal:XAU')).toBe('Currency API'); expect(insteadOf('mfapi', 'fund:122639')).toBe('captnemo');
+    expect(insteadOf('bis', 'policy')).toBe('The last figure stays'); expect(insteadOf('plenitude-nse-indices')).toMatch(/index funds/);
+    for (const [id, code] of Object.entries(FOLLOWERS)) { expect(isFundCode(code)).toBe(true); expect(id === 'sensex' || Object.hasOwn(INDEX_CHOICES, id)).toBe(true); }
   });
   it('kept lists drop unknown entries and never come back empty', () => {
     expect(cleanList('pairs', ['OMR/INR', 'OMR/INR', 'XXX/INR', 'INR/INR'])).toEqual(['OMR/INR']);
@@ -242,14 +261,29 @@ describe('provider boxes', () => {
       await pass(200); await pass(1); await load(frame()); await pass(1); expect(visible()).toEqual([second.src]);
       cleanup(); reach.mockRejectedValue(new TypeError('Failed to fetch')); page(); await near(true);
       for (const pause of [1_500, 4_000, 10_000]) { await load(frame()); expect(visible()).toEqual([]); await pass(pause); }
-      await load(frame()); await pass(1); expect(visible()).toEqual([second.src]);
+      // A blocked address opens the browser's own error page. The box says so, and the reader can still ask for it.
+      await load(frame()); await pass(1); expect(frames()).toEqual([]); expect(screen.getByText(/TradingView did not answer/)).toBeTruthy(); expect(screen.queryByText(/^From/)).toBeNull();
+      await click('Show the box anyway'); await load(frame()); await pass(1); expect(visible()).toEqual([second.src]);
+    });
+    it('shows our own figures only while the first source is missing, or when boxes are switched off', async () => {
+      const page = props => render(<MarketSContext.Provider value={{ now: NOW, refreshCount: 0 }}><WidgetBox title="NIFTY" sources={[first, second]} spare={<p>own figures</p>} {...props} /></MarketSContext.Provider>), own = () => screen.queryByText('own figures');
+      page(); await near(true); await load(frames()[0]); await pass(3_100); await load(frames()[1]); await pass(1); expect(visible()).toEqual([second.src]); expect(own()).toBeNull();
+      await pass(10_000); expect(own()).toBeTruthy(); expect(screen.getByText(/because Plenitude did not answer/)).toBeTruthy();
+      cleanup(); page(); await near(true); draw(frames()[0]); await pass(1); expect(own()).toBeNull();
+      cleanup(); page(); await near(true); await pass(60_000); await pass(60_000); expect(frames()).toEqual([]); expect(screen.getByText('Plenitude and TradingView did not answer. This box tries again every 5 minutes.')).toBeTruthy(); expect(own()).toBeTruthy();
+      cleanup(); act(() => setWidgetsAllowed(false)); page(); await near(true); expect(frames()).toEqual([]); expect(screen.getByText(/switched off in Status/)).toBeTruthy(); expect(own()).toBeTruthy();
+    });
+    it('waits quietly while the phone is offline, and opens when it is back', async () => {
+      const line = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false); show(); await near(true); await pass(60_000);
+      expect(screen.getByText('This box opens once you are online again.')).toBeTruthy(); expect(screen.queryByText(/did not answer/)).toBeNull();
+      line.mockReturnValue(true); await act(async () => { window.dispatchEvent(new Event('online')); }); expect(screen.getByText(/loading from/i)).toBeTruthy(); line.mockRestore();
     });
     it('shows no box when the reader switched them off', () => {
       act(() => setWidgetsAllowed(false));
       show();
       near(true);
       expect(frame()).toBeNull();
-      expect(screen.getByRole('button', { name: 'Try another source' })).toBeTruthy();
+      expect(screen.getByText('Provider boxes are switched off in Status.')).toBeTruthy(); expect(screen.queryByRole('button', { name: 'Try another source' })).toBeNull();
     });
   });
 });

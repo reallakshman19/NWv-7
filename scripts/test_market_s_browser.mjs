@@ -5,9 +5,10 @@
  *      source appears, or the old value stays.
  *   3. Provider boxes that stay blank are replaced within seconds, and at once on the next visit.
  *      The Refresh button stays in view, shows that it works, and renews only the open view.
- *   4. Links to the two retired Market pages land on the matching tab.
+ *   4. Every provider blocked, or the phone offline: one line says so, and index funds show the last close.
+ *   5. Links to the two retired Market pages land on the matching tab.
  * No outside site is contacted. Every reply is made here and every price is made up.
- * Run `npm run build` first. Options: --shots <folder>, --only <views|faults|boxes|links>.
+ * Run `npm run build` first. Options: --shots <folder>, --only <views|faults|boxes|gone|shared|links>.
  */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -52,6 +53,8 @@ const SIZES = [
 const BROKEN = /[Uu]navailable|Enable Live Feeds|undefined|\bNaN\b|\[object|Invalid Date/;
 const FORBIDDEN = /upstox|nseindia|amfiindia|bseindia|localhost|127\.0\.0\.1:(?!4196)/i;
 
+const PROVIDERS = ['www.plenitude.co.in', 's.tradingview.com', 'alphatradeai.in', 'trendlyne.com'];
+
 const SUBJECTS = ['Nifty slips as banks fall', 'Rupee gains against the dollar', 'Gold price climbs again', 'RBI keeps repo rate', 'Mutual funds see inflows', 'Crude oil drops on supply', 'IPO calendar fills up', 'Smallcap rally pauses today', 'GST receipts rise sharply', 'Exports grow in November', 'Silver touches fresh peak'];
 /** Made-up replies for one browser window. `mode` decides how the first source of each number misbehaves. */
 function replies() {
@@ -64,7 +67,7 @@ function replies() {
   // A NAV exists for yesterday, never for today.
   const nav = (code, at) => {
     const rows = [];
-    for (let back = 1; back <= 1500; back += 1) { const day = at - back * DAY; if (![0, 6].includes(new Date(day).getUTCDay())) rows.push([iso(day), Number((Number(code) % 97 + 50) * 1.0003 ** (1500 - back)).toFixed(4)]); }
+    for (let back = 1; back <= 1500; back += 1) { const day = at - back * DAY; if (![0, 6].includes(new Date(day).getUTCDay())) rows.push([iso(day), Number((Number(code) % 97 + 50) * 1.0003 ** (1500 - back) * (back === 1 && !FUNDS[code] ? 1 + (Number(code) % 11 - 5) / 1000 : 1)).toFixed(4)]); }
     return rows;
   };
   const stories = (site, count, at) => Array.from({ length: count }, (_, index) => ({
@@ -89,7 +92,8 @@ function replies() {
       const code = url.pathname.split('/').at(-1);
       if (code === 'latest') return Array.from({ length: 1200 }, (_, index) => ({ schemeCode: 200_000 + index, schemeName: `Sample Flexi Cap Fund ${index} - Direct Plan - Growth`, fundHouse: 'Sample Mutual Fund', date: iso(at - DAY).split('-').reverse().join('-'), nav: '10.0' }));
       if (code === 'search') return Object.entries(FUNDS).map(([schemeCode, [schemeName]]) => ({ schemeCode: Number(schemeCode), schemeName }));
-      const [name, isin] = FUNDS[code];
+      // Any other code is one of the funds that follow an index.
+      const [name, isin] = FUNDS[code] ?? [`Sample Index Fund ${code} - Direct Plan - Growth`, null];
       const from = url.searchParams.get('startDate');
       return { meta: { scheme_code: Number(code), scheme_name: name, fund_house: 'Sample House', scheme_category: 'Equity Scheme - Flexi Cap Fund', isin_growth: isin }, data: nav(code, at).filter(([date]) => date >= from).map(([date, value]) => ({ date: date.split('-').reverse().join('-'), nav: value })) };
     },
@@ -111,6 +115,7 @@ function replies() {
     const url = new URL(route.request().url()), cors = { 'access-control-allow-origin': '*' };
     if (url.origin + '/' === BASE) return own[url.pathname] ? route.fulfill({ json: own[url.pathname](now()) }) : route.continue();
     state.asked.push(url.hostname + url.pathname);
+    if (state.boxes === 'gone' && PROVIDERS.includes(url.hostname)) return route.abort('blockedbyclient');
     if (state.boxes === 'cut' && url.hostname === 's.tradingview.com') return route.abort('connectionreset');
     if (route.request().resourceType() === 'document') {
       if (state.boxes === 'held' && url.hostname === 's.tradingview.com') await state.release;
@@ -130,6 +135,8 @@ function replies() {
 }
 
 function seed(funds) {
+  // A blocked box shows the browser's own error page, which has no storage.
+  if (window !== window.top) return;
   const at = '2026-01-05T00:00:00.000Z';
   const set = (key, value) => localStorage.getItem(key) ?? localStorage.setItem(key, JSON.stringify(value));
   const buy = (id, instrumentKey, quantity, price) => ({ id, type: 'BUY', instrumentKey, exchange: instrumentKey.split(':')[0], symbol: instrumentKey.split(':')[1], date: '2025-03-10', sequenceIndex: 0, quantity, price, fee: 0, notes: '', createdAt: at });
@@ -141,13 +148,13 @@ function seed(funds) {
 }
 
 async function open(browser, size, wanted = replies()) {
-  const context = await browser.newContext({ viewport: { width: size.width, height: size.height }, serviceWorkers: 'block', ...(size.phone ? { hasTouch: true, isMobile: true } : {}) });
+  const context = await browser.newContext({ deviceScaleFactor: SHOTS ? 2 : 1, viewport: { width: size.width, height: size.height }, serviceWorkers: 'block', ...(size.phone ? { hasTouch: true, isMobile: true } : {}) });
   await context.addInitScript(seed, OWN_FUNDS);
   await context.route('**/*', wanted.handle);
   const page = await context.newPage(), errors = [];
   page.on('pageerror', error => errors.push(String(error)));
   // Outside sites are blocked here, so only a missing file of our own counts.
-  page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource|ERR_|net::|asset could not load/.test(message.text())) errors.push(message.text().slice(0, 300)); });
+  page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource|ERR_|net::|asset could not load|\[RSS\]/.test(message.text())) errors.push(message.text().slice(0, 300)); });
   page.on('response', response => { if (response.status() >= 400 && response.url().startsWith(BASE + 'assets/')) errors.push('missing ' + response.url()); });
   wanted.base = START; wanted.began = Date.now();
   await page.clock.install({ time: START });
@@ -296,10 +303,11 @@ async function checkBoxes(browser) {
   state.boxes = 'cut';
   await go(page, '?tab=indices');
   await go(page, '?tab=indices&sub=world');
-  const world = page.locator('.ms-widget').first();
+  // By name: for a moment the first box is still the one of the page before.
+  const world = page.locator('.ms-widget[aria-label="World prices"]');
   await world.locator('iframe').waitFor({ state: 'attached' });
   await page.waitForTimeout(700);
-  if (await world.locator('iframe:not([data-waiting])').count()) problems.push('a World box that never reached its provider is shown as if it had loaded');
+  if (await world.locator('iframe:not([data-waiting])').count()) problems.push('a World box that never reached its provider is shown as if it had loaded: ' + (await world.innerText()).replace(/\s+/g, ' '));
   state.boxes = 'ok';
   let came = false;
   for (let step = 0; step < 4 && !came; step += 1) {
@@ -339,6 +347,35 @@ async function checkBoxes(browser) {
   const there = await wide.page.locator('.ms-refresh').boundingBox();
   if (await wide.page.evaluate(() => window.scrollY) < 150 || there.y < 54 || there.y > 75) problems.push(`Refresh is out of view on a desktop after scrolling: ${JSON.stringify(there)}`);
   await wide.context.close();
+  return problems;
+}
+
+/** Each provider's boxes stopped, then the line itself. Our own figures stay on screen, and everything comes back. */
+async function checkGone(browser, size) {
+  const { context, page, errors, state } = await open(browser, size), problems = [], say = message => problems.push(`${size.name}, all boxes gone: ${message}`);
+  const words = () => page.locator('.ms').innerText(), shot = async name => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(100); await page.screenshot({ path: `${SHOTS}/gone-${size.name}-${name}.png`, fullPage: true }); } };
+  /** Moves the clock on in steps, as a waiting reader would, until the page says it. */
+  const until = async (what, pattern, step = 5_000) => { for (let turn = 0; turn < 30; turn += 1) { if (pattern.test(await words())) return true; await jump(page, state, step); await page.waitForTimeout(80); } say(`${what}, it shows: ${(await words()).replace(/\s+/g, ' ').slice(0, 260)}`); return false; };
+  state.boxes = 'blank';
+  await page.goto(BASE + '#/market-s?tab=indices', { waitUntil: 'domcontentloaded' });
+  await until('NIFTY did not come from an index fund when Plenitude is silent', /from index funds[\s\S]*NIFTY 50[\s\S]*[+−]\d\.\d\d%/);
+  await until('it does not say that Plenitude is missing', /Plenitude does not answer\. Each box says/); await shot('one-provider');
+  state.boxes = 'gone'; await page.reload({ waitUntil: 'domcontentloaded' });
+  await until('the boxes do not say that nobody answered', /Plenitude and TradingView did not answer/);
+  await until('the line above does not name both', /(Plenitude and TradingView|TradingView and Plenitude) do not answer\. An ad blocker/);
+  await until('SENSEX did not come from an index fund', /SENSEX[\s\S]*from index funds[\s\S]*SENSEX[\s\S]*[+−]\d\.\d\d%/);
+  const seen = await page.evaluate(look, size); if (seen.sideways > 0) say('scrolls sideways'); if (seen.sizes.some(value => ![12, 14, 18, 28].includes(value))) say('text sizes ' + seen.sizes.join(', ')); if (size.phone && seen.small.length) say('small tap targets: ' + seen.small.slice(0, 5).join(' | ')); if (BROKEN.test(seen.text)) say('broken words'); if (seen.controls.length) say('a file control: ' + seen.controls.join(', '));
+  await shot('all-providers');
+  for (const [name, search, own] of [['today', '', /USD\/INR\s+\d[\s\S]*from index funds/], ['sectors', '?tab=indices&sub=sectors', /NIFTY Financials/], ['world', '?tab=indices&sub=world', /Google Finance[\s\S]*Headlines/], ['research', '?tab=stocks&sub=research&key=RELIANCE', /did not answer/], ['calendar', '?tab=news&sub=calendar', /Crypto and economy/]]) { await go(page, search); await until(name + ' says nothing of its own', own); }
+  await go(page, '?status=1'); if (!/Index fund|Instead:/i.test(await page.locator('.ms-status').innerText())) say('Status does not name the stand-ins'); await shot('status');
+  state.boxes = 'ok'; await go(page, '?tab=indices'); await jump(page, state, 20_000); await page.getByRole('button', { name: 'Refresh Indices, India' }).click();
+  await until('the boxes did not come back', /^(?![\s\S]*(?:do not|does not) answer)[\s\S]*From Plenitude/, 2_000); if (/from index funds/.test(await words())) say('the index funds stayed after the box came back');
+  // The line drops: figures stay with their time, and nothing claims to be loading for ever.
+  await go(page, ''); await settled(page); await context.setOffline(true); await until('it does not say that it is offline', /You are offline\. The figures here are from \d\d:\d\d or before/);
+  if (!/USD\/INR\s+\d/.test(await words())) say('the rates went away offline'); await shot('offline');
+  await context.setOffline(false); await until('the offline line stayed', /^(?![\s\S]*You are offline)/);
+  if (errors.length) say([...new Set(errors)].slice(0, 3).join(' | '));
+  await context.close();
   return problems;
 }
 
@@ -396,6 +433,7 @@ try {
   if (!ONLY || ONLY === 'views') jobs.push(...SIZES.map(size => () => checkViews(browser, size)));
   if (!ONLY || ONLY === 'faults') jobs.push(...['blocked', 'silent', 'corrupt', 'old', 'future'].map(mode => () => checkFault(browser, mode)));
   if (!ONLY || ONLY === 'boxes') jobs.push(() => checkBoxes(browser));
+  if (!ONLY || ONLY === 'gone') jobs.push(...[SIZES[0], SIZES[3]].map(size => () => checkGone(browser, size)));
   if (!ONLY || ONLY === 'shared') jobs.push(() => checkShared(browser));
   if (!ONLY || ONLY === 'links') jobs.push(() => checkLinks(browser));
   // Four windows at a time.
@@ -404,7 +442,7 @@ try {
   await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) problems.push(...await run(queue.shift())); }));
   for (const problem of problems) console.error('FAIL ' + problem);
   assert.equal(problems.length, 0, `${problems.length} problems`);
-  console.log(`Market_S browser check passed: ${VIEWS.length} views at ${SIZES.length} sizes, 5 kinds of source failure, provider boxes, shared lists, ${OLD_LINKS.length * OLD_ADDRESSES.length} old links.`);
+  console.log(`Market_S browser check passed: ${VIEWS.length} views at ${SIZES.length} sizes, 5 kinds of source failure, provider boxes, all providers gone, offline, shared lists, ${OLD_LINKS.length * OLD_ADDRESSES.length} old links.`);
 } finally {
   await browser?.close();
   server.kill();
