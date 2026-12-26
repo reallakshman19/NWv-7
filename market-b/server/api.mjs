@@ -96,6 +96,8 @@ export function createApi(app) {
     },
 
     'GET /sectors': () => app.sectors(),
+    'GET /brief': ({ query }) => { const day = query.get('day'); return app.brief.of(day ? (/^20\d{6}$/.test(day) ? Number(day) : fail('Choose a day')) : null); },
+    'GET /in-use': () => app.inUse(),
     'GET /exports': () => ({ ...app.exports.settings(), choices: app.exports.choices(), folder: app.exports.folder, days: app.exports.days() }),
     'POST /exports': ({ body }) => ({ note: app.exports.write(Array.isArray(body.tables) ? body.tables.map(String).slice(0, 100) : undefined, body.kind === 'json' ? 'json' : body.kind === 'csv' ? 'csv' : undefined) }),
     'GET /setup': () => app.exports.setup(DOC_KINDS, alerts.list()),
@@ -120,7 +122,7 @@ export function createApi(app) {
     'DELETE /alerts/:id': ({ id }) => ({ gone: alerts.remove(idOf(id)) }),
     'DELETE /alert-log': () => ({ gone: alerts.clearLog() }),
     'GET /phone': () => phone.status(),
-    'PUT /phone': ({ body }) => phone.set({ on: body.on, brief: body.brief, fresh: body.fresh === true }),
+    'PUT /phone': ({ body }) => phone.set({ on: body.on, brief: body.brief, day: body.day, fresh: body.fresh === true }),
     'POST /phone/test': () => phone.test(),
 
     'GET /options': () => ({ unders: options.unders(), kept: options.keptKeys() }),

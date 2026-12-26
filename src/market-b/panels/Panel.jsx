@@ -2,6 +2,7 @@ import React from 'react';
 import { useMarketB } from '../context.js';
 import { PriceChart } from '../ui/PriceChart.jsx';
 import { Breadth, Coming, DayFigures, Levels, News, Notes, OrderBook, SymbolHead } from './Market.jsx';
+import { BriefPanel } from './Brief.jsx';
 import { AlertsPanel, CurrencyPanel, FlowsPanel, FundsPanel, PortfolioPanel, SectorMap } from './Money.jsx';
 import { OptionsPanel, PriceList, ScanPanel } from './Trading.jsx';
 
@@ -16,6 +17,7 @@ export function PanelBody({ panel, onChange }) {
     case 'day': return <DayFigures symbol={symbol} />;
     case 'levels': return <Levels symbol={symbol} />;
     case 'breadth': return <Breadth />;
+    case 'brief': return <BriefPanel onPick={choose} />;
     case 'scan': return <ScanPanel scanId={panel.scan} onPick={choose} picked={symbol} />;
     case 'options': return <OptionsPanel symbol={symbol} />;
     case 'news': return <News symbol={symbol} all={panel.all} />;

@@ -1,7 +1,7 @@
 /** When each source last answered, last failed, and how often it was asked today. */
 export const SOURCES = Object.freeze({
   'upstox-stream': ['Upstox stream', 'live prices, order book'], upstox: ['Upstox data', 'price history, options, companies'],
-  nse: ['NSE feed', 'index value, breadth'], mfapi: ['MFapi', 'fund NAV'], rates: ['Currency rates', 'Frankfurter, then two backups'],
+  nse: ['NSE\'s own service', 'prices without a token, index value, a second price history'], mfapi: ['MFapi', 'fund NAV'], amfi: ['AMFI', 'fund NAV when MFapi is down'], rates: ['Currency rates', 'Frankfurter, then two backups'],
   metals: ['Metals', 'gold-api, then a backup'], crypto: ['Crypto', 'Binance, then Coinbase'], economy: ['Economy', 'BIS and World Bank'], news: ['News', 'Pulse, Mint, BusinessLine, RBI'],
   shared: ['Shared lists', 'lists from family and friends'],
 });

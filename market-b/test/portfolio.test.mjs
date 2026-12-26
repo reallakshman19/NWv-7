@@ -135,7 +135,7 @@ test('on a new PC a tradebook waits for the first fund list, and is refused when
   const share = 'INFY,INE009A01021,2026-02-03,NSE,EQ,EQ,buy,false,10.000000,1500.500000,70001,1300000000001,2026-02-03T09:20:11\n', fund = 'SAMPLE FUND - DIRECT PLAN,INF123A01AB7,2026-02-03,BSE,MF,,buy,false,12.345000,81.004300,80001,99001,\n';
   const { app, ask, market } = await program(t, { token: null, pull: false }), open = text => ask('/portfolio/open', { name: 'tradebook.csv', text });
   assert.equal(app.store.get('SELECT COUNT(*) AS n FROM schemes').n, 0);
-  market.fault.reply = url => (url.pathname === '/mf/latest' ? new Response('', { status: 503 }) : null);
+  market.fault.reply = url => (/mfapi|amfi/.test(url.hostname) ? new Response('', { status: 503 }) : null);
   await assert.rejects(open(head + fund), /have not arrived yet/); assert.deepEqual((await open(head + share)).unknown, []);
   market.fault.reply = null; const [seen, twin] = await Promise.all([open(head + share + fund), open(head + share + fund)]);
   for (const each of [seen, twin]) { assert.deepEqual(each.unknown, []); assert.deepEqual(each.rows.map(item => item.key), [INFY, 'FUND|100001']); }

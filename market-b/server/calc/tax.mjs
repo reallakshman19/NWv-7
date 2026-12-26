@@ -2,7 +2,7 @@
  * Tax on gains by Indian tax year, April to March. An estimate: without surcharge, cess, or the
  * special price of 31 January 2018. Every rate here can be changed on the page.
  */
-export const TAX_KINDS = Object.freeze({ equity: 'Shares and equity funds', listed: 'Gold and other ETFs on the exchange', other: 'Gold, silver and other funds', debt: 'Debt funds', coin: 'Coins', none: 'Not counted' });
+export const TAX_KINDS = Object.freeze({ equity: 'Shares, trusts and equity funds', listed: 'Bonds, gold and other ETFs on the exchange', other: 'Gold, silver and other funds', debt: 'Debt funds', coin: 'Coins', none: 'Not counted' });
 export const TAX_RULES = Object.freeze({ slab: 30, free: 125_000, equityMonths: 12, equityShort: 20, equityLong: 12.5, listedMonths: 12, otherMonths: 24, otherLong: 12.5, coin: 30 });
 /** Sales before 23 July 2024 fall under the older rates for shares. */
 const NEW_RATES = 20_240_723, DEBT_CHANGE = 20_230_401, KEEP_YEARS = 8;

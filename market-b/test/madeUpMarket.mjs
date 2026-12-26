@@ -34,11 +34,14 @@ const letters = number => String.fromCharCode(65 + number % 26, 65 + Math.floor(
 const shares = [...NAMES.map(([symbol, name, price, isin]) => ({ symbol, name, price, isin })), ...Array.from({ length: 595 }, (_, index) => ({ symbol: 'ZZ' + letters(index) + index, name: `Sample Company ${index}`, price: 20 + noise(seedOf('p' + index), 1) * 3000, isin: 'INE' + String(index).padStart(3, '0') + 'Z01010' }))]
   .map(row => ({ ...row, key: 'NSE_EQ|' + row.isin }));
 const indices = [['Nifty 50', 'NIFTY', 24000], ['Nifty Bank', 'BANKNIFTY', 60000], ['India VIX', 'INDIA VIX', 13], ['Nifty IT', 'NIFTY IT', 32000], ['Nifty Next 50', 'NIFTY NEXT 50', 70000]].map(([name, symbol, price]) => ({ key: 'NSE_INDEX|' + name, name, symbol, price }));
+/** Small firms, and what trades beside the shares: gold bonds, trusts, a government bond and a company's bond. */
+const small = Array.from({ length: 14 }, (_, index) => ({ symbol: 'QSM' + letters(index), name: `Small Firm ${letters(index)}`, price: 40 + index * 9, isin: `INE9${String(index).padStart(3, '0')}S01011`, type: index % 3 ? 'SM' : 'ST' })).map(row => ({ ...row, key: 'NSE_EQ|' + row.isin }));
+const papers = [['SGBMAR99X', '2.50%GOLDBONDS2099SR-X', 9800, 'IN0099000011', 'GB'], ['SGBDEC98I', '2.50%GOLDBONDS2098SR-I', 9750, 'IN0098000012', 'GB'], ['SAMPLEREIT', 'SAMPLE OFFICE PARKS REIT', 390, 'INE8000S1010', 'RR'], ['SAMPLEINV', 'SAMPLE POWER LINES TRUST', 150, 'INE8001S1019', 'IV'], ['742GS2090', 'GOI LOAN 7.42% 2090', 101, 'IN0090000013', 'GS'], ['915SAMPLE', 'SAMPLE FINANCE 9.15%', 1010, 'INE8002S7015', 'N3']].map(([symbol, name, price, isin, type]) => ({ symbol, name, price, isin, type, key: 'NSE_EQ|' + isin }));
 const futures = [{ key: 'NSE_FO|1', of: indices[0], lot: 65 }, { key: 'NSE_FO|2', of: indices[1], lot: 30 }, ...shares.slice(0, 40).map((of, index) => ({ key: 'NSE_FO|' + (10 + index), of, lot: 500 }))];
 const metals = [['GOLD', 107000, 'MCX_FO|1'], ['SILVER', 122500, 'MCX_FO|2'], ['CRUDEOIL', 7500, 'MCX_FO|3']];
 const strikes = Array.from({ length: 41 }, (_, index) => 23000 + index * 50);
 const listing = [
-  ...shares.map(row => ({ segment: 'NSE_EQ', exchange: 'NSE', instrument_type: 'EQ', instrument_key: row.key, trading_symbol: row.symbol, name: row.name, isin: row.isin, lot_size: 1 })),
+  ...[...shares, ...small, ...papers].map(row => ({ segment: 'NSE_EQ', exchange: 'NSE', instrument_type: row.type ?? 'EQ', instrument_key: row.key, trading_symbol: row.symbol, name: row.name, isin: row.isin, lot_size: 1 })),
   ...indices.map(row => ({ segment: 'NSE_INDEX', exchange: 'NSE', instrument_type: 'INDEX', instrument_key: row.key, trading_symbol: row.symbol, name: row.name })),
   ...futures.map(row => ({ segment: 'NSE_FO', name: row.of.symbol, instrument_type: 'FUT', underlying_type: row.of.isin ? 'EQUITY' : 'INDEX', underlying_key: row.of.key, instrument_key: row.key, expiry: EXPIRIES[0], lot_size: row.lot, trading_symbol: `${row.of.symbol} FUT 29 DEC 26` })),
   ...EXPIRIES.flatMap((expiry, round_) => strikes.flatMap(strike => ['CE', 'PE'].map(type => ({ segment: 'NSE_FO', name: 'NIFTY', instrument_type: type, underlying_type: 'INDEX', underlying_key: NIFTY, instrument_key: `NSE_FO|${type}${round_}${strike}`, expiry, strike_price: strike, lot_size: 65, trading_symbol: `NIFTY ${strike} ${type}` })))),
@@ -91,8 +94,10 @@ const ISSUES = {
   upcoming: [['sample-c', 'Sample Issue C', 'regular', '2026-12-28', '2026-12-30', 300, 320, null]], closed: [], listed: [['sample-d', 'Sample Issue D', 'regular', '2026-12-02', '2026-12-04', 90, 95, '33.10']],
 };
 const issueRow = ([id, name, type, start, end, low, high, bids], status) => ({ id, symbol: id.toUpperCase(), name, status, issue_type: type, issue_size: '1200', industry: 'Samples', minimum_price: low, maximum_price: high, bidding_start_date: start, bidding_end_date: end, total_subscription: bids });
-const priceBase = new Map([...shares, ...indices].map(row => [row.key, row.price]).concat(futures.map(row => [row.key, row.of.price * 1.002]), metals.map(([, price, key]) => [key, price]), worldPrices.map(([name, price]) => ['GLOBAL_INDEX|' + name, price])));
+const priceBase = new Map([...shares, ...small, ...papers, ...indices].map(row => [row.key, row.price]).concat(futures.map(row => [row.key, row.of.price * 1.002]), metals.map(([, price, key]) => [key, price]), worldPrices.map(([name, price]) => ['GLOBAL_INDEX|' + name, price])));
 
+/** AMFI's file: kinds and fund houses on lines of their own. */
+const amfiFile = () => ['Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date', ...fundList.flatMap(row => ['', `Open Ended Schemes(${row.schemeCategory})`, ' ', row.fundHouse, '', [row.schemeCode, row.isinGrowth ?? '-', row.isinDivReinvestment ?? '-', row.schemeName + ' at AMFI', '', '', navsOf(row.schemeCode, 1)[0].nav, '21-Dec-2026'].join(';')]), '999999;-;-;A fund that closed long ago;;;10.0000;02-Jan-2018', '999998;-;-;A fund without a value;;;N.A.;21-Dec-2026'].join('\r\n');
 export function madeUpMarket({ token, now }) {
   const closes = new Map();
   /** Daily closes that end at the base price yesterday. */
@@ -145,6 +150,15 @@ export function madeUpMarket({ token, now }) {
     };
     return strikes.map(strike => ({ strike_price: strike, underlying_spot_price: spot, call_options: option(strike, 'CE'), put_options: option(strike, 'PE') }));
   }
+  /** A row as NSE's own service writes it. */
+  const nseRow = (row, time) => { const day = today(row.key); return { symbol: row.symbol, series: row.type ?? 'EQ', lastTradedPrice: day.ltp, preClosePrice: day.prev, openPrice: day.o, highPrice: day.h, lowPrice: day.l, volume: day.v, value: day.v * day.atp / 1e7, fiftyTwoWeekHigh: round(row.price * 1.3), fiftyTwoWeekLow: round(row.price * 0.7), latestTimestamp: time }; };
+  /** Three months of daily prices as they were traded: before a bonus they are twice as high. */
+  function tradedDays(symbol, endDate) {
+    const row = [...shares, ...small, ...papers].find(item => item.symbol === symbol); if (!row) return { error: 'Symbol not found: ' + symbol };
+    const to = endDate ?? '2026-12-21', from = new Date(Date.parse(to + 'T00:00:00Z') - 92 * DAY).toISOString().slice(0, 10), bonus = actionsOf(symbol).find(action => action.adjustmentFactor < 1)?.exDate;
+    if (from < '2024-12-23') return { error: 'No data in this range' };
+    return { symbol, data: days(row.key).filter(([date]) => date.slice(0, 10) >= from && date.slice(0, 10) <= to).map(([date, o, h, l, c, v]) => { const times = bonus && date.slice(0, 10) < bonus ? 2 : 1; return { symbol, date: date.slice(0, 10), open: o * times, high: h * times, low: l * times, close: c * times, volume: v / times }; }).reverse() };
+  }
   const story = (key, index) => ({ heading: `Sample story ${index + 1} about ${shares.find(row => row.key === key)?.name ?? 'the market'}`, article_link: `https://news.example/${encodeURIComponent(key)}/${index}`, published_time: now() - (index * 50 + 5) * 60_000, summary: '', thumbnail: '' });
 
   const asked = [], phone = [], fault = { reply: null };
@@ -183,6 +197,7 @@ export function madeUpMarket({ token, now }) {
       if (pathname === '/v3/feed/market-data-feed/authorize') return good({ authorized_redirect_uri: 'wss://stream.upstox.com/made-up' });
       return good({ exchange: 'NSE', status: 'NORMAL_OPEN' });
     }
+    if (hostname === 'portal.amfiindia.com') return new Response(amfiFile());
     if (hostname === 'raw.githubusercontent.com') return new Response(SHARED_FILE);
     if (hostname === 'api.mfapi.in') {
       if (pathname === '/mf/latest') return json(fundList.map(row => ({ ...row, nav: navsOf(row.schemeCode, 1)[0].nav, date: '21-12-2026' })));
@@ -195,7 +210,12 @@ export function madeUpMarket({ token, now }) {
       if (message.method !== 'tools/call') return new Response('', { status: 202 });
       const { name, arguments: input } = message.params, time = new Date(now() + IST).toISOString().slice(0, 19).replace('T', ' ');
       const reply = {
-        cm_get_equity_stocks: () => ({ stocks: shares.filter(row => row.symbol.startsWith(input.symbolFilter)).slice(0, 500).map(row => { const day = today(row.key); return { symbol: row.symbol, lastTradedPrice: day.ltp, preClosePrice: day.prev, openPrice: day.o, highPrice: day.h, lowPrice: day.l, volume: day.v, value: day.v * day.atp / 1e7, latestTimestamp: time }; }) }),
+        cm_get_equity_stocks: () => ({ stocks: shares.filter(row => row.symbol.startsWith(input.symbolFilter)).slice(0, 500).map(row => nseRow(row, time)) }),
+        cm_get_sme_stocks: () => ({ stocks: small.filter(row => row.symbol.startsWith(input.symbolFilter)).map(row => nseRow(row, time)) }),
+        cm_get_bond_stocks: () => ({ stocks: papers.filter(row => row.symbol.startsWith(input.symbolFilter)).map(row => nseRow(row, time)) }),
+        cm_get_stock_quote: () => { const row = [...papers, ...shares].find(item => item.symbol === input.symbol); return row ? { stock: nseRow(row, time) } : { error: `Symbol '${input.symbol}' not found` }; },
+        cm_get_closing_bell: () => ({ nseTimestamp: `${time.slice(11, 16) >= '15:40' ? '22' : '21'}-Dec-2026 15:40:00`, final: true, marketCap: { lakhCrore: 123.4, current: true }, turnover: { equityCashCrore: 56_789 } }),
+        get_stock_history: () => tradedDays(input.symbol, input.endDate),
         cm_get_live_indices: () => ({ indices: { broad: indices.map(row => { const day = today(row.key); return { indexName: row.name.toUpperCase(), last: day.ltp, previousClose: day.prev, open: day.o, high: day.h, low: day.l, timeVal: `22-Dec-2026 ${time.slice(11, 16)}` }; }) } }),
         get_index_snapshot: () => ({ date: input.date, indices: [{ indexName: 'Nifty 50', date: input.date, close: 24000, pe: 21, pb: 3.2, divYield: 1.3 }] }),
         get_index_history: () => ({ from_date: '2025-12-22', to_date: '2026-12-21', data: input.endDate ? [] : days('NSE_INDEX|' + input.indexName).slice(0, 250).map((row, index) => ({ indexName: input.indexName, date: row[0].slice(0, 10), close: row[4], pe: Math.round((21 + Math.sin(index / 30 + seedOf(input.indexName) % 5) * 3) * 100) / 100, pb: Math.round((3.2 + Math.sin(index / 30) * 0.4) * 100) / 100, divYield: 1.3 })) }),
@@ -247,8 +267,8 @@ export function madeUpMarket({ token, now }) {
         for (const [code, first] of Object.entries(long)) store.putSeries('usd:' + code, past.map((at, index) => [Number(new Date(at).toISOString().slice(0, 10).replaceAll('-', '')), first * (end[code] / first) ** (index / past.length) * (1 + (['OMR', 'AED'].includes(code) ? 0 : Math.sin(index / 90) * 0.02))]));
         for (const id of ['rates', 'daystart', 'metal:XAU', 'metal:XAG', 'crypto']) onChange(id);
       },
-      stop() {}, read: () => null, value: id => values[id] ?? null, refresh() {}, loadLongHistory: async () => '0 days',
+      stop() {}, read: id => ({ value: values[id] ?? null, okAt: START, sourceLabel: 'Sample source', failures: 0 }), sourcesOf: () => [{ id: 'sample', label: 'Sample source' }, { id: 'second', label: 'Second sample' }], value: id => values[id] ?? null, refresh() {}, loadLongHistory: async () => '0 days',
     };
   };
-  return { fetchImpl, WebSocketImpl: Socket, makeWorld, dropStream, asked, phone, fault, shares, quote };
+  return { fetchImpl, WebSocketImpl: Socket, makeWorld, dropStream, asked, phone, fault, shares, small, papers, quote };
 }

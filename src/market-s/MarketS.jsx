@@ -9,8 +9,8 @@ import { describeNseSession } from './refresh/nseClock.js';
 import { MIN_MANUAL_GAP_MS } from './refresh/engine.js';
 import { MarketSContext } from './ui/context.js';
 import { StatusDialog } from './ui/Status.jsx';
-import { summarizeStatus } from './ui/statusText.js';
-import { useBoxesBusy, useWidgetResults } from './ui/widgetState.js';
+import { noticeFor, summarizeStatus } from './ui/statusText.js';
+import { useBoxesBusy, useBoxesOnPage, useOnline, useWidgetResults } from './ui/widgetState.js';
 import './market-s.css';
 
 // A page that was open before a release asks for files that are gone. `loadLazyRoute` lets it move to the new version.
@@ -78,7 +78,8 @@ export default function MarketS() {
   const session = useMemo(() => describeNseSession(now), [now]);
   const theme = useAppThemeMode();
   const snapshot = useEngineSnapshot();
-  const summary = summarizeStatus(snapshot, useWidgetResults(), now);
+  const widgets = useWidgetResults(), online = useOnline(), boxes = useBoxesOnPage();
+  const summary = summarizeStatus(snapshot, widgets, now), notice = noticeFor({ snapshot, widgets, boxes, online, now });
   const boxesBusy = useBoxesBusy();
   const [refreshed, setRefreshed] = useState({ count: 0, at: 0 });
   const place = `${tab}|${sub}`;
@@ -111,10 +112,12 @@ export default function MarketS() {
       <div className="ms-bar">
         <TabRow className="ms-tabs" label="Market sections" current={tab}
           items={MARKET_S_TABS.map(item => ({ ...item, to: marketSPath({ tab: item.id }) }))} />
-        <RefreshButton busy={summary.busy || (boxesBusy && navigator.onLine !== false)} view={view} onPress={refresh} />
+        <RefreshButton busy={summary.busy || (boxesBusy && online)} view={view} onPress={refresh} />
       </div>
       {current.subs.length > 0 && <TabRow className="ms-subs" label={current.label + ' views'} current={sub}
         items={current.subs.map(item => ({ ...item, to: marketSPath({ tab, sub: item.id }) }))} />}
+      {notice && <p className="ms-notice" data-kind={notice.kind} role="status"><span>{notice.text}</span>
+        {notice.kind !== 'offline' && <button type="button" onClick={refresh}>Try again</button>}</p>}
       <main className="ms-body">
         <ErrorBoundary key={place} label={current.label}>
           <Suspense fallback={<p className="ms-quiet">Opening {current.label}</p>}>

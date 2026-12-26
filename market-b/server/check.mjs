@@ -5,6 +5,7 @@ import { createHealth } from './health.mjs';
 import { createStore } from './store.mjs';
 import { createTokenBox } from './auth.mjs';
 import { createUpstox } from './sources/upstox.mjs';
+import { AMFI_FILE, readAmfi } from './sources/funds.mjs';
 import { createNse } from './sources/nse.mjs';
 import { decode, FEED_RESPONSE } from './proto.mjs';
 import { NIFTY } from './symbols.mjs';
@@ -23,10 +24,13 @@ const open = [
   ['Symbol lists (Upstox)', async () => { const rows = await upstox.instruments('NSE'); expiry = rows.filter(row => row.underlying_key === NIFTY && row.instrument_type === 'CE').map(row => row.expiry).sort((a, b) => a - b)[0]; return rows.length.toLocaleString('en-IN') + ' NSE symbols'; }],
   ['Daily price history (Upstox)', async () => { const rows = await upstox.days(RELIANCE, from, to); need(rows.length > 3, 'too few days'); held = dayText(rows.at(-1)[0]); return `${rows.length} days to ${rows.at(-1)[0]}`; }],
   ['One-minute history (Upstox)', async () => { const rows = await upstox.minutes(RELIANCE, held, held); need(rows.length > 100, 'too few minutes'); return `${rows.length} minutes`; }],
-  ['Index value (NSE feed)', async () => { const day = await nse.indexDay(); need(day.indices?.length > 50, 'too few indices'); return `${day.indices.length} indices for ${day.date}`; }],
-  ['Live indices (NSE feed)', async () => `${(await nse.liveIndices()).rows.length} indices`],
-  ['Breadth (NSE feed)', async () => (await nse.breadth()).date],
+  ['Index value (NSE)', async () => { const day = await nse.indexDay(); need(day.indices?.length > 50, 'too few indices'); return `${day.indices.length} indices for ${day.date}`; }],
+  ['Live indices (NSE)', async () => `${(await nse.liveIndices()).rows.length} indices`],
+  ['Breadth (NSE)', async () => (await nse.breadth()).date],
+  ['Gold bond prices (NSE)', async () => `${(await nse.goldBonds()).length} gold bonds`],
+  ['Second price history (NSE)', async () => { const rows = (await nse.shareHistory('RELIANCE')).data ?? []; need(rows.length > 30, 'too few days'); return `${rows.length} days to ${rows.at(-1).date}`; }],
   ['Fund NAV (MFapi)', async () => { const reply = await request('https://api.mfapi.in/mf/122639/latest'); need(reply.status === 200, 'answered ' + reply.status); return 'NAV of ' + toJson(reply.bytes).data[0].date; }],
+  ['Second fund list (AMFI)', async () => { const rows = readAmfi((await request(AMFI_FILE, { timeoutMs: 60_000 })).bytes.toString('utf8')); need(rows.length > 5_000, 'too few funds'); return rows.length.toLocaleString('en-IN') + ' funds'; }],
 ];
 const signed = [
   ['Token accepted', () => upstox.test().then(() => { const { expires } = tokens.status(); return expires ? 'valid until ' + new Date(expires).toISOString().slice(0, 10) : 'yes'; })],

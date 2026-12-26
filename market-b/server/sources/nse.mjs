@@ -1,4 +1,7 @@
-/** NSE's own data service: index P/E, breadth, end-of-day index figures. One to three minutes late, for research only. */
+/**
+ * NSE's own data service: prices of everything on NSE, one to three minutes late, index P/E, breadth, two years of daily prices.
+ * This program asks it directly. No Claude, no connector and no account is involved.
+ */
 import { request, SourceError, toJson } from '../net.mjs';
 import { createLimiter } from '../limiter.mjs';
 
@@ -63,13 +66,27 @@ export function createNse({ fetchImpl = fetch, health, now = Date.now, wait, has
       const groups = Array.isArray(reply.indices) ? [reply.indices] : Object.values(reply.indices ?? {});
       return { at: reply.nseTimestamp, rows: groups.flat().filter(row => row?.indexName) };
     },
-    /** Every share on NSE. The service sends at most 500 at a time, so this asks letter by letter and hands over each letter as it comes. `wanted` symbols go first. */
-    async board(take, wanted = []) {
+    /**
+     * Every share on NSE. The service sends at most 500 at a time, so this asks letter by letter and hands over each letter as it comes.
+     * `wanted` symbols go first. A letter that fails is left out, up to `patience` times.
+     */
+    async board(take, wanted = [], patience = 2) {
       for (const start of new Set([...wanted.map(symbol => symbol[0]), ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'])) {
-        const reply = await tool(CASH, 'cm_get_equity_stocks', { limit: 500, symbolFilter: start });
+        let reply;
+        try { reply = await tool(CASH, 'cm_get_equity_stocks', { limit: 500, symbolFilter: start }); } catch (error) { if (patience <= 0) throw error; patience -= 1; continue; }
         take((reply.stocks ?? []).filter(row => row.symbol?.startsWith(start)));
       }
     },
+    /** Shares of small firms, letter by letter like the board. `letters` are the ones that have any. */
+    async small(take, letters) { for (const start of letters) take((await tool(CASH, 'cm_get_sme_stocks', { limit: 500, symbolFilter: start })).stocks ?? []); },
+    /** Every gold bond in one reply. */
+    goldBonds: async () => (await tool(CASH, 'cm_get_bond_stocks', { limit: 500, symbolFilter: 'SGB' })).stocks ?? [],
+    /** One symbol of any kind: a trust, a bond, a bill. */
+    quote: async symbol => (await tool(CASH, 'cm_get_stock_quote', { symbol })).stock ?? null,
+    /** NSE's own figures at the end of a day. Only the turnover and the value of all companies can't be worked out here. */
+    closingBell: () => tool(CASH, 'cm_get_closing_bell', {}),
+    /** Daily prices, at most three months a call, two years back. They are as traded: a split or bonus is not taken out. */
+    shareHistory: (symbol, endDate) => tool(DAILY, 'get_stock_history', { symbol, months: 3, ...(endDate ? { endDate } : {}) }),
     actions: (symbol, fromDate, toDate) => tool(DAILY, 'get_corporate_actions', { symbol, fromDate, toDate }),
   };
 }

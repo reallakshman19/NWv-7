@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  NSE_INDICES_URL, heatmap, plenitude, quotesList, tradingView,
+  NSE_HEATMAP_URL, NSE_INDICES_URL, WORLD_INDICES_URL, heatmap, plenitude, quotesList, sensexHeatmap, tradingView,
 } from '../data/widgets.js';
 import { EXCHANGES, exchangeState, localDay, localTime } from '../refresh/exchangeClock.js';
 import { nextNseHoliday } from '../refresh/nseClock.js';
+import { marketSPath } from '../registry.js';
 import { useMarketS } from '../ui/context.js';
 import { formatDay } from '../ui/format.js';
 import { INDEX_CHOICES, useList } from '../ui/lists.js';
 import { Choice } from '../ui/parts.jsx';
 import { WidgetBox } from '../ui/WidgetBox.jsx';
 import { IndexBox, SensexBox } from './boxes.jsx';
+import { IndexFunds } from './IndexFunds.jsx';
 
 function PickIndices({ list, setList, max }) {
   const [open, setOpen] = useState(false);
@@ -51,11 +54,12 @@ function Sectors() {
   const { theme } = useMarketS();
   const [bank, setBank] = useState(false);
   return <div className="ms-columns">
-    <WidgetBox title="Sectors today" links={[['NSE page', NSE_INDICES_URL]]}
+    <WidgetBox title="Sectors today" links={[['NSE page', NSE_INDICES_URL]]} spare={<IndexFunds list={['nifty-bank', 'nifty-financial-services']} />}
       sources={[plenitude('sectors', { count: 12 }, theme, 760, 650), { ...heatmap(false, theme), title: 'NIFTY 50 heatmap, usually the previous close' }]} />
     <div className="ms-stack">
       <Choice label="Heatmap" value={bank} onChange={setBank} options={[[false, 'NIFTY 50'], [true, 'Bank NIFTY']]} />
-      <WidgetBox key={String(bank)} title={`${bank ? 'Bank NIFTY' : 'NIFTY 50'} heatmap`} sources={[heatmap(bank, theme)]}
+      <WidgetBox key={String(bank)} title={`${bank ? 'Bank NIFTY' : 'NIFTY 50'} heatmap`} links={[['NSE page', NSE_HEATMAP_URL]]}
+        sources={[heatmap(bank, theme), { ...sensexHeatmap(theme), title: 'SENSEX heatmap', note: null, lastResort: true }]}
         note="Usually shows the previous close. The provider prints the date in the box." />
     </div>
   </div>;
@@ -72,7 +76,7 @@ function World() {
   const opens = session.phase === 'preopen' ? session.changesAt : session.changesAt + 15 * 60_000;
   const mumbai = session.open ? `open to ${localTime(session.changesAt)}` : `opens ${localDay(opens)} ${localTime(opens)}`;
   return <div className="ms-columns">
-    <WidgetBox title="World prices" sources={[quotesList('World', WORLD, theme), { ...plenitude('commodities', {}, theme, 540, 520), title: 'Commodities', note: 'World prices did not load. Press Reload to try again.', lastResort: true }]}
+    <WidgetBox title="World prices" links={[['Google Finance', WORLD_INDICES_URL]]} sources={[quotesList('World', WORLD, theme), { ...plenitude('commodities', {}, theme, 540, 520), title: 'Commodities', note: 'World prices did not load, so this shows commodities.', lastResort: true }]}
       note="US and UK prices come from a broker's feed, so they can differ slightly from the exchange." />
     <div className="ms-stack">
       <section className="ms-box"><h2>Market clock, your time</h2>
@@ -82,7 +86,8 @@ function World() {
         </dl>
         <p className="ms-note">Tokyo, London and New York holidays are not checked.</p>
       </section>
-      <WidgetBox title="World market news" sources={[tradingView('timeline', { feedMode: 'market', market: 'stock', displayMode: 'compact' }, theme, 420, 420)]} />
+      <WidgetBox title="World market news" sources={[tradingView('timeline', { feedMode: 'market', market: 'stock', displayMode: 'compact' }, theme, 420, 420)]}
+        spare={<p>Indian market news comes another way: <Link to={marketSPath({ tab: 'news' })}>Headlines</Link></p>} />
     </div>
   </div>;
 }

@@ -39,7 +39,7 @@ Both old pages stay at `#/market-old` and `#/market-classic` until Market_B repl
 ## Market_S layout rules
 
 - **Numbers first.** The first phone screen shows three rates from the page itself and NIFTY, Bank NIFTY and VIX in the widget.
-- **One failure, one line.** No "Unavailable" cards. The old value stays, with its time.
+- **One failure, one line.** No "Unavailable" cards. The old value stays, with its time, and the next source takes over. See [When something fails](#when-something-fails).
 - **Honest times.** Every number shows its source's own time. "Live" appears only when that time is under 2 minutes old.
 - **Two levels at most:** tab, then sub-tab. On phones the tabs are one row that scrolls sideways.
 - **Consistent look:** four text sizes (12, 14, 18, 28), one font, the app's light and dark themes, tap targets of at least 44 px on phones. Gains and losses show a sign as well as a colour.
@@ -490,7 +490,7 @@ KEY   [Button]   *Selected*   (o) on   ( ) off   ~~~ trend line   > opens more  
 | Portfolio | Holdings, Trades, Returns, Tax, Plan | Both |
 | News | Feed, IPO, Results, Company events, FII / DII | Both |
 | Alerts | Rules, History, Channels | Both |
-| Data | Sources, Jobs, Gaps, Export, Backup, Settings | Both |
+| Data | Sources, Jobs, Gaps, Export, Shared, Backup, Settings | Both |
 
 ## Market_B screens (desktop only)
 
@@ -784,3 +784,184 @@ The same key applies, and all figures are samples. The app's own menu is not dra
 | Data > Export, Backup | Tables to CSV or JSON, nightly copies, old Market file | Export, schedule, restore, import |
 | Data > Shared | Lists, scans and layouts from the shared file, each with what is inside | Add a copy, choose your own and copy the text for the file |
 | Data > Settings | Token status, source order, refresh speed, how long to keep data, theme, spacing, keys | Change any of them |
+
+## When something fails
+
+Both pages follow the same four rules.
+
+1. **The next source takes over by itself**, and the page names it.
+2. **The first source is asked again** on its own, and the page goes back to it.
+3. **A figure never goes blank because a source stopped.** The last one stays, with its time.
+4. **Nothing goes through Claude or a connector.** Each page asks its sources directly.
+
+### If Claude or a connector stops
+
+| What happens | Quick Market info (Market_S) | Market(Desktop) (Market_B) |
+|---|---|---|
+| A connector such as NSE's is down, switched off or removed in Claude | No change | No change. It asks NSE's service directly |
+| The Claude plan becomes Free, or ends | No change | No change |
+| NSE's service itself is down | No change. It never used it | Upstox, then price bars for what you follow |
+
+Work on the code by Claude is all that stops. The GitHub jobs that publish the page and refresh its news files don't use Claude either.
+
+### If a source stops: Market_S
+
+| What stops | You see instead |
+|---|---|
+| Plenitude: NIFTY and other NSE indices | BSE indices from TradingView, and the last close of each NSE index, read from a fund that holds the same shares. India VIX and NIFTY IT have no such fund here |
+| Plenitude: movers, sectors, price card, energy | TradingView's top gainers, a heatmap, a BSE chart, crude prices |
+| Plenitude: IPOs, results | Links to the official NSE and BSE pages |
+| TradingView: SENSEX | The last close, read from a SENSEX index fund, and a link to BSE |
+| TradingView: world prices | Plenitude's commodities, and a link to Google Finance |
+| TradingView: world news, economic events | Links to our own Headlines and official releases |
+| AlphaTradeAI heatmap | TradingView's heatmap of the SENSEX shares |
+| Trendlyne scores | A link to the NSE page |
+| Frankfurter rates | ExchangeRate-API, then Currency API |
+| Gold API | Currency API |
+| MFapi NAVs | captnemo for funds read before |
+| Binance | Coinbase |
+| Feedr news | rss2json, then the app's own business headlines |
+| Policy rates, inflation, GDP | The last figure, with its date |
+| Every provider's box: ad blocker, private DNS, office network | One line above the figures. Rates, gold, funds and headlines go on, and index funds stand in for NIFTY and SENSEX |
+| The internet connection | One line with the time of the figures. They renew once the phone is back online |
+
+### If a source stops: Market_B
+
+| What stops | It uses instead |
+|---|---|
+| Upstox prices, or no token | After the second miss: NSE's own service, a few minutes late, for every share, small firm, trust and gold bond |
+| NSE's service too | Price bars that need no token, for what you follow, the main indices and the industries |
+| All three | The last prices, with their time |
+| Upstox daily history | NSE's history of two years, with splits and bonuses taken out. The full history follows once Upstox is back |
+| Upstox options, order book, accounts, FII and DII | What this PC holds, with its date. No free source replaces them |
+| MFapi NAVs | AMFI's own NAV file |
+| NSE index P/E | What this PC holds, with its date |
+| NSE's closing figures | The day in brief is worked out on this PC, so only turnover and the value of all companies are missing |
+| Currency, metals, coins, news | The same second and third sources as Market_S |
+| The program, the PC or its internet connection | The page says so and goes on by itself. Missed days and minutes are filled in later |
+
+### Failure screens: Market_S
+
+**F1. One provider is missing.** The line under the tabs shows only on pages that hold a box of that provider.
+
+```text
++-------------------------------------------------------------------+  +------------------------------+
+| *India*   Sectors   World                                         |  | *India*  Sectors  World      |
++-------------------------------------------------------------------+  +------------------------------+
+| ! Plenitude does not answer. Each box says what        [Try again]|  | ! Plenitude does not answer. |
+|   it shows instead.                                               |  |   Each box says what it      |
++---------------------------------+---------------------------------+  |   shows instead. [Try again] |
+| W: BSE INDICES                  | W: SENSEX CHART                 |  +------------------------------+
+|    SENSEX       80,000.00 -0.4% |  80,000.00  -0.4%               |  | W: BSE INDICES               |
+|    BSE 500      35,000.00 -0.6% |      /\   /\/\                  |  |  SENSEX   80,000.00  -0.4%   |
+| CLOSE OF 21 DEC, INDEX FUNDS    |  /\_/  \_/    \_                |  |  BSE 500  35,000.00  -0.6%   |
+|  NIFTY 50   1 year +8%  -0.41%  |---------------------------------|  | CLOSE OF 21 DEC, INDEX FUNDS |
+|  NIFTY Bank 1 year +6%  -0.30%  | SESSION                         |  |  NIFTY 50   1y +8%   -0.41%  |
+|  Next 50    1 year +5%  -0.72%  | Pre-open 09:00, open 09:15      |  |  NIFTY Bank 1y +6%   -0.30%  |
+| Not live. None for NIFTY IT     | Close 15:30                     |  |  ...5 more                   |
+| From TradingView, because       | Next holiday Fri 25 Dec         |  | Not live. None for NIFTY IT  |
+|  Plenitude did not answer       |                                 |  | From TradingView, because    |
+| [Reload] [Other source] [NSE]   | [Reload] [BSE page]             |  |  Plenitude did not answer    |
++---------------------------------+---------------------------------+  +------------------------------+
+```
+
+**F2. No box can open.** The usual causes are an ad blocker, a private DNS setting or an office network. [Show the box anyway] is for the rare case where only the check is blocked. A box that gave up shrinks to a few lines and tries again every 5 minutes.
+
+```text
++-------------------------------------------------------------------+  +------------------------------+
+| ! Plenitude and TradingView do not answer. An ad       [Try again]|  | ! Plenitude and TradingView  |
+|   blocker, a private DNS or this network can stop them.           |  |   do not answer. An ad       |
+|   Rates, gold, funds and headlines do not need them.              |  |   blocker... [Try again]     |
++---------------------------------+---------------------------------+  +------------------------------+
+| NSE INDICES                     | SENSEX                          |  | NSE INDICES                  |
+| Plenitude and TradingView did   | TradingView did not answer.     |  | Plenitude and TradingView    |
+| not answer. Tries again every   | Tries again every 5 minutes.    |  | did not answer.              |
+| 5 minutes. [Show it anyway]     | [Show it anyway]                |  | [Show it anyway]             |
+| CLOSE OF 21 DEC, INDEX FUNDS    | CLOSE OF 21 DEC, INDEX FUNDS    |  | CLOSE OF 21 DEC, INDEX FUNDS |
+|  NIFTY 50   1 year +8%  -0.41%  |  SENSEX     1 year +7%  -0.38%  |  |  NIFTY 50   1y +8%   -0.41%  |
+|  NIFTY Bank 1 year +6%  -0.30%  |                                 |  |  NIFTY Bank 1y +6%   -0.30%  |
+| [Reload] [NSE page]             | [Reload] [BSE page]             |  | [Reload] [NSE page]          |
++---------------------------------+---------------------------------+  +------------------------------+
+```
+
+**F3. Offline.** Everything our page read before stays. Boxes that were open stay open.
+
+```text
++-------------------------------------------------------------------+  +------------------------------+
+| ! You are offline. The figures here are from 15:31 or before.     |  | ! You are offline. The       |
+|   They renew by themselves once you are back.                     |  |   figures here are from      |
++-------------------------------------------------------------------+  |   15:31 or before.           |
+| USD/INR 92.50 +0.1%  OMR/INR 240.10 +0.1%  Gold 10,700/g -0.8%    |  +------------------------------+
++---------------------------------+---------------------------------+  | USD/INR   OMR/INR   Gold /g  |
+| INDICES                         | BREADTH AND MOVERS              |  | 92.50     240.10    10,700   |
+| Opens once you are online again | Opens once you are online again |  +------------------------------+
+| CLOSE OF 21 DEC, INDEX FUNDS    | [NSE page]                      |  | INDICES                      |
+|  NIFTY 50   1 year +8%  -0.41%  |                                 |  | Opens once you are online    |
++---------------------------------+---------------------------------+  +------------------------------+
+```
+
+**F4. Status.** The column "If it stops" is there all the time. On a phone it shows under a source that has stopped.
+
+```text
++-------------------------------------------------------------------+  +------------------------------+
+| STATUS                                                    [Close] |  | STATUS               [Close] |
++-------------------------------------------------------------------+  +------------------------------+
+| Source      Used for        Last   State          If it stops     |  | Plenitude   -  did not       |
+| Plenitude   NIFTY, movers   -      did not answer TradingView,    |  |    answer. Instead:          |
+|                                                   and index funds |  |    TradingView, and index    |
+| Gold API    Gold            15:31  OK             Currency API    |  |    funds for NIFTY           |
+| MFapi       Fund NAV        15:31  OK             captnemo        |  | Gold API    15:31  OK        |
+| BIS         Policy rates    18 Dec OK             The last figure |  | MFapi       15:31  OK        |
+|                                                   stays           |  | ...                          |
++-------------------------------------------------------------------+  +------------------------------+
+```
+
+### Failure screens: Market_B
+
+**F5. The top line** says which prices you are looking at. It changes by itself, in both directions.
+
+```text
+| MARKET(DESKTOP)  (o) LIVE 14:32:07                                                Upstox stream     |
+| MARKET(DESKTOP)  ( ) NSE open until 15:30 IST. Prices are a few minutes late      no token          |
+| MARKET(DESKTOP)  (!) Your Upstox token stopped working. Data > Settings. Prices from NSE, ...       |
+| MARKET(DESKTOP)  (!) NSE does not answer. New prices only for what you follow     price bars        |
+| MARKET(DESKTOP)  (!) No price source answers. Prices of 14:20 stay                last prices       |
+| MARKET(DESKTOP)  (x) Market(Desktop) stopped. Trying again                        program is off    |
+```
+
+**F6. Data > Sources.** The first table says who is in use now, who is next, and why the one before is not used.
+
+```text
++-----------------------------------------------------------------------------------------------------+
+| Data:  *Sources*  Jobs  Gaps  Export  Shared  Backup  Settings                                      |
++-----------------------------------------------------------------------------------------------------+
+| IF SOMETHING STOPS                                                                                  |
+|  Data                 In use now            If that stops                  Why not the one before   |
+|  Prices               NSE's own service     price bars, then what          Upstox needs a token     |
+|                                             this PC holds                                           |
+|  Daily price history  Upstox, no token      NSE's own service, 2 years                              |
+|  Options, accounts    What this PC holds    Nothing after this one         Upstox needs a token     |
+|  Fund NAVs            AMFI                  What this PC holds             MFapi answered 503       |
+|  Currency             Frankfurter           two more, then this PC                                  |
+| Nothing goes through Claude or its connectors.                                         [Export v]   |
++-----------------------------------------------------------------------------------------------------+
+| ALL SOURCES   last answer, calls today and state of each                                            |
++-----------------------------------------------------------------------------------------------------+
+```
+
+**F7. The day in brief,** a panel for any layout. It is worked out on this PC. At about 15:55 IST it is kept for good, and it can go to the phone, without anything you own in it.
+
+```text
++--------------------------------------------------+
+| THE DAY IN BRIEF                 [22 Dec v]      |
+| NIFTY 50      24,000.00   -0.4%                  |
+| SENSEX        80,000.00   -0.4%                  |
+| Bank NIFTY    60,000.00   -0.3%                  |
+| Shares up 600, down 1,500   Highs 12, lows 61    |
+| Best IT +0.8%    Weakest Metals -1.9%            |
+| Rises   DEF +9.9%   GHI +8.1%   JKL +7.7%        |
+| Falls   XYZ -9.9%   UVW -8.4%   RST -8.0%        |
+| Foreign funds -2,100    Indian funds +2,400 Cr   |
+| Yours   -0.3% today                              |
++--------------------------------------------------+
+```

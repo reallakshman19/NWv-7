@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useFundStore } from '../../market/features/funds/fundStore.js';
 import { useWatchlist } from '../../market/features/equity/watchlistStore.js';
 import { joinStories, mineMatcher } from '../data/news.js';
 import { plenitude, tradingView } from '../data/widgets.js';
 import { useMarketItems } from '../refresh/marketSEngine.js';
+import { marketSPath } from '../registry.js';
 import { NEWS_ITEMS } from '../refresh/sourcePlan.js';
 import { holidayYearKnown, istDate, monthlyExpiry, nextNseHoliday } from '../refresh/nseClock.js';
 import { useMarketS } from '../ui/context.js';
@@ -58,7 +60,7 @@ function Ipo() {
   const { theme } = useMarketS();
   return <div className="ms-stack">
     <div className="ms-columns">
-      <WidgetBox title="Open now" sources={[plenitude('ipo', { show: 'open', count: 5 }, theme, 620, 660)]} />
+      <WidgetBox title="Open now" sources={[plenitude('ipo', { show: 'open', count: 5 }, theme, 620, 660)]} spare={<p>The official pages below list the same issues.</p>} />
       <WidgetBox title="Upcoming" sources={[plenitude('ipo', { show: 'upcoming', count: 5 }, theme, 345)]} />
     </div>
     <section className="ms-box"><h2>Official pages</h2>
@@ -85,7 +87,8 @@ function Calendar() {
     <div className="ms-columns">
       <WidgetBox title="Results this week" sources={[plenitude('results', { days: 7, count: 6 }, theme, 580, 560)]}
         links={[['BSE result dates', 'https://www.bseindia.com/corporates/Forth_Results.html']]} />
-      <WidgetBox title="Economic events, India and US" sources={[tradingView('events', { importanceFilter: '0,1', countryFilter: 'in,us' }, theme, 480, 560)]} note="Times follow your device." />
+      <WidgetBox title="Economic events, India and US" sources={[tradingView('events', { importanceFilter: '0,1', countryFilter: 'in,us' }, theme, 480, 560)]} note="Times follow your device."
+        spare={<p>What the ministries have published is under <Link to={marketSPath({ tab: 'currency', sub: 'economy' })}>Crypto and economy</Link></p>} />
     </div>
   </div>;
 }

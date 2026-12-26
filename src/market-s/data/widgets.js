@@ -44,8 +44,16 @@ export const heatmap = (bank, theme) => widget('alpha-nifty-heatmap', {
   src: niftyHeatmapUrl(bank ? 'INDEX:NSE:BANKNIFTY' : 'INDEX:NSE:NIFTY50', theme), timed: true, phone: 340, desktop: 440,
 });
 
+/** The SENSEX shares only. TradingView has no NIFTY here: for an unknown name it silently draws US companies. */
+export const sensexHeatmap = theme => tradingView('stock-heatmap', {
+  dataSource: 'SENSEX', blockSize: 'market_cap_basic', blockColor: 'change', grouping: 'no_group', hasTopBar: false, isZoomEnabled: false, hasSymbolTooltip: true,
+}, theme, 340, 440);
+
 export const NSE_INDICES_URL = 'https://www.nseindia.com/market-data/live-market-indices';
 export const BSE_SENSEX_URL = 'https://www.bseindia.com/sensex/code/16/';
+export const NSE_MOVERS_URL = 'https://www.nseindia.com/market-data/top-gainers-losers';
+export const NSE_HEATMAP_URL = 'https://www.nseindia.com/market-data/live-market-indices/heatmap';
+export const WORLD_INDICES_URL = 'https://www.google.com/finance/markets/indexes';
 
 /** BSE codes on TradingView write & and - as _. */
 export const bseSymbol = symbol => 'BSE:' + String(symbol).replace(/[&-]/g, '_');

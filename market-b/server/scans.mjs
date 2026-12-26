@@ -31,13 +31,15 @@ export function createScans({ store, clock, live, symbols, board, history, ratio
   };
   const itemOf = (share, elapsed) => ({ i: share, q: live.get(share.key), s: history.statsOf(share.key), f: ratios(share.isin), or: board.range(share.key), elapsed });
 
-  /** all | main | futures | top500 | list:ID */
+  /** all | main | small | futures | top500 | trusts | holdings | list:ID */
   function sharesIn(universe = 'all') {
     if (universe === 'holdings') return mine().map(symbols.get).filter(row => row?.segment);
     if (universe.startsWith('list:')) return (store.doc('list', universe.slice(5))?.keys ?? []).map(symbols.get).filter(row => row?.segment);
     const main = symbols.shares().filter(row => ['EQ', 'BE'].includes(row.type));
     if (universe === 'futures') { const keys = symbols.withFutures(); return main.filter(row => keys.has(row.key)); }
     if (universe === 'top500') return main.map(row => { const quote = live.get(row.key); return [quote?.v ? quote.v * (quote.atp ?? quote.ltp) : 0, row]; }).sort((a, b) => b[0] - a[0]).slice(0, 500).map(([, row]) => row);
+    if (universe === 'small') return symbols.shares().filter(row => ['SM', 'ST'].includes(row.type));
+    if (universe === 'trusts') return symbols.trusts();
     if (universe === 'main') return main;
     if (universe === 'all') return symbols.shares();
     throw Object.assign(new Error('There is no such group of shares'), { status: 400 });

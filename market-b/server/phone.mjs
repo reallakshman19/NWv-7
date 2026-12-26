@@ -19,8 +19,8 @@ const timeOf = t => new Date(t + 330 * 60_000).toISOString().slice(11, 16) + ' I
 
 export function createPhone({ folder, clock, fetchImpl = fetch, wait = (work, ms) => setTimeout(work, ms).unref?.(), log = () => {}, onChange = () => {} }) {
   const file = path.join(folder, 'phone');
-  let kept = { on: false, brief: false, topic: '' };
-  try { const held = JSON.parse(readPrivate(file)); if (/^mb-[\w-]{20,60}$/.test(held.topic)) kept = { on: held.on === true, brief: held.brief === true, topic: held.topic }; } catch { /* not set up yet */ }
+  let kept = { on: false, brief: false, day: false, topic: '' };
+  try { const held = JSON.parse(readPrivate(file)); if (/^mb-[\w-]{20,60}$/.test(held.topic)) kept = { on: held.on === true, brief: held.brief === true, day: held.day === true, topic: held.topic }; } catch { /* not set up yet */ }
   let queue = [], resting = false, stopped = false, tries = 0, day = '', sent = 0, last = null;
   const today = () => { if (day !== clock.today()) { day = clock.today(); sent = 0; } return sent; };
 
@@ -38,7 +38,7 @@ export function createPhone({ folder, clock, fetchImpl = fetch, wait = (work, ms
   /** One message for everything that waits. An alert that is late says when it fired. */
   function compose(batch) {
     const when = event => (clock.now() - event.t > LATE_MS ? timeOf(event.t) + ': ' : ''), priority = batch.some(event => event.sound) ? 4 : 3;
-    if (kept.brief) return [batch.length === 1 ? 'An alert fired' : `${batch.length} alerts fired`, when(batch[0]) + 'See Market(Desktop) on your PC', priority];
+    if (kept.brief && !batch.every(event => event.open)) return [batch.length === 1 ? 'An alert fired' : `${batch.length} alerts fired`, when(batch[0]) + 'See Market(Desktop) on your PC', priority];
     if (batch.length === 1) return [batch[0].title.slice(0, 200), (when(batch[0]) + batch[0].detail).slice(0, 1_000), priority];
     const lines = [];
     for (const event of batch) { const line = `${when(event)}${event.title}: ${event.detail}`.slice(0, 400); if (Buffer.byteLength([...lines, line].join('\n')) > LONGEST) break; lines.push(line); }
@@ -64,9 +64,11 @@ export function createPhone({ folder, clock, fetchImpl = fetch, wait = (work, ms
     status,
     /** Takes an alert that just fired. Those of the same moment travel together. */
     tell(event) { if (!kept.on || stopped || event.phone === false) return; queue.push(event); setImmediate(pump); },
+    /** The day in brief. It names no holding, so it goes out in full also when alerts only say that they fired. */
+    tellDay({ t, title, detail }) { if (!kept.on || !kept.day || stopped) return; queue.push({ t, title, detail, open: true }); setImmediate(pump); },
     /** `fresh` makes a new topic name, and the old one gets nothing more. */
-    set({ on = kept.on, brief = kept.brief, fresh = false }) {
-      const next = { on: on === true, brief: brief === true, topic: fresh || !kept.topic ? freshTopic() : kept.topic };
+    set({ on = kept.on, brief = kept.brief, day = kept.day, fresh = false }) {
+      const next = { on: on === true, brief: brief === true, day: day === true, topic: fresh || !kept.topic ? freshTopic() : kept.topic };
       writePrivate(file, JSON.stringify(next));
       kept = next; if (!kept.on) queue = []; if (fresh) last = null;
       onChange(); return status();

@@ -61,6 +61,8 @@ export function createWorld({ store, clock, health, describe = describeItem, onC
     stop: () => engine.stop(),
     read: id => engine.read(id),
     value: id => engine.read(id).value,
+    /** Whom it asks for an item, in order. */
+    sourcesOf: id => inOrder(id)?.sources.map(({ id: source, label }) => ({ id: source, label })) ?? [],
     refresh: () => engine.refresh(WORLD_ITEMS),
     /** Daily rates since 1999, Oman's rial included. Half a year at a time, and it carries on where it stopped. */
     async loadLongHistory(load = (from, to) => getJson('frankfurter', `https://api.frankfurter.dev/v2/rates?base=USD&quotes=${RATE_CODES.join(',')}&from=${from}&to=${to}`, AbortSignal.timeout(60_000), 4 * 1024 * 1024)) {

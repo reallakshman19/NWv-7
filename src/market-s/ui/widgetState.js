@@ -27,6 +27,21 @@ export function noteWidget(source, patch) {
   results.set({ ...results.get(), [source.sourceId]: { ...results.get()[source.sourceId], label: source.label, ...patch } });
 }
 
+/** Whose boxes the open view holds, so the page's line speaks only of them. */
+const placed = createStore({});
+export const useBoxesOnPage = () => useSyncExternalStore(placed.subscribe, placed.get);
+export function useOnPage(sources) {
+  const key = [...new Set(sources.map(source => source.sourceId))].join('|');
+  useEffect(() => {
+    const count = step => { const next = { ...placed.get() }; for (const id of key.split('|')) next[id] = (next[id] ?? 0) + step; placed.set(next); };
+    count(1);
+    return () => count(-1);
+  }, [key]);
+}
+
+const hearLine = tell => { window.addEventListener('online', tell); window.addEventListener('offline', tell); return () => { window.removeEventListener('online', tell); window.removeEventListener('offline', tell); }; };
+export const useOnline = () => useSyncExternalStore(hearLine, () => navigator.onLine !== false);
+
 /** Providers that did not draw on this device last time. Their next box starts together with its second source. */
 export const SLOW_KEY = 'newsapp.market-s.slow-boxes.v1';
 const slowOnes = () => { const kept = safeGetJson(SLOW_KEY, []); return Array.isArray(kept) ? kept : []; };
