@@ -303,10 +303,11 @@ async function checkBoxes(browser) {
   if (!await boxShows('tradingview', 5_000)) problems.push('World prices did not show when they came late');
   // The line fails while the box opens: it opens again by itself, without a page reload.
   state.boxes = 'cut';
-  await go(page, '?tab=indices');
-  await go(page, '?tab=indices&sub=world');
-  // By name: for a moment the first box is still the one of the page before.
   const world = page.locator('.ms-widget[aria-label="World prices"]');
+  await go(page, '?tab=indices');
+  // A busy machine that is sent straight back never leaves the view, and its box from before stays.
+  await world.waitFor({ state: 'detached' });
+  await go(page, '?tab=indices&sub=world');
   await world.locator('iframe').waitFor({ state: 'attached' });
   await page.waitForTimeout(700);
   if (await world.locator('iframe:not([data-waiting])').count()) problems.push('a World box that never reached its provider is shown as if it had loaded: ' + (await world.innerText()).replace(/\s+/g, ' '));
