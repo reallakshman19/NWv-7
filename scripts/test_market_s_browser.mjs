@@ -6,6 +6,7 @@
  *   3. Provider boxes that stay blank are replaced within seconds, and at once on the next visit.
  *      The Refresh button stays in view, shows that it works, and renews only the open view.
  *   4. Every provider blocked, or the phone offline: one line says so, and index funds show the last close.
+ *      Opened once, the app opens again without a connection, with its figures and every tab.
  *   5. Links to the two retired Market pages land on the matching tab.
  * No outside site is contacted. Every reply is made here and every price is made up.
  * Run `npm run build` first. Options: --shots <folder>, --only <views|faults|boxes|gone|shared|links>.
@@ -147,8 +148,9 @@ function seed(funds) {
   set('newsapp.market-portfolio.v1', { version: 1, revision: 3, lastModified: at, activePortfolioId: 'default', portfolios: [{ id: 'default', name: 'Primary', createdAt: at, updatedAt: at, manualPriceMarks: {}, transactions: [buy('a', 'FUND:122639', 2000, 75), buy('b', 'NSE:RELIANCE', 100, 1100)] }] });
 }
 
-async function open(browser, size, wanted = replies()) {
-  const context = await browser.newContext({ deviceScaleFactor: SHOTS ? 2 : 1, viewport: { width: size.width, height: size.height }, serviceWorkers: 'block', ...(size.phone ? { hasTouch: true, isMobile: true } : {}) });
+/** `real` leaves the offline worker and the computer's clock in place. The stand-in clock hides which files a page has loaded. */
+async function open(browser, size, wanted = replies(), real = false) {
+  const context = await browser.newContext({ deviceScaleFactor: SHOTS ? 2 : 1, viewport: { width: size.width, height: size.height }, serviceWorkers: real ? 'allow' : 'block', ...(size.phone ? { hasTouch: true, isMobile: true } : {}) });
   await context.addInitScript(seed, OWN_FUNDS);
   await context.route('**/*', wanted.handle);
   const page = await context.newPage(), errors = [];
@@ -156,8 +158,8 @@ async function open(browser, size, wanted = replies()) {
   // Outside sites are blocked here, so only a missing file of our own counts.
   page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource|ERR_|net::|asset could not load|\[RSS\]/.test(message.text())) errors.push(message.text().slice(0, 300)); });
   page.on('response', response => { if (response.status() >= 400 && response.url().startsWith(BASE + 'assets/')) errors.push('missing ' + response.url()); });
-  wanted.base = START; wanted.began = Date.now();
-  await page.clock.install({ time: START });
+  wanted.began = Date.now(); wanted.base = real ? wanted.began : START;
+  if (!real) await page.clock.install({ time: START });
   return { context, page, errors, state: wanted };
 }
 const go = (page, search) => page.evaluate(hash => { location.hash = hash; }, '#/market-s' + search);
@@ -373,7 +375,51 @@ async function checkGone(browser, size) {
   // The line drops: figures stay with their time, and nothing claims to be loading for ever.
   await go(page, ''); await settled(page); await context.setOffline(true); await until('it does not say that it is offline', /You are offline\. The figures here are from \d\d:\d\d or before/);
   if (!/USD\/INR\s+\d/.test(await words())) say('the rates went away offline'); await shot('offline');
+  // The other tabs were fetched ahead, so they open at once. Nothing says it is getting what can't come.
+  for (const tab of ['Stocks', 'Funds', 'Currency', 'News', 'Portfolio', 'Indices']) {
+    await page.locator('.ms-tabs a', { hasText: tab }).click(); const text = await words();
+    if (/encountered an error|opens by itself|Opening /.test(text)) say(`${tab} does not open offline: ${text.replace(/\s+/g, ' ').slice(0, 260)}`);
+    if (/Getting |sources OK/.test(text)) say(`${tab} claims to be asking while offline: ${text.match(/[^\n]*(?:Getting |sources OK)[^\n]*/)[0]}`);
+  }
   await context.setOffline(false); await until('the offline line stayed', /^(?![\s\S]*You are offline)/);
+  // The line drops before the other tabs were fetched: the tab waits, and opens by itself.
+  await context.close();
+  const early = await open(browser, size), text = () => early.page.locator('.ms').innerText(); let cut = true;
+  await early.context.route(/\/assets\/Funds-/, route => (cut ? route.abort() : route.fallback()));
+  await early.page.goto(BASE + '#/market-s', { waitUntil: 'domcontentloaded' }); await settled(early.page); await early.context.setOffline(true);
+  await early.page.locator('.ms-tabs a', { hasText: 'Funds' }).click(); await early.page.waitForTimeout(300); await jump(early.page, early.state, 5_000);
+  if (!/Funds opens by itself once you are online again\./.test(await text())) say('a tab that could not be fetched shows: ' + (await text()).replace(/\s+/g, ' ').slice(0, 260)); if (SHOTS) await early.page.screenshot({ path: `${SHOTS}/gone-${size.name}-tab-waits.png` });
+  cut = false; await early.context.setOffline(false);
+  for (let turn = 0; turn < 20 && !/My funds[\s\S]*(Find a fund|NAV)/.test(await text()); turn += 1) { await jump(early.page, early.state, 1_000); await early.page.waitForTimeout(100); }
+  if (/opens by itself|encountered an error|Opening /.test(await text())) say('the tab did not open once the line was back: ' + (await text()).replace(/\s+/g, ' ').slice(0, 260));
+  errors.push(...early.errors); await early.context.close();
+  if (errors.length) say([...new Set(errors)].slice(0, 3).join(' | '));
+  return problems;
+}
+
+/** The main files of the first visit load before the worker is there, so the page hands them to it afterwards. */
+async function checkReopen(browser) {
+  const { context, page, errors } = await open(browser, SIZES[0], replies(), true), problems = [], say = message => problems.push('opened again offline: ' + message);
+  await page.goto(BASE + '#/market-s', { waitUntil: 'domcontentloaded' }); await settled(page);
+  await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15_000 });
+  const missing = () => page.evaluate(async () => {
+    const names = (await caches.keys()).filter(name => /program/.test(name)), kept = new Set(); for (const name of names) for (const request of await (await caches.open(name)).keys()) kept.add(request.url);
+    const loaded = performance.getEntriesByType('resource').map(entry => entry.name).filter(name => /\/assets\/[^/]+\.(?:js|css|woff2?)$/.test(name));
+    // Portfolio is the last tab to be fetched ahead.
+    return loaded.some(name => /\/Portfolio-/.test(name)) ? loaded.filter(name => !kept.has(name)) : ['the file of Portfolio'];
+  });
+  let left = ['nothing looked at']; for (let turn = 0; turn < 60 && left.length; turn += 1) { await page.waitForTimeout(250); left = await missing(); }
+  if (left.length) say(`${left.length} files were not kept, such as ${left[0]}`);
+  await page.close(); await context.setOffline(true);
+  const again = await context.newPage(), words = () => again.locator('body').innerText(); again.on('pageerror', error => errors.push(String(error)));
+  await again.goto(BASE + '#/market-s', { waitUntil: 'domcontentloaded' });
+  for (let turn = 0; turn < 60 && !/You are offline/.test(await words()); turn += 1) await again.waitForTimeout(100);
+  if (!/You are offline\. The figures here are from \d\d:\d\d or before[\s\S]*USD\/INR\s+\d/.test(await words())) say('it shows ' + (await words()).replace(/\s+/g, ' ').slice(0, 260));
+  else for (const [tab, own] of [['Stocks', /My list/], ['Funds', /My funds/], ['Currency', /Convert/], ['News', /Headlines/], ['Portfolio', /Holdings/], ['Indices', /Sectors/]]) {
+    await again.locator('.ms-tabs a', { hasText: tab }).click();
+    for (let turn = 0; turn < 30 && !own.test(await again.locator('.ms-body').innerText()); turn += 1) await again.waitForTimeout(50);
+    const text = await words(); if (!own.test(text) || /encountered an error|opens by itself/.test(text)) say(`${tab} shows ${text.replace(/\s+/g, ' ').slice(0, 260)}`);
+  }
   if (errors.length) say([...new Set(errors)].slice(0, 3).join(' | '));
   await context.close();
   return problems;
@@ -433,7 +479,7 @@ try {
   if (!ONLY || ONLY === 'views') jobs.push(...SIZES.map(size => () => checkViews(browser, size)));
   if (!ONLY || ONLY === 'faults') jobs.push(...['blocked', 'silent', 'corrupt', 'old', 'future'].map(mode => () => checkFault(browser, mode)));
   if (!ONLY || ONLY === 'boxes') jobs.push(() => checkBoxes(browser));
-  if (!ONLY || ONLY === 'gone') jobs.push(...[SIZES[0], SIZES[3]].map(size => () => checkGone(browser, size)));
+  if (!ONLY || ONLY === 'gone') jobs.push(...[SIZES[0], SIZES[3]].map(size => () => checkGone(browser, size)), () => checkReopen(browser));
   if (!ONLY || ONLY === 'shared') jobs.push(() => checkShared(browser));
   if (!ONLY || ONLY === 'links') jobs.push(() => checkLinks(browser));
   // Four windows at a time.
@@ -442,7 +488,7 @@ try {
   await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) problems.push(...await run(queue.shift())); }));
   for (const problem of problems) console.error('FAIL ' + problem);
   assert.equal(problems.length, 0, `${problems.length} problems`);
-  console.log(`Market_S browser check passed: ${VIEWS.length} views at ${SIZES.length} sizes, 5 kinds of source failure, provider boxes, all providers gone, offline, shared lists, ${OLD_LINKS.length * OLD_ADDRESSES.length} old links.`);
+  console.log(`Market_S browser check passed: ${VIEWS.length} views at ${SIZES.length} sizes, 5 kinds of source failure, provider boxes, all providers gone, offline, opened again offline, shared lists, ${OLD_LINKS.length * OLD_ADDRESSES.length} old links.`);
 } finally {
   await browser?.close();
   server.kill();

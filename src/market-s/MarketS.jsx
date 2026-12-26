@@ -1,28 +1,30 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import ErrorBoundary from '../components/ErrorBoundary';
-import { loadLazyRoute } from '../runtime/routeChunkRecovery.js';
+import { tabFiles } from '../runtime/tabFiles.js';
 import { useAppThemeMode } from '../market/services/liveFeedsPreference.js';
 import { MARKET_S_TABS, marketSPath, parseMarketSAddress } from './registry.js';
 import { marketSEngine, useEngineSnapshot, useMarketSEngine } from './refresh/marketSEngine.js';
 import { describeNseSession } from './refresh/nseClock.js';
 import { MIN_MANUAL_GAP_MS } from './refresh/engine.js';
 import { MarketSContext } from './ui/context.js';
+import { Opening } from './ui/parts.jsx';
 import { StatusDialog } from './ui/Status.jsx';
 import { noticeFor, summarizeStatus } from './ui/statusText.js';
 import { useBoxesBusy, useBoxesOnPage, useOnline, useWidgetResults } from './ui/widgetState.js';
 import './market-s.css';
 
-// A page that was open before a release asks for files that are gone. `loadLazyRoute` lets it move to the new version.
-const VIEWS = {
-  today: lazy(() => loadLazyRoute(() => import('./tabs/Today.jsx'))),
-  indices: lazy(() => loadLazyRoute(() => import('./tabs/Indices.jsx'))),
-  stocks: lazy(() => loadLazyRoute(() => import('./tabs/Stocks.jsx'))),
-  funds: lazy(() => loadLazyRoute(() => import('./tabs/Funds.jsx'))),
-  currency: lazy(() => loadLazyRoute(() => import('./tabs/Currency.jsx'))),
-  news: lazy(() => loadLazyRoute(() => import('./tabs/News.jsx'))),
-  portfolio: lazy(() => loadLazyRoute(() => import('./tabs/Portfolio.jsx'))),
-};
+const { views: VIEWS, fetchAhead } = tabFiles({
+  today: () => import('./tabs/Today.jsx'),
+  indices: () => import('./tabs/Indices.jsx'),
+  stocks: () => import('./tabs/Stocks.jsx'),
+  funds: () => import('./tabs/Funds.jsx'),
+  currency: () => import('./tabs/Currency.jsx'),
+  news: () => import('./tabs/News.jsx'),
+  portfolio: () => import('./tabs/Portfolio.jsx'),
+}, () => navigator.onLine === false);
+/** The open tab's own figures and boxes go first. */
+const AHEAD_MS = 4_000;
 const TICK_MS = 15_000;
 
 function useNow() {
@@ -79,7 +81,7 @@ export default function MarketS() {
   const theme = useAppThemeMode();
   const snapshot = useEngineSnapshot();
   const widgets = useWidgetResults(), online = useOnline(), boxes = useBoxesOnPage();
-  const summary = summarizeStatus(snapshot, widgets, now), notice = noticeFor({ snapshot, widgets, boxes, online, now });
+  const summary = summarizeStatus(snapshot, widgets, now, online), notice = noticeFor({ snapshot, widgets, boxes, online, now });
   const boxesBusy = useBoxesBusy();
   const [refreshed, setRefreshed] = useState({ count: 0, at: 0 });
   const place = `${tab}|${sub}`;
@@ -90,6 +92,12 @@ export default function MarketS() {
     lastPlace.current = place;
     window.scrollTo(0, 0);
   }, [place]);
+
+  useEffect(() => {
+    if (!online) return undefined;
+    const timer = setTimeout(fetchAhead, AHEAD_MS);
+    return () => clearTimeout(timer);
+  }, [online]);
 
   const go = useCallback((target, options) => navigate(marketSPath(target), options), [navigate]);
   const refresh = () => {
@@ -120,7 +128,7 @@ export default function MarketS() {
         {notice.kind !== 'offline' && <button type="button" onClick={refresh}>Try again</button>}</p>}
       <main className="ms-body">
         <ErrorBoundary key={place} label={current.label}>
-          <Suspense fallback={<p className="ms-quiet">Opening {current.label}</p>}>
+          <Suspense fallback={<Opening label={current.label} until={online ? null : 'you are online again'} />}>
             <View sub={sub} itemKey={key} />
           </Suspense>
         </ErrorBoundary>

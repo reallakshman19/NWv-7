@@ -1,9 +1,11 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import ErrorBoundary from '../components/ErrorBoundary';
+import { Opening } from '../market-s/ui/parts.jsx';
 import { useAppThemeMode } from '../market/services/liveFeedsPreference.js';
+import { tabFiles } from '../runtime/tabFiles.js';
 import { isFund, isShare, pageOf } from './address.js';
-import { connect, hear, useData, useDoc, useLine } from './client.js';
+import { connect, hear, isLost, useData, useDoc, useLine } from './client.js';
 import { MarketBContext } from './context.js';
 import { formatBytes, formatClock, formatDay } from './format.js';
 import { addressOf, MARKET_B_TABS, parseAddress } from './registry.js';
@@ -13,7 +15,7 @@ import { Search } from './ui/Search.jsx';
 import '../market-s/market-s.css';
 import './market-b.css';
 
-const VIEWS = { desk: lazy(() => import('./tabs/Desk.jsx')), day: lazy(() => import('./tabs/Day.jsx')), invest: lazy(() => import('./tabs/Invest.jsx')), funds: lazy(() => import('./tabs/Funds.jsx')), currency: lazy(() => import('./tabs/Currency.jsx')), portfolio: lazy(() => import('./tabs/Portfolio.jsx')), news: lazy(() => import('./tabs/News.jsx')), alerts: lazy(() => import('./tabs/Alerts.jsx')), data: lazy(() => import('./tabs/Data.jsx')) };
+const { views: VIEWS, fetchAhead } = tabFiles({ desk: () => import('./tabs/Desk.jsx'), day: () => import('./tabs/Day.jsx'), invest: () => import('./tabs/Invest.jsx'), funds: () => import('./tabs/Funds.jsx'), currency: () => import('./tabs/Currency.jsx'), portfolio: () => import('./tabs/Portfolio.jsx'), news: () => import('./tabs/News.jsx'), alerts: () => import('./tabs/Alerts.jsx'), data: () => import('./tabs/Data.jsx') }, isLost);
 const FIRST = { A: 'NSE_INDEX|Nifty 50', B: 'NSE_INDEX|Nifty Bank', C: 'NSE_EQ|INE002A01018' };
 /** The tab and page an address opens, in words. */
 const pageName = to => { const { tab, sub } = parseAddress(new URLSearchParams(to.split('?')[1])), entry = MARKET_B_TABS.find(item => item.id === tab); return `Open ${entry.label}${sub ? ' > ' + entry.subs.find(item => item.id === sub).label : ''}`; };
@@ -37,7 +39,7 @@ function insteadOf(board, token, trading) {
 }
 function Line({ line, now, board }) {
   const stream = line.status?.stream, token = line.status?.token, session = line.status?.session, instead = insteadOf(board, token, ['open', 'auction'].includes(session?.phase));
-  const [state, text] = line.state === 'lost' ? ['bad', 'Market(Desktop) stopped. Trying again'] : line.state === 'connecting' ? ['wait', 'Connecting'] : stream?.state === 'live' ? ['live', 'LIVE']
+  const [state, text] = line.state === 'lost' ? ['bad', 'Market(Desktop) stopped. Trying again. To start it: run_market_b.bat'] : line.state === 'connecting' ? ['wait', 'Connecting'] : stream?.state === 'live' ? ['live', 'LIVE']
     : stream?.state === 'reconnecting' || stream?.state === 'connecting' ? ['wait', ['Reconnecting to Upstox', instead].filter(Boolean).join('. ')] : ['expired', 'refused'].includes(token) ? ['wait', ['Your Upstox token stopped working. Data > Settings', instead].filter(Boolean).join('. ')]
       : [['bars', 'kept'].includes(board?.step) ? 'wait' : 'rest', [session?.text, instead].filter(Boolean).join('. ')];
   return <p className="mb-state" data-state={state} role="status"><i aria-hidden="true" />{text} <time>{formatClock(now)}:{String(new Date(now).getUTCSeconds()).padStart(2, '0')} IST</time></p>;
@@ -59,6 +61,7 @@ export default function MarketB() {
   const pick = useCallback((group, key) => saveGroups({ ...FIRST, ...groups, [group]: key }), [groups, saveGroups]);
 
   useEffect(() => { connect(); return leadWindow(value => { lead.current = value; }); }, []);
+  useEffect(() => { if (line.state !== 'open') return undefined; const timer = setTimeout(fetchAhead, 2_000); return () => clearTimeout(timer); }, [line.state]);
   useEffect(() => {
     const leave = [
       hear('alert', event => { notify(event); if (lead.current) { popup(event, () => go({ tab: 'alerts', sub: 'history' })); if (event.sound) chime(); } }),
@@ -90,7 +93,7 @@ export default function MarketB() {
   const current = MARKET_B_TABS.find(entry => entry.id === tab), View = VIEWS[tab];
 
   if (line.state === 'signed-out') return <div className="ms mb"><h1>Market(Desktop)</h1><p className="ms-quiet">This window is not signed in. Start Market(Desktop) with run_market_b.bat. It opens the page for you.</p></div>;
-  const body = <ErrorBoundary key={`${tab}|${sub}`} label={current.label}><Suspense fallback={<p className="ms-quiet">Opening {current.label}</p>}><View sub={sub} item={item} panel={panel} /></Suspense></ErrorBoundary>;
+  const body = <ErrorBoundary key={`${tab}|${sub}`} label={current.label}><Suspense fallback={<Opening label={current.label} until={line.state === 'lost' ? 'Market(Desktop) is back' : null} />}><View sub={sub} item={item} panel={panel} /></Suspense></ErrorBoundary>;
   return <MarketBContext.Provider value={context}><div className="ms mb" data-market-b={tab} data-tight={look?.tight || undefined}>
     {!panel && <><header className="mb-head"><h1>Market(Desktop)</h1>
       <Search inputRef={search} placeholder="/  Find a symbol, page or command" label="Find a symbol, page or command" commands={commands} onPick={open} />

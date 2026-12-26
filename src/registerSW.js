@@ -1,3 +1,18 @@
+const REST_MS = 5_000;
+
+/**
+ * On the very first visit the page loads its files before the worker exists, so the worker has no copy of them.
+ * Asking for them once more, from the browser's own cache, lets it keep them: the app then opens offline from the second time on.
+ */
+async function keepLoadedFiles() {
+    await new Promise((taken) => navigator.serviceWorker.addEventListener('controllerchange', taken, { once: true }));
+    // Files that were already on their way come past the worker too, and are listed only once they are here.
+    await new Promise((rested) => setTimeout(rested, REST_MS));
+    const files = new Set(performance.getEntriesByType('resource').map((entry) => entry.name)
+        .filter((name) => name.startsWith(new URL('./assets/', document.baseURI).href) && /\.(?:js|css|woff2?)$/.test(name)));
+    await Promise.all([...files].map((name) => fetch(name).catch(() => {})));
+}
+
 export function registerSW() {
     if (!('serviceWorker' in navigator)) {
         return;
@@ -23,6 +38,8 @@ export function registerSW() {
                 reloadingForUpdate = true;
                 window.location.reload();
             }, { once: true });
+        } else {
+            void keepLoadedFiles();
         }
 
         const swPath = './sw.js';

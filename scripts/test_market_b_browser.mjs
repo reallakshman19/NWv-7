@@ -222,6 +222,15 @@ async function use(browser, run) {
     run.close(); await until(async () => /Market\(Desktop\) stopped/.test(await mb.innerText()), 'the notice'); await run.reopen(); await until(async () => /LIVE/.test(await mb.innerText()), 'the line to return', 15_000);
     const first = await price('BANKNIFTY'); await until(async () => await price('BANKNIFTY') !== first, 'prices to move again');
   });
+  await step('a tab that was never opened opens while the program is stopped, and one whose file is missing waits for it', async () => {
+    const other = await windowOn(browser, run), words = () => other.page.locator('.mb').innerText(), press = name => other.page.locator('.ms-tabs a', { hasText: name }).click(); let cut = true;
+    await other.context.route(/\/assets\/Funds-/, route => (cut ? route.abort() : route.fallback())); await other.page.waitForResponse(/\/assets\/Data-/); await other.page.waitForTimeout(200);
+    run.close(); await until(async () => /Market\(Desktop\) stopped/.test(await words()), 'the notice');
+    await press('Invest'); await until(async () => /Screener/.test(await words()) && !/Opening |encountered an error|opens by itself/.test(await words()), 'Invest to open');
+    await press('Funds'); await until(async () => /Funds opens by itself once Market\(Desktop\) is back\./.test(await words()), 'the words'); await shot(other.page, 'tab-waits');
+    cut = false; await run.reopen(); await until(async () => /All funds/.test(await words()) && !/opens by itself|encountered an error/.test(await words()), 'Funds to open by itself', 20_000);
+    await other.context.close(); await until(async () => /LIVE/.test(await mb.innerText()), 'the line to return', 15_000);
+  });
   await step('a backup is made and restored', async () => {
     await go('tab=data&sub=backup'); await settled(page); await page.getByRole('button', { name: 'Back up now' }).click(); const mine = page.locator('.mb-table tr', { hasText: /-\d{4}\.sqlite/ }).first().getByRole('button', { name: 'Restore' }); await until(() => mine.isVisible(), 'the copy');
     app.store.dropDoc('layout', 'trading'); await mine.click(); await page.getByRole('button', { name: 'Yes, restore' }).click(); await until(() => app.store.doc('layout', 'trading') !== null, 'the restored layout');
