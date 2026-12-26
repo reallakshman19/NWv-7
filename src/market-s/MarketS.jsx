@@ -14,7 +14,7 @@ import { noticeFor, summarizeStatus } from './ui/statusText.js';
 import { useBoxesBusy, useBoxesOnPage, useOnline, useWidgetResults } from './ui/widgetState.js';
 import './market-s.css';
 
-const { views: VIEWS, fetchAhead } = tabFiles({
+const { views: VIEWS, fetchAhead, show } = tabFiles({
   today: () => import('./tabs/Today.jsx'),
   indices: () => import('./tabs/Indices.jsx'),
   stocks: () => import('./tabs/Stocks.jsx'),
@@ -93,6 +93,7 @@ export default function MarketS() {
     window.scrollTo(0, 0);
   }, [place]);
 
+  useEffect(() => { show(tab); return () => show(null); }, [tab]);
   useEffect(() => {
     if (!online) return undefined;
     const timer = setTimeout(fetchAhead, AHEAD_MS);

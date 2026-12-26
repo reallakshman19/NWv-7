@@ -15,7 +15,7 @@ import { Search } from './ui/Search.jsx';
 import '../market-s/market-s.css';
 import './market-b.css';
 
-const { views: VIEWS, fetchAhead } = tabFiles({ desk: () => import('./tabs/Desk.jsx'), day: () => import('./tabs/Day.jsx'), invest: () => import('./tabs/Invest.jsx'), funds: () => import('./tabs/Funds.jsx'), currency: () => import('./tabs/Currency.jsx'), portfolio: () => import('./tabs/Portfolio.jsx'), news: () => import('./tabs/News.jsx'), alerts: () => import('./tabs/Alerts.jsx'), data: () => import('./tabs/Data.jsx') }, isLost);
+const { views: VIEWS, fetchAhead, show } = tabFiles({ desk: () => import('./tabs/Desk.jsx'), day: () => import('./tabs/Day.jsx'), invest: () => import('./tabs/Invest.jsx'), funds: () => import('./tabs/Funds.jsx'), currency: () => import('./tabs/Currency.jsx'), portfolio: () => import('./tabs/Portfolio.jsx'), news: () => import('./tabs/News.jsx'), alerts: () => import('./tabs/Alerts.jsx'), data: () => import('./tabs/Data.jsx') }, isLost);
 const FIRST = { A: 'NSE_INDEX|Nifty 50', B: 'NSE_INDEX|Nifty Bank', C: 'NSE_EQ|INE002A01018' };
 /** The tab and page an address opens, in words. */
 const pageName = to => { const { tab, sub } = parseAddress(new URLSearchParams(to.split('?')[1])), entry = MARKET_B_TABS.find(item => item.id === tab); return `Open ${entry.label}${sub ? ' > ' + entry.subs.find(item => item.id === sub).label : ''}`; };
@@ -61,6 +61,7 @@ export default function MarketB() {
   const pick = useCallback((group, key) => saveGroups({ ...FIRST, ...groups, [group]: key }), [groups, saveGroups]);
 
   useEffect(() => { connect(); return leadWindow(value => { lead.current = value; }); }, []);
+  useEffect(() => { show(tab); return () => show(null); }, [tab]);
   useEffect(() => { if (line.state !== 'open') return undefined; const timer = setTimeout(fetchAhead, 2_000); return () => clearTimeout(timer); }, [line.state]);
   useEffect(() => {
     const leave = [

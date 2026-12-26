@@ -885,7 +885,7 @@ Work on the code by Claude is all that stops. The GitHub jobs that publish the p
 +---------------------------------+---------------------------------+  +------------------------------+
 ```
 
-**F3. Offline.** Everything our page read before stays. Boxes that were open stay open. Every tab opens. In the rare case that a tab's file isn't on the phone yet, it says "Funds opens by itself once you are online again." The bottom line reads "Offline, so no source is asked."
+**F3. Offline.** Everything our page read before stays. Boxes that were open stay open. Every tab opens. In the rare case that a tab's file isn't on the phone yet, it says "Funds opens by itself once you are online again." Older browsers remember that a file failed. There the page loads itself again, at most once a minute and only while that tab is on screen. The bottom line reads "Offline, so no source is asked."
 
 ```text
 +-------------------------------------------------------------------+  +------------------------------+

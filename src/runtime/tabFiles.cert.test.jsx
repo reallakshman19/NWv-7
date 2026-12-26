@@ -2,12 +2,14 @@
 import React, { Suspense } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RouteChunkLoadError } from './routeChunkRecovery.js';
+import { reopenPage, RouteChunkLoadError, serverAnswers } from './routeChunkRecovery.js';
 import { openFile, tabFiles } from './tabFiles.js';
+
+vi.mock('./routeChunkRecovery.js', async original => ({ ...(await original()), reopenPage: vi.fn(), serverAnswers: vi.fn() }));
 
 const missing = () => Promise.reject(new TypeError('Failed to fetch dynamically imported module: /assets/Stocks.js'));
 const pass = ms => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
-beforeEach(() => { vi.useFakeTimers(); });
+beforeEach(() => { vi.useFakeTimers(); reopenPage.mockReset().mockReturnValue(true); serverAnswers.mockReset().mockResolvedValue(true); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('the files of a tab', () => {
@@ -27,14 +29,33 @@ describe('the files of a tab', () => {
   });
   it('get a few seconds more when the connection has only just come back', async () => {
     let away = true, asked = 0;
-    const load = vi.fn(() => { asked += 1; return asked < 5 ? missing() : Promise.resolve('file'); }), done = vi.fn();
-    openFile(load, () => away).then(done); await pass(2_000); away = false; await pass(4_000);
-    expect(done).toHaveBeenCalledWith('file');
+    serverAnswers.mockImplementation(async () => (asked += 1) >= 5);
+    const load = vi.fn(() => (asked < 5 ? missing() : Promise.resolve('file'))), done = vi.fn();
+    openFile(load, () => away).then(done); await pass(2_000); away = false; await pass(6_000);
+    expect(done).toHaveBeenCalledWith('file'); expect(load).toHaveBeenCalledTimes(2); expect(reopenPage).not.toHaveBeenCalled();
   });
-  it('are given up after a second try when nothing explains it, so that the page can move to a newer release', async () => {
-    const load = vi.fn(missing), failed = vi.fn();
+  it('need a fresh page in a browser that remembers the failure, and the waiting goes on until it is there', async () => {
+    let away = true;
+    const load = vi.fn(missing), settled = vi.fn();
+    openFile(load, () => away).then(settled, settled); await pass(60_000); expect(reopenPage).not.toHaveBeenCalled();
+    away = false; await pass(1_100);
+    expect(load).toHaveBeenCalledTimes(2); expect(reopenPage).toHaveBeenCalledTimes(1);
+    await pass(60_000); expect(settled).not.toHaveBeenCalled(); expect(reopenPage).toHaveBeenCalledTimes(1);
+  });
+  it('are given up when a fresh page has not helped', async () => {
+    reopenPage.mockReturnValue(false); const failed = vi.fn();
+    openFile(missing, () => false).catch(failed); await pass(1_100);
+    expect(failed.mock.calls[0][0]).toBeInstanceOf(RouteChunkLoadError);
+  });
+  it('are given up without a fresh page while the server is silent, because that page would not come either', async () => {
+    serverAnswers.mockResolvedValue(false); const load = vi.fn(missing), failed = vi.fn();
     openFile(load, () => false).catch(failed); await pass(5_000);
-    expect(load).toHaveBeenCalledTimes(2); expect(failed.mock.calls[0][0]).toBeInstanceOf(RouteChunkLoadError);
+    expect(failed.mock.calls[0][0]).toBeInstanceOf(RouteChunkLoadError); expect(load).toHaveBeenCalledTimes(1); expect(serverAnswers).toHaveBeenCalledTimes(2); expect(reopenPage).not.toHaveBeenCalled();
+  });
+  it('are not asked for again when they came but do not work', async () => {
+    const load = vi.fn(() => Promise.reject(new Error('broken program'))), failed = vi.fn();
+    openFile(load, () => false).catch(failed); await pass(5_000);
+    expect(failed.mock.calls[0][0].message).toBe('broken program'); expect(load).toHaveBeenCalledTimes(1); expect(reopenPage).not.toHaveBeenCalled();
   });
 });
 
@@ -60,10 +81,16 @@ describe('the other tabs', () => {
   });
   it('open by themselves on screen once the connection is back', async () => {
     let away = true;
-    const { views: { stocks: Stocks } } = tabFiles({ stocks: () => (away ? missing() : Promise.resolve({ default: () => <p>my stocks</p> })) }, () => away);
+    const { views: { stocks: Stocks }, show } = tabFiles({ stocks: () => (away ? missing() : Promise.resolve({ default: () => <p>my stocks</p> })) }, () => away); show('stocks');
     render(<Suspense fallback={<p>waiting</p>}><Stocks /></Suspense>); await pass(5_000);
     expect(screen.getByText('waiting')).toBeTruthy();
     away = false; await pass(1_500);
     expect(screen.getByText('my stocks')).toBeTruthy();
+  });
+  it('never load the page again while the reader is on another tab', async () => {
+    const { views: { stocks: Stocks }, show } = tabFiles({ stocks: vi.fn(missing), funds: missing }, () => false); show('stocks');
+    render(<Suspense fallback={<p>waiting</p>}><Stocks /></Suspense>); await pass(500);
+    show('funds'); await pass(60_000); show(null); await pass(60_000); expect(serverAnswers).not.toHaveBeenCalled(); expect(reopenPage).not.toHaveBeenCalled();
+    show('stocks'); await pass(2_000); expect(reopenPage).toHaveBeenCalledTimes(1); expect(screen.getByText('waiting')).toBeTruthy();
   });
 });

@@ -228,7 +228,7 @@ async function use(browser, run) {
     run.close(); await until(async () => /Market\(Desktop\) stopped/.test(await words()), 'the notice');
     await press('Invest'); await until(async () => /Screener/.test(await words()) && !/Opening |encountered an error|opens by itself/.test(await words()), 'Invest to open');
     await press('Funds'); await until(async () => /Funds opens by itself once Market\(Desktop\) is back\./.test(await words()), 'the words'); await shot(other.page, 'tab-waits');
-    cut = false; await run.reopen(); await until(async () => /All funds/.test(await words()) && !/opens by itself|encountered an error/.test(await words()), 'Funds to open by itself', 20_000);
+    cut = false; await run.reopen(); await until(async () => /Rank by/.test(await words()), 'Funds to open by itself', 20_000);
     await other.context.close(); await until(async () => /LIVE/.test(await mb.innerText()), 'the line to return', 15_000);
   });
   await step('a backup is made and restored', async () => {

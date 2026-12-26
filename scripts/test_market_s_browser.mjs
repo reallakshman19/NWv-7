@@ -382,15 +382,19 @@ async function checkGone(browser, size) {
     if (/Getting |sources OK/.test(text)) say(`${tab} claims to be asking while offline: ${text.match(/[^\n]*(?:Getting |sources OK)[^\n]*/)[0]}`);
   }
   await context.setOffline(false); await until('the offline line stayed', /^(?![\s\S]*You are offline)/);
-  // The line drops before the other tabs were fetched: the tab waits, and opens by itself.
   await context.close();
-  const early = await open(browser, size), text = () => early.page.locator('.ms').innerText(); let cut = true;
+  // The line drops before the other tabs were fetched: the tab waits, and opens by itself. On the desktop the file only comes
+  // once the page is loaded again: older browsers remember a failure, and there the page has to do that by itself.
+  const remembers = !size.phone, early = await open(browser, size), text = () => early.page.locator('.ms').innerText(); let cut = true, pages = 0;
   await early.context.route(/\/assets\/Funds-/, route => (cut ? route.abort() : route.fallback()));
   await early.page.goto(BASE + '#/market-s', { waitUntil: 'domcontentloaded' }); await settled(early.page); await early.context.setOffline(true);
+  early.page.on('request', request => { if (request.isNavigationRequest() && request.url().startsWith(BASE)) { pages += 1; cut = false; } });
   await early.page.locator('.ms-tabs a', { hasText: 'Funds' }).click(); await early.page.waitForTimeout(300); await jump(early.page, early.state, 5_000);
   if (!/Funds opens by itself once you are online again\./.test(await text())) say('a tab that could not be fetched shows: ' + (await text()).replace(/\s+/g, ' ').slice(0, 260)); if (SHOTS) await early.page.screenshot({ path: `${SHOTS}/gone-${size.name}-tab-waits.png` });
-  cut = false; await early.context.setOffline(false);
-  for (let turn = 0; turn < 20 && !/My funds[\s\S]*(Find a fund|NAV)/.test(await text()); turn += 1) { await jump(early.page, early.state, 1_000); await early.page.waitForTimeout(100); }
+  cut = remembers; await early.context.setOffline(false);
+  // The clock can't be moved in the moment in which the page is loaded again.
+  for (let turn = 0; turn < 30 && !/My funds[\s\S]*(Find a fund|NAV)/.test(await text()); turn += 1) { await jump(early.page, early.state, 1_000).catch(() => {}); await early.page.waitForTimeout(150); }
+  if (pages > 1 || (remembers && !pages)) say(`the page was loaded again ${pages} times`);
   if (/opens by itself|encountered an error|Opening /.test(await text())) say('the tab did not open once the line was back: ' + (await text()).replace(/\s+/g, ' ').slice(0, 260));
   errors.push(...early.errors); await early.context.close();
   if (errors.length) say([...new Set(errors)].slice(0, 3).join(' | '));
