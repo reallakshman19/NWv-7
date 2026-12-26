@@ -17,7 +17,7 @@
 
 ## Warnings
 
-- 3 acquisition sources failed; coverage is partial
+- 2 acquisition sources failed; coverage is partial
 - airlines: no currently active items
 - alerts: no currently active items
 - weather_alerts: no currently active items
