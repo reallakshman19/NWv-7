@@ -64,6 +64,8 @@ export function connect() {
   source.addEventListener('status', event => setLine({ status: JSON.parse(event.data) }));
   for (const type of ['alert', 'scans', 'board', 'world', 'doc', 'job', 'company', 'funds', 'trades', 'phone', 'past', 'restored']) source.addEventListener(type, event => shout(type, JSON.parse(event.data)));
 }
+/** True while the program does not answer. */
+export const isLost = () => line.state === 'lost';
 export const useLine = () => useSyncExternalStore(listener => { lineListeners.add(listener); return () => lineListeners.delete(listener); }, () => line, () => line);
 
 /** The latest quote of each key, kept fresh while the component is on screen. Returns a function. */

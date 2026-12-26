@@ -8,16 +8,18 @@ import { useMarketS } from '../ui/context.js';
 import { formatChange, formatDay } from '../ui/format.js';
 import { INDEX_CHOICES } from '../ui/lists.js';
 import { Change, SourceLine, Waiting } from '../ui/parts.jsx';
+import { useOnline } from '../ui/widgetState.js';
 
 const nameOf = id => INDEX_CHOICES[id] ?? 'SENSEX';
 
 export function IndexFunds({ list }) {
-  const { now } = useMarketS();
+  const { now } = useMarketS(), online = useOnline();
   const followed = list.filter(id => FOLLOWERS[id]), without = list.filter(id => !FOLLOWERS[id]).map(nameOf);
   const read = useMarketItems(followed.map(id => 'fund:' + FOLLOWERS[id]));
   const rows = followed.map(id => ({ id, state: read('fund:' + FOLLOWERS[id]) }));
   const newest = rows.map(({ state }) => state.value?.date).filter(Boolean).sort().at(-1);
-  if (!followed.length) return null;
+  // Offline with nothing read before, the box and the line above it have said it all.
+  if (!followed.length || (!newest && !online)) return null;
   return <>
     <h3>Close of {newest ? formatDay(newest, now) : 'the last day'}, from index funds</h3>
     {!newest && <Waiting state={rows[0].state} what="Index funds" />}

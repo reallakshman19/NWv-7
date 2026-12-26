@@ -10,6 +10,7 @@ import { MarketSContext } from './ui/context.js';
 import { directionOf, formatChange, formatDay, formatNumber, formatWhen, isLive } from './ui/format.js';
 import { FOLLOWERS, isFundCode } from './data/funds.js';
 import { INDEX_CHOICES, cleanList } from './ui/lists.js';
+import { Opening, Waiting } from './ui/parts.jsx';
 import { insteadOf, noticeFor, summarizeStatus } from './ui/statusText.js';
 import { createSlots, isSlow, setWidgetsAllowed } from './ui/widgetState.js';
 import { WidgetBox } from './ui/WidgetBox.jsx';
@@ -66,6 +67,7 @@ describe('words and numbers', () => {
     expect(summarizeStatus(snapshot, {}, NOW).text).toBe('1 of 2 sources OK. Currency: showing 15:02.');
     expect(summarizeStatus({ sources: {}, items: { rates: {} } }, {}, NOW).text).toBe('Getting the first answers.');
     expect(summarizeStatus({ sources: {}, items: {} }, {}, NOW).text).toBe('No live figures on this page.');
+    expect(summarizeStatus(snapshot, {}, NOW, false)).toEqual({ text: 'Offline, so no source is asked.', late: [], busy: false });
   });
   it('one line above the figures says what is wrong, and only about boxes that are here', () => {
     const items = { rates: { value: {}, okAt: NOW - 33 * 60_000, failures: 0 } }, good = { label: 'Plenitude', okAt: NOW, failedAt: 0 }, bad = label => ({ label, okAt: NOW - 90 * 60_000, failedAt: NOW - 60_000 });
@@ -277,6 +279,16 @@ describe('provider boxes', () => {
       const line = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false); show(); await near(true); await pass(60_000);
       expect(screen.getByText('This box opens once you are online again.')).toBeTruthy(); expect(screen.queryByText(/did not answer/)).toBeNull();
       line.mockReturnValue(true); await act(async () => { window.dispatchEvent(new Event('online')); }); expect(screen.getByText(/loading from/i)).toBeTruthy(); line.mockRestore();
+    });
+    it('claims to be getting nothing while the phone is offline', () => {
+      const line = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false), state = { failures: 0, busy: false };
+      render(<Waiting state={state} what="Rates" />); expect(screen.getByText('Rates: waiting for a connection.')).toBeTruthy();
+      line.mockReturnValue(true); act(() => { window.dispatchEvent(new Event('online')); }); expect(screen.getByText('Getting rates')).toBeTruthy(); line.mockRestore();
+    });
+    it('says what a tab waits for only when it takes longer than a moment', async () => {
+      const page = until => <Opening label="Funds" until={until} />, { rerender } = render(page('you are online again'));
+      expect(screen.getByText('Opening Funds')).toBeTruthy(); await pass(1_000); expect(screen.getByText('Funds opens by itself once you are online again.')).toBeTruthy();
+      rerender(page(null)); expect(screen.getByText('Opening Funds')).toBeTruthy();
     });
     it('shows no box when the reader switched them off', () => {
       act(() => setWidgetsAllowed(false));

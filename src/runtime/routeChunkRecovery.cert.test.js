@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadLazyRoute, loadNewAppVersion, recoverOutdatedAppBuild, RouteChunkLoadError } from './routeChunkRecovery.js';
+import { loadLazyRoute, loadNewAppVersion, recoverOutdatedAppBuild, reopenPage, RouteChunkLoadError, serverAnswers } from './routeChunkRecovery.js';
 
 const onlineWindow = window;
 
@@ -69,6 +69,32 @@ describe('route module recovery', () => {
         window.navigator.onLine = false;
         expect(await loadNewAppVersion()).toBe(false);
         expect(reload).toHaveBeenCalledTimes(2);
+    });
+
+    it('asks the server itself, past the copy of the offline worker', async () => {
+        const { fetchMock } = installBrowser();
+        expect(await serverAnswers()).toBe(true);
+        expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'HEAD', cache: 'no-store' });
+        fetchMock.mockResolvedValue({ ok: false });
+        expect(await serverAnswers()).toBe(false);
+        fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+        expect(await serverAnswers()).toBe(false);
+    });
+
+    it('loads the page again at most once a minute, and never without a way to count', () => {
+        const { reload } = installBrowser();
+        vi.useFakeTimers({ now: Date.parse('2026-01-05T10:00:00Z') });
+        try {
+            expect(reopenPage()).toBe(true);
+            vi.advanceTimersByTime(59_000);
+            expect(reopenPage()).toBe(false);
+            vi.advanceTimersByTime(2_000);
+            expect(reopenPage()).toBe(true);
+            expect(reload).toHaveBeenCalledTimes(2);
+            window.sessionStorage = { getItem: () => null, setItem: () => { throw Error('blocked'); } };
+            expect(reopenPage()).toBe(false);
+            expect(reload).toHaveBeenCalledTimes(2);
+        } finally { vi.useRealTimers(); }
     });
 
     it('marks transport failures while preserving ordinary route exceptions', async () => {

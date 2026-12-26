@@ -54,6 +54,30 @@ export async function recoverOutdatedAppBuild() {
     }
 }
 
+/** True when the server itself can be reached. The offline worker lets a HEAD request pass, so its own copy does not answer. */
+export async function serverAnswers(timeoutMs = 4000) {
+    try {
+        return (await fetch(entryAddress(), { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) })).ok;
+    } catch {
+        return false;
+    }
+}
+
+const REOPEN_GAP_MS = 60_000;
+
+/** Loads the page again, for a file that fails although the server answers. At most once a minute: after that the reader is told. */
+export function reopenPage() {
+    const key = `nw:file-reload:${entryAddress().pathname}`;
+    try {
+        if (Date.now() - Number(window.sessionStorage.getItem(key)) < REOPEN_GAP_MS) return false;
+        window.sessionStorage.setItem(key, String(Date.now()));
+        window.location.reload();
+        return true;
+    } catch {
+        return false; // The error boundary still offers a manual page reload.
+    }
+}
+
 /** For a refresh the reader asked for: also moves to a newer version of the app. */
 export async function loadNewAppVersion() {
     try {

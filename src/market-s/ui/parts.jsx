@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { getMarketSource } from '../../market/registry/sourceRegistry.js';
 import { directionOf, formatChange } from './format.js';
+import { useOnline } from './widgetState.js';
 
 export function Change({ value, digits = 1 }) {
   return <span className="ms-change" data-dir={directionOf(value, digits)}>{formatChange(value, digits)}</span>;
@@ -22,8 +23,17 @@ export function TrendLine({ points, label, width = 120, height = 32 }) {
   </svg>;
 }
 
+/** While a tab's file is on its way. A copy on this device opens within a moment, so what it waits for is said only after a second. */
+export function Opening({ label, until = null }) {
+  const [long, setLong] = useState(false);
+  useEffect(() => { const timer = setTimeout(() => setLong(true), 1_000); return () => clearTimeout(timer); }, []);
+  return <p className="ms-quiet">{until && long ? `${label} opens by itself once ${until}.` : `Opening ${label}`}</p>;
+}
+
 /** Shown while the first answer is on its way, and when nothing could be read. */
 export function Waiting({ state, what }) {
+  const online = useOnline();
+  if (!online) return <p className="ms-quiet">{what}: waiting for a connection.</p>;
   return <p className="ms-quiet">{state.failures > 0 && !state.busy ? `${what}: no source answered yet. Trying again shortly.` : `Getting ${what.toLowerCase()}`}</p>;
 }
 

@@ -36,7 +36,8 @@ const isRecent = (row, now) => now - Math.max(row.okAt ?? 0, row.failedAt ?? 0) 
 export const isOk = row => (row.okAt ?? 0) >= (row.failedAt ?? 0);
 
 /** One line for the bottom of the page. It names only what is older than it should be. */
-export function summarizeStatus(snapshot, widgets, now) {
+export function summarizeStatus(snapshot, widgets, now, online = true) {
+  if (!online) return { text: 'Offline, so no source is asked.', late: [], busy: false };
   const rows = [...Object.values(snapshot.sources), ...Object.values(widgets)].filter(row => isRecent(row, now));
   const items = Object.entries(snapshot.items);
   const late = items.filter(([, state]) => state.failures > 0);

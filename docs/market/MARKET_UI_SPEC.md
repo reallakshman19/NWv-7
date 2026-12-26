@@ -44,7 +44,7 @@ Both old pages stay at `#/market-old` and `#/market-classic` until Market_B repl
 - **Two levels at most:** tab, then sub-tab. On phones the tabs are one row that scrolls sideways.
 - **Consistent look:** four text sizes (12, 14, 18, 28), one font, the app's light and dark themes, tap targets of at least 44 px on phones. Gains and losses show a sign as well as a colour.
 - **No jumping.** Each widget reserves its measured height (on a phone: 370 px for 3 indices, 640 px for 8), then follows the provider's own size message.
-- **Light on phones.** Widgets load as you reach them, with at most 3 active on a phone and 6 on desktop.
+- **Light on phones.** Widgets load as you reach them, with at most 3 active on a phone and 6 on desktop. Four seconds after the first tab, the files of the other tabs follow, about 60 KB in all. Not for a reader who asked the browser to save data.
 - **Short pages.** Today fits in 3 phone screens, everything else in 4.
 - **No file controls anywhere.** A test fails the build if a save, download, CSV, export, import or backup control appears.
 
@@ -823,7 +823,7 @@ Work on the code by Claude is all that stops. The GitHub jobs that publish the p
 | Feedr news | rss2json, then the app's own business headlines |
 | Policy rates, inflation, GDP | The last figure, with its date |
 | Every provider's box: ad blocker, private DNS, office network | One line above the figures. Rates, gold, funds and headlines go on, and index funds stand in for NIFTY and SENSEX |
-| The internet connection | One line with the time of the figures. They renew once the phone is back online |
+| The internet connection | One line with the time of the figures. Every tab still opens, because its files were fetched ahead, and the app can be opened again. All of it renews once the phone is back online |
 
 ### If a source stops: Market_B
 
@@ -838,7 +838,8 @@ Work on the code by Claude is all that stops. The GitHub jobs that publish the p
 | NSE index P/E | What this PC holds, with its date |
 | NSE's closing figures | The day in brief is worked out on this PC, so only turnover and the value of all companies are missing |
 | Currency, metals, coins, news | The same second and third sources as Market_S |
-| The program, the PC or its internet connection | The page says so and goes on by itself. Missed days and minutes are filled in later |
+| The program or the PC | The page stays open, or opens from its own copy, and says how to start the program. It goes on by itself. Missed days and minutes are filled in later |
+| The PC's internet connection | The last figures, with their time. The page and all its tabs come from the PC itself |
 
 ### Failure screens: Market_S
 
@@ -884,7 +885,7 @@ Work on the code by Claude is all that stops. The GitHub jobs that publish the p
 +---------------------------------+---------------------------------+  +------------------------------+
 ```
 
-**F3. Offline.** Everything our page read before stays. Boxes that were open stay open.
+**F3. Offline.** Everything our page read before stays. Boxes that were open stay open. Every tab opens. In the rare case that a tab's file isn't on the phone yet, it says "Funds opens by itself once you are online again." Older browsers remember that a file failed. There the page loads itself again, at most once a minute and only while that tab is on screen. The bottom line reads "Offline, so no source is asked."
 
 ```text
 +-------------------------------------------------------------------+  +------------------------------+
@@ -926,7 +927,7 @@ Work on the code by Claude is all that stops. The GitHub jobs that publish the p
 | MARKET(DESKTOP)  (!) Your Upstox token stopped working. Data > Settings. Prices from NSE, ...       |
 | MARKET(DESKTOP)  (!) NSE does not answer. New prices only for what you follow     price bars        |
 | MARKET(DESKTOP)  (!) No price source answers. Prices of 14:20 stay                last prices       |
-| MARKET(DESKTOP)  (x) Market(Desktop) stopped. Trying again                        program is off    |
+| MARKET(DESKTOP)  (x) Market(Desktop) stopped. Trying again. To start it: ...      program is off    |
 ```
 
 **F6. Data > Sources.** The first table says who is in use now, who is next, and why the one before is not used.
