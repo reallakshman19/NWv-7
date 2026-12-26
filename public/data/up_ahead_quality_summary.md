@@ -4,7 +4,7 @@
 - Contract: `upahead-lifecycle-v1`
 - Items: `161`
 - Visible items: `161`
-- Planner lifecycle eligible: `133`
+- Planner lifecycle eligible: `116`
 - Lookahead days: `7`
 - Planner past grace hours: `6`
 
