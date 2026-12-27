@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": 1798349742608,
-  "contentHash": "5b55deace5c9",
+  "fetchedAt": 1798351967194,
+  "contentHash": "6bc77796184c",
   "breaking": [
     {
       "title": "Hezbollah's top military commander killed in Israeli air strike",
@@ -21,7 +21,7 @@
       "sourceOrigin": "bbc",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 6.974,
+      "breakingScore": 6.923,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -103,7 +103,7 @@
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 6.866,
+      "breakingScore": 6.814,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -144,7 +144,7 @@
       "sourceOrigin": "ndtv",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 6.751,
+      "breakingScore": 6.7,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -168,47 +168,6 @@
       ]
     },
     {
-      "title": "Iran war live: Israel kills Hezbollah chief of staff in strike near Beirut",
-      "summary": "Israel&#039;s military claims attack on Hezbollah chief of staff as the group&#039;s supporters resume protests in Beirut.",
-      "source": "Al Jazeera",
-      "sourceGroup": "al_jazeera",
-      "url": "https://www.aljazeera.com/news/liveblog/2026/12/27/iran-war-live-israel-claims-killing-hezbollah-official-iraq-on-high-alert?traffic_source=rss",
-      "publishedAt": 1798329600000,
-      "publishedAtSource": "feed_published",
-      "timestampConfidence": "high",
-      "category": "world",
-      "region": "in",
-      "language": "en",
-      "id": "c35897824d73cce0",
-      "discoveredAt": 1798335842898,
-      "updatedAt": 1798329600000,
-      "sourceOrigin": "al_jazeera",
-      "suppressionReason": null,
-      "isBreaking": true,
-      "breakingScore": 6.534,
-      "breakingReasons": [
-        "severity_lexicon"
-      ],
-      "sourceCount": 1,
-      "allSources": [
-        "al_jazeera"
-      ],
-      "firstSeen": 1798329600000,
-      "newsEvidenceRows": [
-        {
-          "url": "https://www.aljazeera.com/news/liveblog/2026/12/27/iran-war-live-israel-claims-killing-hezbollah-official-iraq-on-high-alert?traffic_source=rss",
-          "title": "Iran war live: Israel kills Hezbollah chief of staff in strike near Beirut",
-          "source": "Al Jazeera",
-          "sourceGroup": "al_jazeera",
-          "sourceOrigin": "al_jazeera",
-          "publishedAt": 1798329600000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "Israel&#039;s military claims attack on Hezbollah chief of staff as the group&#039;s supporters resume protests in Beirut."
-        }
-      ]
-    },
-    {
       "title": "Israel releases footage of deadly airstrike in southern Syria",
       "summary": "Israel’s military released footage on Sunday of an airstrike it says killed an individual in southern Syria.",
       "source": "Al Jazeera",
@@ -226,7 +185,7 @@
       "sourceOrigin": "al_jazeera",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.382,
+      "breakingScore": 5.331,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -267,7 +226,7 @@
       "sourceOrigin": "al_jazeera",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.3,
+      "breakingScore": 5.249,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -308,7 +267,7 @@
       "sourceOrigin": "hindustan_times",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.232,
+      "breakingScore": 5.18,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -330,11 +289,52 @@
           "summary": "The deceased, comprising three men, four women and two children, were returning from Tirupati to Mysuru."
         }
       ]
+    },
+    {
+      "title": "Bengal mine blast: Rescue operation enters 14th day, 20 still feared trapped",
+      "summary": "Of the 42 confirmed deaths in the December 13 explosion, 36 bodies have so far been recovered and handed over to families following DNA identification",
+      "source": "The Hindu",
+      "sourceGroup": "the_hindu",
+      "url": "https://www.thehindu.com/news/national/west-bengal/asansol-bengal-mine-blast-14th-day-updates/article71861302.ece",
+      "publishedAt": 1798348867000,
+      "publishedAtSource": "feed_published",
+      "timestampConfidence": "high",
+      "category": "topStories",
+      "region": "in",
+      "language": "en",
+      "id": "e2a88c4c7b562511",
+      "discoveredAt": 1798351967194,
+      "updatedAt": 1798348867000,
+      "sourceOrigin": "the_hindu",
+      "suppressionReason": null,
+      "isBreaking": true,
+      "breakingScore": 3.928,
+      "breakingReasons": [
+        "severity_lexicon"
+      ],
+      "sourceCount": 1,
+      "allSources": [
+        "the_hindu"
+      ],
+      "firstSeen": 1798348867000,
+      "newsEvidenceRows": [
+        {
+          "url": "https://www.thehindu.com/news/national/west-bengal/asansol-bengal-mine-blast-14th-day-updates/article71861302.ece",
+          "title": "Bengal mine blast: Rescue operation enters 14th day, 20 still feared trapped",
+          "source": "The Hindu",
+          "sourceGroup": "the_hindu",
+          "sourceOrigin": "the_hindu",
+          "publishedAt": 1798348867000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "Of the 42 confirmed deaths in the December 13 explosion, 36 bodies have so far been recovered and handed over to families following DNA identification"
+        }
+      ]
     }
   ],
   "scan": {
-    "attemptedAt": 1798349742608,
-    "lastSuccessfulAt": 1798349742608,
+    "attemptedAt": 1798351967194,
+    "lastSuccessfulAt": 1798351967194,
     "lastCompleteAt": 1798267780437,
     "status": "partial",
     "successfulFeeds": 12,
