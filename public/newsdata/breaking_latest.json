@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": 1798389223000,
-  "contentHash": "8321f1225c02",
+  "fetchedAt": 1798389550127,
+  "contentHash": "a2eda4ab910c",
   "breaking": [
     {
       "title": "Funeral taking place for Hezbollah commander killed in Israeli strike",
@@ -21,7 +21,7 @@
       "sourceOrigin": "bbc",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 7.493,
+      "breakingScore": 7.485,
       "breakingReasons": [
         "multi_source_velocity",
         "severity_lexicon"
@@ -75,7 +75,7 @@
       "sourceOrigin": "al_jazeera",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 6.878,
+      "breakingScore": 6.871,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -99,6 +99,47 @@
       ]
     },
     {
+      "title": "Russian attacks kill at least 12 across Ukraine",
+      "summary": "Russia continues drone and aerial bomb attacks as Ukraine says it has struck a Russian missile components factory.",
+      "source": "Al Jazeera",
+      "sourceGroup": "al_jazeera",
+      "url": "https://www.aljazeera.com/news/2026/12/27/russian-attacks-kill-at-least-12-across-ukraine?traffic_source=rss",
+      "publishedAt": 1798389035000,
+      "publishedAtSource": "feed_published",
+      "timestampConfidence": "high",
+      "category": "world",
+      "region": "in",
+      "language": "en",
+      "id": "daefc7507cd7a78f",
+      "discoveredAt": 1798389550127,
+      "updatedAt": 1798389035000,
+      "sourceOrigin": "al_jazeera",
+      "suppressionReason": null,
+      "isBreaking": true,
+      "breakingScore": 5.488,
+      "breakingReasons": [
+        "severity_lexicon"
+      ],
+      "sourceCount": 1,
+      "allSources": [
+        "al_jazeera"
+      ],
+      "firstSeen": 1798389035000,
+      "newsEvidenceRows": [
+        {
+          "url": "https://www.aljazeera.com/news/2026/12/27/russian-attacks-kill-at-least-12-across-ukraine?traffic_source=rss",
+          "title": "Russian attacks kill at least 12 across Ukraine",
+          "source": "Al Jazeera",
+          "sourceGroup": "al_jazeera",
+          "sourceOrigin": "al_jazeera",
+          "publishedAt": 1798389035000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "Russia continues drone and aerial bomb attacks as Ukraine says it has struck a Russian missile components factory."
+        }
+      ]
+    },
+    {
       "title": "10 killed after Tirupati pilgrims’ SUV crashes into divider on Bengaluru–Mysuru highway",
       "summary": "Eight-year-old Parikshit is now the sole survivor and continues to battle for his life",
       "source": "The Hindu",
@@ -116,7 +157,7 @@
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.463,
+      "breakingScore": 5.456,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -198,7 +239,7 @@
       "sourceOrigin": "hindustan_times",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.242,
+      "breakingScore": 5.235,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -239,7 +280,7 @@
       "sourceOrigin": "times_of_india",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.24,
+      "breakingScore": 5.232,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -280,7 +321,7 @@
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.15,
+      "breakingScore": 5.142,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -302,52 +343,11 @@
           "summary": "Zelenskyy said that a Russian drone attack had partially destroyed a Red Cross warehouse in Ukraine’s Odesa region"
         }
       ]
-    },
-    {
-      "title": "Two women killed by intercepted Houthi missile debris in Riyadh, officials say",
-      "summary": "The deaths are the first in the Saudi capital as a consequence of fighting with the Iran-backed rebel group since October.",
-      "source": "BBC World",
-      "sourceGroup": "bbc",
-      "url": "https://www.bbc.co.uk/news/articles/cmrllk3glgp1o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": 1798372872000,
-      "publishedAtSource": "feed_published",
-      "timestampConfidence": "high",
-      "category": "world",
-      "region": "in",
-      "language": "en",
-      "id": "a7c9cd0a7d7541db",
-      "discoveredAt": 1798376728579,
-      "updatedAt": 1798372872000,
-      "sourceOrigin": "bbc",
-      "suppressionReason": null,
-      "isBreaking": true,
-      "breakingScore": 5.122,
-      "breakingReasons": [
-        "severity_lexicon"
-      ],
-      "sourceCount": 1,
-      "allSources": [
-        "bbc"
-      ],
-      "firstSeen": 1798372872000,
-      "newsEvidenceRows": [
-        {
-          "url": "https://www.bbc.co.uk/news/articles/cmrllk3glgp1o?at_medium=RSS&at_campaign=rss",
-          "title": "Two women killed by intercepted Houthi missile debris in Riyadh, officials say",
-          "source": "BBC World",
-          "sourceGroup": "bbc",
-          "sourceOrigin": "bbc",
-          "publishedAt": 1798372872000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "The deaths are the first in the Saudi capital as a consequence of fighting with the Iran-backed rebel group since October."
-        }
-      ]
     }
   ],
   "scan": {
-    "attemptedAt": 1798389223000,
-    "lastSuccessfulAt": 1798389223000,
+    "attemptedAt": 1798389550127,
+    "lastSuccessfulAt": 1798389550127,
     "lastCompleteAt": 1798267780437,
     "status": "partial",
     "successfulFeeds": 12,
