@@ -2,10 +2,10 @@
 
 - Status: **WARN**
 - Schema: `2`
-- Content hash: `e77069da23cd`
+- Content hash: `f4763a6b2815`
 - Sections: `10`
-- Stories: `267`
-- Source groups: `13`
+- Stories: `265`
+- Source groups: `12`
 - Retain hours: `36`
 
 ## Section health
@@ -19,7 +19,7 @@
 | muscat | 30 | 3 | False |
 | world | 26 | 3 | False |
 | business | 30 | 3 | False |
-| technology | 11 | 1 | True |
+| technology | 9 | 1 | True |
 | sports | 30 | 3 | False |
 | entertainment | 20 | 1 | True |
 
