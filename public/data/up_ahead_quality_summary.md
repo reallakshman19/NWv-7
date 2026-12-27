@@ -4,15 +4,15 @@
 - Contract: `upahead-lifecycle-v1`
 - Items: `160`
 - Visible items: `160`
-- Planner lifecycle eligible: `126`
+- Planner lifecycle eligible: `108`
 - Lookahead days: `7`
 - Planner past grace hours: `6`
 
 ## Category counts
 
 - events: 126
-- movies: 29
-- shopping: 2
+- movies: 30
+- shopping: 1
 - sports: 2
 - weather_alerts: 1
 
