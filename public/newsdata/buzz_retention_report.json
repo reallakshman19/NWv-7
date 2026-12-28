@@ -1,31 +1,31 @@
 {
   "activeWithdrawalTombstones": 0,
   "explicitWithdrawals": 0,
-  "generatedAt": 1798456666622,
+  "generatedAt": 1798460917521,
   "metrics": {
-    "accepted": 96,
+    "accepted": 133,
     "byCategory": {
-      "entertainment": 68,
-      "social": 4,
-      "technology": 24
+      "entertainment": 84,
+      "social": 6,
+      "technology": 43
     },
-    "eligibleBeforeCap": 96,
+    "eligibleBeforeCap": 133,
     "rejectedByBytes": 0,
     "rejectedByCapacity": 0,
     "rejectedByCategory": {},
-    "snapshotBytes": 155797
+    "snapshotBytes": 208334
   },
   "policyVersion": "buzz-retention-v1",
-  "retainedAcrossSourceGap": 47,
+  "retainedAcrossSourceGap": 81,
   "schemaVersion": 1,
-  "snapshotSha256": "c478ddd43b3d31dac3d31e3acb896164a0501cc18bf57cd67184815b838218ab",
+  "snapshotSha256": "26c4d101e45fa49312e4585f506e621afde7a5ec8c940b95518cee198ca749f2",
   "source": {
-    "contentHash": "b6d171490f20",
+    "contentHash": "dbfc6fb01a44",
     "eligible": true,
-    "fetchedAt": 1798440581018,
-    "qualifiedInputRows": 49,
+    "fetchedAt": 1798456690425,
+    "qualifiedInputRows": 53,
     "reason": "publisher_snapshot"
   },
-  "sourceReverifiedRows": 49,
+  "sourceReverifiedRows": 53,
   "status": "PASS"
 }
