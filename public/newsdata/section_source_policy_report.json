@@ -1,5 +1,5 @@
 {
-  "generatedAt": 1798440523218,
+  "generatedAt": 1798440586166,
   "policyVersion": "section-source-policy-v4-direct-publishers",
   "reportVersion": "section-source-policy-report-v1",
   "schemaVersion": 1,
@@ -34,19 +34,23 @@
       ]
     },
     "entertainment": {
-      "sourceGroupCount": 1,
-      "storyCount": 20,
-      "thin": true,
+      "sourceGroupCount": 2,
+      "storyCount": 30,
+      "thin": false,
       "topCategories": [
         {
           "category": "entertainment",
-          "count": 20
+          "count": 30
         }
       ],
       "topSources": [
         {
           "count": 20,
           "sourceGroup": "ndtv"
+        },
+        {
+          "count": 10,
+          "sourceGroup": "indian_express"
         }
       ]
     },
@@ -72,7 +76,7 @@
       ]
     },
     "muscat": {
-      "sourceGroupCount": 3,
+      "sourceGroupCount": 2,
       "storyCount": 30,
       "thin": false,
       "topCategories": [
@@ -87,17 +91,13 @@
           "sourceGroup": "times_of_oman"
         },
         {
-          "count": 7,
+          "count": 10,
           "sourceGroup": "oman_observer"
-        },
-        {
-          "count": 3,
-          "sourceGroup": "the_arabian_stories"
         }
       ]
     },
     "sports": {
-      "sourceGroupCount": 2,
+      "sourceGroupCount": 3,
       "storyCount": 30,
       "thin": false,
       "topCategories": [
@@ -112,7 +112,11 @@
           "sourceGroup": "ndtv"
         },
         {
-          "count": 10,
+          "count": 6,
+          "sourceGroup": "indian_express"
+        },
+        {
+          "count": 4,
           "sourceGroup": "bbc"
         }
       ]
@@ -171,16 +175,16 @@
       ],
       "topSources": [
         {
-          "count": 20,
+          "count": 19,
           "sourceGroup": "the_hindu"
         },
         {
           "count": 8,
-          "sourceGroup": "ndtv"
+          "sourceGroup": "indian_express"
         },
         {
-          "count": 2,
-          "sourceGroup": "economic_times"
+          "count": 3,
+          "sourceGroup": "ndtv"
         }
       ]
     },
@@ -221,11 +225,11 @@
       ],
       "topSources": [
         {
-          "count": 13,
+          "count": 14,
           "sourceGroup": "the_hindu"
         },
         {
-          "count": 9,
+          "count": 8,
           "sourceGroup": "bbc"
         },
         {
@@ -479,10 +483,9 @@
     {
       "configuredFeeds": 5,
       "health": {
-        "error": "403 Client Error: Forbidden for url: https://indianexpress.com/section/entertainment/feed/",
         "feedUrl": "https://indianexpress.com/section/entertainment/feed/",
-        "items": 0,
-        "ok": false,
+        "items": 20,
+        "ok": true,
         "section": "entertainment"
       },
       "sections": [
@@ -711,7 +714,7 @@
       "configuredFeeds": 1,
       "health": {
         "feedUrl": "https://www.thearabianstories.com/category/oman-news/feed/",
-        "items": 10,
+        "items": 0,
         "ok": true,
         "section": "muscat"
       },
