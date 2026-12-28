@@ -1,65 +1,69 @@
 {
   "schemaVersion": 2,
-  "fetchedAt": 1798418140325,
+  "fetchedAt": 1798418203133,
   "sectionPublication": {
     "topStories": {
-      "fetchedAt": 1798418140325,
+      "fetchedAt": 1798418203133,
       "status": "fresh"
     },
     "india": {
-      "fetchedAt": 1798418140325,
+      "fetchedAt": 1798418203133,
       "status": "fresh"
     },
     "tn": {
-      "fetchedAt": 1798418140325,
+      "fetchedAt": 1798418203133,
       "status": "fresh"
     },
     "trichy": {
-      "fetchedAt": 1798418140325,
+      "fetchedAt": 1798418203133,
       "status": "fresh"
     },
     "muscat": {
-      "fetchedAt": 1798418140325,
+      "fetchedAt": 1798418203133,
       "status": "fresh"
     },
     "world": {
-      "fetchedAt": 1798418140325,
+      "fetchedAt": 1798418203133,
       "status": "fresh"
     },
     "business": {
-      "fetchedAt": 1798418140325,
+      "fetchedAt": 1798418203133,
       "status": "fresh"
     },
     "technology": {
-      "fetchedAt": 1798418140325,
+      "fetchedAt": 1798418203133,
       "status": "fresh"
     },
     "sports": {
-      "fetchedAt": 1798418140325,
+      "fetchedAt": 1798418203133,
       "status": "fresh"
     },
     "entertainment": {
-      "fetchedAt": 1798418140325,
+      "fetchedAt": 1798418203133,
       "status": "fresh"
     }
   },
-  "contentHash": "4c75eb9669af",
+  "contentHash": "d7578fbc8870",
   "window": {
     "retainHours": 36,
-    "cutoffAt": 1798288537486
+    "cutoffAt": 1798288600926
   },
   "sectionQuality": {
     "topStories": {
       "storyCount": 30,
-      "sourceGroupCount": 2,
+      "sourceGroupCount": 3,
       "topSources": [
         {
+          "sourceGroup": "indian_express",
+          "count": 18
+        },
+        {
           "sourceGroup": "the_hindu",
-          "count": 20
+          "count": 11
         },
         {
           "sourceGroup": "ndtv",
-          "count": 10
+          "count": 1
         }
       ],
       "topCategories": [
@@ -135,19 +139,15 @@
     },
     "muscat": {
       "storyCount": 30,
-      "sourceGroupCount": 3,
+      "sourceGroupCount": 2,
       "topSources": [
         {
           "sourceGroup": "times_of_oman",
-          "count": 17
+          "count": 20
         },
         {
           "sourceGroup": "oman_observer",
-          "count": 9
-        },
-        {
-          "sourceGroup": "the_arabian_stories",
-          "count": 4
+          "count": 10
         }
       ],
       "topCategories": [
@@ -185,11 +185,11 @@
     },
     "business": {
       "storyCount": 30,
-      "sourceGroupCount": 3,
+      "sourceGroupCount": 4,
       "topSources": [
         {
           "sourceGroup": "mint",
-          "count": 18
+          "count": 17
         },
         {
           "sourceGroup": "business_line",
@@ -198,6 +198,10 @@
         {
           "sourceGroup": "bbc",
           "count": 3
+        },
+        {
+          "sourceGroup": "indian_express",
+          "count": 1
         }
       ],
       "topCategories": [
@@ -251,21 +255,25 @@
       "thin": false
     },
     "entertainment": {
-      "storyCount": 20,
-      "sourceGroupCount": 1,
+      "storyCount": 30,
+      "sourceGroupCount": 2,
       "topSources": [
         {
           "sourceGroup": "ndtv",
           "count": 20
+        },
+        {
+          "sourceGroup": "indian_express",
+          "count": 10
         }
       ],
       "topCategories": [
         {
           "category": "entertainment",
-          "count": 20
+          "count": 30
         }
       ],
-      "thin": true
+      "thin": false
     }
   },
   "sections": {
@@ -293,6 +301,79 @@
             "url": "https://th-i.thgim.com/public/incoming/n8qzxf/article71863155.ece/alternates/LANDSCAPE_1200/2026-12-27T225119Z_1430807659_RC2BGPAOJAP6_RTRMADP_3_BANGLADESH-POLITICS-HASINA.JPG",
             "state": "image_response",
             "checkedAt": 1798418137486,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "Open up conversation on online safety, freedom",
+        "summary": "Safety and security in the digital experience are crucial, particularly at a time when harmful content can be produced in bulk, by anyone, using a single command. Even as guardrails are put in place, however, it must be ensured that neither rights nor innovation are stifled.",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/opinion/editorials/india-online-safety-regulations-cybercrime-digital-fraud-11023214/",
+        "publishedAt": 1798417816000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "42eaa26ced8ee611",
+        "imageUrl": "https://images.indianexpress.com/2026/12/Express-view-Copy-2-Copy-7.jpeg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "summarySource": "publisher_metadata",
+        "imageAlternatives": [],
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/Express-view-Copy-2-Copy-7.jpeg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "‘I accidentally took my blood pressure medicine twice; will I be ok?’",
+        "summary": "Accidentally taken your blood pressure medicine twice? A cardiologist explains the risks, warning signs and what you should do next.",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/lifestyle/health/i-accidentally-took-my-blood-pressure-medicine-twice-will-i-be-ok-11017754/",
+        "publishedAt": 1798417807000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "1133a521d14b2044",
+        "imageUrl": "https://images.indianexpress.com/2026/12/bp-medicine_20261223071909.jpg",
+        "imageSource": "publisher_feed",
+        "imageAlternatives": [
+          "https://indianexpress.com/wp-content/uploads/2026/12/quora-bp-medicine.png",
+          "https://indianexpress.com/wp-content/uploads/2026/12/Sudden-Chest-Pain-at-Home_20261223071653.png"
+        ],
+        "suppressionReason": null,
+        "summarySource": "publisher_metadata",
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/bp-medicine_20261223071909.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://indianexpress.com/wp-content/uploads/2026/12/quora-bp-medicine.png",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://indianexpress.com/wp-content/uploads/2026/12/Sudden-Chest-Pain-at-Home_20261223071653.png",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
             "httpStatus": 200,
             "method": "stream-get-v2"
           }
@@ -385,6 +466,427 @@
         ]
       },
       {
+        "title": "Is a third front a viable option in Maharashtra? What history shows",
+        "summary": "",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/political-pulse/maharashtra-third-front-politics-supriya-sule-bjp-shiv-sena-ncp-congress-11023264/",
+        "publishedAt": 1798416044000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "e02a39eeb4ac89ed",
+        "imageUrl": "https://images.indianexpress.com/2026/12/supriya-sule_20261227185502.jpeg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/supriya-sule_20261227185502.jpeg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "Demand up in smoke: As exports dry up, tobacco farmers bat for foreign investment",
+        "summary": "",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/india/demand-up-in-smoke-as-exports-dry-up-tobacco-farmers-bat-for-foreign-investment-11023319/",
+        "publishedAt": 1798416042000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "d111d7d9c49326db",
+        "imageUrl": "https://images.indianexpress.com/2026/12/Tobacco-grower-Vishkantappa-Yoganna-with-his-baled-produce-at-Seebahalli-village-in-Karnatakas-Hassan-district.jpg",
+        "imageSource": "publisher_feed",
+        "imageAlternatives": [
+          "https://indianexpress.com/wp-content/uploads/2026/12/tobacco-farmer-2.jpg",
+          "https://indianexpress.com/wp-content/uploads/2026/12/India-tobacco-export-horz.jpg"
+        ],
+        "suppressionReason": null,
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/Tobacco-grower-Vishkantappa-Yoganna-with-his-baled-produce-at-Seebahalli-village-in-Karnatakas-Hassan-district.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://indianexpress.com/wp-content/uploads/2026/12/tobacco-farmer-2.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://indianexpress.com/wp-content/uploads/2026/12/India-tobacco-export-horz.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "PM Modi calls for Nasha Mukt Bharat Jan Andolan, drug abuse awareness for youth",
+        "summary": "",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/india/narendra-modi-nasha-mukt-bharat-jan-andolan-11023355/",
+        "publishedAt": 1798416033000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "fae9a3b3e7040505",
+        "imageUrl": "https://images.indianexpress.com/2026/12/Photo-2026-12-23T150054.213_20261227231840.jpg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/Photo-2026-12-23T150054.213_20261227231840.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "Snowed in for two weeks in Kargil, truck drivers make do with depleting rations – and kindness of locals",
+        "summary": "",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/india/kargil-snowfall-truckers-stranded-11023292/",
+        "publishedAt": 1798416026000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "59934cb943a4972b",
+        "imageUrl": "https://images.indianexpress.com/2026/12/Trucks-stranded-along-the-Srinagar-Leh-highway.jpg",
+        "imageSource": "publisher_feed",
+        "imageAlternatives": [
+          "https://indianexpress.com/wp-content/uploads/2026/12/Army-personnel-carrying-a-pregnant-woman-through-heavy-snow-to-the-nearest-health-facility-in-Kupwara-districrt.jpg"
+        ],
+        "suppressionReason": null,
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/Trucks-stranded-along-the-Srinagar-Leh-highway.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://indianexpress.com/wp-content/uploads/2026/12/Army-personnel-carrying-a-pregnant-woman-through-heavy-snow-to-the-nearest-health-facility-in-Kupwara-districrt.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "Sheikh Hasina return: Will provide security up to border, says Bengal CM; her supporters wait at Petrapole",
+        "summary": "",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/india/sheikh-hasina-bangladesh-return-bengal-petrapole-border-security-suvendu-adhikari-11023307/",
+        "publishedAt": 1798416025000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "952a4693243ad58d",
+        "imageUrl": "https://images.indianexpress.com/2026/12/Security-personnel-at-the-India-Bangladesh-border-crossing-in-Petrapole-West-Bengal-Sunday.-PTI.jpg",
+        "imageSource": "publisher_feed",
+        "imageAlternatives": [
+          "https://indianexpress.com/wp-content/uploads/2026/12/Awami-League-supporters-put-up-a-hoarding-of-Sheikh-Hasina.jpg"
+        ],
+        "suppressionReason": null,
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/Security-personnel-at-the-India-Bangladesh-border-crossing-in-Petrapole-West-Bengal-Sunday.-PTI.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://indianexpress.com/wp-content/uploads/2026/12/Awami-League-supporters-put-up-a-hoarding-of-Sheikh-Hasina.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "Congress finalises tie-up with two regional parties as Shivakumar flies down to Goa",
+        "summary": "",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/india/congress-finalises-tie-up-with-two-regional-parties-as-shivakumar-flies-down-to-goa-11023303/",
+        "publishedAt": 1798415456000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "a0e6d67a593af8bc",
+        "imageUrl": "https://images.indianexpress.com/2026/12/D-K-Sivkumar.jpeg",
+        "imageSource": "publisher_feed",
+        "imageAlternatives": [
+          "https://indianexpress.com/wp-content/uploads/2026/12/D-K-Sivkumar.jpeg"
+        ],
+        "suppressionReason": null,
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/D-K-Sivkumar.jpeg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://indianexpress.com/wp-content/uploads/2026/12/D-K-Sivkumar.jpeg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "Partition’s ‘invisible’ refugees now a step closer to home of their own in Gadchiroli",
+        "summary": "",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/india/partition-refugees-rehabilitation-maharashtra-gadchiroli-land-rights-11023329/",
+        "publishedAt": 1798415432000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "2d48e511307a5394",
+        "imageUrl": "https://images.indianexpress.com/2026/12/Gaurang-Rohini-Haldar-centre-in-Gauripur-a-Bengali-speaking-settlement-in-Gadchiroli-Maharashtra.-Ankita-Deshkar.jpeg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/Gaurang-Rohini-Haldar-centre-in-Gauripur-a-Bengali-speaking-settlement-in-Gadchiroli-Maharashtra.-Ankita-Deshkar.jpeg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "Cyber sleuths in Bengaluru track AI-powered attacks on fintech firms",
+        "summary": "",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/india/ai-cyber-attacks-fintech-banks-india-payment-gateway-hack-11023316/",
+        "publishedAt": 1798415428000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "06842627f1cfa107",
+        "imageUrl": "https://images.indianexpress.com/2026/12/pune-13_20261224212435_20261227213706.jpg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/pune-13_20261224212435_20261227213706.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "Punjab and Haryana High Court quashes Amritpal Singh’s parole for Parliament session",
+        "summary": "",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/legal-news/punjab-and-haryana-high-court-quashes-amritpal-singhs-parole-for-parliament-session-11023352/",
+        "publishedAt": 1798415410000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "2eae5abd255f2967",
+        "imageUrl": "https://images.indianexpress.com/2026/12/Amritpal-Singh-Express-file-photo-AI-enhance-IE_20261227231008.jpg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/Amritpal-Singh-Express-file-photo-AI-enhance-IE_20261227231008.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "American couple held in Jaipur filmed minors using hidden cameras in US: Police",
+        "summary": "",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/india/jaipur-american-couple-james-brady-mckneely-shelby-arrest-child-abuse-case-11023296/",
+        "publishedAt": 1798415409000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "fa32c61964a19b97",
+        "imageUrl": "https://images.indianexpress.com/2026/12/James-Brady-McKneely-and-wife-Shelby-McKneely-being-taken-to-a-court-in-Jaipur-Sunday.-ANI.jpg",
+        "imageSource": "publisher_feed",
+        "imageAlternatives": [
+          "https://indianexpress.com/wp-content/uploads/2026/12/Jaipur-1_20261226213127_20261227202903.png"
+        ],
+        "suppressionReason": null,
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/James-Brady-McKneely-and-wife-Shelby-McKneely-being-taken-to-a-court-in-Jaipur-Sunday.-ANI.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://indianexpress.com/wp-content/uploads/2026/12/Jaipur-1_20261226213127_20261227202903.png",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "All eyes on India-Bangladesh border as Sheikh Hasina plans to return home today",
+        "summary": "",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/india/sheikh-hasina-return-bangladesh-border-petrapole-security-awami-league-11023297/",
+        "publishedAt": 1798415406000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "ce489271d356c8ca",
+        "imageUrl": "https://images.indianexpress.com/2026/12/sheikh-hasina-2_20260730223053_20261227204839.jpg",
+        "imageSource": "publisher_feed",
+        "imageAlternatives": [
+          "https://indianexpress.com/wp-content/uploads/2026/12/Awami-League-supporters-put-up-a-hoarding-of-Sheikh-Hasina.jpg",
+          "https://indianexpress.com/wp-content/uploads/2026/12/Security-personnel-at-the-India-Bangladesh-border-crossing-in-Petrapole-West-Bengal-Sunday.-PTI.jpg"
+        ],
+        "suppressionReason": null,
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/sheikh-hasina-2_20260730223053_20261227204839.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://indianexpress.com/wp-content/uploads/2026/12/Awami-League-supporters-put-up-a-hoarding-of-Sheikh-Hasina.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://indianexpress.com/wp-content/uploads/2026/12/Security-personnel-at-the-India-Bangladesh-border-crossing-in-Petrapole-West-Bengal-Sunday.-PTI.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "Firm with BJP links hired to manage UP CEO’s social media, alleges Akhilesh Yadav",
+        "summary": "",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/cities/lucknow/firm-with-bjp-links-hired-to-manage-up-ceos-social-media-alleges-akhilesh-yadav-11023345/",
+        "publishedAt": 1798414117000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "6986d3b39da30524",
+        "imageUrl": "https://images.indianexpress.com/2026/12/SP-chief-Akhilesh-Yadav-at-a-press-meet-in-Lucknow-on-Sunday.-ANI.jpg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/SP-chief-Akhilesh-Yadav-at-a-press-meet-in-Lucknow-on-Sunday.-ANI.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "US-Iran War Live Updates: Tanker hit by unidentified projectile in Strait of Hormuz, UKMTO says",
+        "summary": "",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/world/us-israel-iran-war-bangladesh-sheikh-hasina-return-live-updates-trump-warns-tehran-strike-hormuz-shipping-india-oil-prices-11023347/",
+        "publishedAt": 1798414051000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "a3832f64ddf6af3a",
+        "imageUrl": "https://images.indianexpress.com/2026/12/US_5f634d.jpg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/US_5f634d.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
         "title": "Bangladesh on edge amid unrest ahead of Hasina’s planned return",
         "summary": "Large parts of Bangladesh witnessed violence on Sunday (December 27, 2026), with a police sub-inspector shot dead and several others injured in separate attacks, officials said",
         "source": "The Hindu",
@@ -469,6 +971,63 @@
         ]
       },
       {
+        "title": "Saraswat Bank suspends digital banking services over cyber incident",
+        "summary": "",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/cities/mumbai/saraswat-bank-suspends-digital-banking-services-over-cyber-incident-11023342/",
+        "publishedAt": 1798412406000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "be8ec6da6dc1e505",
+        "imageUrl": "https://images.indianexpress.com/2026/12/Saraswat-Co-operative-Bank.jpg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
+        "imageObservations": []
+      },
+      {
+        "title": "Homebuyers’ body seeks change in ministry in charge of RERA, writes to PM Modi",
+        "summary": "",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/india/homebuyers-body-seeks-change-in-ministry-in-charge-of-rera-writes-to-pm-modi-11023334/",
+        "publishedAt": 1798412018000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "5242bfc512bae776",
+        "imageUrl": "https://images.indianexpress.com/2026/12/DDA_20261227225154.jpg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
+        "imageObservations": []
+      },
+      {
+        "title": "It is India’s duty to convey message of oneness to entire world: RSS chief Mohan Bhagwat",
+        "summary": "",
+        "source": "Indian Express Latest",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/cities/ahmedabad/it-is-indias-duty-to-convey-message-of-oneness-to-entire-world-rss-chief-mohan-bhagwat-11023338/",
+        "publishedAt": 1798411777000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "topStories",
+        "region": "in",
+        "language": "en",
+        "id": "32e3bb9c4a881d6b",
+        "imageUrl": "https://images.indianexpress.com/2026/12/jaipur-bhagwat-3col_20260906204458_20261227224824.jpg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
+        "imageObservations": []
+      },
+      {
         "title": "At least 21 dead in crowd crush at rapper's concert in Cameroon",
         "summary": "The concert had been due to take place on Saturday ‌(December 26, 2026) evening at a military stadium in the capital Yaounde",
         "source": "The Hindu",
@@ -510,19 +1069,7 @@
         "language": "en",
         "id": "86e816a9e140d069",
         "legacyId": "716a2ae1bb8a01bd",
-        "suppressionReason": null,
-        "imageUrl": "https://www.thehindu.com/theme/images/og-image.png",
-        "imageSource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://www.thehindu.com/theme/images/og-image.png",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
+        "suppressionReason": null
       },
       {
         "title": "Kavitha seeks ₹200 crore for Kondagattu temple development; hill shrine witnesses heavy influx of devotees on penultimate day of Nijaroopa Darshan",
@@ -616,437 +1163,6 @@
             "method": "stream-get-v2"
           }
         ]
-      },
-      {
-        "title": "Chandigarh MC poll: AAP wins another ward after repolling at booth, tally rises to 3",
-        "summary": "AAP wins Ward 19 after repoll, boosting tally to 3 in Chandigarh MC polls; Lalit Mohan edges Sonia Chanderwal by 277 votes.",
-        "source": "The Hindu",
-        "sourceGroup": "the_hindu",
-        "url": "https://www.thehindu.com/news/national/chandigarh-mc-poll-aap-wins-another-ward-after-repolling-at-booth-tally-rises-to-3/article71862926.ece",
-        "publishedAt": 1798405988000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "11e4602ebe121e6e",
-        "legacyId": "71832b6b9a660f21",
-        "suppressionReason": null,
-        "imageUrl": "https://www.thehindu.com/theme/images/og-image.png",
-        "imageSource": "publisher_metadata",
-        "summarySource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://www.thehindu.com/theme/images/og-image.png",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
-      },
-      {
-        "title": "U.P. sends proposals to Centre for strengthening regulation and tracking of codeine-based cough syrups, NDPS drugs",
-        "summary": "The government has suggested risk-based inspections (RBIs) of codeine-containing cough syrup manufacturing units",
-        "source": "The Hindu",
-        "sourceGroup": "the_hindu",
-        "url": "https://www.thehindu.com/news/national/uttar-pradesh/up-sends-proposals-to-centre-for-strengthening-regulation-and-tracking-of-codeine-based-cough-syrups-ndps-drugs/article71862486.ece",
-        "publishedAt": 1798405769000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "8469366be0a9466e",
-        "legacyId": "fe1fa65117f6b598",
-        "suppressionReason": null,
-        "imageUrl": "https://www.thehindu.com/theme/images/og-image.png",
-        "imageSource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://www.thehindu.com/theme/images/og-image.png",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
-      },
-      {
-        "title": "K. Jayakumar wore many hats with elan",
-        "summary": "Jayakumar was familiar to the people of Keralam not just as a senior bureaucrat, but also as a gifted writer, lyricist and artist and an able institution builder",
-        "source": "The Hindu",
-        "sourceGroup": "the_hindu",
-        "url": "https://www.thehindu.com/news/national/kerala/k-jayakumar-wore-many-hats-with-elan/article71862924.ece",
-        "publishedAt": 1798404806000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "eab5c9d0ebea8485",
-        "imageUrl": "https://th-i.thgim.com/public/incoming/sg42mr/article71862941.ece/alternates/LANDSCAPE_1200/K%20Jayakumar%20IAS.jpg",
-        "imageSource": "publisher_feed",
-        "legacyId": "3fa2e4c3e9623021",
-        "suppressionReason": null,
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://th-i.thgim.com/public/incoming/sg42mr/article71862941.ece/alternates/LANDSCAPE_1200/K%20Jayakumar%20IAS.jpg",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
-      },
-      {
-        "title": "Police, child protection unit told to step up vigil against children seeking alms in Kozhikode",
-        "summary": "State child rights commission orders police and protection unit to curb child begging and safeguard exploited children in Kozhikode.",
-        "source": "The Hindu",
-        "sourceGroup": "the_hindu",
-        "url": "https://www.thehindu.com/news/national/kerala/police-child-protection-unit-told-to-step-up-vigil-against-children-seeking-alms-in-kozhikode/article71862303.ece",
-        "publishedAt": 1798402351000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "b758b3b4b5c0b246",
-        "legacyId": "04cfdc67ea3f4b93",
-        "suppressionReason": null,
-        "imageUrl": "https://www.thehindu.com/theme/images/og-image.png",
-        "imageSource": "publisher_metadata",
-        "summarySource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://www.thehindu.com/theme/images/og-image.png",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
-      },
-      {
-        "title": "Worsening traffic woes revive demand for four-lane road linking NH Bypass with Infopark",
-        "summary": "RACO to organise an agitation in coordination with landowners and others to apprise the agencies concerned of the need to take the two east-west road projects forward; ₹412-crore project cost likely to be revised",
-        "source": "The Hindu",
-        "sourceGroup": "the_hindu",
-        "url": "https://www.thehindu.com/news/national/kerala/demand-for-four-lane-road-linking-nh-66-bypass-with-infopark-in-kochi-gathers-momentum/article71862367.ece",
-        "publishedAt": 1798402183000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "03258183275f10f8",
-        "imageUrl": "https://th-i.thgim.com/public/incoming/mj1bta/article71862683.ece/alternates/LANDSCAPE_1200/Road02.jpg",
-        "imageSource": "publisher_feed",
-        "legacyId": "eb3e4623593e4652",
-        "suppressionReason": null,
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://th-i.thgim.com/public/incoming/mj1bta/article71862683.ece/alternates/LANDSCAPE_1200/Road02.jpg",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
-      },
-      {
-        "title": "University employees’ forum to stage State-wide protest over Ashok’s remarks on CET",
-        "summary": "",
-        "source": "The Hindu",
-        "sourceGroup": "the_hindu",
-        "url": "https://www.thehindu.com/children/university-employees-confederation-calls-for-state-wide-protest-against-ashoks-remarks-on-cet/article71862519.ece",
-        "publishedAt": 1798401569000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "7c3f8763a07bfdff",
-        "imageUrl": "https://th-i.thgim.com/public/incoming/ynthqp/article71862910.ece/alternates/LANDSCAPE_1200/B%20Ashok%20IAS.jpg",
-        "imageSource": "publisher_feed",
-        "legacyId": "862c1b1c8d2ab5a0",
-        "suppressionReason": null,
-        "imageAlternatives": [],
-        "imageObservations": []
-      },
-      {
-        "title": "Punjab and Haryana HC sets aside Amritsar court order allowing Amritpal to attend Winter Session of Parliament",
-        "summary": "Mr. Amritpal, the chief of Waris Punjab De, has been held in Assam's Dibrugarh jail since his arrest in April 2023 following the February 2023 attack on the Ajnala police station in Amritsar district",
-        "source": "The Hindu",
-        "sourceGroup": "the_hindu",
-        "url": "https://www.thehindu.com/news/national/punjab-and-haryana-hc-sets-aside-amritsar-court-order-allowing-amritpal-to-attend-winter-session-of-parliament/article71862989.ece",
-        "publishedAt": 1798400709000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "8576facdd24ccd3d",
-        "imageUrl": "https://th-i.thgim.com/public/incoming/pj35p0/article71862994.ece/alternates/LANDSCAPE_1200/20261122090L.jpg",
-        "imageSource": "publisher_feed",
-        "legacyId": "d073e03a796eaaca",
-        "suppressionReason": null,
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://th-i.thgim.com/public/incoming/pj35p0/article71862994.ece/alternates/LANDSCAPE_1200/20261122090L.jpg",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
-      },
-      {
-        "title": "Delhi Govt. simplifies recognition process for private schools: Sood",
-        "summary": "",
-        "source": "The Hindu",
-        "sourceGroup": "the_hindu",
-        "url": "https://www.thehindu.com/news/cities/Delhi/delhi-govt-simplifies-recognition-process-for-private-schools-sood/article71862992.ece",
-        "publishedAt": 1798400110000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "08aadba90b4675cd",
-        "legacyId": "ff3a1e3b9b20f8ba",
-        "suppressionReason": null
-      },
-      {
-        "title": "Delhi HC stays DDA takeover of Safdarjung library for Ladakh LG’s camp office",
-        "summary": "",
-        "source": "The Hindu",
-        "sourceGroup": "the_hindu",
-        "url": "https://www.thehindu.com/news/cities/Delhi/delhi-hc-stays-dda-takeover-of-safdarjung-library-for-ladakh-lgs-camp-office/article71862990.ece",
-        "publishedAt": 1798399859000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "9ae7b298fc10a730",
-        "legacyId": "0657609e93d30ce8",
-        "suppressionReason": null
-      },
-      {
-        "title": "'Attending Parliament Not An Emergency': High Court Quashes Punjab MP Amritpal Singh's Parole Order",
-        "summary": "Amritpal Singh got three-hour parole in November for his grandmother's funeral.",
-        "source": "NDTV",
-        "sourceGroup": "ndtv",
-        "url": "https://www.ndtv.com/india-news/punjab-and-haryana-hc-quashes-amritpal-singhs-custody-parole-bars-him-from-attending-parliament-session-12519137#publisher=newsstand",
-        "publishedAt": 1798397639000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "4f0cc31fdf8c1663",
-        "imageUrl": "https://c.ndtvimg.com/2026-11/cd6ljf2g_amritpal-singh_625x300_22_November_26.jpg?im=FaceCrop,algorithm=dnn,width=1280,height=720",
-        "imageSource": "publisher_feed",
-        "imageAlternatives": [
-          "https://c.ndtvimg.com/2026-11/cd6ljf2g_amritpal-singh_625x300_22_November_26.jpg"
-        ],
-        "legacyId": "72c3e86cfb7db629",
-        "suppressionReason": null,
-        "imageObservations": [
-          {
-            "url": "https://c.ndtvimg.com/2026-11/cd6ljf2g_amritpal-singh_625x300_22_November_26.jpg?im=FaceCrop,algorithm=dnn,width=1280,height=720",
-            "state": "restricted",
-            "checkedAt": 1798418137486,
-            "httpStatus": 403,
-            "method": "stream-get-v2"
-          },
-          {
-            "url": "https://c.ndtvimg.com/2026-11/cd6ljf2g_amritpal-singh_625x300_22_November_26.jpg",
-            "state": "restricted",
-            "checkedAt": 1798418137486,
-            "httpStatus": 403,
-            "method": "stream-get-v2"
-          }
-        ]
-      },
-      {
-        "title": "BJP Likely To Field Only Tribal MPs For Adivasi Debate On Monday",
-        "summary": "Bengal will run on the Constitution, not the BJP's gun, Rahul Gandhi said.",
-        "source": "NDTV",
-        "sourceGroup": "ndtv",
-        "url": "https://www.ndtv.com/india-news/bjp-likely-to-field-only-tribal-mps-for-adivasi-debate-on-monday-12519112#publisher=newsstand",
-        "publishedAt": 1798397299000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "fafbd1bd7b9c4c03",
-        "imageUrl": "https://c.ndtvimg.com/2024-06/9mga7t98_lok-sabha-generic-ani-_625x300_26_June_24.jpeg?im=FeatureCrop,algorithm=dnn,width=1280,height=720",
-        "imageSource": "publisher_feed",
-        "imageAlternatives": [
-          "https://c.ndtvimg.com/2024-06/9mga7t98_lok-sabha-generic-ani-_625x300_26_June_24.jpeg"
-        ],
-        "legacyId": "6e4b8ed1fc135616",
-        "suppressionReason": null,
-        "imageObservations": []
-      },
-      {
-        "title": "PM Modi Calls Chief Secretaries' Meet \"Fruitful\", Lists Roadmap For Viksit Bharat",
-        "summary": "PM Modi said the conference emphasised making \"Nasha Mukt Bharat\" a people's movement",
-        "source": "NDTV",
-        "sourceGroup": "ndtv",
-        "url": "https://www.ndtv.com/india-news/pm-modi-calls-chief-secretaries-meet-fruitful-lists-roadmap-for-viksit-bharat-12519066#publisher=newsstand",
-        "publishedAt": 1798396716000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "bd2c864cf7f95488",
-        "imageUrl": "https://c.ndtvimg.com/2026-12/dmo4atuuq_narendra-modi_625x300_24_December_26.jpg?im=FeatureCrop,algorithm=dnn,width=1280,height=720",
-        "imageSource": "publisher_feed",
-        "imageAlternatives": [
-          "https://c.ndtvimg.com/2026-12/dmo4atuuq_narendra-modi_625x300_24_December_26.jpg"
-        ],
-        "legacyId": "66a75d241311b8e8",
-        "suppressionReason": null,
-        "imageObservations": []
-      },
-      {
-        "title": "'Murder In Cold Blood Is Not Justice': Rahul Gandhi On Truck Driver's Death In Bengal 'Encounter'",
-        "summary": "West Bengal Chief Minister Suvendu Adhikari on Saturday said that the December 23 accident in Nadia's Kaliganj was caused by \"rash driving\", while maintaining that the driver's death in a subsequent gunfight with the police could not be termed an \"encounter\".",
-        "source": "NDTV",
-        "sourceGroup": "ndtv",
-        "url": "https://www.ndtv.com/india-news/murder-in-cold-blood-is-not-justice-rahul-on-truck-drivers-death-in-bengal-police-firing-12518978#publisher=newsstand",
-        "publishedAt": 1798396209000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "a32c5a4f5f3009d6",
-        "imageUrl": "https://c.ndtvimg.com/2026-12/vh2gcl7hu_rahul-gandhi_625x300_19_December_26.jpg?im=FeatureCrop,algorithm=dnn,width=1280,height=720",
-        "imageSource": "publisher_feed",
-        "imageAlternatives": [
-          "https://c.ndtvimg.com/2026-12/vh2gcl7hu_rahul-gandhi_625x300_19_December_26.jpg"
-        ],
-        "legacyId": "288b02936f9ccbac",
-        "suppressionReason": null,
-        "imageObservations": []
-      },
-      {
-        "title": "Vodafone UK Hit By Cyberattack But Says \"Limited\" Customer Data Was Accessed",
-        "summary": "The cyberattack is the latest in a series of cybersecurity incidents to hit the UK",
-        "source": "NDTV",
-        "sourceGroup": "ndtv",
-        "url": "https://www.ndtv.com/world-news/vodafone-uk-hit-by-cyberattack-but-says-limited-customer-data-was-accessed-12519069#publisher=newsstand",
-        "publishedAt": 1798395261000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "21c018f5cc7f1c21",
-        "imageUrl": "https://c.ndtvimg.com/2026-12/6581dam8f_vodafone_625x300_27_December_26.jpg?im=FeatureCrop,algorithm=dnn,width=1280,height=720",
-        "imageSource": "publisher_feed",
-        "imageAlternatives": [
-          "https://c.ndtvimg.com/2026-12/6581dam8f_vodafone_625x300_27_December_26.jpg"
-        ],
-        "legacyId": "02f9922e035e39e8",
-        "suppressionReason": null,
-        "imageObservations": []
-      },
-      {
-        "title": "Conrad Sangma Orders Strict Action In Jaintia Hills Mine Blast Case",
-        "summary": "\"Took stock of all the developments and follow-up by each department,\" Conrad Sangma said.",
-        "source": "NDTV",
-        "sourceGroup": "ndtv",
-        "url": "https://www.ndtv.com/india-news/conrad-sangma-orders-strict-action-in-jaintia-hills-mine-blast-case-12519057#publisher=newsstand",
-        "publishedAt": 1798395221000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "3d0ef0ef06afdf13",
-        "imageUrl": "https://c.ndtvimg.com/2026-12/6apf8sqz8_conrad-sangma_625x300_12_December_26.jpg?im=FeatureCrop,algorithm=dnn,width=1280,height=720",
-        "imageSource": "publisher_feed",
-        "imageAlternatives": [
-          "https://c.ndtvimg.com/2026-12/6apf8sqz8_conrad-sangma_625x300_12_December_26.jpg"
-        ],
-        "legacyId": "0efc3e9e657b9978",
-        "suppressionReason": null,
-        "imageObservations": []
-      },
-      {
-        "title": "15 Tourists Rescued From Snowbound Guldanda In Daring Police Operation",
-        "summary": "During the operation, a huge tree had fallen across the road, completely blocking movement.",
-        "source": "NDTV",
-        "sourceGroup": "ndtv",
-        "url": "https://www.ndtv.com/india-news/15-tourists-rescued-from-snowbound-guldanda-in-daring-police-operation-12519060#publisher=newsstand",
-        "publishedAt": 1798395174000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "6ddb2731b685a2fb",
-        "imageUrl": "https://c.ndtvimg.com/2026-12/rbcy8i16b_kashmir-snow-ndtv_625x300_27_December_26.jpeg",
-        "imageSource": "publisher_feed",
-        "legacyId": "0c3a25dd9cb16ddc",
-        "suppressionReason": null,
-        "imageAlternatives": [],
-        "imageObservations": []
-      },
-      {
-        "title": "J&K's Floating Post Office Submerges In Dal Lake After Heavy Snowfall",
-        "summary": "About 40 tourists were rescued by SDRF teams from the Nigeen Lake in Hazratbal area of Srinagar",
-        "source": "NDTV",
-        "sourceGroup": "ndtv",
-        "url": "https://www.ndtv.com/india-news/j-ks-only-floating-post-office-submerges-in-dal-lake-tourists-rescued-to-safer-places-in-srinagar-12518060#publisher=newsstand",
-        "publishedAt": 1798394908000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "559b640f331d4f8d",
-        "imageUrl": "https://c.ndtvimg.com/2026-12/n9wrkiufp_india-floating-post-office_625x300_27_December_26.jpeg",
-        "imageSource": "publisher_feed",
-        "legacyId": "4c79eb2340472b2a",
-        "suppressionReason": null,
-        "imageAlternatives": [],
-        "imageObservations": []
-      },
-      {
-        "title": "Ukraine Strikes Russian Missile Plant Using Domestic Missiles, Says Zelensky",
-        "summary": "The attack targeted the Elektrodetal plant in the Bryansk region",
-        "source": "NDTV",
-        "sourceGroup": "ndtv",
-        "url": "https://www.ndtv.com/world-news/ukraine-strikes-russian-missile-plant-using-domestic-missiles-says-zelensky-12519038#publisher=newsstand",
-        "publishedAt": 1798394548000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "topStories",
-        "region": "in",
-        "language": "en",
-        "id": "ba0d103546ee5db0",
-        "imageUrl": "https://c.ndtvimg.com/2025-03/v1ld7e0g_zelensky_625x300_26_March_25.jpeg?im=FaceCrop,algorithm=dnn,width=1280,height=720",
-        "imageSource": "publisher_feed",
-        "imageAlternatives": [
-          "https://c.ndtvimg.com/2025-03/v1ld7e0g_zelensky_625x300_26_March_25.jpeg"
-        ],
-        "legacyId": "34d24538b7c66643",
-        "suppressionReason": null,
-        "imageObservations": []
       }
     ],
     "india": [
@@ -1242,19 +1358,7 @@
         "language": "en",
         "id": "8469366be0a9466e",
         "legacyId": "fe1fa65117f6b598",
-        "suppressionReason": null,
-        "imageUrl": "https://www.thehindu.com/theme/images/og-image.png",
-        "imageSource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://www.thehindu.com/theme/images/og-image.png",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
+        "suppressionReason": null
       },
       {
         "title": "K. Jayakumar wore many hats with elan",
@@ -1286,7 +1390,7 @@
       },
       {
         "title": "Police, child protection unit told to step up vigil against children seeking alms in Kozhikode",
-        "summary": "State child rights commission orders police and protection unit to curb child begging and safeguard exploited children in Kozhikode.",
+        "summary": "",
         "source": "The Hindu National",
         "sourceGroup": "the_hindu",
         "url": "https://www.thehindu.com/news/national/kerala/police-child-protection-unit-told-to-step-up-vigil-against-children-seeking-alms-in-kozhikode/article71862303.ece",
@@ -1298,20 +1402,7 @@
         "language": "en",
         "id": "b758b3b4b5c0b246",
         "legacyId": "04cfdc67ea3f4b93",
-        "suppressionReason": null,
-        "imageUrl": "https://www.thehindu.com/theme/images/og-image.png",
-        "imageSource": "publisher_metadata",
-        "summarySource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://www.thehindu.com/theme/images/og-image.png",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
+        "suppressionReason": null
       },
       {
         "title": "Worsening traffic woes revive demand for four-lane road linking NH Bypass with Infopark",
@@ -1387,7 +1478,15 @@
         "legacyId": "37d6ccee70ee93b1",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://th-i.thgim.com/public/incoming/399wkb/article71862758.ece/alternates/LANDSCAPE_1200/K.-Jayakumar-taG5IF632VV.3.jpg.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "'Attending Parliament Not An Emergency': High Court Quashes Punjab MP Amritpal Singh's Parole Order",
@@ -1445,7 +1544,22 @@
           "https://timesofindia.indiatimes.com/photo/137090241.cms"
         ],
         "suppressionReason": null,
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://static.toiimg.com/photo/msid-137090265,imgsize-5666832.cms",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://timesofindia.indiatimes.com/photo/137090241.cms",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Girl dies after falling into uncovered well in Kasaragod",
@@ -1483,7 +1597,22 @@
         ],
         "legacyId": "6e4b8ed1fc135616",
         "suppressionReason": null,
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://c.ndtvimg.com/2024-06/9mga7t98_lok-sabha-generic-ani-_625x300_26_June_24.jpeg?im=FeatureCrop,algorithm=dnn,width=1280,height=720",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://c.ndtvimg.com/2024-06/9mga7t98_lok-sabha-generic-ani-_625x300_26_June_24.jpeg",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Hockey’s home turf in Haryana turns into a drug battleground",
@@ -1503,7 +1632,15 @@
         "legacyId": "1a5040ef4bdda0f0",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://th-i.thgim.com/public/incoming/7iort1/article71861897.ece/alternates/LANDSCAPE_1200/SPOTLIGHT%20SIRSA%20DRUG%20WITH%20ASHOK%2033.JPG",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "PM Modi Calls Chief Secretaries' Meet \"Fruitful\", Lists Roadmap For Viksit Bharat",
@@ -1525,7 +1662,22 @@
         ],
         "legacyId": "66a75d241311b8e8",
         "suppressionReason": null,
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://c.ndtvimg.com/2026-12/dmo4atuuq_narendra-modi_625x300_24_December_26.jpg?im=FeatureCrop,algorithm=dnn,width=1280,height=720",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://c.ndtvimg.com/2026-12/dmo4atuuq_narendra-modi_625x300_24_December_26.jpg",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Congress, GFP and RGP finalise alliance for Goa polls",
@@ -1545,7 +1697,15 @@
         "legacyId": "f1c45beee6ad9bb5",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://th-i.thgim.com/public/incoming/h02cl9/article71862948.ece/alternates/LANDSCAPE_1200/PTI12_27_2026_000258B.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "'Murder In Cold Blood Is Not Justice': Rahul Gandhi On Truck Driver's Death In Bengal 'Encounter'",
@@ -1567,7 +1727,22 @@
         ],
         "legacyId": "288b02936f9ccbac",
         "suppressionReason": null,
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://c.ndtvimg.com/2026-12/vh2gcl7hu_rahul-gandhi_625x300_19_December_26.jpg?im=FeatureCrop,algorithm=dnn,width=1280,height=720",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://c.ndtvimg.com/2026-12/vh2gcl7hu_rahul-gandhi_625x300_19_December_26.jpg",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "US Man Arrested In Jaipur Over Child Porn Sent To Police Custody, Wife Jailed",
@@ -1589,7 +1764,22 @@
         ],
         "legacyId": "e4b7e4c46dc796be",
         "suppressionReason": null,
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://c.ndtvimg.com/2026-12/rmgszo8ao_jaipur-us-couple_625x300_26_December_26.png?im=FeatureCrop,algorithm=dnn,width=1280,height=720",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://c.ndtvimg.com/2026-12/rmgszo8ao_jaipur-us-couple_625x300_26_December_26.png",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Conrad Sangma Orders Strict Action In Jaintia Hills Mine Blast Case",
@@ -1611,7 +1801,22 @@
         ],
         "legacyId": "0efc3e9e657b9978",
         "suppressionReason": null,
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://c.ndtvimg.com/2026-12/6apf8sqz8_conrad-sangma_625x300_12_December_26.jpg?im=FeatureCrop,algorithm=dnn,width=1280,height=720",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://c.ndtvimg.com/2026-12/6apf8sqz8_conrad-sangma_625x300_12_December_26.jpg",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "15 Tourists Rescued From Snowbound Guldanda In Daring Police Operation",
@@ -1631,7 +1836,15 @@
         "legacyId": "0c3a25dd9cb16ddc",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://c.ndtvimg.com/2026-12/rbcy8i16b_kashmir-snow-ndtv_625x300_27_December_26.jpeg",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "J&K's Floating Post Office Submerges In Dal Lake After Heavy Snowfall",
@@ -1651,7 +1864,15 @@
         "legacyId": "4c79eb2340472b2a",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://c.ndtvimg.com/2026-12/n9wrkiufp_india-floating-post-office_625x300_27_December_26.jpeg",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Science unites a divided world, says Padma Shri awardee Thalappil Pradeep",
@@ -1921,7 +2142,7 @@
       },
       {
         "title": "Traffic to be diverted for Metro Rail construction work near Adyar flyover",
-        "summary": "Traffic diversions near Adyar flyover for Metro Rail D-wall work; alternate routes detailed for Guindy, Santhome, and Thiruvanmiyur traffic.",
+        "summary": "",
         "source": "The Hindu Chennai",
         "sourceGroup": "the_hindu",
         "url": "https://www.thehindu.com/news/cities/chennai/traffic-to-be-diverted-for-metro-rail-construction-work-near-adyar-flyover/article71862052.ece",
@@ -1936,7 +2157,6 @@
         "imageSource": "publisher_feed",
         "legacyId": "62eac8d31f3f6259",
         "suppressionReason": null,
-        "summarySource": "publisher_metadata",
         "imageAlternatives": [],
         "imageObservations": [
           {
@@ -1950,7 +2170,7 @@
       },
       {
         "title": "Governor launches four diabetes drugs, nationwide screening drive",
-        "summary": "Tamil Nadu Governor launches four diabetes drugs and a nationwide screening drive to detect and prevent type 2 diabetes.",
+        "summary": "",
         "source": "The Hindu Chennai",
         "sourceGroup": "the_hindu",
         "url": "https://www.thehindu.com/news/national/tamil-nadu/governor-launches-four-diabetes-drugs-nationwide-screening-drive/article71861688.ece",
@@ -1965,7 +2185,6 @@
         "imageSource": "publisher_feed",
         "legacyId": "33d23fe3789866f3",
         "suppressionReason": null,
-        "summarySource": "publisher_metadata",
         "imageAlternatives": [],
         "imageObservations": [
           {
@@ -1991,19 +2210,7 @@
         "language": "en",
         "id": "23e158c63f12dbac",
         "legacyId": "b927d1ca7e80936d",
-        "suppressionReason": null,
-        "imageUrl": "https://www.thehindu.com/theme/images/og-image.png",
-        "imageSource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://www.thehindu.com/theme/images/og-image.png",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
+        "suppressionReason": null
       },
       {
         "title": "New Year 2027 gifting: here is how to add an extra layer of caring to gifts bought for your friends and family",
@@ -2107,7 +2314,15 @@
         "legacyId": "49287579e540e89d",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://th-i.thgim.com/public/news/cities/chennai/70ouma/article71849313.ece/alternates/LANDSCAPE_1200/WhatsApp%20Image%202026-12-22%20at%208.29.00%20PM.jpeg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Metrowater expands odour control measures in 46 more sewage pumping stations across Chennai",
@@ -2127,7 +2342,15 @@
         "legacyId": "35ce7bdb003f8d61",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://th-i.thgim.com/public/incoming/s0vqd1/article71859263.ece/alternates/LANDSCAPE_1200/BVR_2531.JPG",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "TVK’s new office-bearers list features deceased leader and an office-bearer from rival party",
@@ -2147,7 +2370,15 @@
         "legacyId": "8e886cbcb77a12a7",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://th-i.thgim.com/public/incoming/yah932/article71859765.ece/alternates/LANDSCAPE_1200/11658_21_3_2026_18_55_45_3_3.JPG",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Man robbed of ₹40.50 lakh near Egmore; police launches investigation",
@@ -2215,7 +2446,15 @@
         "legacyId": "a3f51912fb61cb04",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://th-i.thgim.com/public/incoming/ks0trl/article71859913.ece/alternates/LANDSCAPE_1200/20261226463L.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "RDCs inspect ongoing works in central, south Chennai",
@@ -2430,7 +2669,7 @@
       },
       {
         "title": "Man found dead near farm land",
-        "summary": "Man found dead near a farm in Melmangalam North; possible electrocution suspected, Nagudi police investigate.",
+        "summary": "",
         "source": "The Hindu Trichy",
         "sourceGroup": "the_hindu",
         "url": "https://www.thehindu.com/news/cities/Tiruchirapalli/man-found-dead-near-farm-land/article71862500.ece",
@@ -2442,24 +2681,11 @@
         "language": "en",
         "id": "03776c1386a5b288",
         "legacyId": "9f15ebd14ae4bf52",
-        "suppressionReason": null,
-        "imageUrl": "https://www.thehindu.com/theme/images/og-image.png",
-        "imageSource": "publisher_metadata",
-        "summarySource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://www.thehindu.com/theme/images/og-image.png",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
+        "suppressionReason": null
       },
       {
         "title": "New borewells to bridge water supply gap in Tiruchi",
-        "summary": "Tiruchi plans 25 new borewells to boost water supply amid shortages, facing resident protests over riverbed extraction and groundwater impact.",
+        "summary": "",
         "source": "The Hindu Trichy",
         "sourceGroup": "the_hindu",
         "url": "https://www.thehindu.com/news/cities/Tiruchirapalli/new-borewells-to-bridge-water-supply-gap-in-tiruchi/article71862160.ece",
@@ -2471,24 +2697,11 @@
         "language": "en",
         "id": "7e1ed806213fdf15",
         "legacyId": "82d21d9f156acc7d",
-        "suppressionReason": null,
-        "imageUrl": "https://www.thehindu.com/theme/images/og-image.png",
-        "imageSource": "publisher_metadata",
-        "summarySource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://www.thehindu.com/theme/images/og-image.png",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
+        "suppressionReason": null
       },
       {
         "title": "Devotees witness Vedupari at Srirangam temple",
-        "summary": "Devotees witness Thirumangaimannan Vedupari ritual at Srirangam temple during the Vaikunta Ekadasi festival, highlighting divine legends and public darshan.",
+        "summary": "",
         "source": "The Hindu Trichy",
         "sourceGroup": "the_hindu",
         "url": "https://www.thehindu.com/news/cities/Tiruchirapalli/devotees-witness-vedupari-at-srirangam-temple/article71862054.ece",
@@ -2503,7 +2716,6 @@
         "imageSource": "publisher_feed",
         "legacyId": "56a88de727bcc31a",
         "suppressionReason": null,
-        "summarySource": "publisher_metadata",
         "imageAlternatives": [],
         "imageObservations": [
           {
@@ -2517,7 +2729,7 @@
       },
       {
         "title": "Tiruchi set to get new five-star hotels in two years",
-        "summary": "Tiruchi to gain four five-star hotels in two years as major brands expand into tier-two cities, boosting tourism and business travel.",
+        "summary": "",
         "source": "The Hindu Trichy",
         "sourceGroup": "the_hindu",
         "url": "https://www.thehindu.com/news/cities/Tiruchirapalli/tiruchi-set-to-get-new-five-star-hotels-in-two-years/article71862022.ece",
@@ -2529,24 +2741,11 @@
         "language": "en",
         "id": "40c13b03aab5fbb6",
         "legacyId": "99ce68d6e5ba1b58",
-        "suppressionReason": null,
-        "imageUrl": "https://www.thehindu.com/theme/images/og-image.png",
-        "imageSource": "publisher_metadata",
-        "summarySource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://www.thehindu.com/theme/images/og-image.png",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
+        "suppressionReason": null
       },
       {
         "title": "Call for collective action to conserve water resources",
-        "summary": "Call for collective public action to conserve and restore Tamil Nadu’s water bodies through science, communities, and district-level volunteer teams.",
+        "summary": "",
         "source": "The Hindu Trichy",
         "sourceGroup": "the_hindu",
         "url": "https://www.thehindu.com/news/cities/Tiruchirapalli/call-for-collective-action-to-conserve-water-resources/article71861874.ece",
@@ -2561,7 +2760,6 @@
         "imageSource": "publisher_feed",
         "legacyId": "713ab77ce6acd5ed",
         "suppressionReason": null,
-        "summarySource": "publisher_metadata",
         "imageAlternatives": [],
         "imageObservations": [
           {
@@ -2575,7 +2773,7 @@
       },
       {
         "title": "Kamban Kazhagam holds annual day",
-        "summary": "Kamban Kazhagam marks annual day in Mayiladuthurai with a magazine release, dignitary admissions, and a Kamban-themed Pattimandram.",
+        "summary": "",
         "source": "The Hindu Trichy",
         "sourceGroup": "the_hindu",
         "url": "https://www.thehindu.com/news/cities/Tiruchirapalli/kamban-kazhagam-holds-annual-day/article71861833.ece",
@@ -2587,24 +2785,11 @@
         "language": "en",
         "id": "60d9790dd14aa81e",
         "legacyId": "f601e4301ed92964",
-        "suppressionReason": null,
-        "imageUrl": "https://www.thehindu.com/theme/images/og-image.png",
-        "imageSource": "publisher_metadata",
-        "summarySource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://www.thehindu.com/theme/images/og-image.png",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
+        "suppressionReason": null
       },
       {
         "title": "Water level in Mettur dam stands at 61.70 feet",
-        "summary": "Water level of Mettur dam at 61.70 feet with 317 cusecs inflow and 1,000 cusecs discharge.",
+        "summary": "",
         "source": "The Hindu Trichy",
         "sourceGroup": "the_hindu",
         "url": "https://www.thehindu.com/news/cities/Tiruchirapalli/water-level-in-mettur-dam-stands-at-6170-feet/article71861763.ece",
@@ -2619,9 +2804,16 @@
         "imageSource": "publisher_feed",
         "legacyId": "82942f5722f4bb1c",
         "suppressionReason": null,
-        "summarySource": "publisher_metadata",
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://th-i.thgim.com/public/incoming/s0dvv/article71861802.ece/alternates/LANDSCAPE_1200/9868_15_10_2026_16_1_10_1_DAM_1.JPEG",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Tiruchi Readers Mail",
@@ -2641,7 +2833,15 @@
         "legacyId": "6b7be57799730407",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://th-i.thgim.com/public/news/cities/Tiruchirapalli/rsps04/article71859370.ece/alternates/LANDSCAPE_1200/IMG_20261201_090749.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Rail Users Association seeks parcel booking office facility at Pattukottai station",
@@ -2706,7 +2906,22 @@
           "https://timesofindia.indiatimes.com/photo/137069767.cms"
         ],
         "suppressionReason": null,
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://static.toiimg.com/photo/msid-137069763,imgsize-66266.cms",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://timesofindia.indiatimes.com/photo/137069767.cms",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "TNEB staff seek regularisation of contract staff",
@@ -2727,7 +2942,22 @@
           "https://timesofindia.indiatimes.com/photo/137069734.cms"
         ],
         "suppressionReason": null,
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://static.toiimg.com/photo/msid-137069733,imgsize-80252.cms",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://timesofindia.indiatimes.com/photo/137069734.cms",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Centre betrayed TN on Mekedatu dam project: TNCC chief",
@@ -2748,7 +2978,22 @@
           "https://timesofindia.indiatimes.com/photo/137069721.cms"
         ],
         "suppressionReason": null,
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://static.toiimg.com/photo/msid-137069712,imgsize-81479.cms",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://timesofindia.indiatimes.com/photo/137069721.cms",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Health department issues show cause notice to Thanjavur hospital for illegal disposal of waste",
@@ -3113,22 +3358,6 @@
         ]
       },
       {
-        "title": "Oman’s municipal elections draw record 53.09% turnout",
-        "summary": "MUSCAT — Oman recorded its highest turnout in municipal council elections on Sunday, with 383,305 voters casting ballots, or 53.09% of the 722,058 people on the electoral roll, the Ministry of Interior said. The ministry said 207,510 men and 175,795 women voted. Turnout among registered male voters was 56.57%, compared with 49.49% among registered female … The post Oman’s municipal elections draw record 53.09% turnout appeared first on The Arabian Stories News .",
-        "source": "The Arabian Stories Oman",
-        "sourceGroup": "the_arabian_stories",
-        "url": "https://www.thearabianstories.com/2026/12/27/omans-municipal-elections-draw-record-53-09-turnout/",
-        "publishedAt": 1798384848000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "muscat",
-        "region": "in",
-        "language": "en",
-        "id": "e965d727ed52169b",
-        "legacyId": "a45c1fdb4a6bc8b2",
-        "suppressionReason": null
-      },
-      {
         "title": "Hamat innovation labs to open in all 11 governorates",
         "summary": "MUSCAT: The Secretariat-General of the Council of Ministers and Oman Investment Authority (OIA) have launched the 2027 edition of the 'Idea Makers – Hamat' programme, targeting sta...",
         "source": "Oman Observer",
@@ -3230,7 +3459,15 @@
         "legacyId": "070f447df3595530",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://www.omanobserver.om/omanobserver/uploads/images/2026/12/27/3625151.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Oman-Saudi Arabia trade exchange hits RO 2.47 billion",
@@ -3250,7 +3487,15 @@
         "legacyId": "b18a1eab6f952f9c",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://www.omanobserver.om/omanobserver/uploads/images/2026/12/27/3625146.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Digital system lets Omanis vote in under a minute",
@@ -3270,7 +3515,15 @@
         "legacyId": "a96d6e63f9743223",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://www.omanobserver.om/omanobserver/uploads/images/2026/12/27/3625140.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Broad community participation: Easy electronic voting experience for all",
@@ -3290,23 +3543,15 @@
         "legacyId": "0405ab779de61cb3",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
-      },
-      {
-        "title": "‘We stand in full solidarity with Saudi Arabia,’ Oman FM Sayyid Badr says",
-        "summary": "RIYADH – Oman’s Foreign Minister His Excellency Sayyid Badr bin Hamad Al Busaidi expressed full solidarity with Saudi Arabia on Sunday and condemned attacks targeting its territory and civilian and economic facilities, saying the security of the two countries was intertwined. Speaking at the fourth meeting of the Oman-Saudi Coordination Council in Riyadh, Sayyid Badr … The post ‘We stand in full solidarity with Saudi Arabia,’ Oman FM Sayyid Badr says appeared first on The Arabian Stories News .",
-        "source": "The Arabian Stories Oman",
-        "sourceGroup": "the_arabian_stories",
-        "url": "https://www.thearabianstories.com/2026/12/27/we-stand-in-full-solidarity-with-saudi-arabia-oman-fm-sayyid-badr-says/",
-        "publishedAt": 1798381985000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "muscat",
-        "region": "in",
-        "language": "en",
-        "id": "93984cc4792daba9",
-        "legacyId": "c97084aa916a9bc6",
-        "suppressionReason": null
+        "imageObservations": [
+          {
+            "url": "https://www.omanobserver.om/omanobserver/uploads/images/2026/12/27/3625128.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Heavy rain and snowfall disrupt Christmas holidays in Alpine region",
@@ -3404,22 +3649,6 @@
         "imageObservations": []
       },
       {
-        "title": "Oman expects municipal election turnout to surpass 2022 levels",
-        "summary": "MUSCAT — Voter turnout in Oman’s municipal council elections is expected to surpass the participation rate recorded in 2022, a senior Ministry of Interior official said on Sunday, as more than 265,000 Omanis cast their ballots by mid-afternoon. Ahmed Abdullah Al Maamari, Director of the Systems and Electronic Services Department at the Ministry of Interior, … The post Oman expects municipal election turnout to surpass 2022 levels appeared first on The Arabian Stories News .",
-        "source": "The Arabian Stories Oman",
-        "sourceGroup": "the_arabian_stories",
-        "url": "https://www.thearabianstories.com/2026/12/27/oman-expects-municipal-election-turnout-to-surpass-2022-levels/",
-        "publishedAt": 1798376462000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "muscat",
-        "region": "in",
-        "language": "en",
-        "id": "05349da0f87fdb1e",
-        "legacyId": "a4d98662fccf8f71",
-        "suppressionReason": null
-      },
-      {
         "title": "Cuba's president vows 'no surrender' as US tensions rise",
         "summary": "Havana: Cuban President Miguel Diaz-Canel said on Saturday that his country would not surrender as speculation grows about a possible US military operation...",
         "source": "Times of Oman",
@@ -3437,22 +3666,6 @@
         "suppressionReason": null,
         "imageAlternatives": [],
         "imageObservations": []
-      },
-      {
-        "title": "Future Fund Oman commits RO639.5m to 186 projects in first two years",
-        "summary": "MUSCAT- Future Fund Oman committed RO639.5 million ($1.66 billion) to 186 projects in its first two years of operation, Oxford Business Group said in a December report, as the Sultanate seeks to attract private investment and reduce its reliance on oil and gas. The projects approved through the end of 2025 had a combined value … The post Future Fund Oman commits RO639.5m to 186 projects in first two years appeared first on The Arabian Stories News .",
-        "source": "The Arabian Stories Oman",
-        "sourceGroup": "the_arabian_stories",
-        "url": "https://www.thearabianstories.com/2026/12/27/future-fund-oman-commits-ro639-5m-to-186-projects-in-first-two-years/",
-        "publishedAt": 1798375336000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "muscat",
-        "region": "in",
-        "language": "en",
-        "id": "b20007a8f6fa1bed",
-        "legacyId": "df21ca2b648e8d64",
-        "suppressionReason": null
       },
       {
         "title": "Future Fund Oman enhances growth, investment, economic diversification",
@@ -3587,9 +3800,114 @@
         "suppressionReason": null,
         "imageAlternatives": [],
         "imageObservations": []
+      },
+      {
+        "title": "Launch of 2027 edition of the 'Idea Makers – Hamat' programme",
+        "summary": "Muscat: The Secretariat General of the Council of Ministers and Oman Investment Authority (OIA) have launched the 2027 edition of the \"Idea Makers –...",
+        "source": "Times of Oman",
+        "sourceGroup": "times_of_oman",
+        "url": "https://timesofoman.com//article/180880-launch-of-2027-edition-of-the-idea-makers-hamat-programme",
+        "publishedAt": 1798371817000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "muscat",
+        "region": "in",
+        "language": "en",
+        "id": "e204e6201afbdec7",
+        "imageUrl": "https://shabiba.eu-central-1.linodeobjects.com/2026/12/1798371817-1798371817-jcibyedx5wfj-700x400.jpeg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
+        "imageObservations": []
+      },
+      {
+        "title": "Foreign universities accelerate campus expansion in India",
+        "summary": "More than a dozen foreign universities have opened campuses in India in recent months, with several others exploring opportunities, reflecting growing...",
+        "source": "Times of Oman",
+        "sourceGroup": "times_of_oman",
+        "url": "https://timesofoman.com//article/180878-foreign-universities-accelerate-campus-expansion-in-india",
+        "publishedAt": 1798371527000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "muscat",
+        "region": "in",
+        "language": "en",
+        "id": "d7216165d3952428",
+        "imageUrl": "https://shabiba.eu-central-1.linodeobjects.com/2026/12/1798382663-1798382663-w31jy2jlsz73-700x400.jpg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
+        "imageObservations": []
+      },
+      {
+        "title": "Germany deports Syrian mother, child stuck at Munich Airport for weeks",
+        "summary": "Munich: Germany deported a Syrian mother and child on Saturday after they had been stuck in limbo for six weeks at Munich Airport.The two had applied for...",
+        "source": "Times of Oman",
+        "sourceGroup": "times_of_oman",
+        "url": "https://timesofoman.com//article/180877-germany-deports-syrian-mother-child-stuck-at-munich-airport-for-weeks",
+        "publishedAt": 1798370795000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "muscat",
+        "region": "in",
+        "language": "en",
+        "id": "9d0ce54d7014dc3f",
+        "imageUrl": "https://shabiba.eu-central-1.linodeobjects.com/2026/12/1798370795-1798370795-3agrsxalevdf-700x400.jpg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
+        "imageObservations": []
+      },
+      {
+        "title": "Oman’s municipal election turnout expected to surpass 2022 levels",
+        "summary": "MUSCAT: Early voting trends in Oman’s fourth-term municipal council elections indicate encouraging voter participation, with officials expecting the final turnout to surpass that r...",
+        "source": "Oman Observer",
+        "sourceGroup": "oman_observer",
+        "url": "https://www.omanobserver.om/article/1201692/oman/omans-municipal-election-turnout-expected-to-surpass-2022-levels",
+        "publishedAt": 1798359628000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "muscat",
+        "region": "in",
+        "language": "en",
+        "id": "8f52523d41351824",
+        "imageUrl": "https://www.omanobserver.om/omanobserver/uploads/images/2026/12/27/3624562.jpeg",
+        "imageSource": "publisher_feed",
+        "legacyId": "3cbca125e882a283",
+        "suppressionReason": null,
+        "imageAlternatives": [],
+        "imageObservations": []
       }
     ],
     "world": [
+      {
+        "title": "Bangladesh on edge, as Hasina pushes ahead with homecoming plan | LIVE",
+        "summary": "Notwithstanding a death sentence she faces in her country, Hasina vowed to cross into Bangladesh via the Petrapole-Benapole frontier from West Bengal",
+        "source": "The Hindu International",
+        "sourceGroup": "the_hindu",
+        "url": "https://www.thehindu.com/news/international/sheikh-hasina-return-to-bangladesh-awami-league-west-bengal-border-live-updates-december-28-2026/article71863153.ece",
+        "publishedAt": 1798417980000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "world",
+        "region": "in",
+        "language": "en",
+        "id": "1c627f839a480e45",
+        "legacyId": "b29aafd976442a9e",
+        "suppressionReason": null,
+        "imageUrl": "https://th-i.thgim.com/public/incoming/n8qzxf/article71863155.ece/alternates/LANDSCAPE_1200/2026-12-27T225119Z_1430807659_RC2BGPAOJAP6_RTRMADP_3_BANGLADESH-POLITICS-HASINA.JPG",
+        "imageSource": "publisher_metadata",
+        "imageAlternatives": [],
+        "imageObservations": [
+          {
+            "url": "https://th-i.thgim.com/public/incoming/n8qzxf/article71863155.ece/alternates/LANDSCAPE_1200/2026-12-27T225119Z_1430807659_RC2BGPAOJAP6_RTRMADP_3_BANGLADESH-POLITICS-HASINA.JPG",
+            "state": "image_response",
+            "checkedAt": 1798418137486,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
       {
         "title": "How Trump’s fuel embargo is devastating healthcare in Cuba",
         "summary": "UN warns a deepening healthcare crisis under US sanctions has pushed Cuba into most difficult year in recent history.",
@@ -3675,34 +3993,6 @@
         ]
       },
       {
-        "title": "Bangladesh on edge, as Hasina pushes ahead with homecoming plan | LIVE",
-        "summary": "Notwithstanding a death sentence she faces in her country, Hasina vowed to cross into Bangladesh via the Petrapole-Benapole frontier from West Bengal",
-        "source": "The Hindu International",
-        "sourceGroup": "the_hindu",
-        "url": "https://www.thehindu.com/news/international/sheikh-hasina-return-to-bangladesh-awami-league-west-bengal-border-live-updates-december-28-2026/article71863153.ece",
-        "publishedAt": 1798415297000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "world",
-        "region": "in",
-        "language": "en",
-        "id": "1c627f839a480e45",
-        "legacyId": "b29aafd976442a9e",
-        "suppressionReason": null,
-        "imageUrl": "https://th-i.thgim.com/public/incoming/n8qzxf/article71863155.ece/alternates/LANDSCAPE_1200/2026-12-27T225119Z_1430807659_RC2BGPAOJAP6_RTRMADP_3_BANGLADESH-POLITICS-HASINA.JPG",
-        "imageSource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://th-i.thgim.com/public/incoming/n8qzxf/article71863155.ece/alternates/LANDSCAPE_1200/2026-12-27T225119Z_1430807659_RC2BGPAOJAP6_RTRMADP_3_BANGLADESH-POLITICS-HASINA.JPG",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
-      },
-      {
         "title": "Beau Greaves makes history as first woman to reach last 16 of World Darts Championship",
         "summary": "Beau Greaves makes history as the first woman to reach the PDC World Championship last 16 with an impressive 4-2 win over Jack Drayton.",
         "source": "BBC",
@@ -3744,19 +4034,7 @@
         "language": "en",
         "id": "7937115a7ef4c157",
         "legacyId": "f04d63d4d1394592",
-        "suppressionReason": null,
-        "imageUrl": "https://www.aljazeera.com/wp-content/uploads/2026/12/afp_6b318e9ead33-1798409886.jpg?resize=1920%2C1440",
-        "imageSource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://www.aljazeera.com/wp-content/uploads/2026/12/afp_6b318e9ead33-1798409886.jpg?resize=1920%2C1440",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
+        "suppressionReason": null
       },
       {
         "title": "Bangladesh on edge amid unrest ahead of Hasina’s planned return",
@@ -3828,19 +4106,7 @@
         "language": "en",
         "id": "449293e0e9b114fa",
         "legacyId": "95879fe6a7a5fbe6",
-        "suppressionReason": null,
-        "imageUrl": "https://www.aljazeera.com/wp-content/uploads/2026/12/ap_6b318b6309b6e-1798409059.jpg?resize=1920%2C1440",
-        "imageSource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://www.aljazeera.com/wp-content/uploads/2026/12/ap_6b318b6309b6e-1798409059.jpg?resize=1920%2C1440",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
+        "suppressionReason": null
       },
       {
         "title": "Zelensky hails strike on Russia using only Ukrainian ballistic and cruise missiles",
@@ -3884,11 +4150,7 @@
         "language": "en",
         "id": "3fe6a4ae9e13838b",
         "legacyId": "3415f630ba14dbb8",
-        "suppressionReason": null,
-        "imageUrl": "https://www.aljazeera.com/wp-content/uploads/2026/12/2026-12-27T205713Z_1460246817_UP1EMCR1M7CBP_RTRMADP_3_SOCCER-ENGLAND-CRY-ARS-1798408523.jpg?resize=1920%2C1440",
-        "imageSource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": []
+        "suppressionReason": null
       },
       {
         "title": "Serbia’s student movement says its candidate Radomir Saicic won the presidential election",
@@ -3980,7 +4242,15 @@
         "legacyId": "d34ef0e5210c3ae2",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/2d6d/live/b359e8e0-0206-11f2-83aa-1be806eb3ef7.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "US northeast braces for another powerful winter storm",
@@ -4000,7 +4270,15 @@
         "legacyId": "7cdaceba2a26d0b8",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/78dc/live/c4598b20-0218-11f2-bd56-651598cca0c5.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "More than 20 killed in crush at Cameroon stadium before Tiakola concert",
@@ -4020,7 +4298,15 @@
         "legacyId": "ceb6a2011b988bef",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/2cf5/live/0432b3d0-01a5-11f2-a80c-658aed1e6a74.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "At least 21 dead in crowd crush at rapper's concert in Cameroon",
@@ -4064,19 +4350,7 @@
         "language": "en",
         "id": "86e816a9e140d069",
         "legacyId": "716a2ae1bb8a01bd",
-        "suppressionReason": null,
-        "imageUrl": "https://www.thehindu.com/theme/images/og-image.png",
-        "imageSource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://www.thehindu.com/theme/images/og-image.png",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
+        "suppressionReason": null
       },
       {
         "title": "Trump says he plans to ban US cash transfers to Somalia",
@@ -4394,19 +4668,7 @@
         "language": "en",
         "id": "70a69a7954f38cae",
         "legacyId": "643be5ecb1714d4a",
-        "suppressionReason": null,
-        "imageUrl": "https://www.livemint.com/lm-img/img/2024/12/06/600x338/market_2_1733466021722_1733466033367.jpg",
-        "imageSource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": [
-          {
-            "url": "https://www.livemint.com/lm-img/img/2024/12/06/600x338/market_2_1733466021722_1733466033367.jpg",
-            "state": "image_response",
-            "checkedAt": 1798418137486,
-            "httpStatus": 200,
-            "method": "stream-get-v2"
-          }
-        ]
+        "suppressionReason": null
       },
       {
         "title": "Trump says he will not sign bill that puts tight limits on AI chip exports",
@@ -4534,11 +4796,7 @@
         "language": "en",
         "id": "72ac4d10fb3d987a",
         "legacyId": "c0f80325903c2179",
-        "suppressionReason": null,
-        "imageUrl": "https://www.livemint.com/lm-img/img/2026/12/27/600x338/Bulgaria_1798385909884_LVeE_1798385920210_xsNb_11c3e158-dbe9-4905-af89-1df9e45c7821_HGmn.png",
-        "imageSource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": []
+        "suppressionReason": null
       },
       {
         "title": "US Stock Market: Fed minutes in focus as Wall Street bets on another rate hike in January; what should investors expect?",
@@ -4554,11 +4812,7 @@
         "language": "en",
         "id": "131959933b8484f0",
         "legacyId": "783a1d81b323cedf",
-        "suppressionReason": null,
-        "imageUrl": "https://www.livemint.com/lm-img/img/2026/12/27/600x338/US_stock_market_1798384824167_RdUN_1798384827024_3Euu_e28884d6-a325-4b04-8eba-1c278664e6b0_LRm1.png",
-        "imageSource": "publisher_metadata",
-        "imageAlternatives": [],
-        "imageObservations": []
+        "suppressionReason": null
       },
       {
         "title": "In about turn, Singur landowners line up to sell land for JSW’s ₹45,000-cr EV hub",
@@ -4578,7 +4832,15 @@
         "legacyId": "7b17689313ec4fd4",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://bl-i.thgim.com/public/incoming/2uzbp6/article71862443.ece/alternates/LANDSCAPE_1200/Singur%20picture%202.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "YES Bank stock in focus on Monday over fundraising plan: Board to meet soon to explore preferential allotment for funds",
@@ -4614,7 +4876,15 @@
         "legacyId": "3a267046e0e47e1d",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://bl-i.thgim.com/public/incoming/g93uy6/article71849316.ece/alternates/LANDSCAPE_1200/20261223520L.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Wall St Week Ahead-Investors eye Fed minutes to close out volatile US stocks year",
@@ -4666,7 +4936,15 @@
         "legacyId": "98f3f2d404d49337",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://bl-i.thgim.com/public/incoming/7xcdd5/article71862139.ece/alternates/LANDSCAPE_1200/2026-12-14T021825Z_1096849227_RC2IHOAGGG4U_RTRMADP_3_GE-AEROSPACE-BOEING.JPG",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "US stock markets this week: Wall Street ends 2nd straight week in green - Will Santa rally extend another week?",
@@ -4719,6 +4997,27 @@
         "id": "fa81a32450443977",
         "legacyId": "d7a11c005ec68654",
         "suppressionReason": null
+      },
+      {
+        "title": "Railways steps in with 7 specials as J-K snowfall hits air, road traffic",
+        "summary": "",
+        "source": "Indian Express Business",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/business/amid-heavy-snowfall-in-kashmir-railways-steps-in-and-runs-7-special-trains-11023012/",
+        "publishedAt": 1798377795000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "business",
+        "region": "in",
+        "language": "en",
+        "id": "e193eec068a759f9",
+        "imageUrl": "https://images.indianexpress.com/2026/12/train-1.jpg",
+        "imageSource": "publisher_feed",
+        "imageAlternatives": [
+          "https://indianexpress.com/wp-content/uploads/2026/12/kashmir_6a090e.jpg?resize=600,338"
+        ],
+        "suppressionReason": null,
+        "imageObservations": []
       },
       {
         "title": "Dam safety deadline opens up ₹10,211 crore opportunity for underwater robotics firms",
@@ -4862,22 +5161,6 @@
         "language": "en",
         "id": "9ad081f0bb8a88a0",
         "legacyId": "60d86e70977d15bc",
-        "suppressionReason": null
-      },
-      {
-        "title": "What will move Indian stock markets this week? US Fed minutes, IIP data, crude oil prices among key triggers - List",
-        "summary": "Stock market this week: US Fed minutes, India’s IIP data and crude oil prices will be in focus in the final trading week of 2026.\\ FII flows and monthly auto sales numbers will also guide market sentiment on D-Street",
-        "source": "Mint Markets",
-        "sourceGroup": "mint",
-        "url": "https://www.livemint.com/market/stock-market-news/stock-market-this-week-us-fed-minutes-iip-data-crude-oil-prices-among-key-triggers-for-final-week-of-2026-11798367769817.html",
-        "publishedAt": 1798369796000,
-        "publishedAtSource": "published_parsed",
-        "timestampConfidence": "high",
-        "category": "business",
-        "region": "in",
-        "language": "en",
-        "id": "4ceee44e511a6fee",
-        "legacyId": "475e2429c37edfd2",
         "suppressionReason": null
       }
     ],
@@ -5302,7 +5585,15 @@
         "legacyId": "3402c1baac954894",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/7775/live/92a883b0-023b-11f2-b462-6bbda1ac84cb.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "'I hate myself today' - Glasner 'upset' at Man Utd goals",
@@ -5322,7 +5613,15 @@
         "legacyId": "2419a47f3a62ba1b",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/d904/live/261fa960-0238-11f2-83aa-1be806eb3ef7.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "A rare win - but who rated highest for Man Utd against Nottm Forest?",
@@ -5342,7 +5641,15 @@
         "legacyId": "f2357704094f54c1",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/d183/live/4975cf50-0230-11f2-857b-116d6e26972c.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Kaul edges out Shubhankar by one shot to clinch TATA Open",
@@ -5378,7 +5685,15 @@
         "legacyId": "6593dfdac56f20f2",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/c8c2/live/e28a4700-0232-11f2-83aa-1be806eb3ef7.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Disasi defiant, Tzolis struggles - Palace v Arsenal ratings",
@@ -5398,7 +5713,15 @@
         "legacyId": "c5b2d205f706fc20",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/16b6/live/d746e710-023f-11f2-83aa-1be806eb3ef7.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Inter weigh up Donnarumma move  - Monday's gossip",
@@ -5418,7 +5741,15 @@
         "legacyId": "ec1ea933682beca8",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/7020/live/3c32e4f0-0234-11f2-ba97-611a076c63cf.png",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Tigers ransack Bath to storm back to top of Prem",
@@ -5438,7 +5769,15 @@
         "legacyId": "4b167e136a308adc",
         "suppressionReason": null,
         "imageAlternatives": [],
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/cc58/live/fd3fff00-0222-11f2-95a2-991ff9b98ab0.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Praggnanandhaa, Erigaisi share World Rapid lead with Carlsen; Humpy storms into joint second",
@@ -5479,7 +5818,22 @@
           "https://c.ndtvimg.com/2026-11/h57r68sk_dylan-larkin_625x300_24_November_26.jpg"
         ],
         "suppressionReason": null,
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://c.ndtvimg.com/2026-11/h57r68sk_dylan-larkin_625x300_24_November_26.jpg?im=FitAndFill,algorithm=dnn,width=1280,height=720",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://c.ndtvimg.com/2026-11/h57r68sk_dylan-larkin_625x300_24_November_26.jpg",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "DJ Akademiks Defends Mariah The Scientist Amid NFL Star Rumors, Then Panics Over His $141 Million Deal",
@@ -5500,7 +5854,22 @@
           "https://c.ndtvimg.com/2026-11/1l3d9tluj_dj-akademiks_625x300_27_November_26.png"
         ],
         "suppressionReason": null,
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://c.ndtvimg.com/2026-11/1l3d9tluj_dj-akademiks_625x300_27_November_26.png?im=FaceCrop,algorithm=dnn,width=1280,height=720",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://c.ndtvimg.com/2026-11/1l3d9tluj_dj-akademiks_625x300_27_November_26.png",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "How Will Dallas Stars Manage Without Jason Robertson And Mikko Rantanen Amid A Tight Playoff Race?",
@@ -5521,7 +5890,22 @@
           "https://c.ndtvimg.com/2026-12/pkej8i5q8_jason-robertson_625x300_27_December_26.jpg"
         ],
         "suppressionReason": null,
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://c.ndtvimg.com/2026-12/pkej8i5q8_jason-robertson_625x300_27_December_26.jpg?im=FitAndFill,algorithm=dnn,width=1280,height=720",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://c.ndtvimg.com/2026-12/pkej8i5q8_jason-robertson_625x300_27_December_26.jpg",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Cade Cunningham's Injury Setback Ends His NBA MVP And All-NBA Hopes",
@@ -5542,7 +5926,22 @@
           "https://c.ndtvimg.com/2026-11/68387c6cw_cade-cunningham_625x300_27_November_26.png"
         ],
         "suppressionReason": null,
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://c.ndtvimg.com/2026-11/68387c6cw_cade-cunningham_625x300_27_November_26.png?im=FitAndFill,algorithm=dnn,width=1280,height=720",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://c.ndtvimg.com/2026-11/68387c6cw_cade-cunningham_625x300_27_November_26.png",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Micah Parsons Defends Postgame Silence After Packers’ Christmas Loss To Bears",
@@ -5563,7 +5962,22 @@
           "https://c.ndtvimg.com/2026-12/ln2k3b9w3_micah-parsons-explains-silence-after-packers-loss-to-bears_625x300_28_December_26.png"
         ],
         "suppressionReason": null,
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://c.ndtvimg.com/2026-12/ln2k3b9w3_micah-parsons-explains-silence-after-packers-loss-to-bears_625x300_28_December_26.png?im=FitAndFill,algorithm=dnn,width=1280,height=720",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://c.ndtvimg.com/2026-12/ln2k3b9w3_micah-parsons-explains-silence-after-packers-loss-to-bears_625x300_28_December_26.png",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "Jaylen Brown's Jayson Tatum Response, Cooper Flagg's 41-Point Night Lead Latest NBA Round-Up",
@@ -5584,7 +5998,22 @@
           "https://c.ndtvimg.com/2026-12/c70ab7nma_jaylen-brown_625x300_18_December_26.png"
         ],
         "suppressionReason": null,
-        "imageObservations": []
+        "imageObservations": [
+          {
+            "url": "https://c.ndtvimg.com/2026-12/c70ab7nma_jaylen-brown_625x300_18_December_26.png?im=FitAndFill,algorithm=dnn,width=1280,height=720",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://c.ndtvimg.com/2026-12/c70ab7nma_jaylen-brown_625x300_18_December_26.png",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
       },
       {
         "title": "India vs Sri Lanka third T20I: Men in Blue cap memorable 2026 with a clean sweep",
@@ -5692,6 +6121,34 @@
       }
     ],
     "entertainment": [
+      {
+        "title": "Bigg Boss Kannada 13 winner: Dhanush lifts the trophy; Asiya is runner-up",
+        "summary": "Bigg Boss Kannada Season 13 winner: Dhanush has emerged as the winner of Bigg Boss Kannada Season 13. While Asiya finished as the first runner-up, Thandav, Gaanavi and Yashas secured the third, fourth and fifth spots, respectively.",
+        "source": "Indian Express Entertainment",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/entertainment/regional/bigg-boss-kannada-season-13-winner-is-dhanush-manjunath-11023002/",
+        "publishedAt": 1798396381000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "entertainment",
+        "region": "in",
+        "language": "en",
+        "id": "10e0fd186f359cbc",
+        "imageUrl": "https://images.indianexpress.com/2026/12/Dhanush-wins-Bigg-Boss-Kannada-13.jpg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "summarySource": "publisher_metadata",
+        "imageAlternatives": [],
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/Dhanush-wins-Bigg-Boss-Kannada-13.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
       {
         "title": "'Good Thing He Left India': Chinmayi Sripaada Reacts After Virat Kohli Calls Out Fans For Scaring His Kids",
         "summary": "Chinmayi Sripaada (L) Virat Kohli and Anushka Sharma (R)",
@@ -5910,6 +6367,50 @@
             "state": "restricted",
             "checkedAt": 1798418137486,
             "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "Salman Khan cuts birthday cake with Monster makers; Nayanthara calls him her ‘favourite human’",
+        "summary": "",
+        "source": "Indian Express Entertainment",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/salman-khan-cuts-birthday-cake-with-monster-makers-nayanthara-favourite-human-11022879/",
+        "publishedAt": 1798373000000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "entertainment",
+        "region": "in",
+        "language": "en",
+        "id": "abc368bb0ad95035",
+        "imageUrl": "https://images.indianexpress.com/2026/12/salman-khan.jpg",
+        "imageSource": "publisher_feed",
+        "imageAlternatives": [
+          "https://indianexpress.com/wp-content/uploads/2026/12/N-A-Y-A-N-T-H-A-R-A.jpg",
+          "https://indianexpress.com/wp-content/uploads/2026/12/aNIL-KAPOOR-1.jpg"
+        ],
+        "suppressionReason": null,
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/salman-khan.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://indianexpress.com/wp-content/uploads/2026/12/N-A-Y-A-N-T-H-A-R-A.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://indianexpress.com/wp-content/uploads/2026/12/aNIL-KAPOOR-1.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
             "method": "stream-get-v2"
           }
         ]
@@ -6211,6 +6712,42 @@
         ]
       },
       {
+        "title": "‘Nearly 20% films undergo post-certification modifications’: CBFC chief after King row",
+        "summary": "",
+        "source": "Indian Express Entertainment",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/nearly-20-films-undergo-post-certification-modifications-cbfc-chief-after-king-row-11022738/",
+        "publishedAt": 1798368291000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "entertainment",
+        "region": "in",
+        "language": "en",
+        "id": "caa5e2d8a94c9196",
+        "imageUrl": "https://images.indianexpress.com/2026/12/king-pujo.jpg",
+        "imageSource": "publisher_feed",
+        "imageAlternatives": [
+          "https://indianexpress.com/wp-content/uploads/2026/12/makkal-kaavalan.jpg?resize=600,338"
+        ],
+        "suppressionReason": null,
+        "imageObservations": [
+          {
+            "url": "https://images.indianexpress.com/2026/12/king-pujo.jpg",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://indianexpress.com/wp-content/uploads/2026/12/makkal-kaavalan.jpg?resize=600,338",
+            "state": "image_response",
+            "checkedAt": 1798418200926,
+            "httpStatus": 200,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
         "title": "'Shah Rukh Khan Ne Kisi Ko Nahi Maara': King Actor Clarifies Controversial Durga Puja Scene",
         "summary": "Stills from King movie. (Photo: Instagram)",
         "source": "NDTV Movies",
@@ -6230,6 +6767,40 @@
         ],
         "legacyId": "67208c83871b5412",
         "suppressionReason": null,
+        "imageObservations": [
+          {
+            "url": "https://c.ndtvimg.com/2026-12/4k6ybv4b2_king_625x300_27_December_26.jpg?im=FitAndFill,algorithm=dnn,width=1280,height=720",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://c.ndtvimg.com/2026-12/4k6ybv4b2_king_625x300_27_December_26.jpg",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "Piyush Mishra on why he quit theatre after 20 years: ‘Left ideology ruined my mind’",
+        "summary": "",
+        "source": "Indian Express Entertainment",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/the-great-indian-kapil-show-piyush-mishra-on-why-he-quit-theatre-after-20-years-11022627/",
+        "publishedAt": 1798366599000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "entertainment",
+        "region": "in",
+        "language": "en",
+        "id": "9ea9cb99866e81ae",
+        "imageUrl": "https://images.indianexpress.com/2026/12/Piyush-Mishra-on-Kapil-Sharma-show.jpg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
         "imageObservations": []
       },
       {
@@ -6252,6 +6823,40 @@
         ],
         "legacyId": "0511cdea9fbe0c71",
         "suppressionReason": null,
+        "imageObservations": [
+          {
+            "url": "https://c.ndtvimg.com/2026-12/rfk861bvf_teaser_625x300_27_December_26.jpg?im=FitAndFill,algorithm=dnn,width=1280,height=720",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://c.ndtvimg.com/2026-12/rfk861bvf_teaser_625x300_27_December_26.jpg",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "Bigg Boss Kannada 13 Winner LIVE Updates: Dhanush is the winner of Sudeep’s show; Asiya is the runner-up",
+        "summary": "",
+        "source": "Indian Express Entertainment",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/entertainment/regional/bigg-boss-kannada-13-finale-winner-runner-up-live-updates-11022643/",
+        "publishedAt": 1798363974000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "entertainment",
+        "region": "in",
+        "language": "en",
+        "id": "eff5efef027197d3",
+        "imageUrl": "https://images.indianexpress.com/2026/12/Bigg-Boss-Kannada-13-WNNER-is-Dhanush.jpg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
         "imageObservations": []
       },
       {
@@ -6273,6 +6878,42 @@
           "https://c.ndtvimg.com/2026-12/f3dj6p2ma_salman_625x300_27_December_26.png"
         ],
         "legacyId": "ca15ff07cdb37645",
+        "suppressionReason": null,
+        "imageObservations": [
+          {
+            "url": "https://c.ndtvimg.com/2026-12/f3dj6p2ma_salman_625x300_27_December_26.png?im=FaceCrop,algorithm=dnn,width=1280,height=720",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://c.ndtvimg.com/2026-12/f3dj6p2ma_salman_625x300_27_December_26.png",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "Why Anushka Sharma and Virat Kohli’s fight for their children’s privacy came to a head in Karnataka",
+        "summary": "",
+        "source": "Indian Express Entertainment",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/anushka-sharma-and-virat-kohlis-fight-for-their-childrens-privacy-came-to-a-head-in-karnataka-11022688/",
+        "publishedAt": 1798361212000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "entertainment",
+        "region": "in",
+        "language": "en",
+        "id": "9d0a2d2319d25c18",
+        "imageUrl": "https://images.indianexpress.com/2026/12/anushka-virat.jpg",
+        "imageSource": "publisher_feed",
+        "imageAlternatives": [
+          "https://indianexpress.com/wp-content/uploads/2026/06/virat-anushka-1.jpg"
+        ],
         "suppressionReason": null,
         "imageObservations": []
       },
@@ -6296,6 +6937,59 @@
         ],
         "legacyId": "4c1ae2c4c1b9109a",
         "suppressionReason": null,
+        "imageObservations": [
+          {
+            "url": "https://c.ndtvimg.com/2026-12/gvkg1cpoj_salman_625x300_27_December_26.jpg?im=FeatureCrop,algorithm=dnn,width=1280,height=720",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          },
+          {
+            "url": "https://c.ndtvimg.com/2026-12/gvkg1cpoj_salman_625x300_27_December_26.jpg",
+            "state": "restricted",
+            "checkedAt": 1798418200926,
+            "httpStatus": 403,
+            "method": "stream-get-v2"
+          }
+        ]
+      },
+      {
+        "title": "Monster title glimpse: Salman Khan is a ruthless killing machine in Vamshi Paidipally film",
+        "summary": "",
+        "source": "Indian Express Entertainment",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/monster-title-glimpse-salman-khan-assassin-on-the-loose-vamshi-paidipally-11022644/",
+        "publishedAt": 1798359905000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "entertainment",
+        "region": "in",
+        "language": "en",
+        "id": "a99f8c5bbfcd5f6e",
+        "imageUrl": "https://images.indianexpress.com/2026/12/Monster-Title-Glimpse-1600.jpg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
+        "imageObservations": []
+      },
+      {
+        "title": "Vidyut Jammwal says ‘Kalyug is still here’ after high praise for Yash’s Ravana in Ramayana",
+        "summary": "",
+        "source": "Indian Express Entertainment",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/entertainment/bollywood/vidyut-jammwal-says-kalyug-is-still-here-after-high-praise-for-yashs-ravana-in-ramayana-11022610/",
+        "publishedAt": 1798357117000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "entertainment",
+        "region": "in",
+        "language": "en",
+        "id": "b6fa9048ae7d4069",
+        "imageUrl": "https://images.indianexpress.com/2026/12/vidyut-ravana.jpg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
         "imageObservations": []
       },
       {
@@ -6321,6 +7015,25 @@
         "imageObservations": []
       },
       {
+        "title": "Harry Potter Easter eggs: Scabbers at Godric’s Hollow, tribute to JK Rowling’s first book",
+        "summary": "",
+        "source": "Indian Express Entertainment",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/entertainment/web-series/harry-potter-easter-eggs-scabbers-godrics-hollow-jk-rowlings-first-book-11022423/",
+        "publishedAt": 1798354556000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "entertainment",
+        "region": "in",
+        "language": "en",
+        "id": "ab388993295b21e9",
+        "imageUrl": "https://images.indianexpress.com/2026/12/harry-potter-4.jpg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
+        "imageObservations": []
+      },
+      {
         "title": "Shah Rukh Khan Was Hesitant To Ask Son Aryan To Act In King, Here's Who Convinced Him",
         "summary": "A still from the film.",
         "source": "NDTV Movies",
@@ -6340,6 +7053,25 @@
         ],
         "legacyId": "18cedf01d94accb1",
         "suppressionReason": null,
+        "imageObservations": []
+      },
+      {
+        "title": "Bigg Boss 20 runner-up Qazi Touqeer meets Sanjay Dutt, says ‘Khalnayak hain hum’",
+        "summary": "",
+        "source": "Indian Express Entertainment",
+        "sourceGroup": "indian_express",
+        "url": "https://indianexpress.com/article/entertainment/television/bigg-boss-20-runner-up-qazi-touqeer-meets-sanjay-dutt-11022484/",
+        "publishedAt": 1798352454000,
+        "publishedAtSource": "published_parsed",
+        "timestampConfidence": "high",
+        "category": "entertainment",
+        "region": "in",
+        "language": "en",
+        "id": "ea07488951524f61",
+        "imageUrl": "https://images.indianexpress.com/2026/12/Sanjay-Dutt-Qazi-Touqeer.jpg",
+        "imageSource": "publisher_feed",
+        "suppressionReason": null,
+        "imageAlternatives": [],
         "imageObservations": []
       }
     ]
