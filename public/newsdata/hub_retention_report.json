@@ -1,7 +1,7 @@
 {
   "activeWithdrawalTombstones": 0,
   "explicitWithdrawals": 0,
-  "generatedAt": 1798460922789,
+  "generatedAt": 1798480786394,
   "metrics": {
     "accepted": 400,
     "byCategory": {
@@ -13,31 +13,31 @@
       "sports": 130,
       "technology": 30
     },
-    "eligibleBeforeCap": 605,
+    "eligibleBeforeCap": 640,
     "rejectedByBytes": 0,
-    "rejectedByCapacity": 205,
+    "rejectedByCapacity": 240,
     "rejectedByCategory": {
-      "business": 29,
-      "entertainment": 45,
-      "gaming": 21,
-      "health": 29,
-      "science": 10,
-      "sports": 65,
-      "technology": 6
+      "business": 28,
+      "entertainment": 48,
+      "gaming": 28,
+      "health": 27,
+      "science": 12,
+      "sports": 80,
+      "technology": 17
     },
-    "snapshotBytes": 496840
+    "snapshotBytes": 495424
   },
   "policyVersion": "hub-retention-v1",
-  "retainedAcrossSourceGap": 118,
+  "retainedAcrossSourceGap": 110,
   "schemaVersion": 1,
-  "snapshotSha256": "46a6ab77311fb5dfa4e04e7a7ff974a8740b7cb3ddebbf747eb417cdce3b6b80",
+  "snapshotSha256": "26a42f07da9ac9ed5dcf948e2f579fa50bb563d6c34cccb4d3ed774713ff3549",
   "source": {
-    "contentHash": "7afe0c478a86",
+    "contentHash": "0dc3fc12df35",
     "eligible": true,
-    "fetchedAt": 1798460921885,
-    "qualifiedInputRows": 446,
+    "fetchedAt": 1798480784851,
+    "qualifiedInputRows": 445,
     "reason": "publisher_snapshot"
   },
-  "sourceReverifiedRows": 446,
+  "sourceReverifiedRows": 445,
   "status": "WARN"
 }
