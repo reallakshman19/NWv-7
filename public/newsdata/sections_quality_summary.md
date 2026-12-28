@@ -2,10 +2,10 @@
 
 - Status: **WARN**
 - Schema: `2`
-- Content hash: `f4763a6b2815`
+- Content hash: `4c75eb9669af`
 - Sections: `10`
-- Stories: `265`
-- Source groups: `12`
+- Stories: `254`
+- Source groups: `11`
 - Retain hours: `36`
 
 ## Section health
@@ -14,16 +14,17 @@
 |---|---:|---:|---|
 | topStories | 30 | 2 | False |
 | india | 30 | 3 | False |
-| tn | 30 | 2 | False |
-| trichy | 30 | 3 | False |
+| tn | 20 | 1 | True |
+| trichy | 30 | 2 | False |
 | muscat | 30 | 3 | False |
-| world | 26 | 3 | False |
+| world | 28 | 3 | False |
 | business | 30 | 3 | False |
-| technology | 9 | 1 | True |
+| technology | 6 | 1 | True |
 | sports | 30 | 3 | False |
 | entertainment | 20 | 1 | True |
 
 ## Warnings
 
+- Section tn has weak source diversity: 1 source group(s)
 - Section technology has weak source diversity: 1 source group(s)
 - Section entertainment has weak source diversity: 1 source group(s)
