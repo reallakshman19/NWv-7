@@ -18,7 +18,7 @@
 
 ## Warnings
 
-- 2 acquisition sources failed; coverage is partial
+- 3 acquisition sources failed; coverage is partial
 - airlines: no currently active items
 - alerts: no currently active items
 - civic: no currently active items
