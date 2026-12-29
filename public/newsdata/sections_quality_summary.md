@@ -2,7 +2,7 @@
 
 - Status: **WARN**
 - Schema: `2`
-- Content hash: `258d5aea3a9b`
+- Content hash: `d19e17186553`
 - Sections: `10`
 - Stories: `286`
 - Source groups: `14`
@@ -17,11 +17,11 @@
 | tn | 30 | 2 | False |
 | trichy | 30 | 3 | False |
 | muscat | 30 | 3 | False |
-| world | 27 | 3 | False |
-| business | 30 | 3 | False |
+| world | 29 | 3 | False |
+| business | 30 | 4 | False |
 | technology | 30 | 3 | False |
 | sports | 30 | 3 | False |
-| entertainment | 19 | 1 | True |
+| entertainment | 17 | 1 | True |
 
 ## Warnings
 
