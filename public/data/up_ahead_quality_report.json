@@ -1,22 +1,22 @@
 {
-  "activeBytes": 208530,
+  "activeBytes": 201128,
   "categoryCounts": {
     "alerts": 3,
     "civic": 3,
-    "events": 76,
+    "events": 72,
     "movies": 23,
     "sports": 1,
     "weather_alerts": 2
   },
   "contentClassCounts": {
     "upahead_alert": 8,
-    "upahead_event": 100
+    "upahead_event": 96
   },
-  "contentHash": "84246993c3c4",
+  "contentHash": "ce6562ddfebb",
   "contractVersion": "upahead-lifecycle-v1",
   "errors": [],
-  "fetchedAt": 1798510797588,
-  "generatedAt": 1798510898377,
+  "fetchedAt": 1798527639637,
+  "generatedAt": 1798527702047,
   "horizon": {
     "alertFallbackHours": 36,
     "eventPastGraceHours": 24,
@@ -24,32 +24,32 @@
     "offerFallbackHours": 48,
     "plannerPastGraceHours": 6
   },
-  "itemCount": 108,
+  "itemCount": 104,
   "lifecycleSummary": {
     "categoryCounts": {
       "alerts": 3,
       "civic": 3,
-      "events": 76,
+      "events": 72,
       "movies": 23,
       "sports": 1,
       "weather_alerts": 2
     },
     "contentClassCounts": {
       "upahead_alert": 8,
-      "upahead_event": 100
+      "upahead_event": 96
     },
     "horizonViolationCount": 0,
     "horizonViolationSample": [],
-    "itemCount": 108,
-    "plannerEligibleByLifecycleCount": 89,
-    "visibleItemCount": 108
+    "itemCount": 104,
+    "plannerEligibleByLifecycleCount": 86,
+    "visibleItemCount": 104
   },
   "pendingItemCount": 47,
-  "plannerEligibleByLifecycleCount": 89,
-  "publishedSnapshotBytes": 581020,
+  "plannerEligibleByLifecycleCount": 86,
+  "publishedSnapshotBytes": 573743,
   "retention": {
-    "activeBytes": 208530,
-    "activeItemCount": 108,
+    "activeBytes": 201128,
+    "activeItemCount": 104,
     "futureAdmissionDays": 180,
     "historyDays": 7,
     "maxActiveBytes": 3000000,
@@ -80,9 +80,9 @@
     "minVisibleItems": 3,
     "plannerPastGraceHours": 6
   },
-  "visibleItemCount": 108,
+  "visibleItemCount": 104,
   "warnings": [
-    "2 acquisition sources failed; coverage is partial",
+    "3 acquisition sources failed; coverage is partial",
     "shopping: no currently active items",
     "airlines: no currently active items"
   ]
