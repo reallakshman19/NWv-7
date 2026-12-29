@@ -1,14 +1,14 @@
 {
   "angleHintCoverage": 1.0,
   "collectorVersion": "insight-collector-json-v5",
-  "contentHash": "4ef1639e074fe9a3",
+  "contentHash": "7b189df396b20f55",
   "errors": [],
   "eventSketchCount": 12,
-  "fetchedAt": 1798562852308,
-  "generatedAt": 1798563140140,
+  "fetchedAt": 1798564485013,
+  "generatedAt": 1798564617964,
   "multiAngleEventSketchCount": 8,
   "multiSourceEventSketchCount": 9,
-  "nonBaseAngleStoryCount": 706,
+  "nonBaseAngleStoryCount": 710,
   "richnessSummary": {
     "eventSketchCount": 12,
     "hasClusterablePool": true,
@@ -20,34 +20,34 @@
   "slotHealth": {
     "minus12h": {
       "fetchedAt": 1798562852308,
-      "linkedStories": 281,
-      "qualityStoryCount": 281,
+      "linkedStories": 272,
+      "qualityStoryCount": 272,
       "sourceGroupCount": 8,
-      "storyIds": 281,
+      "storyIds": 272,
       "thin": false
     },
     "minus24h": {
-      "fetchedAt": 1798548762057,
-      "linkedStories": 122,
-      "qualityStoryCount": 122,
+      "fetchedAt": 1798564485013,
+      "linkedStories": 141,
+      "qualityStoryCount": 141,
       "sourceGroupCount": 3,
-      "storyIds": 122,
+      "storyIds": 141,
       "thin": false
     },
     "minus4h": {
       "fetchedAt": 1798562852308,
-      "linkedStories": 446,
-      "qualityStoryCount": 446,
+      "linkedStories": 439,
+      "qualityStoryCount": 439,
       "sourceGroupCount": 4,
-      "storyIds": 446,
+      "storyIds": 439,
       "thin": false
     },
     "now": {
       "fetchedAt": 1798562852308,
-      "linkedStories": 473,
-      "qualityStoryCount": 473,
+      "linkedStories": 464,
+      "qualityStoryCount": 464,
       "sourceGroupCount": 5,
-      "storyIds": 473,
+      "storyIds": 464,
       "thin": false
     }
   },
@@ -66,7 +66,7 @@
   "topAngles": [
     {
       "angle": "base_report",
-      "count": 294
+      "count": 290
     },
     {
       "angle": "official_response",
@@ -74,27 +74,27 @@
     },
     {
       "angle": "fact_update",
-      "count": 162
+      "count": 163
     },
     {
       "angle": "market_reaction",
-      "count": 106
+      "count": 109
     },
     {
       "angle": "regional_followup",
-      "count": 64
-    },
-    {
-      "angle": "investigative_detail",
-      "count": 39
+      "count": 67
     },
     {
       "angle": "reaction_public",
-      "count": 38
+      "count": 37
+    },
+    {
+      "angle": "investigative_detail",
+      "count": 37
     },
     {
       "angle": "expert_analysis",
-      "count": 29
+      "count": 30
     },
     {
       "angle": "background_context",
@@ -102,7 +102,7 @@
     },
     {
       "angle": "correction",
-      "count": 10
+      "count": 9
     },
     {
       "angle": "opinion_editorial",
@@ -111,32 +111,32 @@
   ],
   "topSources": [
     {
-      "count": 223,
+      "count": 219,
       "sourceGroup": "the_hindu"
     },
     {
-      "count": 138,
+      "count": 135,
       "sourceGroup": "ndtv"
     },
     {
-      "count": 98,
+      "count": 95,
       "sourceGroup": "hindustan_times"
     },
     {
-      "count": 91,
+      "count": 90,
       "sourceGroup": "google_news"
     },
     {
-      "count": 81,
+      "count": 80,
       "sourceGroup": "times_of_india"
     },
     {
-      "count": 64,
-      "sourceGroup": "al_jazeera"
+      "count": 67,
+      "sourceGroup": "mint"
     },
     {
-      "count": 64,
-      "sourceGroup": "mint"
+      "count": 63,
+      "sourceGroup": "al_jazeera"
     },
     {
       "count": 59,
@@ -147,19 +147,19 @@
       "sourceGroup": "economic_times"
     },
     {
-      "count": 35,
+      "count": 45,
       "sourceGroup": "business_line"
+    },
+    {
+      "count": 29,
+      "sourceGroup": "espn"
     },
     {
       "count": 27,
       "sourceGroup": "bbc"
-    },
-    {
-      "count": 23,
-      "sourceGroup": "espn"
     }
   ],
-  "usable36hStoryCount": 764,
+  "usable36hStoryCount": 776,
   "warnings": [
     "feed 'indian_express' has returned zero items for 4 consecutive runs",
     "feed 'dw' has returned zero items for 93 consecutive runs (last zero at 1798562852308)"
