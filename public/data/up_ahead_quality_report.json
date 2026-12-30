@@ -1,23 +1,23 @@
 {
-  "activeBytes": 187575,
+  "activeBytes": 185858,
   "categoryCounts": {
     "alerts": 2,
     "civic": 1,
     "events": 63,
     "movies": 26,
     "shopping": 2,
-    "weather_alerts": 2
+    "weather_alerts": 1
   },
   "contentClassCounts": {
-    "upahead_alert": 5,
+    "upahead_alert": 4,
     "upahead_event": 89,
     "upahead_offer": 2
   },
-  "contentHash": "a8e5c6f96d03",
+  "contentHash": "25f3f6a66753",
   "contractVersion": "upahead-lifecycle-v1",
   "errors": [],
-  "fetchedAt": 1798602219549,
-  "generatedAt": 1798602369001,
+  "fetchedAt": 1798612778857,
+  "generatedAt": 1798612837570,
   "horizon": {
     "alertFallbackHours": 36,
     "eventPastGraceHours": 24,
@@ -25,7 +25,7 @@
     "offerFallbackHours": 48,
     "plannerPastGraceHours": 6
   },
-  "itemCount": 96,
+  "itemCount": 95,
   "lifecycleSummary": {
     "categoryCounts": {
       "alerts": 2,
@@ -33,25 +33,25 @@
       "events": 63,
       "movies": 26,
       "shopping": 2,
-      "weather_alerts": 2
+      "weather_alerts": 1
     },
     "contentClassCounts": {
-      "upahead_alert": 5,
+      "upahead_alert": 4,
       "upahead_event": 89,
       "upahead_offer": 2
     },
     "horizonViolationCount": 0,
     "horizonViolationSample": [],
-    "itemCount": 96,
+    "itemCount": 95,
     "plannerEligibleByLifecycleCount": 75,
-    "visibleItemCount": 96
+    "visibleItemCount": 95
   },
   "pendingItemCount": 51,
   "plannerEligibleByLifecycleCount": 75,
-  "publishedSnapshotBytes": 566963,
+  "publishedSnapshotBytes": 564894,
   "retention": {
-    "activeBytes": 187575,
-    "activeItemCount": 96,
+    "activeBytes": 185858,
+    "activeItemCount": 95,
     "futureAdmissionDays": 180,
     "historyDays": 7,
     "maxActiveBytes": 3000000,
@@ -82,9 +82,9 @@
     "minVisibleItems": 3,
     "plannerPastGraceHours": 6
   },
-  "visibleItemCount": 96,
+  "visibleItemCount": 95,
   "warnings": [
-    "2 acquisition sources failed; coverage is partial",
+    "3 acquisition sources failed; coverage is partial",
     "airlines: no currently active items",
     "sports: no currently active items"
   ]
