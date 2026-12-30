@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": 1798620132765,
-  "contentHash": "bcdfa1c5864b",
+  "fetchedAt": 1798624830855,
+  "contentHash": "0cd41280c7f4",
   "breaking": [
     {
       "title": "Floods, fires, building collapses, industrial accidents: Deadly disasters of India in 2026",
@@ -62,7 +62,7 @@
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 6.907,
+      "breakingScore": 6.798,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -103,7 +103,7 @@
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 6.82,
+      "breakingScore": 6.712,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -267,7 +267,7 @@
       "sourceOrigin": "times_of_india",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.174,
+      "breakingScore": 5.065,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -291,74 +291,63 @@
       ]
     },
     {
-      "title": "Pavan Kapoor assumes charge as new Foreign Secretary",
-      "summary": "Mr. Kapoor, who succeeds Vikram Misri, was serving as deputy national security adviser in his previous assignment",
-      "source": "The Hindu National",
+      "title": "JNU student found dead with head injury at Barak hostel; police probe under way",
+      "summary": "The third-year B.Tech student from Andhra Pradesh was found with a suspected blunt-force injury to the head; ABVP demands a fair, time-bound investigation",
+      "source": "The Hindu",
       "sourceGroup": "the_hindu",
-      "url": "https://www.thehindu.com/news/national/pavan-kapoor-assumes-charge-as-new-foreign-secretary/article71871831.ece",
-      "publishedAt": 1798616534000,
+      "url": "https://www.thehindu.com/news/cities/Delhi/jnu-student-found-dead-with-head-injury-at-barak-hostel-police-probe-under-way/article71872087.ece",
+      "publishedAt": 1798623693000,
       "publishedAtSource": "feed_published",
       "timestampConfidence": "high",
-      "category": "india",
+      "category": "topStories",
       "region": "in",
       "language": "en",
-      "id": "dc1f024bbd71a92f",
-      "discoveredAt": 1798620132765,
-      "updatedAt": 1798616534000,
+      "id": "00df4e544d5bfcdc",
+      "discoveredAt": 1798624830855,
+      "updatedAt": 1798623693000,
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 3.917,
+      "breakingScore": 4.474,
       "breakingReasons": [
-        "multi_source_velocity"
+        "multi_source_velocity",
+        "severity_lexicon"
       ],
-      "sourceCount": 3,
+      "sourceCount": 2,
       "allSources": [
         "hindustan_times",
-        "ndtv",
         "the_hindu"
       ],
-      "firstSeen": 1798612157000,
+      "firstSeen": 1798621329000,
       "newsEvidenceRows": [
         {
-          "url": "https://www.thehindu.com/news/national/pavan-kapoor-assumes-charge-as-new-foreign-secretary/article71871831.ece",
-          "title": "Pavan Kapoor assumes charge as new Foreign Secretary",
-          "source": "The Hindu National",
+          "url": "https://www.thehindu.com/news/cities/Delhi/jnu-student-found-dead-with-head-injury-at-barak-hostel-police-probe-under-way/article71872087.ece",
+          "title": "JNU student found dead with head injury at Barak hostel; police probe under way",
+          "source": "The Hindu",
           "sourceGroup": "the_hindu",
           "sourceOrigin": "the_hindu",
-          "publishedAt": 1798616534000,
+          "publishedAt": 1798623693000,
           "publishedAtSource": "feed_published",
           "timestampConfidence": "high",
-          "summary": "Mr. Kapoor, who succeeds Vikram Misri, was serving as deputy national security adviser in his previous assignment"
+          "summary": "The third-year B.Tech student from Andhra Pradesh was found with a suspected blunt-force injury to the head; ABVP demands a fair, time-bound investigation"
         },
         {
-          "url": "https://www.hindustantimes.com/india-news/pavan-kapoor-assumes-charge-as-india-new-foreign-secretary-mea-senior-diplomat-101798612894468.html",
-          "title": "Senior diplomat Pavan Kapoor assumes charge as new foreign secretary",
+          "url": "https://www.hindustantimes.com/india-news/engineering-student-found-murdered-inside-jnu-campus-police-101798621123112.html",
+          "title": "JNU student found dead in hostel with head injury, police suspect murder",
           "source": "Hindustan Times India",
           "sourceGroup": "hindustan_times",
           "sourceOrigin": "hindustan_times",
-          "publishedAt": 1798613558000,
+          "publishedAt": 1798621329000,
           "publishedAtSource": "feed_published",
           "timestampConfidence": "high",
-          "summary": "Kapoor, a 1990-batch Indian Foreign Service (IFS) officer, was serving as deputy national security adviser before his appointment to the top diplomatic post."
-        },
-        {
-          "url": "https://www.ndtv.com/india-news/pavan-kapoor-assumes-charge-as-new-foreign-secretary-12527848#publisher=newsstand",
-          "title": "Pavan Kapoor Assumes Charge As New Foreign Secretary",
-          "source": "NDTV India",
-          "sourceGroup": "ndtv",
-          "sourceOrigin": "ndtv",
-          "publishedAt": 1798612157000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "Pavan Kapoor was serving as deputy national security adviser in his previous assignment."
+          "summary": "The student from Andhra Pradesh was found dead with injury to the head at the JNU campus in Delhi. Forensic and crime teams have been called to the spot."
         }
       ]
     }
   ],
   "scan": {
-    "attemptedAt": 1798620132765,
-    "lastSuccessfulAt": 1798620132765,
+    "attemptedAt": 1798624830855,
+    "lastSuccessfulAt": 1798624830855,
     "lastCompleteAt": 1798611224781,
     "status": "partial",
     "successfulFeeds": 12,
