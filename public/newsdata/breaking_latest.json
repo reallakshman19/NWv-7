@@ -1,8 +1,49 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": 1798710005095,
-  "contentHash": "c7b4c8a84738",
+  "fetchedAt": 1798714039457,
+  "contentHash": "517c05168968",
   "breaking": [
+    {
+      "title": "Al Jazeera cameraman killed in drone strike on hotel in Sudan",
+      "summary": "Al-Tayeb Hassan died in an attack on a hotel, Al Jazeera says, amid reports of multiple explosions across Gedaref city.",
+      "source": "BBC World",
+      "sourceGroup": "bbc",
+      "url": "https://www.bbc.co.uk/news/articles/cw0kkx3gdgz4o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": 1798712511000,
+      "publishedAtSource": "feed_published",
+      "timestampConfidence": "high",
+      "category": "world",
+      "region": "in",
+      "language": "en",
+      "id": "6c1c397f52d7b28b",
+      "discoveredAt": 1798714039457,
+      "updatedAt": 1798712511000,
+      "sourceOrigin": "bbc",
+      "suppressionReason": null,
+      "isBreaking": true,
+      "breakingScore": 6.965,
+      "breakingReasons": [
+        "severity_lexicon"
+      ],
+      "sourceCount": 1,
+      "allSources": [
+        "bbc"
+      ],
+      "firstSeen": 1798712511000,
+      "newsEvidenceRows": [
+        {
+          "url": "https://www.bbc.co.uk/news/articles/cw0kkx3gdgz4o?at_medium=RSS&at_campaign=rss",
+          "title": "Al Jazeera cameraman killed in drone strike on hotel in Sudan",
+          "source": "BBC World",
+          "sourceGroup": "bbc",
+          "sourceOrigin": "bbc",
+          "publishedAt": 1798712511000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "Al-Tayeb Hassan died in an attack on a hotel, Al Jazeera says, amid reports of multiple explosions across Gedaref city."
+        }
+      ]
+    },
     {
       "title": "Russian governor says Ukrainian attacks killed five in border region",
       "summary": "Russia and Ukraine are ⁠observing a New Year truce ‌and are set to exchange 700 prisoners of war each between December 30 and ‌31",
@@ -21,7 +62,7 @@
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 6.931,
+      "breakingScore": 6.838,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -45,24 +86,132 @@
       ]
     },
     {
-      "title": "Al Jazeera cameraman killed in drone strike on hotel in Sudan",
-      "summary": "Al-Tayeb Hassan died in an attack on a hotel, Al Jazeera says, amid reports of multiple explosions across Gedaref city.",
+      "title": "Andhra student Ravi Teja killed at JNU was a dancer, a shuttler and his family’s hope",
+      "summary": "JNU student Ravi Teja, whose family sold vegetables on a push cart in Andhra Pradesh, was preparing to come home for Sankranti",
+      "source": "The Hindu",
+      "sourceGroup": "the_hindu",
+      "url": "https://www.thehindu.com/news/national/andhra-pradesh/student-from-andhra-killed-at-jnu-was-a-dancer-shuttler-and-his-familys-only-support/article71876167.ece",
+      "publishedAt": 1798713556000,
+      "publishedAtSource": "feed_published",
+      "timestampConfidence": "high",
+      "category": "topStories",
+      "region": "in",
+      "language": "en",
+      "id": "e7844aa6d6dbb414",
+      "discoveredAt": 1798714039457,
+      "updatedAt": 1798713556000,
+      "sourceOrigin": "the_hindu",
+      "suppressionReason": null,
+      "isBreaking": true,
+      "breakingScore": 5.989,
+      "breakingReasons": [
+        "multi_source_velocity",
+        "severity_lexicon"
+      ],
+      "sourceCount": 2,
+      "allSources": [
+        "hindustan_times",
+        "the_hindu"
+      ],
+      "firstSeen": 1798709721000,
+      "newsEvidenceRows": [
+        {
+          "url": "https://www.thehindu.com/news/national/andhra-pradesh/student-from-andhra-killed-at-jnu-was-a-dancer-shuttler-and-his-familys-only-support/article71876167.ece",
+          "title": "Andhra student Ravi Teja killed at JNU was a dancer, a shuttler and his family’s hope",
+          "source": "The Hindu",
+          "sourceGroup": "the_hindu",
+          "sourceOrigin": "the_hindu",
+          "publishedAt": 1798713556000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "JNU student Ravi Teja, whose family sold vegetables on a push cart in Andhra Pradesh, was preparing to come home for Sankranti"
+        },
+        {
+          "url": "https://www.hindustantimes.com/india-news/jnu-student-murder-accused-roommate-sent-to-14-days-judicial-custody-101798709311880.html",
+          "title": "JNU student murder: Accused roommate sent to 14 days' judicial custody",
+          "source": "Hindustan Times India",
+          "sourceGroup": "hindustan_times",
+          "sourceOrigin": "hindustan_times",
+          "publishedAt": 1798709721000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "Ravi Teja, a 21-year-old third-year engineering student at Delhi's Jawaharlal Nehru University, was found dead in the hostel on Wednesday."
+        }
+      ]
+    },
+    {
+      "title": "Jammu and Kashmir avalanche LIVE: Many feared dead as massive avalanche strikes Gurez area",
+      "summary": "PM Modi announces ₹2 lakh ex-gratia for the families of those dead and ₹50,000 for those injured; NDRF and the armed forces have been rushed to assist in the rescue operations; CM Omar Abdullah says at least 60 people might have died from the avalanche",
+      "source": "The Hindu",
+      "sourceGroup": "the_hindu",
+      "url": "https://www.thehindu.com/news/national/jammu-and-kashmir/jammu-kashmir-bandipora-avalanche-weather-today-live-updates-december-31-2026/article71875826.ece",
+      "publishedAt": 1798713505000,
+      "publishedAtSource": "feed_published",
+      "timestampConfidence": "high",
+      "category": "topStories",
+      "region": "in",
+      "language": "en",
+      "id": "7b5cddd4d32e46dd",
+      "discoveredAt": 1798714039457,
+      "updatedAt": 1798713505000,
+      "sourceOrigin": "the_hindu",
+      "suppressionReason": null,
+      "isBreaking": true,
+      "breakingScore": 5.988,
+      "breakingReasons": [
+        "multi_source_velocity",
+        "severity_lexicon"
+      ],
+      "sourceCount": 2,
+      "allSources": [
+        "hindustan_times",
+        "the_hindu"
+      ],
+      "firstSeen": 1798710983000,
+      "newsEvidenceRows": [
+        {
+          "url": "https://www.thehindu.com/news/national/jammu-and-kashmir/jammu-kashmir-bandipora-avalanche-weather-today-live-updates-december-31-2026/article71875826.ece",
+          "title": "Jammu and Kashmir avalanche LIVE: Many feared dead as massive avalanche strikes Gurez area",
+          "source": "The Hindu",
+          "sourceGroup": "the_hindu",
+          "sourceOrigin": "the_hindu",
+          "publishedAt": 1798713505000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "PM Modi announces ₹2 lakh ex-gratia for the families of those dead and ₹50,000 for those injured; NDRF and the armed forces have been rushed to assist in the rescue operations; CM Omar Abdullah says at least 60 people might have died from the avalanche"
+        },
+        {
+          "url": "https://www.hindustantimes.com/india-news/heavy-snowfall-difficult-terrain-hamper-rescue-after-gurez-avalanche-101798710587265.html",
+          "title": "Heavy snowfall, difficult terrain hamper rescue after Gurez avalanche",
+          "source": "Hindustan Times India",
+          "sourceGroup": "hindustan_times",
+          "sourceOrigin": "hindustan_times",
+          "publishedAt": 1798710983000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "Around 60 people were likely to have been killed in an avalanche, Jammu and Kashmir chief minister Omar Abdullah earlier said,"
+        }
+      ]
+    },
+    {
+      "title": "Dozens feared dead after avalanche buries Kashmir village",
+      "summary": "At least 28 people have been killed and more than 60 missing after a massive avalanche struck Kashmir.",
       "source": "BBC World",
       "sourceGroup": "bbc",
-      "url": "https://www.bbc.co.uk/news/articles/cw0kkx3gdgz4o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": 1798698761000,
+      "url": "https://www.bbc.co.uk/news/articles/cwlyy8dexke3o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": 1798713222000,
       "publishedAtSource": "feed_published",
       "timestampConfidence": "high",
       "category": "world",
       "region": "in",
       "language": "en",
-      "id": "6c1c397f52d7b28b",
-      "discoveredAt": 1798699209066,
-      "updatedAt": 1798698761000,
+      "id": "1f39b1eec35a3f32",
+      "discoveredAt": 1798714039457,
+      "updatedAt": 1798713222000,
       "sourceOrigin": "bbc",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 6.74,
+      "breakingScore": 5.481,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -70,59 +219,18 @@
       "allSources": [
         "bbc"
       ],
-      "firstSeen": 1798698761000,
+      "firstSeen": 1798713222000,
       "newsEvidenceRows": [
         {
-          "url": "https://www.bbc.co.uk/news/articles/cw0kkx3gdgz4o?at_medium=RSS&at_campaign=rss",
-          "title": "Al Jazeera cameraman killed in drone strike on hotel in Sudan",
+          "url": "https://www.bbc.co.uk/news/articles/cwlyy8dexke3o?at_medium=RSS&at_campaign=rss",
+          "title": "Dozens feared dead after avalanche buries Kashmir village",
           "source": "BBC World",
           "sourceGroup": "bbc",
           "sourceOrigin": "bbc",
-          "publishedAt": 1798698761000,
+          "publishedAt": 1798713222000,
           "publishedAtSource": "feed_published",
           "timestampConfidence": "high",
-          "summary": "Al-Tayeb Hassan died in an attack on a hotel, Al Jazeera says, amid reports of multiple explosions across Gedaref city."
-        }
-      ]
-    },
-    {
-      "title": "10 Dead In Meghalaya Coal Mine Blast, Family Waits For Missing Father",
-      "summary": "On December 24, an explosion occurred at an illegal rat-hole coal mine in Thlangmoui, East Jaintia Hills.",
-      "source": "NDTV",
-      "sourceGroup": "ndtv",
-      "url": "https://www.ndtv.com/india-news/10-dead-in-meghalaya-coal-mine-blast-family-waits-for-missing-father-12534374#publisher=newsstand",
-      "publishedAt": 1798709080000,
-      "publishedAtSource": "feed_published",
-      "timestampConfidence": "high",
-      "category": "topStories",
-      "region": "in",
-      "language": "en",
-      "id": "f27a1951f81b15cb",
-      "discoveredAt": 1798710005095,
-      "updatedAt": 1798709080000,
-      "sourceOrigin": "ndtv",
-      "suppressionReason": null,
-      "isBreaking": true,
-      "breakingScore": 5.479,
-      "breakingReasons": [
-        "severity_lexicon"
-      ],
-      "sourceCount": 1,
-      "allSources": [
-        "ndtv"
-      ],
-      "firstSeen": 1798709080000,
-      "newsEvidenceRows": [
-        {
-          "url": "https://www.ndtv.com/india-news/10-dead-in-meghalaya-coal-mine-blast-family-waits-for-missing-father-12534374#publisher=newsstand",
-          "title": "10 Dead In Meghalaya Coal Mine Blast, Family Waits For Missing Father",
-          "source": "NDTV",
-          "sourceGroup": "ndtv",
-          "sourceOrigin": "ndtv",
-          "publishedAt": 1798709080000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "On December 24, an explosion occurred at an illegal rat-hole coal mine in Thlangmoui, East Jaintia Hills."
+          "summary": "At least 28 people have been killed and more than 60 missing after a massive avalanche struck Kashmir."
         }
       ]
     },
@@ -168,106 +276,24 @@
       ]
     },
     {
-      "title": "Dozens killed after tour bus plunges down slope in Turkiye",
-      "summary": "23 people were killed and 25 more injured after a tour bus veered off an icy mountain road and plunged down a slope.",
-      "source": "Al Jazeera",
-      "sourceGroup": "al_jazeera",
-      "url": "https://www.aljazeera.com/video/newsfeed/2026/12/31/dozens-killed-after-tour-bus-plunges-down-slope-in-turkiye?traffic_source=rss",
-      "publishedAt": 1798705817000,
-      "publishedAtSource": "feed_published",
-      "timestampConfidence": "high",
-      "category": "world",
-      "region": "in",
-      "language": "en",
-      "id": "83161e85959bd743",
-      "discoveredAt": 1798710005095,
-      "updatedAt": 1798705817000,
-      "sourceOrigin": "al_jazeera",
-      "suppressionReason": null,
-      "isBreaking": true,
-      "breakingScore": 5.403,
-      "breakingReasons": [
-        "severity_lexicon"
-      ],
-      "sourceCount": 1,
-      "allSources": [
-        "al_jazeera"
-      ],
-      "firstSeen": 1798705817000,
-      "newsEvidenceRows": [
-        {
-          "url": "https://www.aljazeera.com/video/newsfeed/2026/12/31/dozens-killed-after-tour-bus-plunges-down-slope-in-turkiye?traffic_source=rss",
-          "title": "Dozens killed after tour bus plunges down slope in Turkiye",
-          "source": "Al Jazeera",
-          "sourceGroup": "al_jazeera",
-          "sourceOrigin": "al_jazeera",
-          "publishedAt": 1798705817000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "23 people were killed and 25 more injured after a tour bus veered off an icy mountain road and plunged down a slope."
-        }
-      ]
-    },
-    {
-      "title": "UP Man Gets Brother Killed Over Property Dispute, Gets Arrested With 2 Hitmen",
-      "summary": "The murder was allegedly carried out on the night of December 27-28.",
-      "source": "NDTV India",
-      "sourceGroup": "ndtv",
-      "url": "https://www.ndtv.com/india-news/up-man-gets-brother-killed-over-property-dispute-gets-arrested-with-2-hitmen-12533508#publisher=newsstand",
-      "publishedAt": 1798704716000,
-      "publishedAtSource": "feed_published",
-      "timestampConfidence": "high",
-      "category": "india",
-      "region": "in",
-      "language": "en",
-      "id": "751c0a98014ca286",
-      "discoveredAt": 1798710005095,
-      "updatedAt": 1798704716000,
-      "sourceOrigin": "ndtv",
-      "suppressionReason": null,
-      "isBreaking": true,
-      "breakingScore": 5.378,
-      "breakingReasons": [
-        "severity_lexicon"
-      ],
-      "sourceCount": 1,
-      "allSources": [
-        "ndtv"
-      ],
-      "firstSeen": 1798704716000,
-      "newsEvidenceRows": [
-        {
-          "url": "https://www.ndtv.com/india-news/up-man-gets-brother-killed-over-property-dispute-gets-arrested-with-2-hitmen-12533508#publisher=newsstand",
-          "title": "UP Man Gets Brother Killed Over Property Dispute, Gets Arrested With 2 Hitmen",
-          "source": "NDTV India",
-          "sourceGroup": "ndtv",
-          "sourceOrigin": "ndtv",
-          "publishedAt": 1798704716000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "The murder was allegedly carried out on the night of December 27-28."
-        }
-      ]
-    },
-    {
-      "title": "23 killed, 25 injured in bus crash in eastern Turkiye",
-      "summary": "The bus, part of a seven-vehicle tour convoy travelling from Diyarbakir to the Georgian cities of Batumi and Tbilisi, lost control due to ice on the road and plunged 164 feet down an embankment",
-      "source": "The Hindu International",
+      "title": "Daily-wage labourer killed in elephant attack near Hasanur",
+      "summary": "The deceased was identified as Madevan of Gettesal village. He had gone to the Manalkuttai area bordering the forest along with another man to collect firewood on December 30, 2026.",
+      "source": "The Hindu",
       "sourceGroup": "the_hindu",
-      "url": "https://www.thehindu.com/news/international/bus-crash-in-eastern-turkiye-several-killed-scored-injured/article71875591.ece",
-      "publishedAt": 1798699105000,
+      "url": "https://www.thehindu.com/news/cities/Coimbatore/daily-wage-labourer-killed-in-elephant-attack-near-hasanur/article71876113.ece",
+      "publishedAt": 1798711697000,
       "publishedAtSource": "feed_published",
       "timestampConfidence": "high",
-      "category": "world",
+      "category": "topStories",
       "region": "in",
       "language": "en",
-      "id": "520b34535d2961bb",
-      "discoveredAt": 1798699209066,
-      "updatedAt": 1798699105000,
+      "id": "8aab7da88bc4a24f",
+      "discoveredAt": 1798714039457,
+      "updatedAt": 1798711697000,
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.248,
+      "breakingScore": 5.446,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -275,69 +301,69 @@
       "allSources": [
         "the_hindu"
       ],
-      "firstSeen": 1798699105000,
+      "firstSeen": 1798711697000,
       "newsEvidenceRows": [
         {
-          "url": "https://www.thehindu.com/news/international/bus-crash-in-eastern-turkiye-several-killed-scored-injured/article71875591.ece",
-          "title": "23 killed, 25 injured in bus crash in eastern Turkiye",
-          "source": "The Hindu International",
+          "url": "https://www.thehindu.com/news/cities/Coimbatore/daily-wage-labourer-killed-in-elephant-attack-near-hasanur/article71876113.ece",
+          "title": "Daily-wage labourer killed in elephant attack near Hasanur",
+          "source": "The Hindu",
           "sourceGroup": "the_hindu",
           "sourceOrigin": "the_hindu",
-          "publishedAt": 1798699105000,
+          "publishedAt": 1798711697000,
           "publishedAtSource": "feed_published",
           "timestampConfidence": "high",
-          "summary": "The bus, part of a seven-vehicle tour convoy travelling from Diyarbakir to the Georgian cities of Batumi and Tbilisi, lost control due to ice on the road and plunged 164 feet down an embankment"
+          "summary": "The deceased was identified as Madevan of Gettesal village. He had gone to the Manalkuttai area bordering the forest along with another man to collect firewood on December 30, 2026."
         }
       ]
     },
     {
-      "title": "Dozens feared dead after avalanche buries Kashmir village",
-      "summary": "Rescue teams are trying to reach the area and the death toll has not yet been confirmed.",
-      "source": "BBC World",
-      "sourceGroup": "bbc",
-      "url": "https://www.bbc.co.uk/news/articles/cwlyy8dexke3o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": 1798709648000,
+      "title": "10 Dead In Meghalaya Coal Mine Blast, Family Waits For Missing Father",
+      "summary": "On December 24, an explosion occurred at an illegal rat-hole coal mine in Thlangmoui, East Jaintia Hills.",
+      "source": "NDTV",
+      "sourceGroup": "ndtv",
+      "url": "https://www.ndtv.com/india-news/10-dead-in-meghalaya-coal-mine-blast-family-waits-for-missing-father-12534374#publisher=newsstand",
+      "publishedAt": 1798709080000,
       "publishedAtSource": "feed_published",
       "timestampConfidence": "high",
-      "category": "world",
+      "category": "topStories",
       "region": "in",
       "language": "en",
-      "id": "1f39b1eec35a3f32",
+      "id": "f27a1951f81b15cb",
       "discoveredAt": 1798710005095,
-      "updatedAt": 1798709648000,
-      "sourceOrigin": "bbc",
+      "updatedAt": 1798709080000,
+      "sourceOrigin": "ndtv",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 3.992,
+      "breakingScore": 5.385,
       "breakingReasons": [
         "severity_lexicon"
       ],
       "sourceCount": 1,
       "allSources": [
-        "bbc"
+        "ndtv"
       ],
-      "firstSeen": 1798709648000,
+      "firstSeen": 1798709080000,
       "newsEvidenceRows": [
         {
-          "url": "https://www.bbc.co.uk/news/articles/cwlyy8dexke3o?at_medium=RSS&at_campaign=rss",
-          "title": "Dozens feared dead after avalanche buries Kashmir village",
-          "source": "BBC World",
-          "sourceGroup": "bbc",
-          "sourceOrigin": "bbc",
-          "publishedAt": 1798709648000,
+          "url": "https://www.ndtv.com/india-news/10-dead-in-meghalaya-coal-mine-blast-family-waits-for-missing-father-12534374#publisher=newsstand",
+          "title": "10 Dead In Meghalaya Coal Mine Blast, Family Waits For Missing Father",
+          "source": "NDTV",
+          "sourceGroup": "ndtv",
+          "sourceOrigin": "ndtv",
+          "publishedAt": 1798709080000,
           "publishedAtSource": "feed_published",
           "timestampConfidence": "high",
-          "summary": "Rescue teams are trying to reach the area and the death toll has not yet been confirmed."
+          "summary": "On December 24, an explosion occurred at an illegal rat-hole coal mine in Thlangmoui, East Jaintia Hills."
         }
       ]
     }
   ],
   "scan": {
-    "attemptedAt": 1798710005095,
-    "lastSuccessfulAt": 1798710005095,
+    "attemptedAt": 1798714039457,
+    "lastSuccessfulAt": 1798714039457,
     "lastCompleteAt": 1798710005095,
-    "status": "success",
-    "successfulFeeds": 13,
+    "status": "partial",
+    "successfulFeeds": 12,
     "expectedFeeds": 13,
     "recoveredReports": 0
   }
