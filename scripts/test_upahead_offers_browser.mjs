@@ -55,9 +55,15 @@ async function check(name, options, theme) {
   page.on('pageerror', error => problems.push(String(error)));
   page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) problems.push(message.text()); });
   await page.goto(`${BASE}#/up-ahead`);
+  // On a phone the filters are folded behind one button.
+  const filters = async open => {
+    const toggle = page.locator('.ua-tab-view .ua-filter-toggle');
+    if (await toggle.isVisible() && (await toggle.getAttribute('aria-expanded') === 'true') !== open) await toggle.click();
+  };
   const openOffers = async () => {
     await page.locator('.ua-view-toggle button', { hasText: 'Offers' }).first().click({ timeout: 30000 });
-    await page.locator('.ua-offer-filters').waitFor();
+    await page.locator('.ua-offer-filters').waitFor({ state: 'attached' });
+    await filters(true);
   };
   const titles = () => page.locator('.ua-tab-view .modern-card h3').allInnerTexts();
   const shows = async (expected, label) => {
@@ -123,10 +129,12 @@ async function check(name, options, theme) {
     await page.getByTitle('Online offers (e-commerce & airlines)').click();
     await button(type).click();
     await offline.click();
+    await filters(false);
     await firstCardShows(type);
+    await shot(`offline-after-${type.split(' ')[0].toLowerCase()}`);
+    await filters(true);
     assert.equal(await button('All types').getAttribute('aria-pressed'), 'true', `${name}: ${type} does not carry over`);
     assert.equal(await button(type).count(), 0, `${name}: no ${type} in store`);
-    await shot(`offline-after-${type.split(' ')[0].toLowerCase()}`);
   }
   await page.getByTitle('Online offers (e-commerce & airlines)').click();
   assert.equal(await button('Airlines & travel').getAttribute('aria-pressed'), 'true', `${name}: Online keeps its own choice`);
@@ -160,6 +168,7 @@ async function check(name, options, theme) {
   await page.getByRole('combobox', { name: 'Store' }).selectOption('croma');
   await page.getByText(/Your filters hide \d+ in-store offers/).waitFor();
   await button('Show all offers').click();
+  await filters(false);
   await firstCardShows('after Show all');
   assert.deepEqual(problems, [], name);
   console.log('PASS:', name);

@@ -6,11 +6,11 @@ import { endOfDay, offerEnd } from '../../src/utils/offerText.js';
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
 
-// Pictures and logos belong to the shops and are not taken: words, last day and link only.
-function toRow({ url, shop, title, note, endDateKey }, list, checkedAt) {
+// The cover stays on the shop's own server; the card only points to it, as the online prices do with product pictures.
+function toRow({ url, shop, title, note, endDateKey, image, products }, list, checkedAt) {
   const validUntil = endOfDay(endDateKey, list.offsetMinutes);
   return validateStoreOffer({ id: `store-${createHash('sha256').update(`${list.id}|${url}`).digest('hex').slice(0, 20)}`, kind: 'store', retailerId: list.id,
-    shop, title, note, url, checkedAt, endDateKey, validUntil, expiresAt: Math.min(validUntil, checkedAt + DAY) }, list, checkedAt);
+    shop, title, note, image, products, url, checkedAt, endDateKey, validUntil, expiresAt: Math.min(validUntil, checkedAt + DAY) }, list, checkedAt);
 }
 
 // The title and last day are printed on each flyer cover, in the picture.
@@ -30,6 +30,46 @@ function splitCondition(line) {
   return match ? [line.slice(0, match.index).trim(), match[1]] : [line, ''];
 }
 
+// Product names stand on the cover's own front page, in small print below each price. The wide picture is needed to read them.
+// Prices are not read: "18.900" came back as "18.200" and "4.990" as "4.290".
+const NAMES = { from: .2, to: .62, tall: 34, max: 10 };
+const SIZE = /^\d+(?:\.\d+)?(?:x\d+(?:\.\d+)?)?(?:gm|g|kg|ml|ltr|l|pcs?|[’']s)$/i;
+const SMALL_WORDS = /^(?:per|pc|pcs|pack|with|and|in|of|x|ml)$/;
+const PRINT = /\b(?:products? images?|illustrative|customers?|featuring|registered|shop online|digital|megastore|selected products|dec|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov)\b/i;
+
+/** The products a cover names, as far as every word of the name was sure. */
+export function parseProducts(tsv) {
+  const lines = new Map();
+  let height = 0;
+  for (const entry of String(tsv).split('\n').slice(1)) {
+    const [level, page, block, paragraph, line, , left, top, , tall, sure, word] = entry.split('\t');
+    if (level === '1') height = Number(tall);
+    if (level !== '5' || !word?.trim() || top < height * NAMES.from || top > height * NAMES.to) continue;
+    const key = [page, block, paragraph, line].join('.');
+    lines.set(key, [...lines.get(key) || [], { word: word.trim(), sure: Number(sure), left: Number(left), top: Number(top), tall: Number(tall) }]);
+  }
+  const named = [];
+  for (const words of lines.values()) {
+    // "5kg" is often read as "Skg", with full confidence: a size or model that is not a plain one is left out, the name stays.
+    const kept = words.filter(row => (/\d/.test(row.word) || /^S\w*(?:kg|gm|ltr|ml)$/i.test(row.word) ? row.sure >= SURE && (SIZE.test(row.word) || /^\d+$/.test(row.word)) : /[a-z]/i.test(row.word) || row.word === '+' || row.word === '&'));
+    while (kept.length && !/[\w’')]$/.test(kept.at(-1).word)) kept.pop();
+    const letters = kept.filter(row => /[a-z]/i.test(row.word) && !SIZE.test(row.word));
+    const text = kept.map(row => row.word).join(' ');
+    if (!letters.length || letters.some(row => row.sure < SURE || row.tall > NAMES.tall || !/^[A-Za-z][A-Za-z’'.-]*$/.test(row.word)) || PRINT.test(text)) continue;
+    if (letters.some(row => /^[a-z]/.test(row.word) && !SMALL_WORDS.test(row.word)) || letters.length > 1 && letters.every(row => row.word === row.word.toUpperCase())) continue;
+    named.push({ text, count: letters.length, left: words[0].left, top: Math.min(...words.map(row => row.top)) });
+  }
+  named.sort((a, b) => a.top - b.top || a.left - b.left);
+  const names = [];
+  for (const row of named) {
+    // A long name goes on in the line below.
+    const above = names.find(other => Math.abs(other.left - row.left) <= 14 && row.top - other.last > 12 && row.top - other.last <= 36);
+    if (above) { above.text += ` ${row.text}`; above.last = row.top; }
+    else if (row.count > 1 && /^[A-Z]/.test(row.text)) names.push({ ...row, last: row.top });
+  }
+  return [...new Set(names.map(row => row.text.replace(/(?:\s+\d+)?\s+x$/, '').slice(0, 80).trim()))].slice(0, NAMES.max);
+}
+
 /** Link and cover picture of each flyer on the page. */
 export function coversIn(html, list) {
   const dom = new JSDOM(html, { url: list.url, virtualConsole: new VirtualConsole() });
@@ -40,7 +80,9 @@ export function coversIn(html, list) {
       const picture = link.querySelector('img');
       // The first size is the smaller one, and large enough to read.
       const image = picture && URL.parse((picture.srcset || picture.src).trim().split(/\s/)[0], list.url);
-      if (url && image?.protocol === 'https:' && image.host === list.pictureHost) covers.set(url, { url, image: image.href });
+      if (!url || image?.protocol !== 'https:' || image.host !== list.pictureHost) continue;
+      const wide = URL.parse((picture.srcset || '').split(',').at(-1).trim().split(/\s/)[0], list.url);
+      covers.set(url, { url, image: image.href, wide: wide?.host === list.pictureHost && wide.protocol === 'https:' ? wide.href : null });
     }
     return [...covers.values()];
   } finally { dom.window.close(); }
@@ -71,11 +113,11 @@ export function parseCover(tsv, checkedAt, offsetMinutes) {
 export function parseCovers(covers, list, checkedAt) {
   const rows = [];
   let unread = 0;
-  for (const { url, tsv } of covers) {
+  for (const { url, tsv, image, wideTsv } of covers) {
     const words = storeOfferUrl(url, list) && parseCover(tsv, checkedAt, list.offsetMinutes);
     if (!words) { unread++; continue; }
     // A flyer that ended yesterday was read well; it is just over.
-    const row = toRow({ url: storeOfferUrl(url, list), shop: list.name, ...words }, list, checkedAt);
+    const row = toRow({ url: storeOfferUrl(url, list), shop: list.name, ...words, image, products: parseProducts(wideTsv || '') }, list, checkedAt);
     if (row) rows.push(row);
   }
   if (!covers.length) throw Error('UNRECOGNISED_LISTING');

@@ -1,29 +1,51 @@
 {
   "note": "Read by hand on the official page on the day shown, for shops whose site does not answer the collector. A row goes after its last day, or `showDays` after the check.",
   "showDays": 31,
+  "covers": {
+    "note": "Prices read by eye on the front page of a flyer, because the text reader mistakes some digits. `save` is the saving printed there; a test works it out from both prices. `member`: only for LuLu Happiness customers.",
+    "https://www.calameo.com/lulu/read/002539577bbdf7511ccbe": {"checkedOn":"2026-12-31","currency":"OMR","items":[
+      {"name": "Nirapara Palakkadan Matta Rice 5 kg", "price": 1.79, "was": 2.65, "save": 32.453},
+      {"name": "Mars Snickers Choco 5 x 40 g", "price": 1.1, "was": 1.52, "save": 27.632},
+      {"name": "Dove Deodorant 2 x 150 ml", "price": 1.99, "was": 2.985, "save": 33.333},
+      {"name": "Zeina Whole Chicken 2 x 1100 g", "price": 2.52},
+      {"name": "Al Khoud Drinking Water 6 x 1.5 L", "price": 0.42},
+      {"name": "Tide Washing Powder 4 kg", "price": 2.89, "was": 4.0, "save": 27.75, "member": true},
+      {"name": "Al Mudhish Cream 6 x 160 g", "price": 1.09, "was": 1.47, "save": 25.85, "member": true}
+    ]},
+    "https://www.calameo.com/lulu/read/00253957736837b2a639e": {"checkedOn":"2026-12-31","currency":"OMR","items":[
+      {"name": "Al Madinah 1121 Basmati Rice 35 kg", "price": 18.9, "was": 26.29, "save": 28.11},
+      {"name": "Suroor Cream 4 x 155 g", "price": 0.69, "was": 1.26, "save": 45.238},
+      {"name": "Dana Specialty Eggs, 30", "price": 2.49, "was": 3.78, "save": 34.127},
+      {"name": "Sadia Frozen Whole Chicken 10 x 1.1 kg", "price": 11.89, "was": 15.99, "save": 25.641},
+      {"name": "Olay day cream, night cream and face wash", "price": 2.75},
+      {"name": "New Year Cake, each", "price": 4.99},
+      {"name": "Tide Washing Powder 7 kg + 1 kg", "price": 4.49, "was": 7.49, "save": 40.053, "member": true},
+      {"name": "Minara Sunflower Oil 3 L + 1 L", "price": 3.1, "was": 3.4, "member": true}
+    ]}
+  },
   "lists": [
     {"id":"city-centre-muscat","name":"City Centre Muscat","market":"oman","city":"Muscat","offsetMinutes":240,"checkedOn":"2026-12-31","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers","offers":[
-      {"shop":"Alix Avien","title":"20% to 50% off on selected items","lastDay":"2027-01-31","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/alix-avien-offer"},
-      {"shop":"Bath & Body Works","title":"Body Care 3.250 OMR, Large Candles 6 OMR, Hand Soap 2 OMR","lastDay":"2027-01-15","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/bath-and-body-works-offer"},
-      {"shop":"Call It Spring","title":"50% Flat","lastDay":"2027-01-20","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/call-it-spring-offers"},
-      {"shop":"Columbia Sportswear","title":"25% to 50% off on selected items","lastDay":"2027-01-17","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/columbia-sportswear"},
-      {"shop":"Crocs","title":"25% to 50% off on selected items","lastDay":"2027-11-04","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/crocs-offers"},
+      {"shop":"Alix Avien","kind":"beauty","title":"20% to 50% off on selected items","lastDay":"2027-01-31","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/alix-avien-offer"},
+      {"shop":"Bath & Body Works","kind":"beauty","title":"Body Care 3.250 OMR, Large Candles 6 OMR, Hand Soap 2 OMR","lastDay":"2027-01-15","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/bath-and-body-works-offer"},
+      {"shop":"Call It Spring","kind":"shoes","title":"50% Flat","lastDay":"2027-01-20","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/call-it-spring-offers"},
+      {"shop":"Columbia Sportswear","kind":"sport","title":"25% to 50% off on selected items","lastDay":"2027-01-17","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/columbia-sportswear"},
+      {"shop":"Crocs","kind":"shoes","title":"25% to 50% off on selected items","lastDay":"2027-11-04","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/crocs-offers"},
       {"shop":"Deraah","title":"Half of your bill on us","lastDay":"2027-12-03","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/deraah-offers"},
-      {"shop":"Eyewa","title":"80% on selected items","lastDay":"2027-01-09","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/eyewa-offer"},
-      {"shop":"Flormar","title":"30% to 60% off on selected items","lastDay":"2027-01-09","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/flormar-offers"},
-      {"shop":"Hanayen","title":"20% to 50% off on selected items","lastDay":"2027-01-15","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/hanayen-offers"},
-      {"shop":"KIKO Milano","title":"Part Sale 25% up to 70%","lastDay":"2027-01-31","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/kiko-milano-offers"},
-      {"shop":"Next","title":"50% to 70% off on selected items","lastDay":"2027-01-02","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/next-offers"},
-      {"shop":"Okaidi","title":"Sale 25% to 50% on selected items","lastDay":"2027-02-28","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/okaidi-offers"},
-      {"shop":"Rivoli Eye Zone","title":"Year End Sale 30% up to 50% off on sunglasses","lastDay":"2027-01-31","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/rivoli-eye-zone-offer"},
-      {"shop":"Royal Vision","title":"50% to 70% off on selected items","lastDay":"2027-04-15","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/royal-vision-offers"},
-      {"shop":"Sun & Sand Sports","title":"25% to 50% off on selected items","lastDay":"2027-01-17","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/sun-and-sand-sports"},
+      {"shop":"Eyewa","kind":"eyewear","title":"80% on selected items","lastDay":"2027-01-09","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/eyewa-offer"},
+      {"shop":"Flormar","kind":"beauty","title":"30% to 60% off on selected items","lastDay":"2027-01-09","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/flormar-offers"},
+      {"shop":"Hanayen","kind":"fashion","title":"20% to 50% off on selected items","lastDay":"2027-01-15","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/hanayen-offers"},
+      {"shop":"KIKO Milano","kind":"beauty","title":"Part Sale 25% up to 70%","lastDay":"2027-01-31","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/kiko-milano-offers"},
+      {"shop":"Next","kind":"fashion","title":"50% to 70% off on selected items","lastDay":"2027-01-02","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/next-offers"},
+      {"shop":"Okaidi","kind":"kids","title":"Sale 25% to 50% on selected items","lastDay":"2027-02-28","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/okaidi-offers"},
+      {"shop":"Rivoli Eye Zone","kind":"eyewear","title":"Year End Sale 30% up to 50% off on sunglasses","lastDay":"2027-01-31","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/rivoli-eye-zone-offer"},
+      {"shop":"Royal Vision","kind":"eyewear","title":"50% to 70% off on selected items","lastDay":"2027-04-15","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/royal-vision-offers"},
+      {"shop":"Sun & Sand Sports","kind":"sport","title":"25% to 50% off on selected items","lastDay":"2027-01-17","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/sun-and-sand-sports"},
       {"shop":"Swan Galleria","title":"43% to 70% off on selected items","lastDay":"2027-02-02","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/swan-galleria-offers"},
-      {"shop":"Vincci","title":"Sale 30% to 70% on selected items","lastDay":"2027-01-15","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/vincci-offers"},
-      {"shop":"Women’secret","title":"30% to 70% off on selected items","lastDay":"2027-01-15","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/womensecret"}
+      {"shop":"Vincci","kind":"shoes","title":"Sale 30% to 70% on selected items","lastDay":"2027-01-15","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/vincci-offers"},
+      {"shop":"Women’secret","kind":"fashion","title":"30% to 70% off on selected items","lastDay":"2027-01-15","url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers/womensecret"}
     ]},
     {"id":"extra-oman","name":"eXtra Oman","market":"oman","city":"Muscat","offsetMinutes":240,"checkedOn":"2026-12-31","url":"https://www.extra.com/en-om","offers":[
-      {"title":"Season's Greetings Sale flyer","lastDay":"2027-01-03","url":"https://www.extra.com/en-om/seasondeal2026flyer"}
+      {"kind":"electronics","title":"Season's Greetings Sale flyer","lastDay":"2027-01-03","url":"https://www.extra.com/en-om/seasondeal2026flyer"}
     ]}
   ]
 }

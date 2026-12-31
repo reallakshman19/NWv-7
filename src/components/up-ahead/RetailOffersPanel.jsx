@@ -4,7 +4,7 @@ import { loadNewAppVersion } from '../../runtime/routeChunkRecovery.js';
 import { useRetailOffers } from '../../hooks/useRetailOffers.js';
 import { formatRetailPrice, retailOfferPlannerItem, selectRetailOffers } from '../../services/retailOffers.js';
 import { servesPlaces } from '../../services/upAheadLocation.js';
-import { CHECKED_LISTS } from '../../services/checkedStoreOffers.js';
+import { CHECKED_LISTS, coverPrices } from '../../services/checkedStoreOffers.js';
 import { offerMalls } from '../../services/offerPlaces.js';
 import { offerBenefit } from '../../utils/offerText.js';
 import { matchesOfferFilters } from '../../services/offerFilters.js';
@@ -72,13 +72,37 @@ export function RetailFlyerCards({items=[],onAddToPlan}){
 const lastDay=key=>new Date(`${key}T00:00:00Z`).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 
 const DAY=86400000;
-/** How long a store offer still runs, for the corner of its card. The last day counts in full. */
-function timeLeft(row,now){
+const dayOf=(key,options)=>new Date(`${key}T00:00:00Z`).toLocaleDateString(undefined,{timeZone:'UTC',...options});
+/** "Ends today", "Ends Saturday" or "Ends 15 January". The last day counts in full, in the shop's own time zone. */
+function endsText(row,now){
   const days=Math.ceil((row.validUntil-now)/DAY);
-  return !now||days<1||days>14?null:days===1?'Ends today':days===2?'Ends tomorrow':`${days-1} days left`;
+  if(now&&days<=2)return days<2?'Ends today':'Ends tomorrow';
+  const year=!now||row.validUntil-now>300*DAY?{year:'numeric'}:{};
+  return `Ends ${now&&days<=7?dayOf(row.endDateKey,{weekday:'long'}):dayOf(row.endDateKey,{day:'numeric',month:'long',...year})}`;
 }
-// A steady colour for each shop, in place of a logo: the shops' terms do not let the app show their pictures.
-const shopHue=name=>[...name].reduce((sum,letter)=>(sum*31+letter.codePointAt(0))%360,7);
+// The app's own picture for a shop without one that it may show.
+const SELLS={beauty:['💄','Beauty'],shoes:['👟','Shoes and bags'],sport:['🏃','Sportswear'],eyewear:['👓','Eyewear'],fashion:['👗','Fashion'],kids:['🧸','Children’s wear'],electronics:['📺','Electronics']};
+const upper=text=>text.charAt(0).toUpperCase()+text.slice(1);
+
+const FIRST=3;
+function CoverPrices({items}){
+  const [all,setAll]=useState(false);
+  return <><ul className="ua-cover-prices">{(all?items:items.slice(0,FIRST)).map(item=><li key={item.name}>
+    <span>{item.name}{item.member&&<small> · Happiness members</small>}</span>
+    <span className="ua-cover-price"><strong>{formatRetailPrice(item.price,'OMR')}</strong>{item.was&&<del>{formatRetailPrice(item.was,'OMR')}</del>}
+      {item.was&&<em>{Math.round((1-item.price/item.was)*100)}% off</em>}</span></li>)}</ul>
+    {items.length>FIRST&&<button type="button" className="nw-btn ua-cover-more" aria-expanded={all} onClick={()=>setAll(!all)}>{all?'Show fewer prices':`Show all ${items.length} prices`}</button>}</>;
+}
+
+/** A flyer's front page: its products (or its top) at first, all of it after a tap, so that its small prices can be read. */
+function FlyerCover({row,products}){
+  const [open,setOpen]=useState(false);
+  const [failed,setFailed]=useState(false);
+  if(failed)return null;
+  return <button type="button" className={`ua-cover${open?' is-open':products?' at-products':''}`} aria-expanded={open} aria-label={`${open?'Close':'Enlarge'} the front page of ${row.title}`} onClick={()=>setOpen(!open)}>
+    <img src={row.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>
+    <span aria-hidden="true">{open?'Close':'Tap to enlarge'}</span></button>;
+}
 
 export function StoreOfferCards({items=[],onAddToPlan,locations=[],area='',now=0}){
   const [saveError,setSaveError]=useState(null);
@@ -88,18 +112,23 @@ export function StoreOfferCards({items=[],onAddToPlan,locations=[],area='',now=0
     <div className="ua-retail-grid">{items.map(row=>{
       const planItem=retailOfferPlannerItem(row);
       const benefit=offerBenefit(row.title);
-      const left=timeLeft(row,now);
-      return <PlannableCard key={row.id} item={planItem} onAddToPlan={onAddToPlan} footer={false}><article className="modern-card ua-retail-card ua-store-card" style={{'--shop-hue':shopHue(row.shop)}}>
-        <div className="ua-store-head"><span className="ua-store-mark" aria-hidden="true">{row.shop.trim()[0].toUpperCase()}</span>
-          <div className="ua-retail-meta"><strong>{row.retailer}</strong><span>{row.city} · In store{row.note&&` · ${row.note}`}{near[row.retailerId]&&` · ${near[row.retailerId]}`}</span></div>
-          {left&&<span className="ua-store-left">{left}</span>}</div>
-        <h3>{row.shop===row.retailer?row.title:row.shop}</h3>
-        {benefit&&<p className="ua-store-benefit">{benefit.text}</p>}
-        {benefit?.text!==row.title&&row.shop!==row.retailer&&<p className="ua-flyer-description">{row.title}</p>}
-        <p className="ua-retail-validity">Last day <time dateTime={row.endDateKey}>{lastDay(row.endDateKey)}</time></p>
-        <small>Checked on {row.shop===row.retailer?'the shop':'the mall'}’s page {row.byHand?<time dateTime={row.checkedOn}>{lastDay(row.checkedOn)}</time>:<time dateTime={new Date(row.checkedAt).toISOString()}>{new Date(row.checkedAt).toLocaleString()}</time>}</small>
-        <div className="ua-retail-actions"><a className="nw-btn nw-btn--primary" href={row.url} target="_blank" rel="noopener noreferrer">View offer ↗</a>
-          {onAddToPlan&&<PlanButton item={planItem} onAddToPlan={onAddToPlan} label="+ Plan today" anyDay onError={setSaveError}
+      const own=row.shop===row.retailer;
+      const prices=coverPrices(row.url);
+      const [icon,sells]=SELLS[row.sells]||(row.image?[]:['🛍️','']);
+      // The discount is shown once: what is left of the shop's words says what it is on.
+      const rest=benefit?row.title.replace(benefit.text,'').replace(/^[\s,:-]+|[\s,:-]+$/g,''):own?'':row.title;
+      return <PlannableCard key={row.id} item={planItem} onAddToPlan={onAddToPlan} footer={false}><article className="modern-card ua-retail-card ua-store-card">
+        <div className="ua-retail-meta"><strong>{row.retailer}</strong><span>{row.city} · In store{row.note&&` · ${row.note}`}{near[row.retailerId]&&` · ${near[row.retailerId]}`}</span></div>
+        {row.image&&<FlyerCover row={row} products={prices.length>0||row.products?.length>0}/>}
+        <div className="ua-store-main">{icon&&<span className="ua-store-icon" aria-hidden="true">{icon}</span>}
+          <div><h3>{own?row.title:row.shop}</h3>{!own&&sells&&<p className="ua-store-sells">{sells}</p>}
+            {benefit&&!own&&<p className="ua-store-benefit">{upper(benefit.text)}</p>}
+            {!own&&rest&&<p className="ua-flyer-description">{upper(rest)}</p>}</div></div>
+        {prices.length>0?<CoverPrices items={prices}/>:row.products?.length>0&&<p className="ua-flyer-description">On the front page: {row.products.slice(0,4).join(', ')}{row.products.length>4&&` and ${row.products.length-4} more`}.</p>}
+        <p className="ua-store-ends"><time dateTime={row.endDateKey}>{endsText(row,now)}</time>
+          <small>Checked <time dateTime={row.byHand?row.checkedOn:new Date(row.checkedAt).toISOString()}>{row.byHand?dayOf(row.checkedOn,{day:'numeric',month:'short'}):new Date(row.checkedAt).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</time></small></p>
+        <div className="ua-retail-actions"><a className="nw-btn nw-btn--primary" href={row.url} target="_blank" rel="noopener noreferrer">{row.image?'Full flyer ↗':'View offer ↗'}</a>
+          {onAddToPlan&&<PlanButton item={planItem} onAddToPlan={onAddToPlan} label="+ Plan" anyDay onError={setSaveError}
             guard={()=>row.expiresAt<=Date.now()?'This offer update has expired. Refresh offers before saving.':null}/>}
           {onAddToPlan&&<PlanMenuButton item={planItem}/>}
         </div>

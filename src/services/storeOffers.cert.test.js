@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import policy from '../config/retailOfferSources.json';
 import checked from '../config/checkedStoreOffers.json';
-import { collectStoreOffers, coversIn, mergeStoreOffers, parseCover, parseCovers } from '../../scripts/retail-offers/collectStoreOffers.mjs';
+import { collectStoreOffers, coversIn, mergeStoreOffers, parseCover, parseCovers, parseProducts } from '../../scripts/retail-offers/collectStoreOffers.mjs';
 import { mergeRetailOffers } from '../../scripts/retail-offers/parseRetailOffers.mjs';
 import { retailSnapshotContent, storeOfferUrl, validateStoreOffer } from '../utils/retailOfferContract.js';
 import { retailOfferPlannerItem, selectRetailOffers, validateRetailSnapshot } from './retailOffers.js';
@@ -123,7 +123,18 @@ describe('in-store flyers on a shop’s own page', () => {
     const picture = 'https://bf1af2.akinoncloudcdn.com/cms/2026/12/31/f478a493-70e1-4a61-a7f4-1037d6190e92';
     const html = flyer(COVERS[0].url, picture) + flyer(COVERS[0].url, picture) + flyer(COVERS[1].url, 'https://evil.test/a')
       + flyer(COVERS[2].url, 'http://bf1af2.akinoncloudcdn.com/a') + flyer('https://www.calameo.com/other/read/a1', picture) + `<a href="${COVERS[3].url}">no picture</a>`;
-    expect(coversIn(html, lulu)).toEqual([{ url: COVERS[0].url, image: `${picture}_size828_cropCenter.jpg` }]);
+    expect(coversIn(html, lulu)).toEqual([{ url: COVERS[0].url, image: `${picture}_size828_cropCenter.jpg`, wide: `${picture}_size1920_cropCenter.jpg` }]);
+  });
+
+  it('names the products on a cover, and leaves out sizes it read wrongly and the small print', () => {
+    // Words, places and confidences that tesseract gave for three real covers on 31 December 2026.
+    const lines = [[210, 1821, 'Nirapara 93 Palakkadan 92 Matta 97 Rice 93 Skg 88'], [597, 1821, 'Zeina 97 Whole 95 Chicken 93 2xN00gm 38'], [1370, 1760, 'Tide 97 Washing 96 Powder 93 4Kg 90 Assorted 96'],
+      [436, 1871, '*Product 90 images 97 are 94 for 97 illustrative 92 purpose 92'], [226, 2083, 'EARN 93 POINTS 92'], [984, 1272, 'Dana 97 Specialty 97 Eggs 97 30\'s 78'], [982, 1294, 'Assorted 97 per 97 pack 96'],
+      [204, 1486, 'Kids 97 Motor 95 Jee; 56 Bee 31'], [1442, 1538, 'The 96 ultimate 96 Pro. 96'], [622, 796, '24 97 Dec 95 2026 93'], [247, 736, 'DIGITAL 93 ELECTRONICS 93']];
+    const words = lines.flatMap(([left, top, text], line) => text.match(/\S+ \d+(?= |$)/g).map((entry, word) => { const [name, sure] = entry.split(' '); return [5, 1, line, 1, 1, word, left + word * 90, top, 80, 19, sure, name].join('\t'); }));
+    const tsv = ['level', ['1', 1, 0, 0, 0, 0, 0, 0, 1920, 3097, -1, ''].join('\t'), ...words].join('\n');
+    expect(parseProducts(tsv)).toEqual(['Dana Specialty Eggs Assorted per pack', 'Tide Washing Powder 4Kg Assorted', 'Nirapara Palakkadan Matta Rice', 'Zeina Whole Chicken']);
+    expect(parseProducts('')).toEqual([]);
   });
 
   it('counts as the shop’s in-store channel beside its online prices', () => {
@@ -159,6 +170,18 @@ describe('offers read by hand, for shops whose site does not answer the collecto
     expect(shops('2027-01-30T12:00:00Z')).toContain('Crocs');
     expect(shops('2027-02-01T00:00:00Z')).toEqual([]);
     expect(shops('2026-12-29T00:00:00Z')).toEqual([]);
+  });
+
+  it('has only cover prices whose printed saving fits both prices', () => {
+    const { note, ...covers } = checked.covers;
+    expect(note).toBeTruthy();
+    for (const [url, { items }] of Object.entries(covers)) {
+      expect(storeOfferUrl(url, policy.storeLists[0])).toBe(url);
+      for (const { name, price, was, save } of items) {
+        expect(price > 0 && (!was || was > price), name).toBe(true);
+        if (save) expect((1 - price / was) * 100, name).toBeCloseTo(save, 2);
+      }
+    }
   });
 
   it('is complete, dated and on the shop’s own site', () => {

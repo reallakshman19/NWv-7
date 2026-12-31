@@ -69,12 +69,16 @@ async function readCovers(list){
   const html=await readNamed(list.url);
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),'covers-')),file=path.join(folder,'cover.jpg'),covers=[];
   try{
-    for(const {url,image} of coversIn(html,list).slice(0,config.maxOffersPerStoreList)){
-      const response=await fetch(image,{redirect:'error',signal:AbortSignal.timeout(15000),headers:{'User-Agent':NAME,Accept:'image/*'}}).catch(()=>null);
+    const read=async address=>{
+      const response=await fetch(address,{redirect:'error',signal:AbortSignal.timeout(15000),headers:{'User-Agent':NAME,Accept:'image/*'}}).catch(()=>null);
       const picture=response?.ok&&Number(response.headers.get('content-length'))<=3000000?Buffer.from(await response.arrayBuffer()):null;
-      if(picture)fs.writeFileSync(file,picture);
-      // A cover that did not load counts as unread.
-      covers.push({url,tsv:picture?await readWords(file):''});
+      if(!picture)return '';
+      fs.writeFileSync(file,picture);return readWords(file);
+    };
+    for(const {url,image,wide} of coversIn(html,list).slice(0,config.maxOffersPerStoreList)){
+      // A cover that did not load counts as unread. The wide one only adds product names, so the flyer stays without it.
+      const tsv=await read(image);
+      covers.push({url,image,tsv,wideTsv:tsv&&wide?await read(wide).catch(()=>''):''});
     }
   }finally{fs.rmSync(folder,{recursive:true,force:true});}
   if(captureDir){fs.mkdirSync(captureDir,{recursive:true});fs.writeFileSync(path.join(captureDir,`${list.id}-covers.json`),JSON.stringify(covers,null,1));}

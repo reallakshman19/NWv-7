@@ -9,10 +9,10 @@ import policy from '../../config/retailOfferSources.json';
 import { parseRetailFlyer } from '../../../scripts/retail-offers/collectRetailFlyers.mjs';
 
 // Fixed here, so that a new hand check cannot change these tests.
-const checked=vi.hoisted(()=>({showDays:31,lists:[]}));
+const checked=vi.hoisted(()=>({showDays:31,lists:[],covers:{}}));
 vi.mock('../../services/checkedStoreOffers.js',async original=>{
  const real=await original();
- return{CHECKED_LISTS:real.CHECKED_LISTS,checkedStoreOffers:now=>real.checkedStoreOffers(now,checked)};
+ return{...real,coverPrices:url=>real.coverPrices(url,checked),checkedStoreOffers:now=>real.checkedStoreOffers(now,checked)};
 });
 const version=vi.hoisted(()=>({load:vi.fn()}));
 vi.mock('../../runtime/routeChunkRecovery.js',()=>({loadNewAppVersion:version.load}));
@@ -24,7 +24,7 @@ const row=id=>{
 };
 beforeEach(()=>{
  vi.clearAllMocks();
- checked.lists=[];
+ checked.lists=[];checked.covers={};
  now=Date.now();
  useRetailOffers.mockReturnValue({now,snapshot:{schemaVersion:1,fetchedAt:now,items:[row('lulu-oman'),row('flipkart-in')],retailers:{'lulu-oman':{status:'ok'}}},loading:false,error:null,fromCache:false,refresh:vi.fn()});
 });
@@ -181,9 +181,11 @@ describe('populated retailer offers',()=>{
   const at=byHand();
   render(<RetailOffersPanel state={{now:at,snapshot:{schemaVersion:1,fetchedAt:at,items:[]},loading:false,refresh:vi.fn()}} channel="offline" filters={none} onAddToPlan={vi.fn()}/>);
   const cards=screen.getAllByRole('article');
-  expect(cards.map(card=>card.querySelector('.ua-store-left').textContent)).toEqual(['Ends today','Ends tomorrow','5 days left']);
+  expect(cards.map(card=>card.querySelector('.ua-store-ends > time').textContent)).toEqual(['Ends today','Ends tomorrow','Ends Tuesday']);
   expect(cards.map(card=>card.querySelector('.ua-store-benefit')?.textContent)).toEqual(['20% to 50% off','50% to 70% off',undefined]);
-  expect(cards.map(card=>card.querySelector('.ua-store-mark').textContent)).toEqual(['A','N','E']);
+  // The discount stands once, with what it is on below it.
+  expect(cards[0].textContent.match(/20% to 50% off/g)).toHaveLength(1);
+  expect(cards[0].textContent).toMatch(/On selected items/);
   // The cards come before the small print, so a phone shows them without a long scroll.
   const note=screen.getByText(/Check the terms in the shop/);
   expect(cards[2].compareDocumentPosition(note)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -203,5 +205,29 @@ describe('populated retailer offers',()=>{
   expect(screen.getByRole('status').textContent).toContain('Your filters hide 3 in-store offers.');
   fireEvent.click(screen.getByRole('button',{name:'Show all offers'}));
   expect(clear).toHaveBeenCalledTimes(1);
+ });
+ it('shows a flyer with its cover, and its prices or at least its products',()=>{
+  const lulu=policy.storeLists[0],at=Date.parse('2026-12-31T08:00:00Z');
+  const flyer=(n,title,extra)=>({id:'store-'+String(n).repeat(20),kind:'store',retailerId:lulu.id,shop:'LuLu Oman',title,note:null,url:lulu.linkPrefix+'00'+n,checkedAt:at,
+   endDateKey:'2027-01-06',validUntil:Date.parse('2027-01-06T20:00:00Z'),expiresAt:at+86400000,...extra});
+  checked.covers={[lulu.linkPrefix+'002']:{items:[{name:'Matta Rice 5 kg',price:1.79,was:2.65,save:32.453},{name:'Tide 4 kg',price:2.89,was:4,member:true},{name:'Water',price:0.42},{name:'Cream',price:1.09}]}};
+  const storeOffers=[flyer(1,'Tech Deals',{image:`https://${lulu.pictureHost}/a.jpg`,products:['HP Smart Tank','Samsung LED']}),flyer(2,'Big Value Days',{image:`https://${lulu.pictureHost}/b.jpg`}),flyer(3,'Voucher',{image:'https://evil.test/c.jpg'})];
+  render(<RetailOffersPanel state={{now:at,snapshot:{schemaVersion:1,fetchedAt:at,items:[],storeOffers},loading:false,refresh:vi.fn()}} channel="offline" locations={['Muscat']} filters={none}/>);
+  const [prices,names,plain]=screen.getAllByRole('article');
+  expect(prices.querySelector('h3').textContent).toBe('Big Value Days');
+  expect(prices.textContent).toMatch(/Matta Rice 5 kgOMR\s1\.790OMR\s2\.65032% off/);
+  expect(prices.textContent).toMatch(/Tide 4 kg · Happiness members/);
+  expect(prices.textContent).toMatch(/WaterOMR\s0\.420$|WaterOMR\s0\.420Show/);
+  expect(prices.textContent).not.toMatch(/Cream/);
+  fireEvent.click(screen.getByRole('button',{name:'Show all 4 prices'}));
+  expect(prices.textContent).toMatch(/Cream/);
+  expect(names.textContent).toMatch(/On the front page: HP Smart Tank, Samsung LED\./);
+  expect(plain.querySelector('img'),'a picture from another server is not shown').toBeNull();
+  const cover=screen.getByRole('button',{name:'Enlarge the front page of Tech Deals'});
+  expect(cover.querySelector('img').getAttribute('src')).toBe(`https://${lulu.pictureHost}/a.jpg`);
+  fireEvent.click(cover);
+  expect(cover.getAttribute('aria-expanded')).toBe('true');
+  fireEvent.error(cover.querySelector('img'));
+  expect(names.querySelector('img')).toBeNull();
  });
 });
