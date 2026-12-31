@@ -22,6 +22,8 @@ const retail = { schemaVersion: 1, fetchedAt: NOW - HOUR, flyers: [],
   storeOffers: [inStore(2, 'lulu-oman', 'LuLu Oman', 'Big Value Days', 'https://www.calameo.com/lulu/read/002539577bbdf7511ccbe', '2027-01-06'),
     inStore(3, 'lulu-oman', 'LuLu Oman', '50% Off Chocolates & Wafer Rolls', 'https://www.calameo.com/lulu/read/002539577036daace3510', '2027-01-02', 'Selected Outlets only'),
     inStore(4, 'lulu-oman', 'LuLu Oman', 'Ended yesterday', 'https://www.calameo.com/lulu/read/00253957796c3c12f60b2', '2027-01-01')],
+  airlineOffers: [{ id: 'airline-'.padEnd(28, '1'), airline: 'oman-air', title: 'Global Sale', benefit: 'Up to 20% off', terms: 'Seats are limited.', bookBy: '2027-01-02',
+    offsetMinutes: 240, url: 'https://services.omanair.com/PressRelease/a-global-sale', checkedAt: NOW - HOUR }],
   retailers: { 'lulu-oman': { ...failed, channels: { online: failed, offline: { ...ok, offers: 2 } } },
     'lotus-in': ok, 'pothys-in': ok, 'amazon-in': ok, 'flipkart-in': failed },
   items: [price(1, 'lotus-in', 'Sony Bravia television 55 inch', 'https://www.lotuselectronics.com/product/tv/a/1'),
@@ -73,7 +75,7 @@ async function check(name, options, theme) {
 
   await openOffers();
   const airIndia = ['Premium', 'First', 'Student', 'Senior'];
-  const online = ['Sony', 'Green', 'Organic', ...airIndia, 'IndiGo', 'Croma'];
+  const online = ['Sony', 'Green', 'Organic', ...airIndia, 'Global', 'IndiGo', 'Croma'];
   await shows(online, 'Pune sees every nationwide offer');
   assert.match(await page.locator('.ua-tab-view').innerText(), /End date not given\. Check with the airline/);
   await fits('all offers');
@@ -93,7 +95,8 @@ async function check(name, options, theme) {
   await shot('flipkart');
 
   await button('Airlines & travel').click();
-  await shows([...airIndia, 'IndiGo'], 'airlines');
+  await shows([...airIndia, 'Global', 'IndiGo'], 'airlines');
+  assert.match(await page.locator('.ua-airline-card', { hasText: 'Oman Air' }).innerText(), /Global Sale[\s\S]*Up to 20% off[\s\S]*Book by 2 January 2027/);
   assert.match(await page.locator('.ua-offer-directory').innerText(), /SpiceJet: .*suspended until 21 January 2027/);
   await fits('airlines');
   await shot('airlines');

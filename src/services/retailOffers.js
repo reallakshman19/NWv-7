@@ -7,7 +7,7 @@ import { retailEvidence } from '../data/observability/retailEvidence.js';
 import { publicationUrls } from '../utils/publicationUrls.js';
 import { servesPlaces } from './upAheadLocation.js';
 import policy from '../config/retailOfferSources.json';
-import { validateRetailOffer, retailProductKey, validateRetailFlyer, retailFlyerKey, validateStoreOffer, uniqueStoreOffers } from '../utils/retailOfferContract.js';
+import { validateRetailOffer, retailProductKey, validateRetailFlyer, retailFlyerKey, validateStoreOffer, uniqueStoreOffers, validateAirlineOffer } from '../utils/retailOfferContract.js';
 
 const CACHE_KEY='nw_retail_offers_v1';
 const CACHE_TTL=10*60000;
@@ -41,7 +41,10 @@ export function validateRetailSnapshot(raw,now=Date.now()){
   // Older snapshots have no store offers.
   if(raw.storeOffers!==undefined&&(!Array.isArray(raw.storeOffers)||raw.storeOffers.length>policy.maxOffersPerStoreList*policy.storeLists.length))throw Error('Store offer update is invalid');
   const storeOffers=uniqueStoreOffers((raw.storeOffers||[]).map(row=>validateStoreOffer(row,policy.storeLists.find(list=>list.id===row?.retailerId),now,policy.freshHours)).filter(Boolean));
-  return{schemaVersion:1,fetchedAt:raw.fetchedAt,items:[...products.values()],flyers,storeOffers,retailers:raw.retailers||{},contentHash:String(raw.contentHash||'')};
+  // Older snapshots have no airline offers either.
+  if(raw.airlineOffers!==undefined&&(!Array.isArray(raw.airlineOffers)||raw.airlineOffers.length>policy.maxOffersPerAirline*policy.airlineSources.length))throw Error('Airline offer update is invalid');
+  const airlineOffers=[...new Map((raw.airlineOffers||[]).map(row=>validateAirlineOffer(row,policy.airlineSources.find(source=>source.id===row?.airline),now,policy.freshHours)).filter(Boolean).map(row=>[row.url,row])).values()];
+  return{schemaVersion:1,fetchedAt:raw.fetchedAt,items:[...products.values()],flyers,storeOffers,airlineOffers,retailers:raw.retailers||{},contentHash:String(raw.contentHash||'')};
 }
 
 export function selectRetailOffers(snapshot,{locations=['Chennai','Muscat'],channel='online',retailerId='all',now=Date.now()}={}){

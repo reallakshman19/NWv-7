@@ -49,7 +49,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npx vitest run src/services/retailOffers.cert.test.js src/services/retailFlyers.cert.test.js src/components/up-ahead/RetailOffersPanel.cert.test.jsx src/pages/UpAheadLocalSources.cert.test.jsx src/services/storeOffers.cert.test.js src/services/airlines.cert.test.js src/services/offerPlaces.cert.test.js src/services/offerFilters.cert.test.js src/utils/offerText.cert.test.js src/components/up-ahead/OfferFilters.cert.test.jsx src/components/up-ahead/AirlineOfferCards.cert.test.jsx
+      - run: npx vitest run src/services/retailOffers.cert.test.js src/services/retailFlyers.cert.test.js src/components/up-ahead/RetailOffersPanel.cert.test.jsx src/pages/UpAheadLocalSources.cert.test.jsx src/services/storeOffers.cert.test.js src/services/airlines.cert.test.js src/services/airlinesCollected.cert.test.js src/services/offerPlaces.cert.test.js src/services/offerFilters.cert.test.js src/utils/offerText.cert.test.js src/components/up-ahead/OfferFilters.cert.test.jsx src/components/up-ahead/AirlineOfferCards.cert.test.jsx
       - name: Verify Playwright Chromium install and launch (PR, no retail network)
         if: github.event_name == 'pull_request'
         run: |

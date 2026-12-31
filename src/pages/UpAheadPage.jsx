@@ -387,13 +387,15 @@ function UpAheadPage() {
   useHealthScope('up-ahead',{filters:{civic:civicState.scopeIds||[]},dependencies:view==='feed'?'civic-only':null});
 
   const shoppingEnabled=upAheadSettings?.categories?.shopping!==false;
-  const retailState=useRetailOffers(retailRefreshKey,shoppingEnabled);
+  const airlinesEnabled=upAheadSettings?.categories?.airlines!==false;
+  // One file holds shop and airline offers.
+  const retailState=useRetailOffers(retailRefreshKey,shoppingEnabled||airlinesEnabled);
   const retailRows=useMemo(()=>{
     if(!shoppingEnabled||!retailState.snapshot)return {online:[],offline:[]};
     try{return Object.fromEntries(['online','offline'].map(channel=>[channel,selectRetailOffers(retailState.snapshot,{locations:offerPlaces,channel,now:retailState.now})]));}
     catch{return {online:[],offline:[]};}
   },[shoppingEnabled,retailState.snapshot,retailState.now,offerPlaces]);
-  const airfareRows=useMemo(()=>upAheadSettings?.categories?.airlines===false?[]:airlineOffers(offerPlaces,retailState.now),[upAheadSettings,offerPlaces,retailState.now]);
+  const airfareRows=useMemo(()=>airlinesEnabled?airlineOffers(offerPlaces,retailState.now,retailState.snapshot?.airlineOffers):[],[airlinesEnabled,offerPlaces,retailState.now,retailState.snapshot]);
   const shownAirfares=offerMode==='online'&&['all','travel'].includes(offerFilters.type)&&offerFilters.category==='all'
     ?airfareRows.filter(row=>['all',row.airline.id].includes(offerFilters.store)):[];
   const onlineOfferCount=onlineOffers.length+retailRows.online.length+airfareRows.length;

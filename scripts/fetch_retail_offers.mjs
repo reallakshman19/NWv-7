@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { capOffers, parseRetailOffers, mergeRetailOffers, withoutFailedSources } from './retail-offers/parseRetailOffers.mjs';
 import { collectRetailFlyers } from './retail-offers/collectRetailFlyers.mjs';
 import { collectStoreOffers, coversIn } from './retail-offers/collectStoreOffers.mjs';
+import { collectAirlineOffers } from './retail-offers/collectAirlineOffers.mjs';
 
 const config=JSON.parse(fs.readFileSync(new URL('../src/config/retailOfferSources.json',import.meta.url),'utf8'));
 const output=path.resolve(process.argv.includes('--output')?process.argv[process.argv.indexOf('--output')+1]:'public/data/retail_offers.json');
@@ -130,6 +131,12 @@ try{
 }finally{
   try{await browser?.close();}catch{console.warn('Retail Chromium cleanup failed');}
 }
+const airlines=await collectAirlineOffers(config,async(source,url)=>{
+  const text=await readHtml({...source,url});
+  if(captureDir){fs.mkdirSync(captureDir,{recursive:true});fs.writeFileSync(path.join(captureDir,`airline-${source.id}-${path.basename(new URL(url).pathname)}`),text);}
+  return text;
+});
+for(const [id,health] of Object.entries(airlines.health))console.log(`${id}: ${health.offers} airline offers (${health.error||health.status})`);
 const offline=await collectRetailFlyers(config,readFlyerPage);
 for(const [id,health] of Object.entries({...offline.health,...stores.health})){
   const parent=retailers[id];
@@ -139,8 +146,8 @@ for(const [id,health] of Object.entries({...offline.health,...stores.health})){
   if(health.offers&&!successful.includes(id))successful.push(id);
   console.log(`${id}: ${health.offers} in-store offers or flyers (${health.error||health.status})`);
 }
-const snapshot={...mergeRetailOffers(withoutFailedSources(previous,failed,config),items,Date.now(),successful,config,offline.flyers,stores),retailers};
+const snapshot={...mergeRetailOffers(withoutFailedSources(previous,failed,config),items,Date.now(),successful,config,offline.flyers,stores,airlines),retailers,airlines:airlines.health};
 fs.mkdirSync(path.dirname(output),{recursive:true});
 fs.writeFileSync(output,JSON.stringify(snapshot,null,2)+'\n');
-console.log(JSON.stringify({output,offers:snapshot.items.length,flyers:snapshot.flyers.length,storeOffers:snapshot.storeOffers.length,flyerRequests:offline.requests,successful,bytes:fs.statSync(output).size}));
+console.log(JSON.stringify({output,offers:snapshot.items.length,flyers:snapshot.flyers.length,storeOffers:snapshot.storeOffers.length,airlineOffers:snapshot.airlineOffers.length,flyerRequests:offline.requests,successful,bytes:fs.statSync(output).size}));
 if(!successful.length)process.exitCode=1;

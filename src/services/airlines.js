@@ -67,10 +67,15 @@ export function isUsableFareSale(item, locations, now) {
   return !named.length || named.some(row => !suspendedNow(row, now) && servesOfferPlaces(row.cities, locations));
 }
 
-/** Offers read on the airline's own page, still open and useful from the chosen cities. */
-export function airlineOffers(locations, now, offers = handChecked.offers) {
-  return offers.map(row => ({ ...row, airline: findAirline(row.airline),
-    checkedAt: Date.parse(`${row.checkedOn}T00:00:00Z`),
+const localDay = (time, offsetMinutes) => new Date(time + offsetMinutes * 60000).toISOString().slice(0, 10);
+
+/** Offers read on the airline's own page, by the collector or by hand, still open and useful from the chosen cities. */
+export function airlineOffers(locations, now, read = [], byHand = handChecked.offers) {
+  // The collector's reading of a page is newer than a check by hand.
+  const pages = new Set(read.map(row => row.url));
+  return [...read, ...byHand.filter(row => !pages.has(row.url))].map(row => ({ ...row, airline: findAirline(row.airline),
+    checkedOn: row.checkedOn || localDay(row.checkedAt, row.offsetMinutes),
+    checkedAt: row.checkedAt || Date.parse(`${row.checkedOn}T00:00:00Z`),
     endsAt: row.bookBy ? endOfDay(row.bookBy, row.offsetMinutes) : endOfDay(row.checkedOn, row.offsetMinutes) + UNDATED_DAYS * DAY }))
     .filter(row => row.airline && row.endsAt > now && !suspendedNow(row.airline, now) && servesOfferPlaces(row.airline.cities, locations))
     .sort((a, b) => Boolean(b.bookBy) - Boolean(a.bookBy) || a.endsAt - b.endsAt);
