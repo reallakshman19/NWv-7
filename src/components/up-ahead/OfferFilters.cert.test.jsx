@@ -32,7 +32,7 @@ describe('offer filters', () => {
 
   it('offers only types that have in-store offers on the Offline list', () => {
     render(<OfferFilters filters={ALL_OFFERS} locations={['Chennai', 'Muscat']} channel="offline" onChange={() => {}} />);
-    expect(screen.getAllByRole('button').map(node => node.textContent)).toEqual(['All types', 'Stores', 'Electronics & fashion']);
+    expect(screen.getAllByRole('button').map(node => node.textContent)).toEqual(['Filters', 'All types', 'Stores', 'Electronics & fashion']);
     expect(screen.queryByLabelText('Category')).toBeNull();
     const stores = screen.getByLabelText('Store').textContent;
     expect(stores).toContain('City Centre Muscat');
