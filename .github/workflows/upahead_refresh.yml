@@ -18,6 +18,7 @@ on:
       - 'config/upahead_content_rules.json'
       - 'src/config/upAheadPlaces.json'
       - 'src/services/upAheadLifecycle.js'
+      - 'src/services/upAheadContentRules.js'
 
 permissions:
   contents: read
@@ -49,6 +50,27 @@ jobs:
         run: |
           node scripts/test_upahead_notice_expiry.mjs
           node scripts/test_upahead_retention_v2_browser.mjs
+
+  release-tab:
+    # The refresh never waits for this job.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Drive the Release tab on two phones, a tablet and a PC, in English and Tamil
+        run: node scripts/test_upahead_releases_browser.mjs
+      - name: Drive it again with the published stories
+        run: RELEASES_FEED=public/data/up_ahead.json node scripts/test_upahead_releases_browser.mjs
 
   refresh:
     name: Publish qualified rolling Up Ahead snapshot

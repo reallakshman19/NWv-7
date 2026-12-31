@@ -44,7 +44,7 @@ describe('finding a translation', () => {
   it.each([
     ['Planner', 'திட்டம்'], ['  Planner ', '  திட்டம் '], ['+ Add item', '+ புதியது சேர்'], ['← Following', '← பின்தொடர்பவை'],
     ['Thu, 24 Dec', 'வியா, 24 டிச'], ['24 Dec 2026, 5:30 PM', '24 டிச 2026, 5:30 PM'], ['Plan for Thursday, December 24', 'வியாழன், டிசம்பர் 24: திட்டம்'],
-    ['5h ago', '5 மணி முன்'], ['1 day ago', '1 நாள் முன்'], ['81 ideas for today', 'இன்று: 81 யோசனைகள்'],
+    ['5h ago', '5 மணி முன்'], ['Round-ups', 'தொகுப்புகள்'], ['Postponed, no new date', 'தள்ளிவைப்பு, புதிய தேதி இல்லை'], ['1 day ago', '1 நாள் முன்'], ['81 ideas for today', 'இன்று: 81 யோசனைகள்'],
     ['Partly Cloudy · Feels 30°', 'ஓரளவு மேகமூட்டம் · உணர்வது 30°'], ['Chennai, Muscat', 'சென்னை, மஸ்கட்'], ['Tamil (11)', 'தமிழ் (11)'],
     ['HyperMax Oman: Update unavailable', 'HyperMax Oman: தகவல் கிடைக்கவில்லை'], ['Muscat: Some sources not confirmed', 'மஸ்கட்: சில மூலங்கள் உறுதியாகவில்லை'],
     ['Rotticious, Chennai. 2:00 PM. Runs until Sun 17 Jan. Tickets from ₹699. Confirm availability with the organiser; end time not provided.', 'Rotticious, Chennai. 2:00 PM. ஞாயி 17 ஜன வரை நடக்கும். டிக்கெட் ₹699 முதல். ஏற்பாட்டாளரிடம் உறுதிசெய்யவும்; முடியும் நேரம் தரப்படவில்லை.']
