@@ -1,5 +1,5 @@
 {
-  "generatedAt": 1798727843208,
+  "generatedAt": 1798742553445,
   "policyVersion": "section-source-policy-v4-direct-publishers",
   "reportVersion": "section-source-policy-report-v1",
   "schemaVersion": 1,
@@ -16,19 +16,19 @@
       ],
       "topSources": [
         {
-          "count": 11,
-          "sourceGroup": "mint"
-        },
-        {
-          "count": 10,
-          "sourceGroup": "economic_times"
-        },
-        {
-          "count": 8,
+          "count": 14,
           "sourceGroup": "business_line"
         },
         {
-          "count": 1,
+          "count": 7,
+          "sourceGroup": "mint"
+        },
+        {
+          "count": 7,
+          "sourceGroup": "economic_times"
+        },
+        {
+          "count": 2,
           "sourceGroup": "bbc"
         }
       ]
@@ -51,7 +51,7 @@
       ]
     },
     "india": {
-      "sourceGroupCount": 2,
+      "sourceGroupCount": 3,
       "storyCount": 30,
       "thin": false,
       "topCategories": [
@@ -66,13 +66,17 @@
           "sourceGroup": "the_hindu"
         },
         {
-          "count": 12,
+          "count": 10,
           "sourceGroup": "ndtv"
+        },
+        {
+          "count": 2,
+          "sourceGroup": "times_of_india"
         }
       ]
     },
     "muscat": {
-      "sourceGroupCount": 2,
+      "sourceGroupCount": 3,
       "storyCount": 30,
       "thin": false,
       "topCategories": [
@@ -83,12 +87,16 @@
       ],
       "topSources": [
         {
-          "count": 20,
+          "count": 13,
           "sourceGroup": "times_of_oman"
         },
         {
           "count": 10,
           "sourceGroup": "the_arabian_stories"
+        },
+        {
+          "count": 7,
+          "sourceGroup": "oman_observer"
         }
       ]
     },
@@ -108,12 +116,12 @@
           "sourceGroup": "ndtv"
         },
         {
-          "count": 8,
-          "sourceGroup": "bbc"
+          "count": 5,
+          "sourceGroup": "the_hindu"
         },
         {
-          "count": 2,
-          "sourceGroup": "the_hindu"
+          "count": 5,
+          "sourceGroup": "bbc"
         }
       ]
     },
@@ -154,11 +162,11 @@
       ],
       "topSources": [
         {
-          "count": 18,
+          "count": 19,
           "sourceGroup": "dtnext"
         },
         {
-          "count": 12,
+          "count": 11,
           "sourceGroup": "the_hindu"
         }
       ]
@@ -200,27 +208,27 @@
       ],
       "topSources": [
         {
-          "count": 18,
+          "count": 19,
           "sourceGroup": "dtnext"
         },
         {
-          "count": 8,
-          "sourceGroup": "times_of_india"
+          "count": 7,
+          "sourceGroup": "the_hindu"
         },
         {
           "count": 4,
-          "sourceGroup": "the_hindu"
+          "sourceGroup": "times_of_india"
         }
       ]
     },
     "world": {
       "sourceGroupCount": 3,
-      "storyCount": 26,
+      "storyCount": 27,
       "thin": false,
       "topCategories": [
         {
           "category": "world",
-          "count": 26
+          "count": 27
         }
       ],
       "topSources": [
@@ -233,7 +241,7 @@
           "sourceGroup": "bbc"
         },
         {
-          "count": 3,
+          "count": 4,
           "sourceGroup": "the_hindu"
         }
       ]
@@ -613,7 +621,7 @@
       "configuredFeeds": 2,
       "health": {
         "feedUrl": "https://www.dtnext.in/feed",
-        "items": 18,
+        "items": 19,
         "ok": true,
         "section": "trichy"
       },
@@ -696,10 +704,9 @@
     {
       "configuredFeeds": 3,
       "health": {
-        "error": "502 Server Error: Bad Gateway for url: https://www.omanobserver.om/rssFeed/1/53",
         "feedUrl": "https://www.omanobserver.om/rssFeed/1/53",
-        "items": 0,
-        "ok": false,
+        "items": 20,
+        "ok": true,
         "section": "muscat"
       },
       "sections": [
