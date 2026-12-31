@@ -1,5 +1,39 @@
 {
-  "description": "Shared by the collector (Python) and the app (JavaScript). A film article is a release only when its headline says so. Phrases about trailers, songs and posters are removed first.",
+  "description": "Shared by the collector (Python) and the app (JavaScript). A film article is a release only when its headline says so. Phrases about trailers, songs and posters are removed first. A headline that says its own film is postponed gives up the old date: 'postponed' lists the wordings, {delay} stands for any of them, 'postponedAsides' (denials, questions, trailers) never count, and 'postponedElsewhere' (another film's delay in a side clause) does not count when the rest of the headline announces a release. A list of releases ('releaseList') is never postponed as a whole.",
   "releaseHeadline": "\\b(?:re-?)?releas(?:e|es|ed|ing)\\b(?!\\s+day\\b)|\\bpremier(?:e|es|ed|ing)\\b|\\bstream(?:s|ing)\\b|\\b(?:ott|theatrical|digital)\\s+(?:release|debut|premiere)\\b|\\b(?:heading|coming|comes|arriv(?:es|ing))\\s+(?:to|on)\\s+(?:ott|theat(?:re|er)s|cinemas|screens)\\b|\\bott\\s+this\\s+week\\b|\\breturns?\\s+to\\s+(?:theat(?:re|er)s|cinemas)\\b|\\bhit(?:s|ting)?\\s+(?:the\\s+)?(?:theat(?:re|er)s|cinemas|screens|big\\s+screen)\\b",
-  "promotionalMaterial": "\\b(?:trailer|teaser|songs?|single|poster|first\\s+look|glimpse|promo|album|soundtrack)\\b(?:\\s+(?:to|will|is|be|gets?|out|now|set|for|a|its))*\\s+(?:releas(?:e|es|ed|ing)|premier(?:e|es|ed|ing)|readies|drops?|launch(?:es|ed)?)\\b(?:\\s+(?:date|on|for|in))*"
+  "promotionalMaterial": "\\b(?:trailer|teaser|songs?|single|poster|first\\s+look|glimpse|promo|album|soundtrack)\\b(?:\\s+(?:to|will|is|be|gets?|out|now|set|for|a|its))*\\s+(?:releas(?:e|es|ed|ing)|premier(?:e|es|ed|ing)|readies|drops?|launch(?:es|ed)?)\\b(?:\\s+(?:date|on|for|in))*",
+  "postponed": [
+    "\\bpostpon(?:e|es|ed|ing|ement)\\b",
+    "\\bdelay(?:s|ed|ing)?\\b",
+    "\\bdefer(?:s|red|ring|ment)\\b",
+    "\\breschedul(?:e|es|ed|ing)\\b",
+    "\\b(?:put|puts|putting)\\s+(?:off|on\\s+hold)\\b",
+    "\\bpush(?:es|ed|ing)?\\s+(?:back|further|(?:[^\\s,;]+\\s+){0,4}?(?:to|from|by)\\s+(?:the\\s+|a\\s+)?(?:next|later|\\d|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\b))",
+    "\\b(?:mov|shift)(?:e|es|ed|s)?\\s+(?:[^\\s,;]+\\s+){0,4}?(?:to|from)\\s+(?:a\\s+)?(?:next|later|new\\s+(?:release\\s+)?date|\\d|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\b)",
+    "\\brelease(?:\\s+date)?\\s+(?:is\\s+|gets\\s+)?(?:on\\s+hold|in\\s+limbo|stalled|halted|held\\s+(?:up|back))\\b",
+    "\\b(?:miss(?:es|ed)|skips|(?:set|likely|going)\\s+to\\s+(?:miss|skip))\\s+(?:[^\\s,;]+\\s+){0,3}?(?:release|date|slot)\\b",
+    "\\b(?:not|no\\s+longer|won['’]t|isn['’]t)\\s+(?:be\\s+)?(?:releas(?:e|ing)|hit(?:ting)?|arriv(?:e|ing)|com(?:e|ing)|premier(?:e|ing)|stream(?:ing)?|open(?:ing)?)\\s+(?:(?:in|on|to|the|theat(?:re|er)s|cinemas|screens|ott)\\s+){0,4}(?:this\\s|as\\s+(?:planned|scheduled)|today|tomorrow|\\d|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\b)",
+    "\\b(?:was|were)\\s+(?:(?:earlier|originally|initially)\\s+)?(?:(?:slated|scheduled|supposed|set|meant|due|expected)\\s+)?to\\s+(?:releas|hit|arriv|com|premier|stream|open)e?\\b",
+    "ஒத்தி\\s?வை",
+    "தள்ளி\\s?(?:வை|ப்?\\s?போ)",
+    "स्थगित",
+    "(?<![ऀ-ॿ])टल(?:ी|ा|े|ीं|ने|\\s|$)",
+    "മാറ്റി\\s?വ",
+    "వాయిదా",
+    "ಮುಂದೂಡ"
+  ],
+  "postponedAsides": [
+    "\\b(?:not|no|never|isn['’]t|den(?:y|ies|ied|ying)|dismiss(?:es|ed)?|refut(?:es|ed)|quash(?:es|ed)?|rul(?:es|ed)\\s+out|without)\\b(?:\\s+(?!(?:after|as|new|date|amid)\\b)[^\\s,;:]+){0,3}?\\s+{delay}",
+    "{delay}\\s+(?:rumou?rs?|buzz|speculations?)\\b",
+    "(?:^|[.:;|–—])\\s*(?!(?:why|how|what|when)\\b)[^.:;|–—?]*?{delay}[^.:;|–—?]*\\?",
+    "\\b(?:trailer|teaser|songs?|single|poster|first\\s+look|glimpse|promo|album|soundtrack|audio|music|pre-?release\\s+event|shoot(?:ing)?|filming)\\b(?:\\s+(?:launch|release|date|event|is|gets|has|been|now)){0,4}\\s+{delay}",
+    "\\b(?:long|much|oft)[\\s-]+(?:delayed|postponed)\\b",
+    "{delay}[^;|–—]*?\\bfinally\\b"
+  ],
+  "postponedElsewhere": [
+    "\\b(?:after|following|amid|because\\s+of|due\\s+to|despite|thanks\\s+to|post|owing\\s+to|if)\\b[^,;|–—]*?{delay}[^,;|–—]*",
+    "(?:\\b(?:as|since|while|when)\\s+|;\\s*)(?!(?:(?:the|its)\\s+)?(?:film|movie|series|show|makers?|producers?|team|release|date|it|postponed|delayed|now)\\b)[^,;|–—]*?{delay}[^,;|–—]*",
+    "(?:^|,\\s*)with\\b[^,;|–—]*?{delay}[^,;|–—]*"
+  ],
+  "releaseList": "^[^:;|–—]*\\b(?:(?:ott|theatrical|streaming|new)\\s+releases|(?:movies|films|shows|titles)\\s+to\\s+watch)\\b"
 }

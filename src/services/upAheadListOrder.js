@@ -1,6 +1,8 @@
 import { offerBenefit } from '../utils/offerText.js';
 import { coverPrices } from './checkedStoreOffers.js';
 import { civicStatus } from '../features/civic/civicProjection.js';
+import { isReleaseRoundup } from './upAheadContentRules.js';
+import { upAheadDateKey } from './upAheadLifecycle.js';
 
 const SERIOUS = ['severe', 'extreme'];
 const URGENT_KINDS = ['weather', 'safety'];
@@ -18,6 +20,12 @@ export function isUrgentNotice(row, now) {
 export function orderAlerts(items, now) {
   const urgent = items.filter(row => isUrgentNotice(row, now));
   return { items: [...urgent, ...items.filter(row => !urgent.includes(row))], urgent: urgent.length };
+}
+
+/** Dated films first, then films without a date, then round-ups of many films. Each part keeps its order. */
+export function orderReleases(items) {
+  const part = item => (isReleaseRoundup(item) ? 2 : upAheadDateKey(item) ? 0 : 1);
+  return [0, 1, 2].flatMap(wanted => items.filter(item => part(item) === wanted));
 }
 
 // What a card can show decides its part: a price, then a picture or a discount in words, then the rest.

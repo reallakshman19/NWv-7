@@ -32,6 +32,14 @@ describe('releases', () => {
     expect(show('releases', [film, news], { format: 'cinema' })).toEqual(['Film', news.title]);
     expect(show('releases', [film, news], { platform: 'prime' })).toEqual(['Film']);
   });
+  it('finds ManoramaMAX in its usual spellings, and only there', () => {
+    const titles = ['Sidhu streaming on ManoramaMAX from December 24', 'Milan OTT release: Manorama Max premiere', 'Kerala web series streams on manoramaMAX', 'Manorama-Max to stream Mayan'];
+    const others = ['Mayan to stream on JioHotstar', 'Manorama reports a new release', 'Max premieres a new series'];
+    expect(show('releases', [...titles, ...others].map(title => ({ title })), { platform: 'manoramamax' })).toEqual(titles);
+    // A platform is a streaming release even when the headline does not say OTT.
+    expect(show('releases', [{ title: 'Milan premieres on ManoramaMAX' }], { format: 'streaming' })).toHaveLength(1);
+    expect(tabFilters({ filters: { releases: { platform: 'manoramamax' } } }, 'releases').platform).toBe('manoramamax');
+  });
   it('counts what a source does not state instead of guessing', () => {
     const result = applyTabFilters('releases', [film, { title: 'Release date fixed: December 25' }], { language: 'ml', format: 'all', platform: 'all' }, NOW);
     expect(result.items).toEqual([film]);

@@ -13,6 +13,7 @@ import { tabPlaces } from './upAheadTabPlaces.js';
 import { isHolidayPlace, mergeSharedHolidays } from './holidayCalendar.js';
 import { splitByHorizon } from './upAheadHorizon.js';
 import { announcesRelease } from './upAheadContentRules.js';
+import { orderReleases } from './upAheadListOrder.js';
 
 const DEFAULT_UPAHEAD_SETTINGS = {
   categories: {
@@ -47,6 +48,7 @@ function publishedMs(item) {
 
 export function formatUpAheadItemDate(item) {
   const date = upAheadDateKey(item);
+  if (!date && item?.releaseStatus === 'postponed') return 'Postponed, no new date';
   const { end } = upAheadEventBounds(item);
   const endDay = end ? upAheadEventDayKey(end - 1, item) : null;
   return formatConciseDate(date || item?.date || item?.releaseDate, item?.publishedAt || item?.timestamp, item?.eventEndAt, endDay);
@@ -310,9 +312,9 @@ function getVisibleUpAheadProjection({ data, settings }) {
 
   const offerItems = [...onlineOffers, ...offlineOffers]; // combined, for backward-compat
 
-  const releasesFrom = rows => groupUpAheadListings(asArray(rows)
+  const releasesFrom = rows => orderReleases(groupUpAheadListings(asArray(rows)
     .filter(item => item.sourceGroup === 'tmdb' || announcesRelease(item.title))
-    .filter(item => isReleaseNearby(item, placesFor('releases')))).map(buildCardArticle);
+    .filter(item => isReleaseNearby(item, placesFor('releases'))))).map(buildCardArticle);
   const holidaysFrom = rows => mergeSharedHolidays(asArray(rows)
     .filter(item => isLocalHoliday(item) && isHolidayPlace(item, placesFor('holidays')))).map(buildCardArticle);
   const eventsFrom = source => groupUpAheadListings(groupReviewOnlyEventListings([
