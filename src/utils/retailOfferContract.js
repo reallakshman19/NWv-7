@@ -135,9 +135,33 @@ export function validateStoreOffer(row, list, now, freshHours = 24) {
     channel: 'offline', shop, title, note, url, checkedAt: row.checkedAt, endDateKey: row.endDateKey, validUntil: row.validUntil, expiresAt };
 }
 
+/** An airline offer's own page, below the source's `linkPrefix`. */
+export function airlineOfferUrl(value, source) {
+  const url = retailHttpsUrl(value);
+  if (!url || !source) return null;
+  const address = url.origin + url.pathname;
+  return address.startsWith(source.linkPrefix) && /^[a-z0-9-]+(?:\.html)?$/i.test(address.slice(source.linkPrefix.length)) ? address : null;
+}
+
+// Offers with a last booking day from an airline's own page. The airline's benefit is shown as it is; no fare is worked out.
+export function validateAirlineOffer(row, source, now, freshHours = 24) {
+  const url = airlineOfferUrl(row?.url, source);
+  if (!url || row.airline !== source.id || !/^airline-[a-f0-9]{20}$/.test(row.id)) return null;
+  if (!Number.isFinite(row.checkedAt) || row.checkedAt <= 0 || row.checkedAt > now + 300000 || now - row.checkedAt > freshHours * 3600000) return null;
+  const start = calendarDay(row.bookBy);
+  if (start === null) return null;
+  // The last booking day counts in full, in the airline's time zone.
+  const endsAt = start + 86400000 - source.offsetMinutes * 60000;
+  if (endsAt <= now || endsAt > row.checkedAt + 366 * 86400000) return null;
+  const title = oneLine(row.title), benefit = oneLine(row.benefit), terms = oneLine(row.terms);
+  if (title.length < 3 || title.length > 150 || benefit.length < 3 || benefit.length > 120 || !terms || terms.length > 200) return null;
+  return { id: row.id, airline: source.id, title, benefit, terms, bookBy: row.bookBy, offsetMinutes: source.offsetMinutes, url, checkedAt: row.checkedAt };
+}
+
 export function retailSnapshotContent(snapshot) {
   if (!Array.isArray(snapshot.flyers)) return JSON.stringify(snapshot.items);
-  return JSON.stringify({ items: snapshot.items, flyers: snapshot.flyers, ...(Array.isArray(snapshot.storeOffers) ? { storeOffers: snapshot.storeOffers } : {}) });
+  return JSON.stringify({ items: snapshot.items, flyers: snapshot.flyers, ...(Array.isArray(snapshot.storeOffers) ? { storeOffers: snapshot.storeOffers } : {}),
+    ...(Array.isArray(snapshot.airlineOffers) ? { airlineOffers: snapshot.airlineOffers } : {}) });
 }
 
 // Used at both publication and display. Observation age is never a sale end date.
