@@ -151,6 +151,7 @@ for(const [id,health] of Object.entries({...offline.health,...stores.health})){
   console.log(`${id}: ${health.offers} in-store offers or flyers (${health.error||health.status})`);
 }
 const snapshot={...mergeRetailOffers(withoutFailedSources(previous,failed,config),items,Date.now(),successful,config,offline.flyers,stores,airlines),retailers,airlines:airlines.health};
+console.log(`flyer covers: ${snapshot.storeOffers.filter(row=>row.image).length} with a picture, ${snapshot.storeOffers.filter(row=>row.products?.length).length} with product names`);
 fs.mkdirSync(path.dirname(output),{recursive:true});
 fs.writeFileSync(output,JSON.stringify(snapshot,null,2)+'\n');
 console.log(JSON.stringify({output,offers:snapshot.items.length,flyers:snapshot.flyers.length,storeOffers:snapshot.storeOffers.length,airlineOffers:snapshot.airlineOffers.length,flyerRequests:offline.requests,successful,bytes:fs.statSync(output).size}));
