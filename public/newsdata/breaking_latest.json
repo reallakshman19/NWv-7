@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": 1798675773022,
-  "contentHash": "cfa4697e7be9",
+  "fetchedAt": 1798679616915,
+  "contentHash": "1dd22ef18303",
   "breaking": [
     {
       "title": "Trump has formally notified Congress of Cuba strikes, calls attack ’limited, measured, planned’",
@@ -21,7 +21,7 @@
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 7.469,
+      "breakingScore": 7.38,
       "breakingReasons": [
         "multi_source_velocity",
         "severity_lexicon"
@@ -75,7 +75,7 @@
       "sourceOrigin": "al_jazeera",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 6.711,
+      "breakingScore": 6.622,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -99,6 +99,47 @@
       ]
     },
     {
+      "title": "Al Jazeera cameraman killed in drone strike on hotel in eastern Sudan",
+      "summary": "This is a breaking news story.",
+      "source": "Al Jazeera",
+      "sourceGroup": "al_jazeera",
+      "url": "https://www.aljazeera.com/news/2026/12/31/al-jazeera-cameraman-killed-in-drone-strike-on-hotel-in-eastern-sudan?traffic_source=rss",
+      "publishedAt": 1798677646000,
+      "publishedAtSource": "feed_published",
+      "timestampConfidence": "high",
+      "category": "world",
+      "region": "in",
+      "language": "en",
+      "id": "1cc7f0d511e25206",
+      "discoveredAt": 1798679616915,
+      "updatedAt": 1798677646000,
+      "sourceOrigin": "al_jazeera",
+      "suppressionReason": null,
+      "isBreaking": true,
+      "breakingScore": 5.454,
+      "breakingReasons": [
+        "severity_lexicon"
+      ],
+      "sourceCount": 1,
+      "allSources": [
+        "al_jazeera"
+      ],
+      "firstSeen": 1798677646000,
+      "newsEvidenceRows": [
+        {
+          "url": "https://www.aljazeera.com/news/2026/12/31/al-jazeera-cameraman-killed-in-drone-strike-on-hotel-in-eastern-sudan?traffic_source=rss",
+          "title": "Al Jazeera cameraman killed in drone strike on hotel in eastern Sudan",
+          "source": "Al Jazeera",
+          "sourceGroup": "al_jazeera",
+          "sourceOrigin": "al_jazeera",
+          "publishedAt": 1798677646000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "This is a breaking news story."
+        }
+      ]
+    },
+    {
       "title": "New Year Ceasefire Between Russia And Ukraine Begins",
       "summary": "Two other people were killed in strikes in the border region of Belgorod, local Russian authorities said.",
       "source": "NDTV",
@@ -116,7 +157,7 @@
       "sourceOrigin": "ndtv",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.285,
+      "breakingScore": 5.196,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -157,7 +198,7 @@
       "sourceOrigin": "al_jazeera",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 3.804,
+      "breakingScore": 3.715,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -183,13 +224,13 @@
     {
       "title": "Calcutta HC calls post-mortem report of truck driver killed in police encounter inadequate",
       "summary": "The Court directed team of forensic experts to examine deceased truck driver PM report and submit a report by January 4. The family of the truck driver had approached the Calcutta High Court alleging that Rubel Sheikh was tortured and killed in custody and a second post mortem be conducted on the body.",
-      "source": "The Hindu",
+      "source": "The Hindu National",
       "sourceGroup": "the_hindu",
       "url": "https://www.thehindu.com/news/national/west-bengal/calcutta-hc-calls-post-mortem-report-of-truck-driver-killed-in-police-encounter-inadequate/article71873524.ece",
       "publishedAt": 1798665894000,
       "publishedAtSource": "feed_published",
       "timestampConfidence": "high",
-      "category": "topStories",
+      "category": "india",
       "region": "in",
       "language": "en",
       "id": "aaa7a26358c5e34a",
@@ -198,7 +239,7 @@
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 3.771,
+      "breakingScore": 3.682,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -211,7 +252,7 @@
         {
           "url": "https://www.thehindu.com/news/national/west-bengal/calcutta-hc-calls-post-mortem-report-of-truck-driver-killed-in-police-encounter-inadequate/article71873524.ece",
           "title": "Calcutta HC calls post-mortem report of truck driver killed in police encounter inadequate",
-          "source": "The Hindu",
+          "source": "The Hindu National",
           "sourceGroup": "the_hindu",
           "sourceOrigin": "the_hindu",
           "publishedAt": 1798665894000,
@@ -239,7 +280,7 @@
       "sourceOrigin": "al_jazeera",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 3.71,
+      "breakingScore": 3.621,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -302,52 +343,11 @@
           "summary": "Trump has not publicly detailed his demands but warned that Cuba could face further US attacks."
         }
       ]
-    },
-    {
-      "title": "Second 48-hour ceasefire between Ukraine and Russia takes effect",
-      "summary": "The New Year truce, which is due to remain in place until the evening of 1 January, follows deadly strikes from both sides.",
-      "source": "BBC World",
-      "sourceGroup": "bbc",
-      "url": "https://www.bbc.co.uk/news/articles/ckz66dxqwvqyo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": 1798664607000,
-      "publishedAtSource": "feed_published",
-      "timestampConfidence": "high",
-      "category": "world",
-      "region": "in",
-      "language": "en",
-      "id": "2e3d31815c5109d2",
-      "discoveredAt": 1798673884187,
-      "updatedAt": 1798664607000,
-      "sourceOrigin": "bbc",
-      "suppressionReason": null,
-      "isBreaking": true,
-      "breakingScore": 2.242,
-      "breakingReasons": [
-        "severity_lexicon"
-      ],
-      "sourceCount": 1,
-      "allSources": [
-        "bbc"
-      ],
-      "firstSeen": 1798664607000,
-      "newsEvidenceRows": [
-        {
-          "url": "https://www.bbc.co.uk/news/articles/ckz66dxqwvqyo?at_medium=RSS&at_campaign=rss",
-          "title": "Second 48-hour ceasefire between Ukraine and Russia takes effect",
-          "source": "BBC World",
-          "sourceGroup": "bbc",
-          "sourceOrigin": "bbc",
-          "publishedAt": 1798664607000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "The New Year truce, which is due to remain in place until the evening of 1 January, follows deadly strikes from both sides."
-        }
-      ]
     }
   ],
   "scan": {
-    "attemptedAt": 1798675773022,
-    "lastSuccessfulAt": 1798675773022,
+    "attemptedAt": 1798679616915,
+    "lastSuccessfulAt": 1798679616915,
     "lastCompleteAt": 1798632234760,
     "status": "partial",
     "successfulFeeds": 12,
