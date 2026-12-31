@@ -30,6 +30,16 @@ describe('offer filters', () => {
     expect(screen.getByLabelText('Store').selectedOptions[0].textContent).toBe('Not in your cities');
   });
 
+  it('offers only types that have in-store offers on the Offline list', () => {
+    render(<OfferFilters filters={ALL_OFFERS} locations={['Chennai', 'Muscat']} channel="offline" onChange={() => {}} />);
+    expect(screen.getAllByRole('button').map(node => node.textContent)).toEqual(['Filters', 'All types', 'Stores', 'Electronics & fashion']);
+    expect(screen.queryByLabelText('Category')).toBeNull();
+    const stores = screen.getByLabelText('Store').textContent;
+    expect(stores).toContain('City Centre Muscat');
+    expect(stores).toContain('LuLu Oman');
+    expect(stores).not.toMatch(/SalamAir|Swiggy/);
+  });
+
   it('says that food has links only', () => {
     render(<OfferDirectory filters={{ ...ALL_OFFERS, type: 'food' }} locations={['Mumbai']} now={now} />);
     expect(screen.getByText(/No verified food offers feed is available yet/)).toBeTruthy();

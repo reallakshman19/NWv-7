@@ -47,8 +47,12 @@ export function validateRetailSnapshot(raw,now=Date.now()){
   return{schemaVersion:1,fetchedAt:raw.fetchedAt,items:[...products.values()],flyers,storeOffers,airlineOffers,retailers:raw.retailers||{},contentHash:String(raw.contentHash||'')};
 }
 
+const NO_OFFERS={items:[],flyers:[],storeOffers:[]};
+
+/** Offers read by hand come with the app, so they show without the offers file, or with one that cannot be used. */
 export function selectRetailOffers(snapshot,{locations=['Chennai','Muscat'],channel='online',retailerId='all',now=Date.now()}={}){
-  const data=validateRetailSnapshot(snapshot,now);
+  let data=NO_OFFERS;
+  if(snapshot)try{data=validateRetailSnapshot(snapshot,now);}catch{/* only the offers read by hand are left */}
   return [...data.items,...data.flyers,...data.storeOffers,...checkedStoreOffers(now)].filter(row=>row.channel===channel&&(retailerId==='all'||row.retailerId===retailerId)
     &&servesPlaces(row.cities,locations))
     .sort((a,b)=>b.checkedAt-a.checkedAt||(a.kind==='store'&&b.kind==='store'?a.validUntil-b.validUntil:0)||a.id.localeCompare(b.id));

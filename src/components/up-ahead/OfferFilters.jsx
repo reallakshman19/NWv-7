@@ -35,16 +35,24 @@ function AreaField({ value, locations, onChange }) {
   </div>;
 }
 
-export default function OfferFilters({ filters, locations, onChange }) {
-  const stores = offerLinks({ type: filters.type }, locations);
+export default function OfferFilters({ filters, locations, channel = 'online', onChange }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const inStore = channel === 'offline';
+  // Shops have offers in store; food and airlines have none there.
+  const types = Object.entries(OFFER_TYPES).filter(([id]) => !inStore || !UNPRICED_TYPES.includes(id));
+  const stores = offerLinks({ type: filters.type }, locations).filter(link => !inStore || !UNPRICED_TYPES.includes(link.type));
   const malls = mallLinks({ type: filters.type }, locations);
   const set = change => onChange({ ...filters, ...change });
-  const filtered = Object.keys(ALL_OFFERS).some(key => (filters[key] ?? ALL_OFFERS[key]) !== ALL_OFFERS[key]);
+  const active = Object.keys(ALL_OFFERS).filter(key => (filters[key] ?? ALL_OFFERS[key]) !== ALL_OFFERS[key]).length;
   // A saved shop that does not serve the chosen cities stays visible, so it can be cleared.
   const known = filters.store === 'all' || [...stores, ...malls].some(link => link.id === filters.store);
-  return <div className="ua-offer-filters" role="group" aria-label="Filter offers">
+  // A phone shows one button, as on the other tabs, so the first offers are on the first screen.
+  return <><button type="button" className="nw-btn ua-filter-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+    {open ? 'Hide filters' : active ? `Filters: ${active} on` : 'Filters'}</button>
+  <div id={id} className={`ua-offer-filters ua-tab-filters${open ? ' is-open' : ''}`} role="group" aria-label="Filter offers">
     <div className="ua-offer-types">
-      {[['all', 'All types'], ...Object.entries(OFFER_TYPES)].map(([id, label]) =>
+      {[['all', 'All types'], ...types].map(([id, label]) =>
         <button key={id} type="button" className="nw-btn" aria-pressed={filters.type === id}
           onClick={() => set({ type: id, store: 'all', category: 'all' })}>{label}</button>)}
     </div>
@@ -55,15 +63,15 @@ export default function OfferFilters({ filters, locations, onChange }) {
         {malls.length > 0 && <optgroup label="Malls">{options(malls)}</optgroup>}
         {grouped(stores).map(group => <optgroup key={group.id} label={group.label}>{options(group.rows)}</optgroup>)}
       </select></label>
-    {(filters.type === 'all' || CATEGORY_TYPES.includes(filters.type)) && <label>Category
+    {!inStore && (filters.type === 'all' || CATEGORY_TYPES.includes(filters.type)) && <label>Category
       <select value={filters.category} onChange={event => set({ category: event.target.value })}>
         <option value="all">All</option>
         {Object.entries(OFFER_CATEGORIES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
       </select></label>}
     {malls.length > 0 && offerAreaNames(locations).length > 0 &&
       <AreaField value={filters.area || ''} locations={locations} onChange={area => set({ area })} />}
-    {filtered && <button type="button" className="nw-btn" onClick={() => onChange({ ...ALL_OFFERS })}>Clear filters</button>}
-  </div>;
+    {active > 0 && <button type="button" className="nw-btn" onClick={() => onChange({ ...ALL_OFFERS })}>Clear filters</button>}
+  </div></>;
 }
 
 function LinkList({ rows, now }) {

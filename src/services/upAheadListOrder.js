@@ -1,3 +1,5 @@
+import { offerBenefit } from '../utils/offerText.js';
+import { coverPrices } from './checkedStoreOffers.js';
 import { civicStatus } from '../features/civic/civicProjection.js';
 import { isReleaseRoundup } from './upAheadContentRules.js';
 import { upAheadDateKey } from './upAheadLifecycle.js';
@@ -26,11 +28,14 @@ export function orderReleases(items) {
   return [0, 1, 2].flatMap(wanted => items.filter(item => part(item) === wanted));
 }
 
-/** Flyers first, then prices, taking one from each shop in turn so that no shop fills the first page. */
+// What a card can show decides its part: a price, then a picture or a discount in words, then the rest.
+const partOf = row => row.kind === 'flyer' ? 0 : row.kind !== 'store' ? 1 : coverPrices(row.url).length ? 1 : row.image || offerBenefit(row.title) ? 2 : 3;
+
+/** The fullest cards first; within a part one from each shop in turn, so that no shop fills the first page. */
 export function mixShops(rows) {
   const turns = new Map();
   const placed = rows.map((row, index) => {
-    const part = row.kind === 'flyer' ? 0 : 1, shop = `${part} ${row.retailerId}`;
+    const part = partOf(row), shop = `${part} ${row.retailerId}`;
     const turn = turns.get(shop) || 0;
     turns.set(shop, turn + 1);
     return { row, part, turn, index };

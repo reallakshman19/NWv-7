@@ -49,6 +49,17 @@ describe('Actual Up Ahead page recovery wiring', () => {
     await waitFor(() => expect(mocks.load).toHaveBeenLastCalledWith(expect.objectContaining({ forceRefresh: true })));
   });
 
+  it('keeps the note on failed sources above other tabs and below the offers', async () => {
+    mocks.load.mockResolvedValue({ ok: true, freshness: 'fresh', data: { raw: sanitizeUpAheadData(fixture), sourceMode: 'snapshot',
+      acquisitionSummary: { status: 'partial', byCategory: {}, missingPlaces: ['Kochi'] } } });
+    open();
+    const note = await screen.findByText('Could not check the saved list for Kochi.');
+    const follows = node => Boolean(node.compareDocumentPosition(screen.getByText(note.textContent)) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(screen.getByRole('button', { name: /Offers/ }))).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: /Offers/ }));
+    expect(follows(screen.getByLabelText('Retailer offers'))).toBe(true);
+  });
+
   it('renders provider failure as unavailable, with the actual error', async () => {
     mocks.load.mockResolvedValueOnce({ ok: false, freshness: 'empty', error: 'Publisher snapshot unavailable',
       data: { raw: null, sourceMode: 'snapshot' } });

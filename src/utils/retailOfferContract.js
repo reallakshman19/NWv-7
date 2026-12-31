@@ -131,8 +131,12 @@ export function validateStoreOffer(row, list, now, freshHours = 24) {
   const shop = oneLine(row.shop), title = oneLine(row.title);
   if (shop.length < 2 || shop.length > 100 || title.length < 3 || title.length > 300) return null;
   const note = oneLine(row.note).slice(0, 100) || null;
+  // Older snapshots have neither. A picture must come from the shop's own picture server.
+  const picture = retailHttpsUrl(row.image);
+  const image = picture && picture.host === list.pictureHost && !picture.search ? picture.href : null;
+  const products = [...new Set((Array.isArray(row.products) ? row.products : []).map(oneLine))].filter(name => name.length > 4 && name.length <= 80).slice(0, 10);
   return { id: row.id, kind: 'store', retailerId: list.id, retailer: list.name, market: list.market, cities: [list.city], city: list.city,
-    channel: 'offline', shop, title, note, url, checkedAt: row.checkedAt, endDateKey: row.endDateKey, validUntil: row.validUntil, expiresAt };
+    channel: 'offline', shop, title, note, image, products, url, checkedAt: row.checkedAt, endDateKey: row.endDateKey, validUntil: row.validUntil, expiresAt };
 }
 
 /** An airline offer's own page, below the source's `linkPrefix`. */

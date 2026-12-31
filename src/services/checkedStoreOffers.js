@@ -12,7 +12,10 @@ export function checkedStoreOffers(now, { lists, showDays } = checked) {
     const checkedAt = Date.parse(`${list.checkedOn}T00:00:00Z`) - list.offsetMinutes * 60000;
     const validUntil = endOfDay(row.lastDay, list.offsetMinutes);
     return { id: `checked-${list.id}-${row.url.split('/').pop()}`, kind: 'store', byHand: true, retailerId: list.id, retailer: list.name, market: list.market,
-      cities: [list.city], city: list.city, channel: 'offline', shop: row.shop || list.name, title: row.title, note: null, url: row.url,
+      cities: [list.city], city: list.city, channel: 'offline', shop: row.shop || list.name, title: row.title, sells: row.kind || null, note: null, url: row.url,
       checkedAt, checkedOn: list.checkedOn, endDateKey: row.lastDay, validUntil, expiresAt: Math.min(validUntil, checkedAt + showDays * DAY) };
   })).filter(row => row.checkedAt <= now && row.expiresAt > now);
 }
+
+/** Prices a person read on a flyer's front page, for the flyer with this address. */
+export const coverPrices = (url, { covers } = checked) => covers?.[url]?.items || [];
