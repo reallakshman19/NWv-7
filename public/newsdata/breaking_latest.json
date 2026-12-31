@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": 1798699209066,
-  "contentHash": "2fa692d28935",
+  "fetchedAt": 1798701431111,
+  "contentHash": "6ae4fdfc1d51",
   "breaking": [
     {
       "title": "Al Jazeera cameraman killed in drone strike on hotel in Sudan",
@@ -21,7 +21,7 @@
       "sourceOrigin": "bbc",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 6.99,
+      "breakingScore": 6.938,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -86,60 +86,6 @@
       ]
     },
     {
-      "title": "JNU hostel murder: Roommate arrested; confesses to killing Andhra student with dumbbells after month of fights",
-      "summary": "The 20-year-old accused allegedly told police that repeated arguments and physical altercations over the past month had led to the fatal attack in Barak Hostel; he also claimed that Ravi Teja had asked him to stay out of the room for three to four days before the incident",
-      "source": "The Hindu",
-      "sourceGroup": "the_hindu",
-      "url": "https://www.thehindu.com/news/cities/Delhi/jnu-murder-roommate-confesses-to-killing-btech-student-with-dumbbells-after-month-of-frequent-fights/article71875148.ece",
-      "publishedAt": 1798686584000,
-      "publishedAtSource": "feed_published",
-      "timestampConfidence": "high",
-      "category": "topStories",
-      "region": "in",
-      "language": "en",
-      "id": "6ab0516d3075627c",
-      "discoveredAt": 1798686932129,
-      "updatedAt": 1798686584000,
-      "sourceOrigin": "the_hindu",
-      "suppressionReason": null,
-      "isBreaking": true,
-      "breakingScore": 5.992,
-      "breakingReasons": [
-        "multi_source_velocity",
-        "severity_lexicon"
-      ],
-      "sourceCount": 2,
-      "allSources": [
-        "hindustan_times",
-        "the_hindu"
-      ],
-      "firstSeen": 1798686079000,
-      "newsEvidenceRows": [
-        {
-          "url": "https://www.thehindu.com/news/cities/Delhi/jnu-murder-roommate-confesses-to-killing-btech-student-with-dumbbells-after-month-of-frequent-fights/article71875148.ece",
-          "title": "JNU hostel murder: Roommate arrested; confesses to killing Andhra student with dumbbells after month of fights",
-          "source": "The Hindu",
-          "sourceGroup": "the_hindu",
-          "sourceOrigin": "the_hindu",
-          "publishedAt": 1798686584000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "The 20-year-old accused allegedly told police that repeated arguments and physical altercations over the past month had led to the fatal attack in Barak Hostel; he also claimed that Ravi Teja had asked him to stay out of the room for three to four days before the incident"
-        },
-        {
-          "url": "https://www.hindustantimes.com/india-news/jnu-murder-case-engineering-student-killed-by-roommate-over-mental-harassment-police-barak-hostel-latest-news-101798685904178.html",
-          "title": "JNU student killed by roommate over mental harassment: Police",
-          "source": "Hindustan Times India",
-          "sourceGroup": "hindustan_times",
-          "sourceOrigin": "hindustan_times",
-          "publishedAt": 1798686079000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "Ravi Teja from the Andhra Pradesh was found lying on a mattress with heavy bleeding around his face and head in JNU’s Barak Hostel."
-        }
-      ]
-    },
-    {
       "title": "23 killed, 25 injured in bus crash in eastern Turkiye",
       "summary": "The bus, part of a seven-vehicle tour convoy travelling from Diyarbakir to the Georgian cities of Batumi and Tbilisi, lost control due to ice on the road and plunged 164 feet down an embankment",
       "source": "The Hindu International",
@@ -157,7 +103,7 @@
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.498,
+      "breakingScore": 5.446,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -343,11 +289,52 @@
           "summary": "The Rose Parade, a spectacle of flower-bedecked floats, marching bands and equestrian teams, has only been cancelled four other times in its 136-year history, during the Second World War and the COVID-19 pandemic"
         }
       ]
+    },
+    {
+      "title": "Harassment, Assault: Roommate On Why He Killed JNU Student With Dumbbell",
+      "summary": "Ravi Teja was found dead in his hostel on Wednesday",
+      "source": "NDTV India",
+      "sourceGroup": "ndtv",
+      "url": "https://www.ndtv.com/india-news/jnu-engineering-student-murdered-by-roommate-over-mental-harassment-police-12532971#publisher=newsstand",
+      "publishedAt": 1798688072000,
+      "publishedAtSource": "feed_published",
+      "timestampConfidence": "high",
+      "category": "india",
+      "region": "in",
+      "language": "en",
+      "id": "72e2c29e72569910",
+      "discoveredAt": 1798701431111,
+      "updatedAt": 1798688072000,
+      "sourceOrigin": "ndtv",
+      "suppressionReason": null,
+      "isBreaking": true,
+      "breakingScore": 5.191,
+      "breakingReasons": [
+        "severity_lexicon"
+      ],
+      "sourceCount": 1,
+      "allSources": [
+        "ndtv"
+      ],
+      "firstSeen": 1798688072000,
+      "newsEvidenceRows": [
+        {
+          "url": "https://www.ndtv.com/india-news/jnu-engineering-student-murdered-by-roommate-over-mental-harassment-police-12532971#publisher=newsstand",
+          "title": "Harassment, Assault: Roommate On Why He Killed JNU Student With Dumbbell",
+          "source": "NDTV India",
+          "sourceGroup": "ndtv",
+          "sourceOrigin": "ndtv",
+          "publishedAt": 1798688072000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "Ravi Teja was found dead in his hostel on Wednesday"
+        }
+      ]
     }
   ],
   "scan": {
-    "attemptedAt": 1798699209066,
-    "lastSuccessfulAt": 1798699209066,
+    "attemptedAt": 1798701431111,
+    "lastSuccessfulAt": 1798701431111,
     "lastCompleteAt": 1798632234760,
     "status": "partial",
     "successfulFeeds": 12,
