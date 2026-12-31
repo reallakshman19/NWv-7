@@ -101,3 +101,22 @@ it('keeps real intransitive accidents and prospective restoration projects out o
  const reported=pool.filter(row=>/IRCTC rolls back mandatory Vande Bharat meal charges|court overturns ruling|appeals court overturns|FDA suspends licences|restores digital banking services|revises building rules|BCB cancels/i.test(row.title));
  for(const row of reported)expect(readExplicitChangeContributions(row).length).toBeGreaterThan(0);
 });
+
+it('reads a change that a headline states after a comma, with its own actor',()=>{
+ // Times of India, in the edition of 31 December 2026. The live check above
+ // failed on it, because only the statement before the comma was read.
+ const title='Texas man discovers $500,000 judgment after moving to Nebraska, appeals court overturns ruling';
+ expect(readExplicitChangeContributions({title})).toEqual([{kind:'Reported reversal',actor:['appeals','court'],object:['ruling'],action:'overturns',scope:'appeals court overturns ruling',span:title}]);
+ const [change]=extractReportedChanges([{id:'c0a94be0e2e1d31a',title,url:'https://example.org/a',publishedAt:1}]);
+ expect(change.excerpt).toBe('appeals court overturns ruling');
+ // A list, an aside, a missing actor, a condition, a denial and a plan stay out.
+ for(const held of [
+  'Burger King, Zepto, Blinkit suspends deliveries',
+  'Governor, a former judge, overturns ruling',
+  'Texas man discovers judgment, overturns ruling',
+  'Texas man discovers judgment, appeals court may overturn ruling',
+  'Texas man discovers judgment, appeals court overturns ruling if papers are missing',
+  'Texas man denies judgment, appeals court overturns ruling',
+  'Texas man discovers judgment, ruling overturned',
+ ])expect(readExplicitChangeContributions({title:held}),held).toEqual([]);
+});
