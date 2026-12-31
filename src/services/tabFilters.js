@@ -16,7 +16,7 @@ const LANGUAGES = {
 const PLATFORMS = {
   netflix: ['Netflix', /\bnetflix\b/i], prime: ['Prime Video', /\b(?:amazon )?prime(?: video)?\b/i], hotstar: ['JioHotstar', /\b(?:jio ?)?hotstar\b/i],
   zee5: ['ZEE5', /\bzee ?5\b/i], sonyliv: ['SonyLIV', /\bsony ?liv\b/i], sunnxt: ['Sun NXT', /\bsun ?nxt\b/i], aha: ['aha', /\baha\b/i],
-  appletv: ['Apple TV+', /\bapple tv\b/i],
+  appletv: ['Apple TV+', /\bapple tv\b/i], manoramamax: ['ManoramaMAX', /\bmanorama[ -]?max\b/i],
 };
 const FORMATS = {
   cinema: ['In cinemas', /\b(?:theat(?:re|er)s?|theatrical(?:ly)?|cinemas?|box office|big screen)\b/i],

@@ -19,6 +19,7 @@ import {
   upAheadExpiryMs,
   upAheadEventBounds,
 } from './upAheadLifecycle.js';
+import { withoutOldReleaseDate } from './upAheadContentRules.js';
 
 export const CACHE_KEY = 'upAhead_cache';
 const MAX_PENDING_ITEMS = 500;
@@ -205,8 +206,8 @@ function generateWeeklyPlan(timeline = []) {
   return plan;
 }
 
-// Published facts that the tabs filter by.
-const FILTER_FIELDS = ['severity', 'hazard', 'filmLanguage', 'releaseFormats', 'platforms', 'eventType', 'posterUrl', 'imageUrl'];
+// Published facts that the tabs filter by or show.
+const FILTER_FIELDS = ['severity', 'hazard', 'filmLanguage', 'releaseFormats', 'platforms', 'eventType', 'posterUrl', 'imageUrl', 'releaseStatus'];
 const filterFacts = item => Object.fromEntries(FILTER_FIELDS.filter(key => item[key]).map(key => [key, item[key]]));
 
 function buildLegacyDisplayFromRanked(items = [], meta = {}) {
@@ -415,14 +416,14 @@ function transformPythonItemsToDisplay(items = []) {
 function prepareItem(item, observedAt, fallback = {}) {
   const row = typeof item === 'string' ? { title: item } : item;
   if (!row) return null;
-  return {
+  return withoutOldReleaseDate({
     ...row,
     sourceMode: row.sourceMode || fallback.sourceMode || 'unknown',
     category: row.category || fallback.category,
     date: upAheadDateKey(row) || fallback.date || null,
     observedAt: row.observedAt || observedAt || null,
     firstSeenAt: row.firstSeenAt || row.observedAt || observedAt || null,
-  };
+  });
 }
 
 function timelineFromItems(items) {

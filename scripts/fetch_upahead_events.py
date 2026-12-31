@@ -232,7 +232,7 @@ LOCATION_LOCALITY = {
 
 # ── Date extraction ───────────────────────────────────────────────────────────
 from upahead_dates import (announces_release, event_day_boundary, extract_event_date,
-                           extract_event_dates, extract_release_dates)
+                           extract_event_dates, extract_release_dates, postpones_release)
 
 
 # ── Expiry derivation ─────────────────────────────────────────────────────────
@@ -247,6 +247,16 @@ def derive_expiry(event_start_ms, event_end_ms, published_ms, category, location
     if category in ('shopping', 'airlines', 'alerts', 'weather_alerts', 'civic'):
         return published_ms + RETENTION_POLICY['categoryDefaultRetentionHours'][category] * H_MS
     return None
+
+
+def postponement(title, event_start_ms, published_ms):
+    """Facts to add to a film story whose headline says that the film is postponed.
+
+    Without a new day it is news rather than a date, so it ends a week after the report.
+    """
+    if not postpones_release(title):
+        return {}
+    return dict(releaseStatus='postponed', **({} if event_start_ms else dict(expiryAt=published_ms + 7 * DAY_MS)))
 
 
 def recent_publication_ms(entry, ts: int) -> int | None:
@@ -530,6 +540,8 @@ def fetch_category_items(category: str, location: str, feeds: list, ts: int) -> 
                     'localityScore': locality_meta['localityScore'],
                     'language':     'en',
                 }
+                if category == 'movies':
+                    item.update(postponement(title, event_start_ms, pub_ms))
                 if image := feed_image(entry):
                     item['imageUrl'] = image
                 if retail_scope:
@@ -580,17 +592,36 @@ def refiled(item):
     return {**item, 'city': city, 'region': place['region']}
 
 
+def redated(item):
+    """A postponed film that an earlier run stored with its old date."""
+    title, published = item.get('title') or '', item.get('publishedAt') or 0
+    if item.get('category') != 'movies' or item.get('sourceGroup') == 'tmdb' or item.get('releaseStatus') or not postpones_release(title):
+        return item
+    venue = item.get('city') or item.get('region')
+    start, end, confidence = extract_release_dates(title, item.get('summary') or '', published, venue)
+    return {**item, 'eventStartAt': start, 'eventEndAt': end, 'dateConfidence': confidence,
+            'eventDateKey': datetime.fromtimestamp(start / 1000, timezone.utc).date().isoformat() if start else None,
+            'dateSource': 'title_or_summary' if start else 'none', 'datePrecision': 'day' if start else None,
+            'expiryAt': derive_expiry(start, end, published, 'movies', venue), 'plannerEligible': False,
+            **postponement(title, start, published)}
+
+
+def corrected(item):
+    """A stored story under the current place and date rules; the same object if nothing changes."""
+    return refiled(redated(item))
+
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 def main():
     ts = now_ms()
     existing = read_json(UP_AHEAD_PATH, {'schemaVersion': 1, 'fetchedAt': 0, 'contentHash': '', 'items': []})
     for pool in ('items', 'pendingItems'):
         existing[pool] = [moved for item in existing.get(pool, []) if still_admitted(item)
-                          and ((moved := refiled(item)) is item or in_main_file(moved))]
+                          and ((moved := corrected(item)) is item or in_main_file(moved))]
     all_health = {}
     # Search results reach back a week. Stories already stored under a wrong place
-    # are therefore moved here rather than waiting to be found again.
-    new_items = [moved for item in stored_place_items() if still_admitted(item) and (moved := refiled(item)) is not item]
+    # or date are therefore moved here rather than waiting to be found again.
+    new_items = [moved for item in stored_place_items() if still_admitted(item) and (moved := corrected(item)) is not item]
 
     previous_health = read_json(SOURCE_HEALTH_PATH, {}).get('sources', {})
     # Fixed public-source set, at most six concurrent requests and no browser
@@ -626,7 +657,7 @@ def main():
     snapshot['sourceStatuses'] = {key: value for key, value in all_health.items() if key in LOCAL_SOURCES or key == DISASTER_SOURCE}
     places = publish_place_files(
         new_items, ts, statuses=snapshot['sourceStatuses'], admitted=still_admitted, seed=existing,
-        acquisition=acquisition_summary(all_health, ts), pictures=pictures, refile=refiled)
+        acquisition=acquisition_summary(all_health, ts), pictures=pictures, refile=corrected)
     print(f"Place files: {sum(row['itemCount'] > 0 for row in places['places'])} of {len(places['places'])} have items")
     for category, row in snapshot['acquisitionSummary']['byCategory'].items():
         row['activeItems'] = snapshot['lifecycleSummary']['categoryCounts'].get(category, 0)

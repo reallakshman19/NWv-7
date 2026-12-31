@@ -31,6 +31,23 @@ TOKEN = rf'(?:{ISO}|{MDY}|{DMY}|{NUM})'
 WEEKDAYS = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
 _RELEASE_HEADLINE = re.compile(_CONTENT_RULES['releaseHeadline'], re.IGNORECASE)
 _PROMOTIONAL = re.compile(_CONTENT_RULES['promotionalMaterial'], re.IGNORECASE)
+_RELEASE_LIST = re.compile(_CONTENT_RULES['releaseList'], re.IGNORECASE)
+_DELAY = '(?:' + '|'.join(_CONTENT_RULES['postponed']) + ')'
+_POSTPONED = re.compile(_DELAY, re.IGNORECASE)
+_POSTPONED_ASIDES, _POSTPONED_ELSEWHERE = (
+    re.compile('|'.join(f'(?:{rule})' for rule in _CONTENT_RULES[name]).replace('{delay}', _DELAY), re.IGNORECASE)
+    for name in ('postponedAsides', 'postponedElsewhere'))
+# Phrases that give the day a postponed film should have opened, then those that give its new day.
+_OLD_DATE = re.compile(
+    rf'(?P<delay>{_DELAY})(?P<gap>(?:\s+[^\s,;:]+){{0,3}}?)\s+from\s+(?:its\s+|the\s+)?(?:[^\s,;:]+\s+){{0,3}}?{TOKEN}'
+    rf"|\b(?:was|were|original(?:ly)?|earlier|initial(?:ly)?|intended|planned|previous(?:ly)?|ahead\s+of|before|instead\s+of|not|won['’]t)\b"
+    rf'(?:\s+[^\s,;:]+){{0,6}}?\s+{TOKEN}', re.IGNORECASE)
+_NEW_DATE = re.compile(
+    rf'{_DELAY}(?:\s+(?:again|further|yet|once|more|back|its|the|ott|theatrical|release|premiere|date|film|movie)){{0,5}}'
+    rf'\s+(?:to|till|until|for)\s+(?:release\s+on\s+)?(?P<a>{TOKEN})'
+    rf'|\b(?:new|revised|fresh)\s+(?:(?:ott|theatrical|release|premiere)\s+)*date\b[^.;]{{0,50}}?(?<![\w/-])(?P<b>{TOKEN})'
+    rf'|\b(?:now|will|to)\s+(?:now\s+|be\s+|to\s+)*(?:releas|hit|arriv|premier|stream|com|open|land)\w*(?:\s+[^\s,;.]+){{0,6}}?\s+(?P<c>{TOKEN})'
+    rf'|\b(?:mov|shift|push)(?:e|es|ed|s)?\s+(?:[^\s,;]+\s+){{0,4}}?to\s+(?P<d>{TOKEN})', re.IGNORECASE)
 PUBLISHER_DATE_LABEL = re.compile(
     r'(^|\s-\s+|[–—|•]\s*)(?:india|business|tamil nadu|oman)\s+today(?=\s*(?:$|\s-\s+|[–—|•]))',
     re.IGNORECASE,
@@ -154,6 +171,25 @@ def announces_release(title):
     return bool(_RELEASE_HEADLINE.search(_PROMOTIONAL.sub(' ', unescape(title or ''))))
 
 
+def own_headline(title):
+    """The headline without denied delays, trailer delays or another film's delay."""
+    text = _POSTPONED_ASIDES.sub(' ', unescape(title or ''))
+    rest = _POSTPONED_ELSEWHERE.sub(' ', text)
+    return rest if announces_release(rest) else text
+
+
+def postpones_release(title):
+    """Whether a headline says that its own film is postponed."""
+    return bool(_POSTPONED.search(own_headline(title))) and not _RELEASE_LIST.search(title)
+
+
+def _new_release_date(title, ref_ts, location):
+    """The new day that a postponed film's headline gives, never the old one."""
+    headline = _OLD_DATE.sub(lambda match: (match['delay'] or '') + (match['gap'] or ' '), own_headline(title))
+    match = _NEW_DATE.search(headline)
+    return extract_event_dates(next(filter(None, match.groups())), ref_ts, location) if match else (None, None, 'unknown')
+
+
 def extract_release_dates(title, summary, ref_ts, location=None):
     """Date a film only from its release wording.
 
@@ -162,6 +198,10 @@ def extract_release_dates(title, summary, ref_ts, location=None):
     """
     if not announces_release(title):
         return None, None, 'unknown'
+    if postpones_release(title):
+        return _new_release_date(title, ref_ts, location)
+    # A clause about another film's delay can carry that film's date.
+    title = own_headline(title)
     # Drop the date that belongs to a trailer or song together with its phrase.
     headline = re.sub(rf'(?:{_PROMOTIONAL.pattern})\s*{TOKEN}', ' ', title, flags=re.IGNORECASE)
     found = extract_event_dates(headline, ref_ts, location)

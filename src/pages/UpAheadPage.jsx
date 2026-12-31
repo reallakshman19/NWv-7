@@ -37,6 +37,7 @@ import PlaceBar from '../components/up-ahead/PlaceBar.jsx';
 import { tabPlaces } from '../services/upAheadTabPlaces.js';
 import { eventOrder, orderEvents } from '../services/upAheadEventOrder.js';
 import { orderAlerts } from '../services/upAheadListOrder.js';
+import { isReleaseRoundup } from '../services/upAheadContentRules.js';
 import HorizonSection from '../components/up-ahead/HorizonSection.jsx';
 import './UpAhead.css';
 import {useCivicNotices} from '../features/civic/useCivicNotices.js';
@@ -267,6 +268,7 @@ function EntertainmentStyleGrid({
   items,
   emptyMessage,
   onAddToPlan,
+  roundupsFrom = -1,
 }) {
   if (!items || items.length === 0) {
     return (
@@ -279,7 +281,9 @@ function EntertainmentStyleGrid({
   return (
     <div className="masonry-grid">
       {items.map(withoutRepeat).map((item, idx) => (
-        <PlannableCard key={item.occurrenceKey || item.id || idx} item={item} onAddToPlan={onAddToPlan} className="nw-image-plan">
+        <Fragment key={item.occurrenceKey || item.id || idx}>
+        {idx === roundupsFrom && <h2 className="ua-running">Round-ups <span>({items.length - roundupsFrom})</span></h2>}
+        <PlannableCard item={item} onAddToPlan={onAddToPlan} className="nw-image-plan">
           <ImageCard
             article={item}
             href={item.link}
@@ -288,6 +292,7 @@ function EntertainmentStyleGrid({
           />
           {item.groupedListings && <UpAheadRelatedListings item={item} />}
         </PlannableCard>
+        </Fragment>
       ))}
     </div>
   );
@@ -578,7 +583,7 @@ function UpAheadPage() {
           {placeBar('releases')}
           {releases.bar}
           <HorizonSection category="movies" items={releases.lists[0]} later={releases.lists[1]} beyond={releases.active ? 0 : beyondCounts?.movies}>
-            {items => <EntertainmentStyleGrid items={items} emptyMessage={releases.empty(emptyMessages.movies)} onAddToPlan={handleAddToPlan} />}
+            {items => <EntertainmentStyleGrid items={items} roundupsFrom={items.findIndex(isReleaseRoundup)} emptyMessage={releases.empty(emptyMessages.movies)} onAddToPlan={handleAddToPlan} />}
           </HorizonSection>
           {[movieCards, laterItems?.movies].flat().some(item => item?.sourceGroup === 'tmdb') && <TmdbCredit />}</div>}
         {view === 'offers' && (
