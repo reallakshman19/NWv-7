@@ -1,4 +1,5 @@
 import {sharedPublicationUrl,recordPublicationDelivery,sharedPublicationBase,publicationCommitForUrl} from '../utils/sharedPublication.js';
+import { checkedStoreOffers } from './checkedStoreOffers.js';
 import {publicationFingerprint,currentPublicationEdition} from '../utils/publicationEdition.js';
 import { beginOperation, recordObservation } from '../data/diagnosticsStore.js';
 import { setScopeLabel } from '../data/observability/scopeLabels.js';
@@ -45,9 +46,9 @@ export function validateRetailSnapshot(raw,now=Date.now()){
 
 export function selectRetailOffers(snapshot,{locations=['Chennai','Muscat'],channel='online',retailerId='all',now=Date.now()}={}){
   const data=validateRetailSnapshot(snapshot,now);
-  return [...data.items,...data.flyers,...data.storeOffers].filter(row=>row.channel===channel&&(retailerId==='all'||row.retailerId===retailerId)
+  return [...data.items,...data.flyers,...data.storeOffers,...checkedStoreOffers(now)].filter(row=>row.channel===channel&&(retailerId==='all'||row.retailerId===retailerId)
     &&servesPlaces(row.cities,locations))
-    .sort((a,b)=>b.checkedAt-a.checkedAt||(a.kind=== 'store'&&b.kind=== 'store'?a.validUntil-b.validUntil:0)||a.id.localeCompare(b.id));
+    .sort((a,b)=>b.checkedAt-a.checkedAt||(a.kind==='store'&&b.kind==='store'?a.validUntil-b.validUntil:0)||a.id.localeCompare(b.id));
 }
 
 export function formatRetailPrice(amount,currency){
@@ -92,7 +93,7 @@ export async function loadRetailOffers({force=false}={}){
       try{localStorage.setItem(CACHE_KEY,JSON.stringify(snapshot));}catch{/* prices remain usable without storage */}
       // Observe actual validated delivery once at the coalesced loader owner.
       finish({outcome:'success',usable:true,coverage:'full',delivery:shared&&selectedUrl!==shared?'fallback':'primary',metrics:{outputCount:snapshot.items.length+snapshot.flyers.length+snapshot.storeOffers.length}});
-      try{for(const source of policy.sources)for(const channel of source.channels)setScopeLabel('offers',source.id+':'+channel,source.name+' · '+channel);for(const list of policy.storeLists)setScopeLabel('offers',list.id+':offline',list.name+' · offline');const evidence=retailEvidence(snapshot,policy);for(const row of [...evidence.channels,evidence.aggregate])recordObservation({...row,traceId:finish.traceId,runId:finish.runId,parentSpanId:finish.spanId});}catch{/* advisory */}
+      try{for(const source of policy.sources)for(const channel of source.channels)setScopeLabel('offers',source.id+':'+channel,source.name+' · '+channel);const evidence=retailEvidence(snapshot,policy);for(const row of [...evidence.channels,evidence.aggregate])recordObservation({...row,traceId:finish.traceId,runId:finish.runId,parentSpanId:finish.spanId});}catch{/* advisory */}
       return{snapshot,error:null,fromCache:false};
     }catch(error){
       let snapshot=null;try{if(cached)snapshot=validateRetailSnapshot(cached);}catch{/* no usable last good update */}

@@ -6,8 +6,7 @@
   "maxFlyersPerRetailer": 4,
   "maxOffersPerStoreList": 60,
   "storeLists": [
-    {"id":"city-centre-muscat","name":"City Centre Muscat","reader":"cards","market":"oman","city":"Muscat","offsetMinutes":240,"url":"https://www.citycentremalls.com/en-om/city-centre-muscat/offers"},
-    {"id":"lulu-oman","name":"LuLu Oman","reader":"covers","market":"oman","city":"Muscat","offsetMinutes":240,"url":"https://gcc.luluhypermarket.com/en-om/pages/instore-promotions/","linkPrefix":"https://www.calameo.com/lulu/read/"}
+    {"id":"lulu-oman","name":"LuLu Oman","market":"oman","city":"Muscat","offsetMinutes":240,"url":"https://gcc.luluhypermarket.com/en-om/pages/instore-promotions/","linkPrefix":"https://www.calameo.com/lulu/read/","pictureHost":"bf1af2.akinoncloudcdn.com"}
   ],
   "sources": [
     {"id":"amazon-in","name":"Amazon India","market":"india","cities":["India"],"onError":"link","currency":"INR","adapter":"amazon","mode":"browser","url":"https://www.amazon.in/gp/goldbox","domains":["amazon.in"],"channels":["online"]},

@@ -7,9 +7,7 @@ export function retailEvidence(snapshot,policy,now=Date.now()){
    const key=row.retailerId+':'+row.channel;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);
  }
  const channels=[];
- // A list of a shop that is also a price source belongs to that shop's offline channel.
- const lists=(policy.storeLists||[]).filter(list=>!policy.sources.some(source=>source.id===list.id)).map(list=>({id:list.id,channels:['offline']}));
- for(const source of [...policy.sources,...lists])for(const channel of source.channels){
+ for(const source of policy.sources)for(const channel of source.channels){
    const scopeId=source.id+':'+channel,root=snapshot.retailers?.[source.id],report=root?.channels?.[channel]||(channel==='online'?root:null);
    const observed=stamp(report?.checkedAt,now),lastGood=stamp(report?.lastSuccessAt,now),rows=groups.get(scopeId)||[];
    const reported=count(report?.offers),limited=channel==='offline'&&(source.flyerListing?.limitedListing===true||report?.limitedListing===true);

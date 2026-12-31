@@ -43,14 +43,17 @@ Each row has a test in `src/utils/offerText.cert.test.js`.
 
 | Shop | Source | State on 31 December 2026 |
 | --- | --- | --- |
-| City Centre Muscat (about 25 shops) | the mall's own offers page | 26 dated offers |
-| LuLu Oman | its own in-store page; title and last day are read from each flyer cover | 11 dated flyers |
-| HyperMax, Sharaf DG, eXtra (Oman) | ClicOffer when it has a flyer; official link | nothing current. HyperMax's own page shows an old leaflet, Sharaf DG's page refuses the reader (403), eXtra has no flyer page |
+| LuLu Oman | read automatically every six hours from its own in-store page; title and last day come from each flyer cover | 11 dated flyers, all read correctly from GitHub |
+| City Centre Muscat | read by hand from the mall's offers page, because its site cuts off GitHub's connections | 18 shops with an offer beyond 31 December |
+| eXtra Oman | read by hand from its flyer page: the date is inside an embedded flipbook. ClicOffer when it has a flyer | 1 flyer, to 3 January 2027 |
+| HyperMax, Sharaf DG (Oman) | ClicOffer when it has a flyer; official link | nothing current. HyperMax's own page shows an old leaflet and does not answer GitHub; Sharaf DG's page refuses the reader (403) |
 | Croma, Reliance Digital, Vijay Sales, Shoppers Stop, Pantaloons, Pothys, RmKV | news reports of sales; official link | only when a sale is reported |
 | The other malls and shops | official link | no dated list that can be read, or the site's terms do not allow reading |
+
+Offers read by hand are in `src/config/checkedStoreOffers.json` with the date of the check. Each goes after its last day, or 31 days after the check. A new check means replacing the rows and the date.
 
 Only facts are taken: title, last day, branch note and link. No pictures.
 A flyer word that the text reader is unsure of is left out, and a flyer without a sure date is not shown.
 
-WowDeals lists current flyers for HyperMax, Sharaf DG and eXtra, but its terms forbid showing them on another site without permission. It is not used.
+WowDeals lists current flyers for HyperMax and Sharaf DG, but its terms forbid showing them on another site without permission. It is not used.
 Akasa Air, ixigo, EaseMyTrip, JioMart, Poorvika and Vasanth & Co stay links because of their terms.

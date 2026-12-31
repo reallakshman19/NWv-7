@@ -24,6 +24,8 @@ on:
       - 'src/services/airlines*'
       - 'src/services/offer*'
       - 'src/services/storeOffers*'
+      - 'src/services/checkedStoreOffers.js'
+      - 'src/config/checkedStoreOffers.json'
       - 'src/utils/offerText*'
       - 'scripts/test_upahead_offers_browser.mjs'
 

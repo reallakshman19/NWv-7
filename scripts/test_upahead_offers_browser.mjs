@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
+import { checkedStoreOffers } from '../src/services/checkedStoreOffers.js';
 
 const PORT = 4201;
 const BASE = `http://127.0.0.1:${PORT}/NWv-7/`;
@@ -18,11 +19,10 @@ const inStore = (n, retailerId, shop, title, url, endDateKey, note = null) => {
 const ok = { status: 'ok', checkedAt: NOW - HOUR };
 const failed = { status: 'unavailable', checkedAt: NOW - HOUR, error: 'HTTP_403' };
 const retail = { schemaVersion: 1, fetchedAt: NOW - HOUR, flyers: [],
-  storeOffers: [inStore(1, 'city-centre-muscat', 'ACO', '20% to 50% off on selected items', 'https://www.citycentremalls.com/en-om/city-centre-muscat/offers/aco', '2027-01-31'),
-    inStore(2, 'lulu-oman', 'LuLu Oman', 'Big Value Days', 'https://www.calameo.com/lulu/read/002539577bbdf7511ccbe', '2027-01-06'),
+  storeOffers: [inStore(2, 'lulu-oman', 'LuLu Oman', 'Big Value Days', 'https://www.calameo.com/lulu/read/002539577bbdf7511ccbe', '2027-01-06'),
     inStore(3, 'lulu-oman', 'LuLu Oman', '50% Off Chocolates & Wafer Rolls', 'https://www.calameo.com/lulu/read/002539577036daace3510', '2027-01-02', 'Selected Outlets only'),
-    inStore(4, 'city-centre-muscat', 'Ended', 'Buy 1 get 1 free', 'https://www.citycentremalls.com/en-om/city-centre-muscat/offers/ended', '2027-01-01')],
-  retailers: { 'city-centre-muscat': { channels: { offline: { ...ok, offers: 1 } } }, 'lulu-oman': { ...failed, channels: { online: failed, offline: { ...ok, offers: 2 } } },
+    inStore(4, 'lulu-oman', 'LuLu Oman', 'Ended yesterday', 'https://www.calameo.com/lulu/read/00253957796c3c12f60b2', '2027-01-01')],
+  retailers: { 'lulu-oman': { ...failed, channels: { online: failed, offline: { ...ok, offers: 2 } } },
     'lotus-in': ok, 'pothys-in': ok, 'amazon-in': ok, 'flipkart-in': failed },
   items: [price(1, 'lotus-in', 'Sony Bravia television 55 inch', 'https://www.lotuselectronics.com/product/tv/a/1'),
     price(2, 'pothys-in', 'Green Budget Silk Saree', 'https://www.pothys.com/products/a'),
@@ -114,14 +114,20 @@ async function check(name, options, theme) {
   await shows(online, 'cleared');
 
   await page.getByTitle('Local offline offers near your locations').click();
-  await shows(['ACO', 'Big', '50%', 'Croma'], 'in-store offers, the last day included and the ended one gone');
+  // Read by hand, these change with each check; the page folds them after ten cards.
+  const byHand = checkedStoreOffers(NOW).length;
+  await page.waitForFunction(n => document.querySelectorAll('.ua-tab-view .modern-card h3').length === n, Math.min(10, 2 + byHand) + 1);
+  const cards = await titles();
+  for (const title of ['50% Off Chocolates & Wafer Rolls', 'Big Value Days', 'Croma year-end sale on laptops'])
+    assert.ok(cards.some(text => text.startsWith(title)), `${name}: ${title} is in store, also on its last day`);
+  assert.ok(!cards.includes('Ended yesterday'), `${name}: an ended offer is gone`);
   const text = await page.locator('.ua-tab-view').innerText();
   assert.match(text, /In store · Selected Outlets only/);
   assert.match(text, /From news reports\. Check that your branch takes part\./);
   assert.equal(await page.getByRole('link', { name: /HyperMax Oman/ }).last().getAttribute('href'), 'https://www.hypermax.com.om/mafomn/en/shop/storespromotions');
   await page.getByLabel('Area or postal code').fill('Al Hail');
   await page.getByLabel('Area or postal code').press('Enter');
-  await page.getByText(/City Centre Muscat · In this area|Muscat · In store · In this area/).first().waitFor();
+  await page.getByText(/City Centre Muscat · In this area/).first().waitFor();
   await fits('in store');
   await shot('in-store');
   await page.getByRole('combobox', { name: 'Store' }).selectOption('lulu-oman');
