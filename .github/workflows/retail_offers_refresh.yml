@@ -88,7 +88,7 @@ jobs:
           python-version: '3.12'
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - run: sudo apt-get install -y --no-install-recommends tesseract-ocr
+      - run: sudo apt-get install -y --no-install-recommends tesseract-ocr imagemagick
       - name: Read the shops into a temporary file
         env:
           RETAIL_BROWSER_AVAILABLE: '1'
@@ -135,7 +135,7 @@ jobs:
       - name: Install the text reader for flyer covers
         # Without it LuLu's flyers show as unavailable and every other shop is still read.
         continue-on-error: true
-        run: sudo timeout --kill-after=5s 90s apt-get install -y --no-install-recommends tesseract-ocr
+        run: sudo timeout --kill-after=5s 90s apt-get install -y --no-install-recommends tesseract-ocr imagemagick
       - name: Collect bounded public retailer offers (no paid services)
         env:
           RETAIL_BROWSER_AVAILABLE: ${{ steps.retail_chromium.outcome == 'success' && '1' || '0' }}
