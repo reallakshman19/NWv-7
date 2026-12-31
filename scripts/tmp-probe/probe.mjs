@@ -1,23 +1,13 @@
-// Temporary: page structure of the two usable airlines. Removed before review.
-import { chromium } from 'playwright';
+// Temporary: page structure of Oman Air's news page. Removed before review.
+import { JSDOM, VirtualConsole } from 'jsdom';
 const UA = 'NewsWeather-RetailOffers/1.0 (public offer preview)';
-const get = async url => { try { const r = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { 'User-Agent': UA, Accept: 'application/json,text/html' } }); const t = await r.text(); console.log(`GET ${r.status} ${t.length} ${url}`); return r.ok ? t : ''; } catch (e) { console.log('GET', e.name, url); return ''; } };
-const mh = JSON.parse(await get('https://www.malaysiaairlines.com/in/en/promotions.model.json') || '{}');
-const tiles = []; const walk = (v, path) => { if (!v || typeof v !== 'object') return; if (v.tileTitle) tiles.push([path, v]); for (const [k, c] of Object.entries(v)) walk(c, `${path}/${k}`); }; walk(mh, '');
-for (const [path, v] of tiles) console.log('TILE', path, JSON.stringify({ ...v, promoTileImage: undefined, promoTileImageAltText: undefined }));
-const detail = await get('https://www.malaysiaairlines.com/in/en/promotions/time-for-merry-moments.model.json');
-for (const m of detail.matchAll(/.{300}Sales Period.{700}/gs)) console.log('SALES', m[0]);
-const dm = await get('https://www.airindiaexpress.com/deals.model.json');
-for (const m of [...dm.matchAll(/.{200}(?:offerIds?|offer-details|limited).{300}/gis)].slice(0, 5)) console.log('DM', m[0]);
-const browser = await chromium.launch(); const page = await browser.newPage();
-page.on('request', r => { if (/offer/i.test(r.url()) && !/\.(png|webp|jpg|js|css|svg)/.test(r.url())) console.log('REQ', r.method(), r.url().slice(0, 250)); });
-await page.goto('https://www.airindiaexpress.com/deals', { waitUntil: 'domcontentloaded' });
-await page.getByText('Book Direct', { exact: true }).first().waitFor({ timeout: 20000 }); 
-console.log('CARDS', (await page.locator('button', { hasText: /^OFFER\d+$/ }).evaluateAll(a => a.map(x => x.outerHTML.slice(0, 300) + ' <<< ' + x.parentElement.outerHTML.replace(/\s+/g, ' ').slice(0, 1500)))).slice(0, 2).join('\n~\n'));
-await page.goto('https://www.airindiaexpress.com/offer-details?offerid=OFFER80', { waitUntil: 'domcontentloaded' });
-await page.getByText('Flight Booking Period').first().waitFor({ timeout: 20000 });
-console.log('DETAIL', (await page.locator('li', { hasText: 'Flight Booking Period' }).last().evaluate(x => x.parentElement.parentElement.parentElement.outerHTML.replace(/\s+/g, ' '))).slice(0, 3500));
-await page.goto('https://www.airindiaexpress.com/terms-and-conditions', { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(6000);
-const t = await page.locator('body').innerText(); const i = t.indexOf('INTELLECTUAL PROPERTY RIGHTS OF THE AIRLINES'); console.log('IP', t.slice(i, i + 3500));
-for (const m of t.matchAll(/[^\n]*(?:shall not|must not|may not|prohibit|unlawful|not to )[^\n]*/gi)) console.log('NOT', m[0].slice(0, 900));
-await browser.close();
+const get = async url => { const r = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { 'User-Agent': UA, Accept: 'text/html, application/xhtml+xml' } }); const t = await r.text(); console.log(`GET ${r.status} ${t.length} ${r.headers.get('content-type')} ${r.url}`); return t; };
+await get('https://www.malaysiaairlines.com/in/en/promotions.model.json');
+const list = new JSDOM(await get('https://services.omanair.com/om/en/PressRelease'), { url: 'https://services.omanair.com/om/en/PressRelease', virtualConsole: new VirtualConsole() }).window.document;
+const links = [...list.querySelectorAll('a[href*="/PressRelease/"]')]; console.log('LINKS', links.map(a => a.href + ' | ' + a.textContent.replace(/\s+/g, ' ').trim().slice(0, 90)).join('\n'));
+let box = links[0]; for (let i = 0; i < 5 && box && !/Date/.test(box.textContent); i++) box = box.parentElement; console.log('BOX', box?.outerHTML.replace(/\s+/g, ' ').slice(0, 2500));
+for (const slug of ['oman-airs-global-sale-offers-up-to-20-off-fares-network-wide', 'oman-air-announces-global-sale-with-fares-starting-from-omr-35-plus-savings-on-extra-baggage-and-preferred-seating', 'oman-air-launches-3-day-flash-sale-with-fares-starting-from-omr-79']) {
+  const d = new JSDOM(await get('https://services.omanair.com/PressRelease/' + slug), { virtualConsole: new VirtualConsole() }).window.document;
+  const p = [...d.querySelectorAll('p,div')].filter(x => /travel between/.test(x.textContent)).pop(); let b = p; for (let i = 0; i < 6 && b && !/Date\s*:/.test(b.textContent); i++) b = b.parentElement;
+  console.log('RELEASE', slug, '\n', b?.outerHTML.replace(/\s+/g, ' ').replace(/ style="[^"]*"/g, '').slice(0, 4500));
+}
