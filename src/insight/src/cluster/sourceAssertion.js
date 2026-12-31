@@ -176,14 +176,26 @@ function readEditorialSpan(span,field){
  }
  return out;
 }
+// A headline can join two whole statements with a comma: "Man discovers judgment
+// after moving, appeals court overturns ruling". Each has its own actor. Only a
+// first statement that is complete by itself opens the next one, so the commas
+// of a list, an aside or a leading "After protests," do not.
+function commaClauses(part){
+ const [first,...rest]=part.split(/,(?!\d)\s*/u);
+ return rest.length&&readCompositionalClause(clauseScope(first))?[part,...rest]:[part];
+}
 export function readExplicitChangeContributions(report){
  const headline=cleanAssertionText(report?.title).replace(/\s[-–—]\s(?:Reuters|Associated Press|AP News|AFP|PTI|ANI)$/i,'');
  return assertionSentences(headline).flatMap(span=>span.split(/;\s*/u).flatMap(part=>{
-  const scope=clauseScope(part.trim()),parsed=readCompositionalClause(scope);
-  if(!parsed?.transition||parsed.prospective||parsed.negative||parsed.subjectRole!=='grammatical subject'||/\bto\b/i.test(parsed.subject)||modality(part)!=='publisher assertion'||polarity(part)!=='affirmative'||/\b(?:if|unless|whether|allegedly|unconfirmed)\b/i.test(part))return [];
-  const actor=words(parsed.subject),object=words(parsed.complement);
-  if(!actor.length||!object.length)return [];
-  return [{kind:parsed.transition,actor,object,action:normalized(parsed.action),scope,span:part.trim()}];
+  // A condition, denial or forecast anywhere in the part still holds back all of it.
+  if(modality(part)!=='publisher assertion'||polarity(part)!=='affirmative'||/\b(?:if|unless|whether|allegedly|unconfirmed)\b/i.test(part))return [];
+  return commaClauses(part.trim()).flatMap(clause=>{
+   const scope=clauseScope(clause),parsed=readCompositionalClause(scope);
+   if(!parsed?.transition||parsed.prospective||parsed.negative||parsed.subjectRole!=='grammatical subject'||/\bto\b/i.test(parsed.subject))return [];
+   const actor=words(parsed.subject),object=words(parsed.complement);
+   if(!actor.length||!object.length)return [];
+   return [{kind:parsed.transition,actor,object,action:normalized(parsed.action),scope,span:part.trim()}];
+  });
  }));
 }
 export function readEditorialEvidence(report){
