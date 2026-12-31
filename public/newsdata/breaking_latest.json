@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": 1798737534145,
-  "contentHash": "d22d6af8a0d2",
+  "fetchedAt": 1798739987736,
+  "contentHash": "2cee8fd21218",
   "breaking": [
     {
       "title": "11-year-old girl killed, nine injured after vehicle overturns in Idukki",
@@ -62,7 +62,7 @@
       "sourceOrigin": "times_of_india",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.437,
+      "breakingScore": 5.38,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -103,7 +103,7 @@
       "sourceOrigin": "al_jazeera",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.407,
+      "breakingScore": 5.351,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -144,7 +144,7 @@
       "sourceOrigin": "bbc",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.301,
+      "breakingScore": 5.245,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -185,7 +185,7 @@
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 4.186,
+      "breakingScore": 4.129,
       "breakingReasons": [
         "multi_source_velocity",
         "severity_lexicon"
@@ -222,15 +222,56 @@
       ]
     },
     {
+      "title": "23 soldiers killed, 45 terrorists neutralised in security operations in Pakistan: Army",
+      "summary": "A total of 23 terrorists were neutralised by the forces in the retaliatory action during the fierce clash, it said",
+      "source": "The Hindu",
+      "sourceGroup": "the_hindu",
+      "url": "https://www.thehindu.com/news/international/23-soldiers-killed-45-terrorists-neutralised-in-security-operations-in-pakistan-army/article71877734.ece",
+      "publishedAt": 1798739024000,
+      "publishedAtSource": "feed_published",
+      "timestampConfidence": "high",
+      "category": "topStories",
+      "region": "in",
+      "language": "en",
+      "id": "56f65081ae219856",
+      "discoveredAt": 1798739987736,
+      "updatedAt": 1798739024000,
+      "sourceOrigin": "the_hindu",
+      "suppressionReason": null,
+      "isBreaking": true,
+      "breakingScore": 3.978,
+      "breakingReasons": [
+        "severity_lexicon"
+      ],
+      "sourceCount": 1,
+      "allSources": [
+        "the_hindu"
+      ],
+      "firstSeen": 1798739024000,
+      "newsEvidenceRows": [
+        {
+          "url": "https://www.thehindu.com/news/international/23-soldiers-killed-45-terrorists-neutralised-in-security-operations-in-pakistan-army/article71877734.ece",
+          "title": "23 soldiers killed, 45 terrorists neutralised in security operations in Pakistan: Army",
+          "source": "The Hindu",
+          "sourceGroup": "the_hindu",
+          "sourceOrigin": "the_hindu",
+          "publishedAt": 1798739024000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "A total of 23 terrorists were neutralised by the forces in the retaliatory action during the fierce clash, it said"
+        }
+      ]
+    },
+    {
       "title": "Three more bodies recovered from blast-hit Meghalaya coal mine, toll rises to 13",
       "summary": "Five people, including one person from Assam, have been arrested in connection with the December 24 explosion",
-      "source": "The Hindu",
+      "source": "The Hindu National",
       "sourceGroup": "the_hindu",
       "url": "https://www.thehindu.com/news/national/three-more-bodies-recovered-from-blast-hit-meghalaya-coal-mine-toll-rises-to-13/article71877233.ece",
       "publishedAt": 1798736742000,
       "publishedAtSource": "feed_published",
       "timestampConfidence": "high",
-      "category": "topStories",
+      "category": "india",
       "region": "in",
       "language": "en",
       "id": "c8b014833a22afd7",
@@ -239,7 +280,7 @@
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 3.982,
+      "breakingScore": 3.925,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -252,7 +293,7 @@
         {
           "url": "https://www.thehindu.com/news/national/three-more-bodies-recovered-from-blast-hit-meghalaya-coal-mine-toll-rises-to-13/article71877233.ece",
           "title": "Three more bodies recovered from blast-hit Meghalaya coal mine, toll rises to 13",
-          "source": "The Hindu",
+          "source": "The Hindu National",
           "sourceGroup": "the_hindu",
           "sourceOrigin": "the_hindu",
           "publishedAt": 1798736742000,
@@ -280,7 +321,7 @@
       "sourceOrigin": "hindustan_times",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 3.825,
+      "breakingScore": 3.769,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -302,55 +343,14 @@
           "summary": "Delhi Police arrested his 20-year-old roommate, who allegedly confessed to killing him with a dumbbell."
         }
       ]
-    },
-    {
-      "title": "3 more bodies recovered from blast-hit illegal coal mine in Meghalaya, toll rises to 13",
-      "summary": "Five people, one from Assam, have been arrested over the 24 December Tlangmoi explosion; police seized more than 10,000 electric detonators in Khliehriat.",
-      "source": "Hindustan Times India",
-      "sourceGroup": "hindustan_times",
-      "url": "https://www.hindustantimes.com/india-news/3-more-bodies-recovered-from-blast-hit-illegal-coal-mine-in-meghalaya-toll-rises-to-13-101798726006162.html",
-      "publishedAt": 1798728283000,
-      "publishedAtSource": "feed_published",
-      "timestampConfidence": "high",
-      "category": "india",
-      "region": "in",
-      "language": "en",
-      "id": "9ab921e5d48ab9ae",
-      "discoveredAt": 1798737534145,
-      "updatedAt": 1798728283000,
-      "sourceOrigin": "hindustan_times",
-      "suppressionReason": null,
-      "isBreaking": true,
-      "breakingScore": 3.786,
-      "breakingReasons": [
-        "severity_lexicon"
-      ],
-      "sourceCount": 1,
-      "allSources": [
-        "hindustan_times"
-      ],
-      "firstSeen": 1798728283000,
-      "newsEvidenceRows": [
-        {
-          "url": "https://www.hindustantimes.com/india-news/3-more-bodies-recovered-from-blast-hit-illegal-coal-mine-in-meghalaya-toll-rises-to-13-101798726006162.html",
-          "title": "3 more bodies recovered from blast-hit illegal coal mine in Meghalaya, toll rises to 13",
-          "source": "Hindustan Times India",
-          "sourceGroup": "hindustan_times",
-          "sourceOrigin": "hindustan_times",
-          "publishedAt": 1798728283000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "Five people, one from Assam, have been arrested over the 24 December Tlangmoi explosion; police seized more than 10,000 electric detonators in Khliehriat."
-        }
-      ]
     }
   ],
   "scan": {
-    "attemptedAt": 1798737534145,
-    "lastSuccessfulAt": 1798737534145,
+    "attemptedAt": 1798739987736,
+    "lastSuccessfulAt": 1798739987736,
     "lastCompleteAt": 1798737534145,
-    "status": "success",
-    "successfulFeeds": 13,
+    "status": "partial",
+    "successfulFeeds": 12,
     "expectedFeeds": 13,
     "recoveredReports": 0
   }
