@@ -29,6 +29,16 @@ export function mallLinks({ type = 'all', store = 'all', area = '' } = {}, locat
     ? offerMalls(locations, area).filter(mall => store === 'all' || mall.id === store) : [];
 }
 
+/**
+ * The saved filters as the Offline list can use them. Food, airlines and product categories have no
+ * in-store offers, so a choice made for the Online list must not leave only links here.
+ */
+export function inStoreFilters(filters) {
+  const link = [...directory.links, ...AIRLINES.map(row => ({ id: row.id, type: 'travel' }))].find(row => row.id === filters.store);
+  return { ...filters, category: 'all', type: UNPRICED_TYPES.includes(filters.type) ? 'all' : filters.type,
+    store: link && UNPRICED_TYPES.includes(link.type) ? 'all' : filters.store };
+}
+
 function typesOf(item, source) {
   const shop = directory.links.find(row => row.id === item.retailerId);
   if (item.kind === 'store' && !shop) return MALL_TYPES;

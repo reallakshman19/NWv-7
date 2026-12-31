@@ -7,6 +7,7 @@ import { useShowMore } from '../components/up-ahead/ShowMore.jsx';
 import CardPicture from '../components/up-ahead/CardPicture.jsx';
 import { UpAheadSearchBox, UpAheadSearchResults } from '../components/up-ahead/UpAheadSearch.jsx';
 import { searchUpAhead, searchWords } from '../services/upAheadSearch.js';
+import { loadNewAppVersion } from '../runtime/routeChunkRecovery.js';
 import { useRetailOffers } from '../hooks/useRetailOffers.js';
 import { selectRetailOffers } from '../services/retailOffers.js';
 import LocalCoverage from '../components/up-ahead/LocalCoverage.jsx';
@@ -32,7 +33,7 @@ import { unpublishedHolidayLists } from '../services/holidayCalendar.js';
 import OfferFilters,{OfferDirectory} from '../components/up-ahead/OfferFilters.jsx';
 import AirlineOfferCards from '../components/up-ahead/AirlineOfferCards.jsx';
 import { airlineOffers } from '../services/airlines.js';
-import { ALL_OFFERS, UNPRICED_TYPES, matchesOfferFilters } from '../services/offerFilters.js';
+import { ALL_OFFERS, UNPRICED_TYPES, inStoreFilters, matchesOfferFilters } from '../services/offerFilters.js';
 import PlaceBar from '../components/up-ahead/PlaceBar.jsx';
 import { tabPlaces } from '../services/upAheadTabPlaces.js';
 import { eventOrder, orderEvents } from '../services/upAheadEventOrder.js';
@@ -354,7 +355,10 @@ function UpAheadPage() {
 
   const placesFor=tab=>tabPlaces(upAheadSettings,tab);
   const offerPlaces=useMemo(()=>tabPlaces(upAheadSettings,'offers'),[upAheadSettings]);
-  const offerFilters=useMemo(()=>({...ALL_OFFERS,...upAheadSettings?.offers}),[upAheadSettings]);
+  const offerFilters=useMemo(()=>{
+    const saved={...ALL_OFFERS,...upAheadSettings?.offers};
+    return offerMode==='offline'?inStoreFilters(saved):saved;
+  },[upAheadSettings,offerMode]);
   const shownOffers=items=>(items||[]).filter(item=>matchesOfferFilters(item,offerFilters));
   // Each tab's saved filters: the bar, the matching rows and the empty message.
   const filterTab=(tab,...lists)=>{
@@ -391,9 +395,8 @@ function UpAheadPage() {
   // One file holds shop and airline offers.
   const retailState=useRetailOffers(retailRefreshKey,shoppingEnabled||airlinesEnabled);
   const retailRows=useMemo(()=>{
-    if(!shoppingEnabled||!retailState.snapshot)return {online:[],offline:[]};
-    try{return Object.fromEntries(['online','offline'].map(channel=>[channel,selectRetailOffers(retailState.snapshot,{locations:offerPlaces,channel,now:retailState.now})]));}
-    catch{return {online:[],offline:[]};}
+    if(!shoppingEnabled)return {online:[],offline:[]};
+    return Object.fromEntries(['online','offline'].map(channel=>[channel,selectRetailOffers(retailState.snapshot,{locations:offerPlaces,channel,now:retailState.now})]));
   },[shoppingEnabled,retailState.snapshot,retailState.now,offerPlaces]);
   const airfareRows=useMemo(()=>airlinesEnabled?airlineOffers(offerPlaces,retailState.now,retailState.snapshot?.airlineOffers):[],[airlinesEnabled,offerPlaces,retailState.now,retailState.snapshot]);
   const shownAirfares=offerMode==='online'&&['all','travel'].includes(offerFilters.type)&&offerFilters.category==='all'
@@ -414,7 +417,7 @@ function UpAheadPage() {
       find('Shop prices and flyers',[retailRows.online,retailRows.offline],items=><>
         <RetailFlyerCards items={items.filter(row=>row.kind==='flyer')} onAddToPlan={handleAddToPlan} />
         <RetailOfferCards items={items.filter(row=>!row.kind)} onAddToPlan={handleAddToPlan} />
-        <StoreOfferCards items={items.filter(row=>row.kind==='store')} onAddToPlan={handleAddToPlan} /></>),
+        <StoreOfferCards items={items.filter(row=>row.kind==='store')} now={retailState.now} onAddToPlan={handleAddToPlan} /></>),
       find('Airline offers',[airfareRows.map(row=>({...row,description:`${row.airline.name} ${row.benefit}`}))],items=><AirlineOfferCards items={items} onAddToPlan={handleAddToPlan} />),
       find('Alerts and civics',[civicView.alerts,civicView.civics],items=><div className="civic-v2-grid">{items.map((row,i)=>
         <NoticeCard key={row.id||row.link||i} row={row} now={civicState.now} onAddToPlan={handleAddToPlan} />)}</div>),
@@ -422,8 +425,9 @@ function UpAheadPage() {
     ];
   };
 
-  const handleRefresh = () => { setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: false }); };
-  const handleForceRefresh = () => { setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: true }); };
+  // A page left open can be an older version of the app, which cannot show newer kinds of cards.
+  const handleRefresh = () => { void loadNewAppVersion(); setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: false }); };
+  const handleForceRefresh = () => { void loadNewAppVersion(); setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: true }); };
 
   // Navigation to independent Civic/Alert/Offer modules must remain available
   // while the general Up Ahead acquisition is pending.
@@ -601,8 +605,8 @@ function UpAheadPage() {
                 📍 Offline{offlineOfferCount > 0 && <span className="ua-tab-count">{offlineOfferCount}</span>}
               </button>
             </div>
-            <OfferFilters filters={offerFilters} locations={offerPlaces} onChange={offers=>updateUpAhead({...upAheadSettings,offers})} />
-            {!UNPRICED_TYPES.includes(offerFilters.type) && <RetailOffersPanel key={offersKey} pageSize={OFFERS_PER_PAGE} filters={offerFilters} enabled={shoppingEnabled} locations={offerPlaces} channel={offerMode} state={retailState} onAddToPlan={handleAddToPlan} />}
+            <OfferFilters filters={offerFilters} locations={offerPlaces} channel={offerMode} onChange={offers=>updateUpAhead({...upAheadSettings,offers})} />
+            {!UNPRICED_TYPES.includes(offerFilters.type) && <RetailOffersPanel key={offersKey} pageSize={OFFERS_PER_PAGE} filters={offerFilters} onClearFilters={()=>updateUpAhead({...upAheadSettings,offers:{...ALL_OFFERS,area:offerFilters.area}})} enabled={shoppingEnabled} locations={offerPlaces} channel={offerMode} state={retailState} onAddToPlan={handleAddToPlan} />}
             <AirlineOfferCards items={shownAirfares} onAddToPlan={handleAddToPlan} />
             {shownOffers(offerMode === 'online' ? onlineOffers : offlineOffers).length > 0 && <>
               <h3>Reported sale events</h3>

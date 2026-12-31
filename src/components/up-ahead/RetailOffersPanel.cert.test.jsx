@@ -14,6 +14,8 @@ vi.mock('../../services/checkedStoreOffers.js',async original=>{
  const real=await original();
  return{CHECKED_LISTS:real.CHECKED_LISTS,checkedStoreOffers:now=>real.checkedStoreOffers(now,checked)};
 });
+const version=vi.hoisted(()=>({load:vi.fn()}));
+vi.mock('../../runtime/routeChunkRecovery.js',()=>({loadNewAppVersion:version.load}));
 vi.mock('../../hooks/useRetailOffers.js',()=>({useRetailOffers:vi.fn()}));
 let now;
 const row=id=>{
@@ -113,6 +115,7 @@ describe('populated retailer offers',()=>{
   expect(screen.getByRole('status').textContent).toContain('unexpired cached prices');
   fireEvent.click(screen.getByRole('button',{name:'Refresh offers'}));
   expect(refresh).toHaveBeenCalledTimes(1);
+  expect(version.load,'a page left open since an older version catches up').toHaveBeenCalledTimes(1);
  });
  it('populates dated offline flyers, pages and Planner actions without relabelling online prices',async()=>{
   const source=policy.sources.find(value=>value.id==='hypermax-oman');
@@ -164,5 +167,41 @@ describe('populated retailer offers',()=>{
   }
   expect(screen.getByText(/LuLu Oman: 1 current offer/)).toBeTruthy();
   expect(screen.getByText(/City Centre Muscat: 1 current offer\(s\), read on the official page/)).toBeTruthy();
+ });
+
+ const byHand=()=>{
+  const at=Date.parse('2026-12-31T08:00:00Z');
+  const offer=(shop,title,lastDay)=>({shop,title,lastDay,url:`https://www.citycentremalls.com/en-om/city-centre-muscat/offers/${shop.toLowerCase()}`});
+  checked.lists=[{id:'city-centre-muscat',name:'City Centre Muscat',market:'oman',city:'Muscat',offsetMinutes:240,checkedOn:'2026-12-31',
+   offers:[offer('ACO','20% to 50% off on selected items','2026-12-31'),offer('Next','50% to 70% off on selected items','2027-01-01'),offer('Eyewa','New collection','2027-01-05')]}];
+  return at;
+ };
+ const none={type:'all',store:'all',category:'all',area:''};
+ it('makes each store offer a card of its own: shop, benefit, time left and an action',()=>{
+  const at=byHand();
+  render(<RetailOffersPanel state={{now:at,snapshot:{schemaVersion:1,fetchedAt:at,items:[]},loading:false,refresh:vi.fn()}} channel="offline" filters={none} onAddToPlan={vi.fn()}/>);
+  const cards=screen.getAllByRole('article');
+  expect(cards.map(card=>card.querySelector('.ua-store-left').textContent)).toEqual(['Ends today','Ends tomorrow','5 days left']);
+  expect(cards.map(card=>card.querySelector('.ua-store-benefit')?.textContent)).toEqual(['20% to 50% off','50% to 70% off',undefined]);
+  expect(cards.map(card=>card.querySelector('.ua-store-mark').textContent)).toEqual(['A','N','E']);
+  // The cards come before the small print, so a phone shows them without a long scroll.
+  const note=screen.getByText(/Check the terms in the shop/);
+  expect(cards[2].compareDocumentPosition(note)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ });
+ it('shows the offers read by hand when the offers file cannot be loaded',()=>{
+  const at=byHand();
+  for(const snapshot of [null,{schemaVersion:9}]){
+   render(<RetailOffersPanel state={{now:at,snapshot,loading:false,error:'offline',refresh:vi.fn()}} channel="offline" filters={none}/>);
+   expect(screen.getAllByRole('article')).toHaveLength(3);
+   cleanup();
+  }
+ });
+ it('says how many offers the filters hide, and shows them with one tap',()=>{
+  const at=byHand(),clear=vi.fn();
+  render(<RetailOffersPanel state={{now:at,snapshot:{schemaVersion:1,fetchedAt:at,items:[]},loading:false,refresh:vi.fn()}} channel="offline" filters={{...none,store:'croma'}} onClearFilters={clear}/>);
+  expect(screen.queryByRole('article')).toBeNull();
+  expect(screen.getByRole('status').textContent).toContain('Your filters hide 3 in-store offers.');
+  fireEvent.click(screen.getByRole('button',{name:'Show all offers'}));
+  expect(clear).toHaveBeenCalledTimes(1);
  });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_OFFERS, matchesOfferFilters, offerLinks } from './offerFilters.js';
+import { ALL_OFFERS, inStoreFilters, matchesOfferFilters, offerLinks } from './offerFilters.js';
 import { classifyRetailOffer } from './upAheadLocalPolicy.js';
 import { offerCategory, offerType } from '../utils/offerCategories.js';
 import { capOffers, mergeRetailOffers, parseRetailOffers, withoutFailedSources } from '../../scripts/retail-offers/parseRetailOffers.mjs';
@@ -13,6 +13,16 @@ const pothys = n => `<product-card><img alt="Saree"><a href="/products/saree-${n
   <price-list><compare-at-price>₹3305.00</compare-at-price><sale-price>₹1652.50</sale-price><span>(50% OFF)</span></price-list></product-card>`;
 const lotus = (kind, n) => `<div class="tp-product-item-1"><a href="/product/${kind}/tv-${n}/${n}"><img src="https://cdn.lotuselectronics.com/${n}.webp"></a>
   <div class="discount-ribbon">42% OFF</div><h4 title="Sony 4K TV number ${n}">Sony</h4><span class="new-price">4,89,990</span><span class="old-price">8,39,900</span></div>`;
+
+describe('filters on the Offline list', () => {
+  it('drops a choice that no in-store offer can match, and keeps the rest', () => {
+    for (const change of [{ type: 'food' }, { type: 'travel' }, { type: 'travel', store: 'air-india' }, { type: 'food', store: 'swiggy' }, { type: 'style', category: 'fashion' }])
+      expect(inStoreFilters(only(change)), JSON.stringify(change)).toEqual(only({ type: change.type === 'style' ? 'style' : 'all' }));
+    const kept = only({ type: 'stores', store: 'lulu-oman', area: 'Seeb' });
+    expect(inStoreFilters(kept)).toEqual(kept);
+    expect(inStoreFilters(only({ store: 'city-centre-muscat' })).store).toBe('city-centre-muscat');
+  });
+});
 
 describe('offer sources', () => {
   it('reads both prices from the Pothys and Lotus pages', () => {

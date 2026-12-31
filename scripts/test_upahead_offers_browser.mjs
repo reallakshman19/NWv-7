@@ -110,13 +110,35 @@ async function check(name, options, theme) {
   await fits('food');
   await shot('food');
 
+  // A choice made for the Online list used to leave only links under Offline.
+  const offline = page.getByTitle('Local offline offers near your locations');
+  const firstCardShows = async label => {
+    await page.locator('.ua-store-card').first().waitFor();
+    if (!options.isMobile) return;
+    await page.evaluate(() => scrollTo(0, 0));
+    const [top, height] = await page.evaluate(() => [document.querySelector('.ua-store-card h3').getBoundingClientRect().bottom, innerHeight]);
+    assert.ok(top < height - 60, `${name} ${label}: the first card starts at ${Math.round(top)} of ${height}`);
+  };
+  for (const type of ['Food', 'Airlines & travel']) {
+    await page.getByTitle('Online offers (e-commerce & airlines)').click();
+    await button(type).click();
+    await offline.click();
+    await firstCardShows(type);
+    assert.equal(await button('All types').getAttribute('aria-pressed'), 'true', `${name}: ${type} does not carry over`);
+    assert.equal(await button(type).count(), 0, `${name}: no ${type} in store`);
+    await shot(`offline-after-${type.split(' ')[0].toLowerCase()}`);
+  }
+  await page.getByTitle('Online offers (e-commerce & airlines)').click();
+  assert.equal(await button('Airlines & travel').getAttribute('aria-pressed'), 'true', `${name}: Online keeps its own choice`);
+  await button('Food').click();
+
   await page.reload();
   await openOffers();
   assert.equal(await button('Food').getAttribute('aria-pressed'), 'true', `${name}: choices survive a reload`);
   await button('Clear filters').click();
   await shows(online, 'cleared');
 
-  await page.getByTitle('Local offline offers near your locations').click();
+  await offline.click();
   // Read by hand, these change with each check; the page folds them after ten cards.
   const byHand = checkedStoreOffers(NOW).length;
   await page.waitForFunction(n => document.querySelectorAll('.ua-tab-view .modern-card h3').length === n, Math.min(10, 2 + byHand) + 1);
@@ -135,6 +157,10 @@ async function check(name, options, theme) {
   await shot('in-store');
   await page.getByRole('combobox', { name: 'Store' }).selectOption('lulu-oman');
   await shows(['Big', '50%'], 'one shop');
+  await page.getByRole('combobox', { name: 'Store' }).selectOption('croma');
+  await page.getByText(/Your filters hide \d+ in-store offers/).waitFor();
+  await button('Show all offers').click();
+  await firstCardShows('after Show all');
   assert.deepEqual(problems, [], name);
   console.log('PASS:', name);
 }

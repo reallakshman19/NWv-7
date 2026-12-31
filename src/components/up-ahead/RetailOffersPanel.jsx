@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import policy from '../../config/retailOfferSources.json';
+import { loadNewAppVersion } from '../../runtime/routeChunkRecovery.js';
 import { useRetailOffers } from '../../hooks/useRetailOffers.js';
 import { formatRetailPrice, retailOfferPlannerItem, selectRetailOffers } from '../../services/retailOffers.js';
 import { servesPlaces } from '../../services/upAheadLocation.js';
@@ -70,7 +71,16 @@ export function RetailFlyerCards({items=[],onAddToPlan}){
 
 const lastDay=key=>new Date(`${key}T00:00:00Z`).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 
-export function StoreOfferCards({items=[],onAddToPlan,locations=[],area=''}){
+const DAY=86400000;
+/** How long a store offer still runs, for the corner of its card. The last day counts in full. */
+function timeLeft(row,now){
+  const days=Math.ceil((row.validUntil-now)/DAY);
+  return !now||days<1||days>14?null:days===1?'Ends today':days===2?'Ends tomorrow':`${days-1} days left`;
+}
+// A steady colour for each shop, in place of a logo: the shops' terms do not let the app show their pictures.
+const shopHue=name=>[...name].reduce((sum,letter)=>(sum*31+letter.codePointAt(0))%360,7);
+
+export function StoreOfferCards({items=[],onAddToPlan,locations=[],area='',now=0}){
   const [saveError,setSaveError]=useState(null);
   const near=area?Object.fromEntries(offerMalls(locations,area).map(mall=>[mall.id,mall.near])):{};
   return <>
@@ -78,14 +88,17 @@ export function StoreOfferCards({items=[],onAddToPlan,locations=[],area=''}){
     <div className="ua-retail-grid">{items.map(row=>{
       const planItem=retailOfferPlannerItem(row);
       const benefit=offerBenefit(row.title);
-      return <PlannableCard key={row.id} item={planItem} onAddToPlan={onAddToPlan} footer={false}><article className="modern-card ua-retail-card ua-store-card">
-        <div className="ua-retail-meta"><strong>{row.retailer}</strong><span>{row.city} · In store{row.note&&` · ${row.note}`}{near[row.retailerId]&&` · ${near[row.retailerId]}`}</span></div>
+      const left=timeLeft(row,now);
+      return <PlannableCard key={row.id} item={planItem} onAddToPlan={onAddToPlan} footer={false}><article className="modern-card ua-retail-card ua-store-card" style={{'--shop-hue':shopHue(row.shop)}}>
+        <div className="ua-store-head"><span className="ua-store-mark" aria-hidden="true">{row.shop.trim()[0].toUpperCase()}</span>
+          <div className="ua-retail-meta"><strong>{row.retailer}</strong><span>{row.city} · In store{row.note&&` · ${row.note}`}{near[row.retailerId]&&` · ${near[row.retailerId]}`}</span></div>
+          {left&&<span className="ua-store-left">{left}</span>}</div>
         <h3>{row.shop===row.retailer?row.title:row.shop}</h3>
-        {benefit&&<div className="ua-retail-prices"><span>{benefit.text}</span></div>}
+        {benefit&&<p className="ua-store-benefit">{benefit.text}</p>}
         {benefit?.text!==row.title&&row.shop!==row.retailer&&<p className="ua-flyer-description">{row.title}</p>}
         <p className="ua-retail-validity">Last day <time dateTime={row.endDateKey}>{lastDay(row.endDateKey)}</time></p>
         <small>Checked on {row.shop===row.retailer?'the shop':'the mall'}’s page {row.byHand?<time dateTime={row.checkedOn}>{lastDay(row.checkedOn)}</time>:<time dateTime={new Date(row.checkedAt).toISOString()}>{new Date(row.checkedAt).toLocaleString()}</time>}</small>
-        <div className="ua-retail-actions"><a href={row.url} target="_blank" rel="noopener noreferrer">View offer ↗</a>
+        <div className="ua-retail-actions"><a className="nw-btn nw-btn--primary" href={row.url} target="_blank" rel="noopener noreferrer">View offer ↗</a>
           {onAddToPlan&&<PlanButton item={planItem} onAddToPlan={onAddToPlan} label="+ Plan today" anyDay onError={setSaveError}
             guard={()=>row.expiresAt<=Date.now()?'This offer update has expired. Refresh offers before saving.':null}/>}
           {onAddToPlan&&<PlanMenuButton item={planItem}/>}
@@ -105,14 +118,11 @@ function LoadedRetailOffersPanel(props){
   return <ActiveRetailOffersPanel {...props} state={state}/>;
 }
 
-function ActiveRetailOffersPanel({locations=['Chennai','Muscat'],channel='online',state,onAddToPlan,filters=null,pageSize}){
+function ActiveRetailOffersPanel({locations=['Chennai','Muscat'],channel='online',state,onAddToPlan,filters=null,onClearFilters,pageSize}){
   const {snapshot,loading,error,fromCache,refresh,now}=state;
   const [retailerId,setRetailerId]=useState('all');
   const sources=[...policy.sources,...CHECKED_LISTS.filter(list=>!policy.sources.some(source=>source.id===list.id))].filter(source=>servesPlaces(source.cities,locations));
-  const allRows=useMemo(()=>{
-    if(!snapshot)return [];
-    try{return selectRetailOffers(snapshot,{locations,channel,now});}catch{return [];}
-  },[snapshot,locations,channel,now]);
+  const allRows=useMemo(()=>selectRetailOffers(snapshot,{locations,channel,now}),[snapshot,locations,channel,now]);
   const rows=filters?allRows.filter(row=>matchesOfferFilters(row,filters,policy.sources.find(source=>source.id===row.retailerId))):allRows;
   const lastUpdateExpired=snapshot&&allRows.length===0&&now-snapshot.fetchedAt>=policy.freshHours*3600000;
   const channelSources=sources.filter(source=>source.channels.includes(channel)||rows.some(row=>row.retailerId===source.id));
@@ -124,20 +134,23 @@ function ActiveRetailOffersPanel({locations=['Chennai','Muscat'],channel='online
   const storeOffers=visible.filter(row=>row.kind==='store');
   const priced=visible.filter(row=>!row.kind);
   return <section className="ua-retail-panel" aria-label="Retailer offers">
-    <div className="ua-retail-heading"><h3>{channel==='offline'?'Current in-store offers':'Current online offers'}</h3>
-      <button type="button" onClick={refresh} disabled={loading}>{loading?'Checking…':'Refresh offers'}</button></div>
-    <p className="ua-retail-note">{channel==='online'?'Displayed prices come from retailer pages. Confirm delivery availability and checkout price for your address.':'Dated offers from the shops’ and the mall’s own pages, and in-store flyers listed by ClicOffer. Check the terms in the shop.'}</p>
-    {channel==='offline'&&servesPlaces(['India'],locations)&&<p className="ua-retail-note">Indian cities: no shop or mall publishes a dated in-store list that can be read. Reported store sales are below, with the official pages.</p>}
+    <div className="ua-retail-heading"><h3>{channel==='offline'?'In-store offers':'Online offers'}</h3>
+      {/* A page left open can be older than the offers it loads. */}
+      <button type="button" onClick={()=>{void loadNewAppVersion();refresh();}} disabled={loading}>{loading?'Checking…':'Refresh offers'}</button></div>
+    {channel==='online'&&<p className="ua-retail-note">Displayed prices come from retailer pages. Confirm delivery availability and checkout price for your address.</p>}
     {!filters&&<div className="ua-retail-tabs" role="group" aria-label="Filter offers by retailer">
       <button type="button" aria-pressed={activeRetailer==='all'} onClick={()=>setRetailerId('all')}>All ({rows.length})</button>
       {channelSources.map(source=><button type="button" key={source.id}
         aria-pressed={activeRetailer===source.id} onClick={()=>setRetailerId(source.id)}>{source.name} ({rows.filter(row=>row.retailerId===source.id).length})</button>)}
     </div>}
     {error&&!lastUpdateExpired&&<p className="ua-retail-note" role="status">{rows.length?`The latest update is unavailable. Showing unexpired cached ${channel==='offline'?'offers':'prices'}.`:'The retailer update is unavailable. Please refresh later.'}</p>}
-    {loading&&!snapshot?<p role="status">Loading retailer offers…</p>:<>
+    {loading&&!snapshot&&!items.length?<p role="status">Loading retailer offers…</p>:<>
       <p className="ua-retail-count">{items.length} current offer{items.length===1?'':'s'}{fromCache?' · Cached update':''}</p>
-      {visible.length?<div ref={list}>{flyers.length>0&&<RetailFlyerCards items={flyers} onAddToPlan={onAddToPlan}/>} {storeOffers.length>0&&<StoreOfferCards items={storeOffers} locations={locations} area={filters?.area} onAddToPlan={onAddToPlan}/>} {priced.length>0&&<RetailOfferCards items={priced} onAddToPlan={onAddToPlan}/>}</div>:<>
-        {lastUpdateExpired?
+      {visible.length?<div ref={list}>{flyers.length>0&&<RetailFlyerCards items={flyers} onAddToPlan={onAddToPlan}/>} {storeOffers.length>0&&<StoreOfferCards items={storeOffers} now={now} locations={locations} area={filters?.area} onAddToPlan={onAddToPlan}/>} {priced.length>0&&<RetailOfferCards items={priced} onAddToPlan={onAddToPlan}/>}</div>:<>
+        {rows.length===0&&allRows.length>0?
+          <div className="ua-retail-empty" role="status"><p>{channel==='offline'?`Your filters hide ${allRows.length} in-store offers.`:`Your filters hide ${allRows.length} online offers.`}</p>
+            {onClearFilters&&<button type="button" className="nw-btn nw-btn--primary" onClick={onClearFilters}>Show all offers</button>}</div>:
+        lastUpdateExpired?
           <p className="ua-retail-empty" role="status">The last verified retailer update has expired. Last update: <time dateTime={new Date(snapshot.fetchedAt).toISOString()}>{new Date(snapshot.fetchedAt).toLocaleString()}</time>.</p>:
           <p className="ua-retail-empty">No current {channel==='offline'?'in-store':'priced'} offers could be verified{filters&&['type','store','category'].some(key=>(filters[key]||'all')!=='all')?' with these filters':''} for {activeRetailer==='all'?'the selected locations':sources.find(source=>source.id===activeRetailer)?.name||'this retailer'}.</p>}
         {!filters&&channelSources.filter(source=>activeRetailer==='all'||source.id===activeRetailer).length>0&&
@@ -151,6 +164,8 @@ function ActiveRetailOffersPanel({locations=['Chennai','Muscat'],channel='online
       </>}
       {buttons}
     </>}
+    {channel==='offline'&&<p className="ua-retail-note">Dated offers from the shops’ and the mall’s own pages, and in-store flyers listed by ClicOffer. Check the terms in the shop.</p>}
+    {channel==='offline'&&servesPlaces(['India'],locations)&&<p className="ua-retail-note">Indian cities: no shop or mall publishes a dated in-store list that can be read. Reported store sales are below, with the official pages.</p>}
     {snapshot&&<details className="ua-retail-status"><summary>Retailer updates</summary><ul>{channelSources.map(source=>{
       const parent=snapshot.retailers?.[source.id];
       const health=parent?.channels?.[channel]||(channel==='online'?parent:null);
