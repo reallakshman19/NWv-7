@@ -19,6 +19,16 @@ const CAPTION = { from: .7, to: .88 };
 // On the real covers every right word scored 90 or more, and "20% OTT" for "50% Off" 83.
 const SURE = 88;
 const FLYER_DAYS = 120;
+// Where or how long an offer holds. The cover marks it with a small "*", which
+// tesseract often misses, so the words themselves have to say it too.
+const CONDITION = /(?:^|\s+)\W*((?:(?:only|valid|available)\s+)?(?:(?:at|in)\s+)?(?:selected|select|participating)\s+(?:outlets?|stores?|branch(?:es)?|hypermarkets?|locations?)(?:\s+only)?|(?:while|until)\s+stocks?\s+lasts?|(?:terms\s*(?:&|and)\s*conditions|t\s*&\s*cs?|conditions)\s+apply)\W*$/i;
+
+/** Splits a caption line into the offer's own words and its condition. */
+function splitCondition(line) {
+  if (line.startsWith('*')) return ['', line.replace(/^\*\s*/, '')];
+  const match = line.match(CONDITION);
+  return match ? [line.slice(0, match.index).trim(), match[1]] : [line, ''];
+}
 
 /** Link and cover picture of each flyer on the page. */
 export function coversIn(html, list) {
@@ -53,9 +63,9 @@ export function parseCover(tsv, checkedAt, offsetMinutes) {
   const dated = text.findIndex(line => /^(?:until|only on)\s*\d/i.test(line));
   const end = dated >= 0 && offerEnd(text[dated], checkedAt, offsetMinutes);
   if (!end || endOfDay(end.endDateKey, offsetMinutes) > checkedAt + FLYER_DAYS * DAY) return null;
-  const above = text.slice(0, dated);
-  const note = above.find(line => line.startsWith('*'))?.replace(/^\*\s*/, '') || null;
-  return { title: above.filter(line => !line.startsWith('*')).join(' ') || 'In-store flyer', note, endDateKey: end.endDateKey };
+  const above = text.slice(0, dated).map(splitCondition);
+  const joined = (part, separator) => above.map(row => row[part]).filter(Boolean).join(separator);
+  return { title: joined(0, ' ') || 'In-store flyer', note: joined(1, '; ') || null, endDateKey: end.endDateKey };
 }
 
 export function parseCovers(covers, list, checkedAt) {

@@ -83,6 +83,19 @@ describe('in-store flyers on a shop’s own page', () => {
     expect([types(chocolate), types(value)]).toEqual([['stores'], ['stores']]);
   });
 
+  it('keeps a condition out of the title, also when its star was not read', () => {
+    const cover = (...lines) => parseCover(words(...lines.map(line => [line]), ['Only on 31 December 2026']), now, 240);
+    // Published on 31 December 2026 as "50% Off Chocolates & Wafer Rolls Selected Outlets only".
+    const chocolate = { title: '50% Off Chocolates & Wafer Rolls', note: 'Selected Outlets only' };
+    expect(cover('50% Off', 'Chocolates & Wafer Rolls', 'Selected Outlets only')).toMatchObject(chocolate);
+    expect(cover('50% Off', 'Chocolates & Wafer Rolls *Selected Outlets only')).toMatchObject(chocolate);
+    expect(cover('Tech Deals', 'Available in selected stores', 'While stocks last')).toMatchObject({ title: 'Tech Deals', note: 'Available in selected stores; While stocks last' });
+    expect(cover('Tech Deals', '*Terms & Conditions apply')).toMatchObject({ title: 'Tech Deals', note: 'Terms & Conditions apply' });
+    // These words are the offer itself.
+    for (const title of ['Up to 50% Off Selected Items', 'Store Opening Deals', 'Outlet Sale', 'Selected Stores Festival'])
+      expect(cover(title)).toMatchObject({ title, note: null });
+  });
+
   it('shows no words it was unsure of, and nothing without a sure date', () => {
     // A wider picture really gave "20% OTT" for "50% Off", with 83 and 85.
     const unsure = parseCover(words(['20% OTT', [83, 85]], ['Chocolates & Wafer Rolls'], ['Only on 31 December 2026']), now, 240);
