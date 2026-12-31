@@ -165,7 +165,7 @@ function ActiveRetailOffersPanel({locations=['Chennai','Muscat'],channel='online
   return <section className="ua-retail-panel" aria-label="Retailer offers">
     <div className="ua-retail-heading"><h3>{channel==='offline'?'In-store offers':'Online offers'}</h3>
       {/* A page left open can be older than the offers it loads. */}
-      <button type="button" onClick={()=>{void loadNewAppVersion();refresh();}} disabled={loading}>{loading?'Checking…':'Refresh offers'}</button></div>
+      <button type="button" aria-label={loading?undefined:'Refresh offers'} onClick={()=>{void loadNewAppVersion();refresh();}} disabled={loading}>{loading?'Checking…':'Refresh'}</button></div>
     {channel==='online'&&<p className="ua-retail-note">Displayed prices come from retailer pages. Confirm delivery availability and checkout price for your address.</p>}
     {!filters&&<div className="ua-retail-tabs" role="group" aria-label="Filter offers by retailer">
       <button type="button" aria-pressed={activeRetailer==='all'} onClick={()=>setRetailerId('all')}>All ({rows.length})</button>

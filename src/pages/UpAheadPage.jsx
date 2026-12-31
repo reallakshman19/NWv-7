@@ -382,6 +382,8 @@ function UpAheadPage() {
   const inPlaces=(rows,tab,field)=>{const names=placesFor(tab).map(name=>String(name).toLowerCase());return (rows||[]).filter(row=>names.includes(String(row[field]).toLowerCase()));};
   const civicsFor=tab=>civicViews(inPlaces(civicState.items,tab,'city'),civicItems,combinedAlerts,upAheadSettings?.categories)[tab];
   const civicView={alerts:civicsFor('alerts'),civics:civicsFor('civics')};
+  // Mostly about weather and civic sources, so on Offers it stands below the cards.
+  const noteOnSources = !error && coverageNote && <p className="ua-coverage-note" role="status">{coverageNote}</p>;
   const civicStateFor=tab=>({...civicState,coverage:inPlaces(civicState.coverage,tab,'name')});
   const civicActive=view==='feed'||view==='alerts';
   const releases=filterTab('releases',movieCards,laterItems?.movies);
@@ -494,7 +496,7 @@ function UpAheadPage() {
         {error && hasVisibleContent && (
           <div className="ua-storage-alert" role="status" aria-live="polite">{error}</div>
         )}
-        {!error && coverageNote && <p className="ua-coverage-note" role="status">{coverageNote}</p>}
+        {view !== 'offers' && noteOnSources}
         {watchlistError && (
           <div className="ua-storage-alert" role="status" aria-live="polite">
             {watchlistError}
@@ -622,6 +624,7 @@ function UpAheadPage() {
               <h3>Announced for later</h3>
               <GridSection key={offersKey} pageSize={OFFERS_PER_PAGE} items={shownOffers(laterItems[`${offerMode}Offers`])} colorClass="type-shopping" isOffer={true} onAddToPlan={handleAddToPlan} />
             </>}
+            {noteOnSources}
             <OfferDirectory filters={offerFilters} locations={offerPlaces} channel={offerMode} now={retailState.now} />
           </div>
         )}
