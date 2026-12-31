@@ -21,7 +21,11 @@ class LocalSources(unittest.TestCase):
         self.assertIsNone(classify_retail_offer('Hypermax Oman stores discount in Muscat', acquisition_location='online-oman'))
         self.assertEqual(classify_retail_offer('Hypermax Oman app-only offer in Seeb')['offerChannel'], 'online')
         croma = classify_retail_offer('Croma Black Friday sale: Check offers on iPhones', acquisition_location='online-india')
-        self.assertEqual((croma['retailerId'], croma['offerChannel']), ('croma', 'online'))
+        self.assertEqual((croma['retailerId'], croma['offerChannel']), ('croma', 'both'))
+        for title, channel in (('Vijay Sales online only sale', 'online'), ('Croma in-store only clearance sale', 'offline'),
+                               ('Pothys Aadi sale begins in Coimbatore', 'both'), ('Shoppers Stop end of season sale', 'both')):
+            self.assertEqual(classify_retail_offer(title, acquisition_location='online-india')['offerChannel'], channel, title)
+        self.assertIsNone(classify_retail_offer('RmKV silk sale opens in Mumbai', acquisition_location='online-india'))
         self.assertEqual(classify_retail_offer('Amazon India sale in Mumbai', acquisition_location='online-india')['city'], 'Mumbai')
         self.assertEqual(classify_retail_offer('eXtra Oman sale across Oman')['offerChannel'], 'offline')
 

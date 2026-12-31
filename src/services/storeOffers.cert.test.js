@@ -1,0 +1,158 @@
+import { describe, expect, it } from 'vitest';
+import policy from '../config/retailOfferSources.json';
+import checked from '../config/checkedStoreOffers.json';
+import { collectStoreOffers, coversIn, mergeStoreOffers, parseCover, parseCovers } from '../../scripts/retail-offers/collectStoreOffers.mjs';
+import { mergeRetailOffers } from '../../scripts/retail-offers/parseRetailOffers.mjs';
+import { retailSnapshotContent, storeOfferUrl, validateStoreOffer } from '../utils/retailOfferContract.js';
+import { retailOfferPlannerItem, selectRetailOffers, validateRetailSnapshot } from './retailOffers.js';
+import { checkedStoreOffers } from './checkedStoreOffers.js';
+import { matchesOfferFilters } from './offerFilters.js';
+import { retailEvidence } from '../data/observability/retailEvidence.js';
+
+const now = Date.parse('2026-12-31T08:00:00Z');
+const lulu = policy.storeLists[0];
+// What tesseract read on LuLu Oman's covers on 31 December 2026: one row per line, each word with its certainty.
+const HEAD = 'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext';
+const words = (...lines) => [HEAD, '1\t1\t0\t0\t0\t0\t0\t0\t828\t1336\t-1\t', ...lines.flatMap(([text, sure = 95, at = .74], line) => text.split(' ').map((word, i) =>
+  `5\t1\t${line + 1}\t1\t1\t${i + 1}\t0\t${Math.round(1336 * (at + line * .025))}\t9\t9\t${[sure].flat()[i] ?? 95}\t${word}`))].join('\n');
+const COVERS = [
+  ['002539577036daace3510', words(['50% Off'], ['Chocolates & Wafer Rolls'], ['*Selected Outlets only'], ['Only on 31 December 2026'])],
+  ['002539577bbdf7511ccbe', words(['Big Value Days'], ['Until 6 January 2027'])],
+  ['00253957736837b2a639e', words(['End of Year'], ['Big Bang Deals'], ['Until 2 January 2027'])],
+  ['0025395777031789c28aa', words(['24 Dec 2026 - 2 Jan 2027', 96, .1], ['LuLu Deals'], ['Until 2 January 2027'], ['View Offers', 96, .82])],
+].map(([id, tsv]) => ({ url: lulu.linkPrefix + id, tsv }));
+
+const read = (covers = COVERS, at = now) => parseCovers(covers, lulu, at).rows;
+const snapshotOf = (offers, at = now, previous = {}) => ({ ...mergeRetailOffers(previous, [], at, [lulu.id], policy, [],
+  { offers, health: { [lulu.id]: { status: 'ok', checkedAt: at, offers: offers.length } } }), retailers: {} });
+const lulus = (snapshot, options) => selectRetailOffers(snapshot, { locations: ['Muscat'], channel: 'offline', now, retailerId: 'lulu-oman', ...options }).map(row => row.title);
+
+describe('in-store flyers on a shop’s own page', () => {
+  it('shows an offer once, also when it is read on two days or listed twice', () => {
+    const tomorrow = now + 20 * 3600000;
+    const first = snapshotOf(read());
+    const second = snapshotOf(read([COVERS[1]], tomorrow), tomorrow, first);
+    expect(second.storeOffers).toHaveLength(1);
+    expect(second.storeOffers[0].id).toBe(first.storeOffers.find(row => row.title === 'Big Value Days').id);
+    expect(second.storeOffers[0].checkedAt).toBe(tomorrow);
+    expect(read([COVERS[1], { ...COVERS[1], url: `${COVERS[1].url}a` }])).toHaveLength(1);
+  });
+
+  it('removes withdrawn offers, and keeps the last list for a day while the page is unreachable', () => {
+    const first = read();
+    const merge = (status, offers = [], at = now) => mergeStoreOffers(first, { offers, health: { [lulu.id]: { status } } }, at, policy);
+    expect(merge('ok', read([COVERS[1]])).map(row => row.title)).toEqual(['Big Value Days']);
+    expect(merge('empty')).toEqual([]);
+    expect(merge('unavailable')).toHaveLength(4);
+    expect(merge('unavailable', [], now + 25 * 3600000)).toEqual([]);
+  });
+
+  it('ends at midnight in Muscat, and shows in store in Muscat only', () => {
+    const snapshot = snapshotOf(read());
+    const chocolate = '50% Off Chocolates & Wafer Rolls';
+    expect(lulus(snapshot, { now: Date.parse('2026-12-31T19:59:00Z') })).toContain(chocolate);
+    expect(lulus(snapshot, { now: Date.parse('2026-12-31T20:00:00Z') })).not.toContain(chocolate);
+    expect(lulus(snapshot, { locations: ['Chennai'] })).toEqual([]);
+    expect(lulus(snapshot, { channel: 'online' })).toEqual([]);
+    expect(retailOfferPlannerItem(snapshot.storeOffers[0])).toMatchObject({ title: `LuLu Oman: ${chocolate}`, source: 'LuLu Oman' });
+  });
+
+  it('checks every published row again', () => {
+    const [row] = read();
+    expect(validateStoreOffer(row, lulu, now)).toEqual(row);
+    for (const change of [{ endDateKey: '2027-01-05' }, { validUntil: row.validUntil + 1 }, { retailerId: 'other' }, { shop: '' }, { url: 'https://example.org/' }, { checkedAt: now - 90000000 }])
+      expect(validateStoreOffer({ ...row, ...change }, lulu, now), JSON.stringify(change)).toBeNull();
+    expect(storeOfferUrl('https://www.calameo.com/other/read/a1', lulu)).toBeNull();
+    expect(storeOfferUrl(`${lulu.linkPrefix}../../x`, lulu)).toBeNull();
+    expect(() => validateRetailSnapshot({ ...snapshotOf([]), storeOffers: 'x' }, now)).toThrow(/Store offer update/);
+    // Snapshots from before this change still load.
+    const { storeOffers: _storeOffers, ...older } = snapshotOf([]);
+    expect(validateRetailSnapshot(older, now).storeOffers).toEqual([]);
+    expect(retailSnapshotContent({ items: [], flyers: [] })).toBe('{"items":[],"flyers":[]}');
+  });
+
+  it('reads title, last day and branch note from the covers', () => {
+    const { rows, unread } = parseCovers(COVERS, lulu, now);
+    expect(unread).toBe(0);
+    expect(rows.map(row => [row.title, row.note, row.endDateKey])).toEqual([
+      ['50% Off Chocolates & Wafer Rolls', 'Selected Outlets only', '2026-12-31'],
+      ['Big Value Days', null, '2027-01-06'], ['End of Year Big Bang Deals', null, '2027-01-02'], ['LuLu Deals', null, '2027-01-02']]);
+    expect(rows[0]).toMatchObject({ retailerId: 'lulu-oman', shop: 'LuLu Oman', channel: 'offline', cities: ['Muscat'], url: `${lulu.linkPrefix}002539577036daace3510` });
+    const [chocolate, value] = rows;
+    const types = row => ['stores', 'style'].filter(type => matchesOfferFilters(row, { type, store: 'lulu-oman', category: 'all' }));
+    expect([types(chocolate), types(value)]).toEqual([['stores'], ['stores']]);
+  });
+
+  it('shows no words it was unsure of, and nothing without a sure date', () => {
+    // A wider picture really gave "20% OTT" for "50% Off", with 83 and 85.
+    const unsure = parseCover(words(['20% OTT', [83, 85]], ['Chocolates & Wafer Rolls'], ['Only on 31 December 2026']), now, 240);
+    expect(unsure).toMatchObject({ title: 'Chocolates & Wafer Rolls', endDateKey: '2026-12-31' });
+    expect(parseCover(words(['Tech Deals'], ['Until 2 January 2027', [96, 40, 96, 96]]), now, 240)).toBeNull();
+    expect(parseCover(words(['Tech Deals'], ['Until 2 January 2077']), now, 240)).toBeNull();
+    expect(parseCover(words(['Tech Deals']), now, 240)).toBeNull();
+    expect(parseCover(words(['Tech Deals', 50], ['Until2 January 2027']), now, 240)).toEqual({ title: 'In-store flyer', note: null, endDateKey: '2027-01-02' });
+  });
+
+  it('says when some or all flyers could not be read', async () => {
+    const health = async covers => (await collectStoreOffers(policy, async () => { if (covers instanceof Error) throw covers; return covers; }, () => now)).health[lulu.id];
+    expect(await health(COVERS)).toMatchObject({ status: 'ok', offers: 4 });
+    expect(await health([...COVERS, { url: `${lulu.linkPrefix}a1`, tsv: '' }])).toMatchObject({ status: 'partial', offers: 4, unread: 1 });
+    expect(await health([{ url: `${lulu.linkPrefix}a1`, tsv: '' }])).toMatchObject({ status: 'unavailable', error: 'UNREADABLE_FLYERS' });
+    expect(await health(Error('HTTP_403'))).toMatchObject({ status: 'unavailable', error: 'HTTP_403' });
+    expect(await health(Error('spawn /home/me failed'))).toMatchObject({ error: 'SOURCE_UNAVAILABLE' });
+    expect(await health([])).toMatchObject({ status: 'unavailable', error: 'UNRECOGNISED_LISTING' });
+    expect(await health([{ ...COVERS[0], url: 'https://evil.test/lulu/read/a1' }])).toMatchObject({ status: 'unavailable' });
+  });
+
+  it('finds the link and the cover of each flyer, and only pictures from the shop’s own host', () => {
+    // The page's own markup on 31 December 2026.
+    const flyer = (link, picture) => `<a href="${link}"><div><img alt="" loading="lazy" srcSet="${picture}_size828_cropCenter.jpg 1x, ${picture}_size1920_cropCenter.jpg 2x" src="${picture}_size1920_cropCenter.jpg"/></div><h2></h2></a>`;
+    const picture = 'https://bf1af2.akinoncloudcdn.com/cms/2026/12/31/f478a493-70e1-4a61-a7f4-1037d6190e92';
+    const html = flyer(COVERS[0].url, picture) + flyer(COVERS[0].url, picture) + flyer(COVERS[1].url, 'https://evil.test/a')
+      + flyer(COVERS[2].url, 'http://bf1af2.akinoncloudcdn.com/a') + flyer('https://www.calameo.com/other/read/a1', picture) + `<a href="${COVERS[3].url}">no picture</a>`;
+    expect(coversIn(html, lulu)).toEqual([{ url: COVERS[0].url, image: `${picture}_size828_cropCenter.jpg` }]);
+  });
+
+  it('counts as the shop’s in-store channel beside its online prices', () => {
+    const { rows } = parseCovers(COVERS, lulu, now);
+    const snapshot = { ...mergeRetailOffers({}, [], now, ['lulu-oman'], policy, [], { offers: rows, health: {} }),
+      retailers: { 'lulu-oman': { status: 'ok', checkedAt: now, offers: 0, channels: { offline: { status: 'ok', checkedAt: now, offers: rows.length } } } } };
+    const channels = retailEvidence(snapshot, policy, now).channels.filter(row => row.scopeId === 'lulu-oman:offline');
+    expect(channels).toHaveLength(1);
+    expect(channels[0]).toMatchObject({ outcome: 'success', coverage: 'full' });
+  });
+});
+
+describe('offers read by hand, for shops whose site does not answer the collector', () => {
+  const rows = (at = now) => checkedStoreOffers(at);
+
+  it('shows shop, words, last day and check date, in store in Muscat', () => {
+    expect(rows()).toHaveLength(checked.lists.flatMap(list => list.offers).length);
+    expect(rows().find(row => row.shop === 'Okaidi')).toMatchObject({ kind: 'store', retailer: 'City Centre Muscat', title: 'Sale 25% to 50% on selected items', endDateKey: '2027-02-28', checkedOn: '2026-12-31' });
+    const ids = selectRetailOffers(snapshotOf([]), { locations: ['Muscat'], channel: 'offline', now }).map(row => row.retailerId);
+    expect(new Set(ids)).toEqual(new Set(['city-centre-muscat', 'extra-oman']));
+    expect(selectRetailOffers(snapshotOf([]), { locations: ['Chennai'], channel: 'offline', now })).toEqual([]);
+  });
+
+  it('puts a mall under both shop types, and a shop under its own', () => {
+    const types = id => ['stores', 'style', 'food'].filter(type => matchesOfferFilters(rows().find(row => row.retailerId === id), { type, store: id, category: 'all' }));
+    expect([types('city-centre-muscat'), types('extra-oman')]).toEqual([['stores', 'style'], ['style']]);
+  });
+
+  it('goes after its last day, and a month after the check at the latest', () => {
+    const shops = at => rows(Date.parse(at)).map(row => row.shop);
+    expect(shops('2027-01-02T19:59:00Z')).toContain('Next');
+    expect(shops('2027-01-02T20:00:00Z')).not.toContain('Next');
+    expect(shops('2027-01-30T12:00:00Z')).toContain('Crocs');
+    expect(shops('2027-02-01T00:00:00Z')).toEqual([]);
+    expect(shops('2026-12-29T00:00:00Z')).toEqual([]);
+  });
+
+  it('is complete, dated and on the shop’s own site', () => {
+    for (const list of checked.lists) for (const row of list.offers) {
+      expect(new URL(row.url).host).toBe(new URL(list.url).host);
+      expect(row.lastDay >= list.checkedOn && /^\d{4}-\d{2}-\d{2}$/.test(row.lastDay), row.title).toBe(true);
+    }
+    expect(new Set(rows().map(row => row.id)).size).toBe(rows().length);
+  });
+});

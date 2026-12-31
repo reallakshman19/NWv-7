@@ -8,6 +8,12 @@ import { normalizeRetailOffer } from '../../../scripts/retail-offers/parseRetail
 import policy from '../../config/retailOfferSources.json';
 import { parseRetailFlyer } from '../../../scripts/retail-offers/collectRetailFlyers.mjs';
 
+// Fixed here, so that a new hand check cannot change these tests.
+const checked=vi.hoisted(()=>({showDays:31,lists:[]}));
+vi.mock('../../services/checkedStoreOffers.js',async original=>{
+ const real=await original();
+ return{CHECKED_LISTS:real.CHECKED_LISTS,checkedStoreOffers:now=>real.checkedStoreOffers(now,checked)};
+});
 vi.mock('../../hooks/useRetailOffers.js',()=>({useRetailOffers:vi.fn()}));
 let now;
 const row=id=>{
@@ -16,6 +22,7 @@ const row=id=>{
 };
 beforeEach(()=>{
  vi.clearAllMocks();
+ checked.lists=[];
  now=Date.now();
  useRetailOffers.mockReturnValue({now,snapshot:{schemaVersion:1,fetchedAt:now,items:[row('lulu-oman'),row('flipkart-in')],retailers:{'lulu-oman':{status:'ok'}}},loading:false,error:null,fromCache:false,refresh:vi.fn()});
 });
@@ -134,5 +141,28 @@ describe('populated retailer offers',()=>{
   useRetailOffers.mockReturnValue({...useRetailOffers(),error:'offline',fromCache:true});
   rerender(<RetailOffersPanel channel="offline" onAddToPlan={save}/>);
   expect(screen.getByRole('status').textContent).toContain('unexpired cached offers');
+ });
+ it('shows dated store offers with the shop’s words and last day, how each was read, and no invented price',()=>{
+  const lulu=policy.storeLists[0];
+  const at=Date.parse('2026-12-31T08:00:00Z');
+  const offer={id:'store-'+'a'.repeat(20),kind:'store',retailerId:lulu.id,shop:'LuLu Oman',title:'50% Off Chocolates',note:'Selected Outlets only',url:lulu.linkPrefix+'0025',checkedAt:at,
+   endDateKey:'2027-01-02',validUntil:Date.parse('2027-01-02T20:00:00Z'),expiresAt:at+86400000};
+  checked.lists=[{id:'city-centre-muscat',name:'City Centre Muscat',market:'oman',city:'Muscat',offsetMinutes:240,checkedOn:'2026-12-31',
+   offers:[{shop:'ACO',title:'20% to 50% off on selected items',lastDay:'2027-01-15',url:'https://www.citycentremalls.com/en-om/city-centre-muscat/offers/aco'}]}];
+  const state={now:at,snapshot:{schemaVersion:1,fetchedAt:at,items:[],flyers:[],storeOffers:[offer],retailers:{'lulu-oman':{channels:{offline:{status:'ok',checkedAt:at,offers:1}}}}},loading:false,error:null,fromCache:false,refresh:vi.fn()};
+  render(<RetailOffersPanel state={state} locations={['Muscat']} channel="offline" filters={{type:'all',store:'all',category:'all',area:'Al Hail'}}/>);
+  const [flyer,mall]=screen.getAllByRole('article');
+  expect(flyer.querySelector('h3').textContent).toBe('50% Off Chocolates');
+  expect(flyer.textContent).toMatch(/In store · Selected Outlets only/);
+  expect(flyer.querySelector('time').getAttribute('datetime')).toBe('2027-01-02');
+  expect(mall.querySelector('h3').textContent).toBe('ACO');
+  expect(mall.textContent).toMatch(/City Centre Muscat.*In this area.*20% to 50% off/);
+  expect([...mall.querySelectorAll('time')].map(node=>node.getAttribute('datetime'))).toEqual(['2027-01-15','2026-12-31']);
+  for(const card of [flyer,mall]){
+   expect(card.querySelector('img')).toBeNull();
+   expect(card.textContent).not.toMatch(/OMR|₹/);
+  }
+  expect(screen.getByText(/LuLu Oman: 1 current offer/)).toBeTruthy();
+  expect(screen.getByText(/City Centre Muscat: 1 current offer\(s\), read on the official page/)).toBeTruthy();
  });
 });

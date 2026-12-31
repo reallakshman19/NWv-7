@@ -319,3 +319,9 @@
 .ua-offer-directory h4 { margin: 12px 0 6px; font-size: var(--nw-text); }
 .ua-offer-directory ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .ua-offer-directory .nw-btn { text-decoration: none; }
+.ua-offer-directory h5 { margin: 10px 0 6px; color: var(--text-secondary); font-size: var(--nw-small); }
+.ua-offer-directory summary { display: flex; align-items: center; min-height: 44px; font-size: var(--nw-text); font-weight: 700; cursor: pointer; }
+.ua-offer-directory .ua-offer-warning { padding: 8px 12px; border-left: 3px solid var(--accent-warning, #d29922); color: var(--text-primary); }
+.ua-offer-area { flex: 1 1 140px; max-width: 260px; }
+.ua-offer-area input { min-width: 0; width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--border-default); border-radius: 10px; background: var(--bg-secondary); color: var(--text-primary); font-size: max(16px, var(--nw-text)); }
+.ua-offer-area small { color: var(--text-secondary); font-size: var(--nw-small); }

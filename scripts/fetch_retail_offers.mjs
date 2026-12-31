@@ -1,10 +1,12 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { capOffers, parseRetailOffers, mergeRetailOffers, withoutFailedSources } from './retail-offers/parseRetailOffers.mjs';
 import { collectRetailFlyers } from './retail-offers/collectRetailFlyers.mjs';
+import { collectStoreOffers, coversIn } from './retail-offers/collectStoreOffers.mjs';
 
 const config=JSON.parse(fs.readFileSync(new URL('../src/config/retailOfferSources.json',import.meta.url),'utf8'));
 const output=path.resolve(process.argv.includes('--output')?process.argv[process.argv.indexOf('--output')+1]:'public/data/retail_offers.json');
@@ -32,34 +34,61 @@ async function readFlyerPage(url){
   }
   throw Error('REDIRECT_LIMIT');
 }
-async function readHtml(source){
-  if(source.mode==='http-python'){
-    const {stdout}=await promisify(execFile)(process.env.RETAIL_PYTHON||'python',[
-      fileURLToPath(new URL('./retail-offers/read_public_page.py',import.meta.url)),source.url,
-    ],{encoding:'utf8',maxBuffer:3100000,timeout:20000,windowsHide:true});
-    return stdout;
+async function withPage(url,domains,read){
+  if(process.env.RETAIL_BROWSER_AVAILABLE==='0')throw Error('BROWSER_UNAVAILABLE');
+  if(!browser){
+    const { chromium }=await import('playwright');
+    browser=await chromium.launch({headless:true,...(executable?{executablePath:executable}:{})});
   }
-  if(source.mode==='browser'){
-    if(process.env.RETAIL_BROWSER_AVAILABLE==='0')throw Error('BROWSER_UNAVAILABLE');
-    if(!browser){
-      const { chromium }=await import('playwright');
-      browser=await chromium.launch({headless:true,...(executable?{executablePath:executable}:{})});
+  const context=await browser.newContext({serviceWorkers:'block'});
+  await context.route('**/*',route=>['image','media','font'].includes(route.request().resourceType())?route.abort():route.continue());
+  try{
+    const page=await context.newPage();
+    const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:20000});
+    if(!response?.ok())throw Error(`HTTP_${response?.status()}`);
+    const host=new URL(page.url()).hostname;
+    if(!domains.some(domain=>host===domain||host.endsWith('.'+domain)))throw Error('FOREIGN_MARKET_REDIRECT');
+    const html=await read(page);if(Buffer.byteLength(html)>3000000)throw Error('BODY_LIMIT');
+    return html;
+  }finally{await context.close();}
+}
+// The app names itself on every request. LuLu's page answers that and refuses a hidden browser.
+const NAME='NewsWeather-RetailOffers/1.0 (public offer preview)';
+async function readNamed(url){
+  const {stdout}=await promisify(execFile)(process.env.RETAIL_PYTHON||'python',[
+    fileURLToPath(new URL('./retail-offers/read_public_page.py',import.meta.url)),url,
+  ],{encoding:'utf8',maxBuffer:3100000,timeout:20000,windowsHide:true});
+  return stdout;
+}
+async function readWords(file){
+  try{return (await promisify(execFile)('tesseract',[file,'stdout','--psm','11','tsv'],{encoding:'utf8',timeout:15000})).stdout;}
+  catch(error){throw Error(error.code==='ENOENT'?'TEXT_READER_MISSING':'TEXT_READER_FAILED');}
+}
+async function readCovers(list){
+  const html=await readNamed(list.url);
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),'covers-')),file=path.join(folder,'cover.jpg'),covers=[];
+  try{
+    for(const {url,image} of coversIn(html,list).slice(0,config.maxOffersPerStoreList)){
+      const response=await fetch(image,{redirect:'error',signal:AbortSignal.timeout(15000),headers:{'User-Agent':NAME,Accept:'image/*'}}).catch(()=>null);
+      const picture=response?.ok&&Number(response.headers.get('content-length'))<=3000000?Buffer.from(await response.arrayBuffer()):null;
+      if(picture)fs.writeFileSync(file,picture);
+      // A cover that did not load counts as unread.
+      covers.push({url,tsv:picture?await readWords(file):''});
     }
-    const context=await browser.newContext({serviceWorkers:'block'});
-    await context.route('**/*',route=>['image','media','font'].includes(route.request().resourceType())?route.abort():route.continue());
-    try{
-      const page=await context.newPage();
-      const response=await page.goto(source.url,{waitUntil:'domcontentloaded',timeout:20000});
-      if(!response?.ok())throw Error(`HTTP_${response?.status()}`);
-      const host=new URL(page.url()).hostname;
-      if(!source.domains.some(domain=>host===domain||host.endsWith('.'+domain)))throw Error('FOREIGN_MARKET_REDIRECT');
+  }finally{fs.rmSync(folder,{recursive:true,force:true});}
+  if(captureDir){fs.mkdirSync(captureDir,{recursive:true});fs.writeFileSync(path.join(captureDir,`${list.id}-covers.json`),JSON.stringify(covers,null,1));}
+  return covers;
+}
+async function readHtml(source){
+  if(source.mode==='http-python')return readNamed(source.url);
+  if(source.mode==='browser'){
+    return withPage(source.url,source.domains,async page=>{
       await page.locator('a[data-testid="product-card-link"]').filter({hasText:/₹/}).first().waitFor({timeout:15000});
-      const html=await page.content();if(Buffer.byteLength(html)>3000000)throw Error('BODY_LIMIT');
-      return html;
-    }finally{await context.close();}
+      return page.content();
+    });
   }
   const response=await fetch(source.url,{signal:AbortSignal.timeout(15000),headers:{
-    'User-Agent':'NewsWeather-RetailOffers/1.0 (public offer preview)','Accept':'text/html, application/xhtml+xml',
+    'User-Agent':NAME,'Accept':'text/html, application/xhtml+xml',
   }});
   if(!response.ok){await response.body?.cancel();throw Error(`HTTP_${response.status}`);}
   const url=new URL(response.url);
@@ -71,7 +100,7 @@ async function readHtml(source){
   }finally{reader.releaseLock();}
   return Buffer.concat(parts).toString('utf8');
 }
-const items=[];const retailers={...previous.retailers};const successful=[],failed=[];
+let stores;const items=[];const retailers={...previous.retailers};const successful=[],failed=[];
 function publicError(error){
   const message=String(error.message||error);
   if(/^(HTTP_\d{3}|ACCESS_BLOCKED|BROWSER_UNAVAILABLE|NO_READABLE_DISCOUNTED_PRODUCTS|BODY_LIMIT|FOREIGN_MARKET_REDIRECT)$/.test(message))return message;
@@ -97,20 +126,21 @@ try{
       console.log(`${source.id}: ${retailers[source.id].error}`);
     }
   }
+  stores=await collectStoreOffers(config,readCovers);
 }finally{
   try{await browser?.close();}catch{console.warn('Retail Chromium cleanup failed');}
 }
 const offline=await collectRetailFlyers(config,readFlyerPage);
-for(const [id,health] of Object.entries(offline.health)){
+for(const [id,health] of Object.entries({...offline.health,...stores.health})){
   const parent=retailers[id];
   const {channels:previousChannels,...legacy}=parent||{};
   const online=previousChannels?.online||legacy;
   retailers[id]={...online,channels:{online:{...online},offline:health}};
   if(health.offers&&!successful.includes(id))successful.push(id);
-  console.log(`${id}: ${health.offers} in-store flyers (${health.status})`);
+  console.log(`${id}: ${health.offers} in-store offers or flyers (${health.error||health.status})`);
 }
-const snapshot={...mergeRetailOffers(withoutFailedSources(previous,failed,config),items,Date.now(),successful,config,offline.flyers),retailers};
+const snapshot={...mergeRetailOffers(withoutFailedSources(previous,failed,config),items,Date.now(),successful,config,offline.flyers,stores),retailers};
 fs.mkdirSync(path.dirname(output),{recursive:true});
 fs.writeFileSync(output,JSON.stringify(snapshot,null,2)+'\n');
-console.log(JSON.stringify({output,offers:snapshot.items.length,flyers:snapshot.flyers.length,flyerRequests:offline.requests,successful,bytes:fs.statSync(output).size}));
+console.log(JSON.stringify({output,offers:snapshot.items.length,flyers:snapshot.flyers.length,storeOffers:snapshot.storeOffers.length,flyerRequests:offline.requests,successful,bytes:fs.statSync(output).size}));
 if(!successful.length)process.exitCode=1;

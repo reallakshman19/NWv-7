@@ -2,7 +2,7 @@ import React, { Fragment, useDeferredValue, useMemo, useState } from 'react';
 import Header, { DataStatePill } from '../components/Header';
 import { ImageCard } from '../components/ImageCard';
 import ProgressBar from '../components/ProgressBar';
-import RetailOffersPanel, { RetailFlyerCards, RetailOfferCards } from '../components/up-ahead/RetailOffersPanel.jsx';
+import RetailOffersPanel, { StoreOfferCards, RetailFlyerCards, RetailOfferCards } from '../components/up-ahead/RetailOffersPanel.jsx';
 import { useShowMore } from '../components/up-ahead/ShowMore.jsx';
 import CardPicture from '../components/up-ahead/CardPicture.jsx';
 import { UpAheadSearchBox, UpAheadSearchResults } from '../components/up-ahead/UpAheadSearch.jsx';
@@ -30,6 +30,8 @@ import TmdbCredit from '../components/up-ahead/TmdbCredit.jsx';
 import { applyTabFilters, tabFilters } from '../services/tabFilters.js';
 import { unpublishedHolidayLists } from '../services/holidayCalendar.js';
 import OfferFilters,{OfferDirectory} from '../components/up-ahead/OfferFilters.jsx';
+import AirlineOfferCards from '../components/up-ahead/AirlineOfferCards.jsx';
+import { airlineOffers } from '../services/airlines.js';
 import { ALL_OFFERS, UNPRICED_TYPES, matchesOfferFilters } from '../services/offerFilters.js';
 import PlaceBar from '../components/up-ahead/PlaceBar.jsx';
 import { tabPlaces } from '../services/upAheadTabPlaces.js';
@@ -391,7 +393,10 @@ function UpAheadPage() {
     try{return Object.fromEntries(['online','offline'].map(channel=>[channel,selectRetailOffers(retailState.snapshot,{locations:offerPlaces,channel,now:retailState.now})]));}
     catch{return {online:[],offline:[]};}
   },[shoppingEnabled,retailState.snapshot,retailState.now,offerPlaces]);
-  const onlineOfferCount=onlineOffers.length+retailRows.online.length;
+  const airfareRows=useMemo(()=>upAheadSettings?.categories?.airlines===false?[]:airlineOffers(offerPlaces,retailState.now),[upAheadSettings,offerPlaces,retailState.now]);
+  const shownAirfares=offerMode==='online'&&['all','travel'].includes(offerFilters.type)&&offerFilters.category==='all'
+    ?airfareRows.filter(row=>['all',row.airline.id].includes(offerFilters.store)):[];
+  const onlineOfferCount=onlineOffers.length+retailRows.online.length+airfareRows.length;
   const offlineOfferCount=offlineOffers.length+retailRows.offline.length;
 
   const findGroups=()=>{
@@ -406,7 +411,9 @@ function UpAheadPage() {
       find('Offers',[onlineOffers,offlineOffers,laterItems?.onlineOffers,laterItems?.offlineOffers],cards(true)),
       find('Shop prices and flyers',[retailRows.online,retailRows.offline],items=><>
         <RetailFlyerCards items={items.filter(row=>row.kind==='flyer')} onAddToPlan={handleAddToPlan} />
-        <RetailOfferCards items={items.filter(row=>row.kind!=='flyer')} onAddToPlan={handleAddToPlan} /></>),
+        <RetailOfferCards items={items.filter(row=>!row.kind)} onAddToPlan={handleAddToPlan} />
+        <StoreOfferCards items={items.filter(row=>row.kind==='store')} onAddToPlan={handleAddToPlan} /></>),
+      find('Airline offers',[airfareRows.map(row=>({...row,description:`${row.airline.name} ${row.benefit}`}))],items=><AirlineOfferCards items={items} onAddToPlan={handleAddToPlan} />),
       find('Alerts and civics',[civicView.alerts,civicView.civics],items=><div className="civic-v2-grid">{items.map((row,i)=>
         <NoticeCard key={row.id||row.link||i} row={row} now={civicState.now} onAddToPlan={handleAddToPlan} />)}</div>),
       find('Holidays',[festivalCards,laterItems?.festivals],pictures),
@@ -594,15 +601,17 @@ function UpAheadPage() {
             </div>
             <OfferFilters filters={offerFilters} locations={offerPlaces} onChange={offers=>updateUpAhead({...upAheadSettings,offers})} />
             {!UNPRICED_TYPES.includes(offerFilters.type) && <RetailOffersPanel key={offersKey} pageSize={OFFERS_PER_PAGE} filters={offerFilters} enabled={shoppingEnabled} locations={offerPlaces} channel={offerMode} state={retailState} onAddToPlan={handleAddToPlan} />}
+            <AirlineOfferCards items={shownAirfares} onAddToPlan={handleAddToPlan} />
             {shownOffers(offerMode === 'online' ? onlineOffers : offlineOffers).length > 0 && <>
               <h3>Reported sale events</h3>
+              {offerMode === 'offline' && <p className="ua-retail-note">From news reports. Check that your branch takes part.</p>}
               <GridSection key={offersKey} pageSize={OFFERS_PER_PAGE} items={shownOffers(offerMode === 'online' ? onlineOffers : offlineOffers)} colorClass="type-shopping" isOffer={true} onAddToPlan={handleAddToPlan} />
             </>}
             {shownOffers(laterItems?.[`${offerMode}Offers`]).length > 0 && <>
               <h3>Announced for later</h3>
               <GridSection key={offersKey} pageSize={OFFERS_PER_PAGE} items={shownOffers(laterItems[`${offerMode}Offers`])} colorClass="type-shopping" isOffer={true} onAddToPlan={handleAddToPlan} />
             </>}
-            <OfferDirectory filters={offerFilters} locations={offerPlaces} />
+            <OfferDirectory filters={offerFilters} locations={offerPlaces} channel={offerMode} now={retailState.now} />
           </div>
         )}
         {view === 'events' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />

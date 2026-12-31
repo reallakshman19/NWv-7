@@ -101,7 +101,8 @@ export function classifyRetailOffer(item, locations = ['Chennai', 'Muscat']) {
     && (explicitChannel === 'online' || explicitChannel === 'both'
       || retailer.id === 'amazon-in' || retailer.id === 'flipkart-in' || retailer.onlyIndia
       || /\b(online|website|app|delivery)\b/i.test(text));
-  const offline = retailer.channels.includes('offline') && !onlineOnly && locallyApplicable
-    && explicitChannel !== 'online';
+  // A chain's sale runs in its shops too, unless the report names another city or says it is online only.
+  const offline = retailer.channels.includes('offline') && !onlineOnly
+    && (retailer.onlyIndia || locallyApplicable && explicitChannel !== 'online');
   return online || offline ? { retailer, market, online, offline } : null;
 }

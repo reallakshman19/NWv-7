@@ -3,6 +3,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { validateRetailOffer, retailProductKey, retailSnapshotContent } from '../../src/utils/retailOfferContract.js';
 import { offerCategory } from '../../src/utils/offerCategories.js';
 import { mergeRetailFlyers } from './collectRetailFlyers.mjs';
+import { mergeStoreOffers } from './collectStoreOffers.mjs';
 
 const HOUR=3600000;
 const clean=value=>String(value??'').replace(/\s+/g,' ').trim();
@@ -175,7 +176,7 @@ export function withoutFailedSources(previous,failedIds,policy){
   return {...previous,items:(previous?.items||[]).filter(row=>!dropped.has(row?.retailerId))};
 }
 
-export function mergeRetailOffers(previous,incoming,now,successfulRetailers=[],policy,incomingFlyers=[]) {
+export function mergeRetailOffers(previous,incoming,now,successfulRetailers=[],policy,incomingFlyers=[],stores) {
   const map=new Map();
   // No fetch-time timestamp is substituted into retained records.
   for(const raw of [...(previous?.items||[]),...incoming]){
@@ -190,6 +191,7 @@ export function mergeRetailOffers(previous,incoming,now,successfulRetailers=[],p
   const items=policy.sources.flatMap(source=>capOffers(rows.filter(row=>row.retailerId===source.id),source,policy.maxOffersPerRetailer))
     .sort(newest).slice(0,140);
   const flyers=mergeRetailFlyers(previous?.flyers,incomingFlyers,now,policy);
-  return {schemaVersion:1,fetchedAt:now,items,flyers,successfulRetailers,
-    contentHash:createHash('sha256').update(retailSnapshotContent({items,flyers})).digest('hex')};
+  const storeOffers=mergeStoreOffers(previous?.storeOffers,stores,now,policy);
+  return {schemaVersion:1,fetchedAt:now,items,flyers,storeOffers,successfulRetailers,
+    contentHash:createHash('sha256').update(retailSnapshotContent({items,flyers,storeOffers})).digest('hex')};
 }

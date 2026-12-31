@@ -45,3 +45,17 @@ describe('UpAhead offline offers survive the section cap (located items reserved
     expect(result.onlineOffers.length).toBeGreaterThan(0);
   });
 });
+
+describe('reported airline sales follow the chosen cities', () => {
+  const airline = (title, n) => ({ id: `a${n}`, title, summary: 'fare sale offer', url: `https://example.com/air/${n}`, source: 'Google News',
+    category: 'airlines', publishedAt: NOW - 60 * 60 * 1000 });
+  const titles = locations => getVisibleUpAheadProjection({
+    data: sanitizeUpAheadData({ schemaVersion: 1, items: [airline('Akasa Air sale: tickets on offer', 1), airline('SalamAir sale: discount on flights', 2)] }),
+    settings: { upAhead: { locations } },
+  }).onlineOffers.map(item => item.title);
+
+  it('leaves out an airline that does not fly there', () => {
+    expect(titles(['Muscat'])).toEqual(['SalamAir sale: discount on flights']);
+    expect(titles(['Pune'])).toHaveLength(2);
+  });
+});

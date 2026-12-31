@@ -40,3 +40,14 @@ it('names the cities a tab has no source for', () => {
   render(<Harness tab="releases" start={{ locations: ['Chennai', 'Muscat'] }} />);
   expect(screen.getByText('No local source yet: Muscat')).toBeTruthy();
 });
+
+it('offers the UAE cities on the Offers tab only', () => {
+  render(<Harness tab="offers" start={{ locations: ['Muscat'], tabs: { offers: ['Muscat'] } }} />);
+  expect(screen.queryByText(/No local source yet/)).toBeNull();
+  press('Change cities');
+  fireEvent.click(screen.getByRole('checkbox', { name: /^Dubai/ }));
+  expect(saved.tabs.offers).toEqual(['Muscat', 'Dubai']);
+  // A chosen city is listed once.
+  expect(screen.getAllByRole('checkbox', { name: /^Dubai/ })).toHaveLength(1);
+  expect(screen.getAllByRole('checkbox')).toHaveLength(56);
+});

@@ -1,4 +1,5 @@
 import {sharedPublicationUrl,recordPublicationDelivery,sharedPublicationBase,publicationCommitForUrl} from '../utils/sharedPublication.js';
+import { checkedStoreOffers } from './checkedStoreOffers.js';
 import {publicationFingerprint,currentPublicationEdition} from '../utils/publicationEdition.js';
 import { beginOperation, recordObservation } from '../data/diagnosticsStore.js';
 import { setScopeLabel } from '../data/observability/scopeLabels.js';
@@ -6,7 +7,7 @@ import { retailEvidence } from '../data/observability/retailEvidence.js';
 import { publicationUrls } from '../utils/publicationUrls.js';
 import { servesPlaces } from './upAheadLocation.js';
 import policy from '../config/retailOfferSources.json';
-import { validateRetailOffer, retailProductKey, validateRetailFlyer, retailFlyerKey } from '../utils/retailOfferContract.js';
+import { validateRetailOffer, retailProductKey, validateRetailFlyer, retailFlyerKey, validateStoreOffer, uniqueStoreOffers } from '../utils/retailOfferContract.js';
 
 const CACHE_KEY='nw_retail_offers_v1';
 const CACHE_TTL=10*60000;
@@ -37,14 +38,17 @@ export function validateRetailSnapshot(raw,now=Date.now()){
   }
   const counts=new Map();
   const flyers=[...campaigns.values()].filter(row=>{const count=counts.get(row.retailerId)||0;if(count>=policy.maxFlyersPerRetailer)return false;counts.set(row.retailerId,count+1);return true;});
-  return{schemaVersion:1,fetchedAt:raw.fetchedAt,items:[...products.values()],flyers,retailers:raw.retailers||{},contentHash:String(raw.contentHash||'')};
+  // Older snapshots have no store offers.
+  if(raw.storeOffers!==undefined&&(!Array.isArray(raw.storeOffers)||raw.storeOffers.length>policy.maxOffersPerStoreList*policy.storeLists.length))throw Error('Store offer update is invalid');
+  const storeOffers=uniqueStoreOffers((raw.storeOffers||[]).map(row=>validateStoreOffer(row,policy.storeLists.find(list=>list.id===row?.retailerId),now,policy.freshHours)).filter(Boolean));
+  return{schemaVersion:1,fetchedAt:raw.fetchedAt,items:[...products.values()],flyers,storeOffers,retailers:raw.retailers||{},contentHash:String(raw.contentHash||'')};
 }
 
 export function selectRetailOffers(snapshot,{locations=['Chennai','Muscat'],channel='online',retailerId='all',now=Date.now()}={}){
   const data=validateRetailSnapshot(snapshot,now);
-  return [...data.items,...data.flyers].filter(row=>row.channel===channel&&(retailerId==='all'||row.retailerId===retailerId)
+  return [...data.items,...data.flyers,...data.storeOffers,...checkedStoreOffers(now)].filter(row=>row.channel===channel&&(retailerId==='all'||row.retailerId===retailerId)
     &&servesPlaces(row.cities,locations))
-    .sort((a,b)=>b.checkedAt-a.checkedAt||a.id.localeCompare(b.id));
+    .sort((a,b)=>b.checkedAt-a.checkedAt||(a.kind==='store'&&b.kind==='store'?a.validUntil-b.validUntil:0)||a.id.localeCompare(b.id));
 }
 
 export function formatRetailPrice(amount,currency){
@@ -88,12 +92,12 @@ export async function loadRetailOffers({force=false}={}){
       recordPublicationDelivery('data/retail_offers.json',snapshot,selectedUrl,selectedDelivered,selectedCommit);
       try{localStorage.setItem(CACHE_KEY,JSON.stringify(snapshot));}catch{/* prices remain usable without storage */}
       // Observe actual validated delivery once at the coalesced loader owner.
-      finish({outcome:'success',usable:true,coverage:'full',delivery:shared&&selectedUrl!==shared?'fallback':'primary',metrics:{outputCount:snapshot.items.length+snapshot.flyers.length}});
+      finish({outcome:'success',usable:true,coverage:'full',delivery:shared&&selectedUrl!==shared?'fallback':'primary',metrics:{outputCount:snapshot.items.length+snapshot.flyers.length+snapshot.storeOffers.length}});
       try{for(const source of policy.sources)for(const channel of source.channels)setScopeLabel('offers',source.id+':'+channel,source.name+' · '+channel);const evidence=retailEvidence(snapshot,policy);for(const row of [...evidence.channels,evidence.aggregate])recordObservation({...row,traceId:finish.traceId,runId:finish.runId,parentSpanId:finish.spanId});}catch{/* advisory */}
       return{snapshot,error:null,fromCache:false};
     }catch(error){
       let snapshot=null;try{if(cached)snapshot=validateRetailSnapshot(cached);}catch{/* no usable last good update */}
-      const retained=(snapshot?.items.length||0)+(snapshot?.flyers.length||0);
+      const retained=(snapshot?.items.length||0)+(snapshot?.flyers.length||0)+(snapshot?.storeOffers.length||0);
       finish({outcome:retained?'partial':'failed',usable:retained>0,coverage:'unknown',delivery:retained?'retained':'unknown',reasonCodes:['FEED-01'],metrics:{outputCount:retained}});
       return{snapshot,error:error.message||'Retailer update is unavailable',fromCache:Boolean(snapshot)};
     }finally{pending=null;}
@@ -107,6 +111,10 @@ export function retailOfferPlannerItem(row){
     link:row.url,source:`${row.retailer} · ClicOffer flyer`,sourceMode:'snapshot',location:row.city,observedAt:row.checkedAt,
     expiryAt:row.validUntil,eventEndPrecision:'day',offerChannel:'offline',offerMarket:row.market,isOffer:true,
     description:`${row.description} Listed stores: ${row.storeScope}. Source-reported end: ${row.endDateKey} (Muscat). Check branch terms in the flyer.`};
+  if(row.kind=== 'store')return {...offer,title:`${row.shop}: ${row.title}`,priceFreshUntil,category:'shopping',type:'offer',eventDateKey:null,datePrecision:'unknown',dateConfidence:'unknown',
+    link:row.url,source:row.retailer,sourceMode:'snapshot',location:`${row.retailer}, ${row.city}`,observedAt:row.checkedAt,
+    expiryAt:row.validUntil,eventEndPrecision:'day',offerChannel:'offline',offerMarket:row.market,isOffer:true,
+    description:`${row.title}. At ${row.shop}, ${row.retailer}, until ${row.endDateKey}. Check the terms in the shop.`};
   return {...offer,priceFreshUntil,category:'shopping',type:'offer',eventDateKey:null,datePrecision:'unknown',dateConfidence:'unknown',
     link:row.url,source:row.retailer,sourceMode:'snapshot',location:row.cities?.join(' / ')||'',observedAt:row.checkedAt,
     expiryAt:row.validUntil||null,offerChannel:row.channel,offerMarket:row.market,isOffer:true,

@@ -2,14 +2,29 @@ import { describe, expect, it } from 'vitest';
 import { classifyRetailOffer, getAlertProvenance, getLocalSourceDirectory, matchesLocalAlert } from './upAheadLocalPolicy.js';
 import { buildSuggestedItems, getVisibleUpAheadProjection } from './upAheadProjection.js';
 
+const FASHION = ['shoppers-stop', 'pantaloons', 'pothys-in', 'rmkv'];
+
 describe('Chennai and Muscat sources and scope', () => {
+  it('shows the sale of an Indian chain in its shops too, not only online', () => {
+    const scope = (title, extra, places = ['Chennai']) => { const row = classifyRetailOffer({ title, ...extra }, places); return row && [row.online, row.offline]; };
+    expect(scope('Vijay Sales Apple Days sale: iPhone at Rs 89,900', { offerChannel: 'both' })).toEqual([true, true]);
+    // Published before this change, with the channel of the search that found it.
+    expect(scope('Vijay Sales Apple Days sale: iPhone at Rs 89,900', { offerChannel: 'online' })).toEqual([true, true]);
+    expect(scope('Croma year-end sale starts')).toEqual([true, true]);
+    expect(scope('Croma online only sale')).toEqual([true, false]);
+    expect(scope('Croma in-store only clearance')).toEqual([false, true]);
+    expect(scope('Myntra end of season sale')).toEqual([true, false]);
+    expect(scope('RmKV silk New Year sale', {}, ['Pune'])).toBeNull();
+    expect(scope('Croma year-end sale starts', {}, ['Muscat'])).toBeNull();
+  });
+
   it('keeps the requested online markets and store directory separate', () => {
-    expect(getLocalSourceDirectory(['Chennai'], 'online').retailers.map(row => row.id)).toEqual(['amazon-in', 'flipkart-in', 'croma', 'reliance-digital', 'vijay-sales', 'myntra']);
+    expect(getLocalSourceDirectory(['Chennai'], 'online').retailers.map(row => row.id)).toEqual(['amazon-in', 'flipkart-in', 'croma', 'reliance-digital', 'vijay-sales', 'myntra', ...FASHION]);
     expect(getLocalSourceDirectory(['Muscat'], 'online').retailers.map(row => row.id)).toEqual(['lulu-oman', 'hypermax-oman']);
     expect(getLocalSourceDirectory(['Muscat'], 'offline').retailers.map(row => row.id)).toEqual([
       'lulu-oman', 'hypermax-oman', 'sharaf-oman', 'extra-oman',
     ]);
-    expect(getLocalSourceDirectory(['Chennai'], 'offline').retailers.map(row => row.id)).toEqual(['croma', 'reliance-digital', 'vijay-sales', 'lulu-chennai']);
+    expect(getLocalSourceDirectory(['Chennai'], 'offline').retailers.map(row => row.id)).toEqual(['croma', 'reliance-digital', 'vijay-sales', ...FASHION, 'lulu-chennai']);
   });
 
   it('requires evidence of an affected city rather than a country search', () => {
