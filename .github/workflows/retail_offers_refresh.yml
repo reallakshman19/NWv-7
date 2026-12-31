@@ -93,6 +93,7 @@ jobs:
         env:
           RETAIL_BROWSER_AVAILABLE: '1'
         run: |
+          node scripts/probe_covers.mjs
           node scripts/fetch_retail_offers.mjs --output "$RUNNER_TEMP/preview/retail_offers.json" --capture-dir "$RUNNER_TEMP/preview/pages"
           node scripts/validate_retail_offers.mjs "$RUNNER_TEMP/preview/retail_offers.json"
       - name: Keep what was read
