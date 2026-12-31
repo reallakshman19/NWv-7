@@ -1,8 +1,62 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": 1798673884187,
-  "contentHash": "d7fee7f01247",
+  "fetchedAt": 1798675773022,
+  "contentHash": "cfa4697e7be9",
   "breaking": [
+    {
+      "title": "Trump has formally notified Congress of Cuba strikes, calls attack ’limited, measured, planned’",
+      "summary": "President Donald Trump has formally notified Congress of his military action in Cuba, calling airstrikes on a naval shipyard in Havana “consistent with my responsibility to protect Americans and the United States’ interests both at home and abroad and in furtherance of the United States’ national security.”",
+      "source": "The Hindu",
+      "sourceGroup": "the_hindu",
+      "url": "https://www.thehindu.com/news/international/trump-has-formally-notified-congress-of-cuba-strikes-calls-attack-limited-measured-planned/article71874357.ece",
+      "publishedAt": 1798674445000,
+      "publishedAtSource": "feed_published",
+      "timestampConfidence": "high",
+      "category": "topStories",
+      "region": "in",
+      "language": "en",
+      "id": "9ae58278be3aa8b2",
+      "discoveredAt": 1798675773022,
+      "updatedAt": 1798674445000,
+      "sourceOrigin": "the_hindu",
+      "suppressionReason": null,
+      "isBreaking": true,
+      "breakingScore": 7.469,
+      "breakingReasons": [
+        "multi_source_velocity",
+        "severity_lexicon"
+      ],
+      "sourceCount": 2,
+      "allSources": [
+        "ndtv",
+        "the_hindu"
+      ],
+      "firstSeen": 1798671813000,
+      "newsEvidenceRows": [
+        {
+          "url": "https://www.thehindu.com/news/international/trump-has-formally-notified-congress-of-cuba-strikes-calls-attack-limited-measured-planned/article71874357.ece",
+          "title": "Trump has formally notified Congress of Cuba strikes, calls attack ’limited, measured, planned’",
+          "source": "The Hindu",
+          "sourceGroup": "the_hindu",
+          "sourceOrigin": "the_hindu",
+          "publishedAt": 1798674445000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "President Donald Trump has formally notified Congress of his military action in Cuba, calling airstrikes on a naval shipyard in Havana “consistent with my responsibility to protect Americans and the United States’ interests both at home and abroad and in furtherance of the United States’ national security.”"
+        },
+        {
+          "url": "https://www.ndtv.com/world-news/donakd-trump-notifies-congress-of-cuba-strikes-calls-attack-limited-planned-12532697#publisher=newsstand",
+          "title": "Trump Notifies Congress Of Cuba Strikes, Calls Attack \"Limited, Planned\"",
+          "source": "NDTV",
+          "sourceGroup": "ndtv",
+          "sourceOrigin": "ndtv",
+          "publishedAt": 1798671813000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "President Donald Trump has formally notified Congress of his military action in Cuba,"
+        }
+      ]
+    },
     {
       "title": "Three Colombian soldiers killed in drone attacks blamed on rebel group",
       "summary": "President Abelardo de la Espriella has blamed Cuba for supporting groups allegedly behind a series of attacks.",
@@ -21,7 +75,7 @@
       "sourceOrigin": "al_jazeera",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 6.755,
+      "breakingScore": 6.711,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -62,7 +116,7 @@
       "sourceOrigin": "ndtv",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.329,
+      "breakingScore": 5.285,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -86,47 +140,6 @@
       ]
     },
     {
-      "title": "Trump Notifies Congress Of Cuba Strikes, Calls Attack \"Limited, Planned\"",
-      "summary": "President Donald Trump has formally notified Congress of his military action in Cuba,",
-      "source": "NDTV",
-      "sourceGroup": "ndtv",
-      "url": "https://www.ndtv.com/world-news/donakd-trump-notifies-congress-of-cuba-strikes-calls-attack-limited-planned-12532697#publisher=newsstand",
-      "publishedAt": 1798671813000,
-      "publishedAtSource": "feed_published",
-      "timestampConfidence": "high",
-      "category": "topStories",
-      "region": "in",
-      "language": "en",
-      "id": "df24f7384892f4ab",
-      "discoveredAt": 1798673884187,
-      "updatedAt": 1798671813000,
-      "sourceOrigin": "ndtv",
-      "suppressionReason": null,
-      "isBreaking": true,
-      "breakingScore": 3.952,
-      "breakingReasons": [
-        "severity_lexicon"
-      ],
-      "sourceCount": 1,
-      "allSources": [
-        "ndtv"
-      ],
-      "firstSeen": 1798671813000,
-      "newsEvidenceRows": [
-        {
-          "url": "https://www.ndtv.com/world-news/donakd-trump-notifies-congress-of-cuba-strikes-calls-attack-limited-planned-12532697#publisher=newsstand",
-          "title": "Trump Notifies Congress Of Cuba Strikes, Calls Attack \"Limited, Planned\"",
-          "source": "NDTV",
-          "sourceGroup": "ndtv",
-          "sourceOrigin": "ndtv",
-          "publishedAt": 1798671813000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "President Donald Trump has formally notified Congress of his military action in Cuba,"
-        }
-      ]
-    },
-    {
       "title": "Sudan presents UN with evidence of drone attacks from Ethiopia",
       "summary": "Sudan&#039;s foreign minister has accused Ethiopia of allowing its territory to be used for attacks.",
       "source": "Al Jazeera",
@@ -144,7 +157,7 @@
       "sourceOrigin": "al_jazeera",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 3.848,
+      "breakingScore": 3.804,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -185,7 +198,7 @@
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 3.815,
+      "breakingScore": 3.771,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -226,7 +239,7 @@
       "sourceOrigin": "al_jazeera",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 3.754,
+      "breakingScore": 3.71,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -267,7 +280,7 @@
       "sourceOrigin": "ndtv",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 2.489,
+      "breakingScore": 2.445,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -308,7 +321,7 @@
       "sourceOrigin": "bbc",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 2.285,
+      "breakingScore": 2.242,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -333,8 +346,8 @@
     }
   ],
   "scan": {
-    "attemptedAt": 1798673884187,
-    "lastSuccessfulAt": 1798673884187,
+    "attemptedAt": 1798675773022,
+    "lastSuccessfulAt": 1798675773022,
     "lastCompleteAt": 1798632234760,
     "status": "partial",
     "successfulFeeds": 12,
