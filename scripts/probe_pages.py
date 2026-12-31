@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 UA = {'User-Agent': 'NewsWeather-RetailOffers/1.0 (public offer preview)', 'Accept': 'text/html,image/*'}
 def raw(url, t=20):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=t) as r: return r.status, r.url, r.read(4000000)
-for m in ('om', 'ae', 'in'):
+for m in ():
     try:
         s, u, b = raw(f'https://gcc.luluhypermarket.com/en-{m}/pages/instore-promotions/'); h = b.decode('utf8', 'replace')
         found = re.findall(r'<a href="(https://www\.calameo\.com/[^"]+)"><div[^>]*><img[^>]*?srcSet="(\S+) 1x, (\S+) 2x', h)
@@ -18,7 +18,7 @@ for m in ('om', 'ae', 'in'):
     except Exception as e: print('\n## lulu', m, repr(e))
 A = json.load(open('src/config/offerAreas.json')); D = json.load(open('src/config/offerDirectory.json'))
 skip = {'jiomart', 'ixigo', 'easemytrip', 'vasanth', 'poorvika'}
-urls = [(c['name'], m['name'], m['url']) for c in A['cities'] for m in c.get('malls', []) if m.get('url')] + [('store', l['name'], l.get('storeUrl') or l['url']) for l in D['links'] if l['id'] not in skip and l['type'] != 'food']
+urls = [(c.get('city'), m['name'], m['url']) for c in A['cities'] for m in c.get('malls', []) if m.get('url')] + [('store', l['name'], l.get('storeUrl') or l['url']) for l in D['links'] if l['id'] not in skip and l['type'] != 'food']
 def look(row):
     try:
         s, u, b = raw(row[2], 15); h = b.decode('utf8', 'replace'); t = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', re.sub(r'(?s)<(script|style).*?</\1>', ' ', h)))
