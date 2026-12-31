@@ -135,4 +135,22 @@ describe('populated retailer offers',()=>{
   rerender(<RetailOffersPanel channel="offline" onAddToPlan={save}/>);
   expect(screen.getByRole('status').textContent).toContain('unexpired cached offers');
  });
+ it('shows dated mall offers in store, with the shop’s words and last day, and no invented price',()=>{
+  const mall=policy.storeLists[0];
+  const at=Date.parse('2026-12-31T08:00:00Z');
+  const url=mall.url+'/aco';
+  const offer={id:'store-'+'a'.repeat(20),kind:'store',retailerId:mall.id,shop:'ACO',title:'20% to 50% off on selected items',url,checkedAt:at,
+   endDateKey:'2027-01-02',validUntil:Date.parse('2027-01-02T20:00:00Z'),expiresAt:at+86400000};
+  const state={now:at,snapshot:{schemaVersion:1,fetchedAt:at,items:[],flyers:[],storeOffers:[offer],retailers:{[mall.id]:{channels:{offline:{status:'ok',checkedAt:at,offers:1}}}}},loading:false,error:null,fromCache:false,refresh:vi.fn()};
+  render(<RetailOffersPanel state={state} locations={['Muscat']} channel="offline" filters={{type:'all',store:'all',category:'all',area:'Seeb'}}/>);
+  const card=screen.getByRole('article');
+  expect(card.textContent).toMatch(/City Centre Muscat/);
+  expect(screen.getByRole('heading',{name:'ACO'})).toBeTruthy();
+  expect(screen.getByText('20% to 50% off')).toBeTruthy();
+  expect(card.querySelector('time').getAttribute('datetime')).toBe('2027-01-02');
+  expect(card.querySelector('img')).toBeNull();
+  expect(card.textContent).not.toMatch(/OMR|₹/);
+  expect(screen.getByRole('link',{name:'View offer ↗'}).getAttribute('href')).toBe(url);
+  expect(screen.getByText(/City Centre Muscat: 1 current offer/)).toBeTruthy();
+ });
 });

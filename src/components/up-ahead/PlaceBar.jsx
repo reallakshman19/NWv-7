@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import PlannerSheet from '../planner/PlannerSheet.jsx';
+import { EXTRA_OFFER_CITIES } from '../../services/offerPlaces.js';
 import { UP_AHEAD_CITIES, findPlace } from '../../services/upAheadPlaces.js';
 import { UP_AHEAD_TABS, mainPlaces, ownPlaces, placeCoverage, tabPlaces, togglePlace, withPlaces } from '../../services/upAheadTabPlaces.js';
 import '../planner/planner.css';
@@ -14,9 +15,10 @@ function CitySheet({ tab, upAhead, onChange, onClose }) {
   const chosen = own || main;
   const picking = !tab || own;
   const words = query.trim().toLowerCase();
+  const extra = tab === 'offers' ? EXTRA_OFFER_CITIES.map(row => ({ key: row.city, name: row.city, state: 'UAE', aliases: row.aliases })) : [];
   // An older saved place outside the list stays visible, so it can be removed.
-  const others = chosen.filter(value => !findPlace(value)).map(value => ({ key: value, name: value, state: 'Added by you', aliases: [] }));
-  const rows = [...others, ...UP_AHEAD_CITIES]
+  const others = chosen.filter(value => !findPlace(value) && !extra.some(row => row.name === value)).map(value => ({ key: value, name: value, state: 'Added by you', aliases: [] }));
+  const rows = [...others, ...UP_AHEAD_CITIES, ...extra]
     .filter(row => !words || [row.name, row.state, ...row.aliases].some(value => value.toLowerCase().includes(words)));
   const isChosen = row => chosen.some(value => nameOf(value) === row.name);
   return <PlannerSheet title={label ? `Cities for ${label}` : 'Your main cities'} onClose={onClose}>
@@ -35,7 +37,8 @@ function CitySheet({ tab, upAhead, onChange, onClose }) {
           <small>{placeCoverage(tab, row.name)}</small></label></li>)}
       </ul>
       {!rows.length && <p>No listed city matches “{query}”.</p>}
-      <p className="nw-place-note">Full cities are searched directly. Basic cities share a search with others in their state, so expect fewer items.</p>
+      <p className="nw-place-note">{tab === 'offers' ? 'Online prices cover all of India. Mall links open the mall’s own page; dated in-store offers are read for Muscat only.'
+        : 'Full cities are searched directly. Basic cities share a search with others in their state, so expect fewer items.'}</p>
     </>}
   </PlannerSheet>;
 }

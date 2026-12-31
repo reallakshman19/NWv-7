@@ -46,7 +46,7 @@ export const DEFAULT_UPAHEAD_SETTINGS = {
     // Cities of a single tab, e.g. { events: ['Mumbai'] }. A tab without a list follows `locations`.
     tabs: {},
     // Saved choices on the Offers tab.
-    offers: { type: 'all', store: 'all', category: 'all' },
+    offers: { type: 'all', store: 'all', category: 'all', area: '' },
     // Saved filters of the other tabs, e.g. { events: { type: 'music' } }. Missing means all.
     filters: {},
     // Events tab: 'new' shows events that have not begun yet first, 'start' sorts by start date.

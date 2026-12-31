@@ -37,11 +37,28 @@ class AcquisitionRecovery(unittest.TestCase):
         self.assertTrue(collector.has_category_intent('airlines', 'Oman Air launches fare sale'))
         for headline in ('IndiGo Launches Independence Day Sale', 'Akasa Air fares starting at Rs 1,499', 'SalamAir announces 20% off all flights'):
             self.assertTrue(collector.has_category_intent('airlines', headline), headline)
+        # Every airline on the Offers tab is recognised, not only the first six.
+        for headline in ('Air Arabia launches fare sale from Muscat', 'Emirates announces special fares to Dubai', 'flynas 26% off all flights',
+                         'Alliance Air fares starting at Rs 999', 'Scoot sale: Chennai to Singapore', 'Riyadh Air global sale'):
+            self.assertTrue(collector.has_category_intent('airlines', headline), headline)
+        for headline in ('United Arab Emirates property sale breaks records', 'Emirates Stadium tickets on sale', 'Etihad Stadium final tickets on sale',
+                         'Winter sale opens at the scoot shop'):
+            self.assertFalse(collector.has_category_intent('airlines', headline), headline)
         for headline in ('Air India files FIR against 15 staff over unauthorised sale its aircraft parts', 'IndiGo cancels 250 flights, offers refunds',
                          'He now wants to buy SpiceJet after govt sale of Air India', 'Indigo Disruption Sends Fares Soaring', 'Indigo Girls tickets on sale in Atlanta', 'Second hand Tata Indigo for sale at Rs. 1,90,000', 'SpiceJet shares rally 5% as govt offers more time'):
             self.assertFalse(collector.has_category_intent('airlines', headline), headline)
         self.assertFalse(collector.has_category_intent('shopping', 'Every day is a sale day as India picks up shopping occasions'))
         self.assertFalse(collector.has_category_intent('shopping', 'Amazon adapter vanished after going on sale'))
+
+    def test_airline_searches_are_short_and_skip_grounded_airlines(self):
+        from urllib.parse import parse_qs, urlparse
+        queries = [parse_qs(urlparse(url).query)['q'][0] for url, _, _ in collector.CATEGORY_FEEDS['airlines']['global']]
+        self.assertEqual(len(queries), 2)
+        for query in queries:
+            self.assertLessEqual(len(query.replace(' OR ', ' ').split()), 32, query)
+            self.assertNotIn('SpiceJet', query)
+        self.assertIn('Star Air', queries[0])
+        self.assertIn('Air Arabia', queries[1])
 
     def test_rescue_news_is_not_a_local_disruption_alert(self):
         headline = 'RAFO airlifts Russian national for medical emergency in Muscat'

@@ -10,9 +10,9 @@ SOURCES = json.loads((Path(__file__).resolve().parents[1] / 'src/config/upAheadL
 
 
 def _serves(cities, city):
-    """A shop serves a listed city, or every city of a listed country."""
+    """A shop serves a listed city, or every city of a listed state or country."""
     place = find_place(city)
-    return city in cities or bool(place) and place['country'] in cities
+    return city in cities or bool(place) and (place['country'] in cities or place['state'] in cities)
 
 
 def has_word(text, value):
@@ -51,9 +51,11 @@ def classify_retail_offer(text, source_url='', acquisition_location=''):
     online = 'online' in retailer['channels'] and not offline_only and (
         retailer['id'] in ('amazon-in', 'flipkart-in') or retailer.get('onlyIndia') or re.search(r'\b(online|website|app|delivery)\b', text, re.I))
     nationwide = market == 'oman' and bool(re.search(r'\b(across oman|all oman stores|all stores in oman)\b', text, re.I))
-    offline = 'offline' in retailer['channels'] and not online_only and (city in retailer['cities'] or nationwide)
+    offline = 'offline' in retailer['channels'] and not online_only and (
+        city in retailer['cities'] or nationwide or retailer.get('onlyIndia'))
     # A channel-specific search does not move an in-store promotion into online.
-    if acquisition_location.startswith('online-'):
+    # An Indian chain's sale runs in its shops too, whichever search found it.
+    if acquisition_location.startswith('online-') and not retailer.get('onlyIndia'):
         offline = False
     elif acquisition_location in CITIES:
         online = False
@@ -69,11 +71,24 @@ FARE_SALE = re.compile(r'\b(?:sale|special fares?|discounted (?:fares?|tickets?)
                        r'|\bfares? (?:from|starting|start|at)\b.{0,20}(?:₹|\brs\b|\binr\b|\bomr\b)|\d+%\s*(?:off|discount)', re.I)
 COMPANY_NEWS = re.compile(r'\b(?:shares?|stake|stock|acqui\w+|bid(?:der)?s?|aircraft (?:parts|sale)|govt|government|disinvestment|cancel\w*|refunds?|'
                           r'outage|disruptions?|soar\w*|fir|staff|revive|lease|sale of|for sale|unauthori[sz]ed)\b', re.I)
-# The airline writes "IndiGo"; "Indigo" is also a car, a colour and a band.
-AIRLINES = re.compile(r'\b(?:IndiGo|(?i:air india|akasa|spicejet|oman air|salamair))\b')
+# The same list as the Offers tab. `match` is a stricter spelling: the airline
+# writes "IndiGo", while "Indigo" is also a car, a colour and a band.
+AIRLINE_ROWS = json.loads((Path(__file__).resolve().parents[1] / 'src/config/airlines.json').read_text(encoding='utf-8'))['airlines']
+AIRLINES = re.compile(r'\b(?:' + '|'.join(
+    [row['match'] for row in AIRLINE_ROWS if row.get('match')]
+    + ['(?i:' + re.escape(name) + ')' for row in AIRLINE_ROWS if not row.get('match') for name in (row['name'], *row.get('aliases', ()))]) + r')\b')
+
+
+def airline_names(group):
+    """The short names to search for. An airline that does not fly has no sale."""
+    names = [min((row['name'], *row.get('aliases', ())), key=len) for row in AIRLINE_ROWS
+             if row['group'] == group and not row.get('suspended')]
+    # "Air India" already finds "Air India Express".
+    return [name for name in names if not any(name.startswith(other + ' ') for other in names)]
 
 
 def announces_fare_sale(text):
+    text = re.sub(r'united arab emirates', ' ', text, flags=re.I)
     return bool(AIRLINES.search(text) and FARE_SALE.search(text) and not COMPANY_NEWS.search(text))
 
 

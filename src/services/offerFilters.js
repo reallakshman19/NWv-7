@@ -1,33 +1,43 @@
-import directory from '../config/offerDirectory.json';
+import directory from '../config/offerDirectory.json' with { type: 'json' };
 import { offerCategory, offerType } from '../utils/offerCategories.js';
-import { servesPlaces } from './upAheadLocation.js';
+import { AIRLINES, airlinesFor, saleAirlines } from './airlines.js';
+import { offerMalls, servesOfferPlaces } from './offerPlaces.js';
+import areas from '../config/offerAreas.json' with { type: 'json' };
 
-export const ALL_OFFERS = { type: 'all', store: 'all', category: 'all' };
+export const ALL_OFFERS = { type: 'all', store: 'all', category: 'all', area: '' };
+export const AREA_MAX = 60;
 
 // No priced feed exists for these types; they have links and reported sales.
 export const UNPRICED_TYPES = ['food', 'travel'];
+// A mall has shops of both kinds, and its list does not say which is which.
+const MALL_TYPES = ['stores', 'style'];
+
+/** Every store, airline and mall that can be a saved choice. */
+export const offerStoreIds = () => [...directory.links, ...AIRLINES, ...areas.cities.flatMap(row => row.malls)].map(row => row.id);
 
 /** Official pages for the chosen cities, of one type or all. */
 export function offerLinks({ type = 'all', store = 'all' } = {}, locations = []) {
-  return directory.links.filter(link => (type === 'all' || link.type === type) && (store === 'all' || link.id === store)
-    && servesPlaces(link.cities, locations));
+  const airlines = airlinesFor(locations).map(row => ({ ...row, type: 'travel' }));
+  const sites = directory.links.filter(link => servesOfferPlaces(link.cities, locations));
+  return [...sites.filter(link => link.type !== 'travel'), ...airlines, ...sites.filter(link => link.type === 'travel')]
+    .filter(link => (type === 'all' || link.type === type) && (store === 'all' || link.id === store));
 }
 
-// A reported fare sale names its airline in the text; a shop's offer has an ID.
-// The longest name wins, so "Air India Express" is not also "Air India".
-function airlineOf(item) {
-  const text = ` ${`${item.title || ''} ${item.description || ''}`.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `;
-  return directory.links.filter(link => link.type === 'travel' && text.includes(` ${(link.alias || link.name).toLowerCase()} `))
-    .sort((a, b) => b.name.length - a.name.length)[0]?.id;
+/** Malls of the chosen cities, closest to the area first. */
+export function mallLinks({ type = 'all', store = 'all', area = '' } = {}, locations = []) {
+  return type === 'all' || MALL_TYPES.includes(type)
+    ? offerMalls(locations, area).filter(mall => store === 'all' || mall.id === store) : [];
 }
 
-function typeOf(item, source) {
-  const link = offerCategory(item, source) === 'other' && directory.links.find(row => row.id === item.retailerId);
-  return link ? link.type : offerType(item, source);
+function typesOf(item, source) {
+  const shop = directory.links.find(row => row.id === item.retailerId);
+  if (item.kind === 'store' && !shop) return MALL_TYPES;
+  const link = offerCategory(item, source) === 'other' && shop;
+  return [link ? link.type : offerType(item, source)];
 }
 
 export function matchesOfferFilters(item, { type, store, category } = ALL_OFFERS, source) {
-  return (type === 'all' || typeOf(item, source) === type)
-    && (store === 'all' || (item.retailerId || airlineOf(item)) === store)
+  return (type === 'all' || typesOf(item, source).includes(type))
+    && (store === 'all' || (item.retailerId ? item.retailerId === store : saleAirlines(item).includes(store)))
     && (category === 'all' || offerCategory(item, source) === category);
 }

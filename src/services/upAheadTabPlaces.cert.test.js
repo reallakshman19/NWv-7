@@ -58,7 +58,7 @@ describe('places for each tab', () => {
 
   it('says honestly what each tab has for a city', () => {
     expect([placeCoverage('events', 'Mumbai'), placeCoverage('events', 'Jaipur'), placeCoverage('holidays', 'Coimbatore'), placeCoverage('holidays', 'Mumbai'), placeCoverage('offers', 'Mumbai'), placeCoverage('offers', 'Muscat')])
-      .toEqual(['Full', 'Basic', 'Full', 'Bank holidays', 'Online only', 'No local source yet']);
+      .toEqual(['Full', 'Basic', 'Full', 'Bank holidays', 'Online, mall links', 'Online and in store']);
   });
 
   it('gives Tamil Nadu cities the Tamil Nadu gazette, never another state\'s', () => {

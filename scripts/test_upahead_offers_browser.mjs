@@ -1,5 +1,5 @@
-// Drives the Offers tab of the built site: types, stores, airlines, categories,
-// saved choices, official links and shops whose prices could not be read.
+// Drives the Offers tab of the built site: types, stores, airlines, categories, in-store
+// offers, areas, saved choices, official links and shops whose prices could not be read.
 //   PLANNER_DIST=dist node scripts/test_upahead_offers_browser.mjs
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -8,12 +8,22 @@ import { chromium } from 'playwright';
 const PORT = 4201;
 const BASE = `http://127.0.0.1:${PORT}/NWv-7/`;
 const SHOTS = process.env.PLANNER_SHOTS;
-const NOW = Date.parse('2026-12-22T08:00:00Z'), HOUR = 3_600_000;
+const NOW = Date.parse('2027-01-02T08:00:00Z'), HOUR = 3_600_000;
 const price = (n, retailerId, title, url) => ({ id: `retail-${String(n).padStart(20, '0')}`, retailerId, title, url, price: 600, previousPrice: 1000,
   discountPercent: 40, currency: 'INR', channel: 'online', checkedAt: NOW - HOUR, expiresAt: NOW + 20 * HOUR, validUntil: null });
+const inStore = (n, retailerId, shop, title, url, endDateKey, note = null) => {
+  const checkedAt = NOW - HOUR, validUntil = Date.parse(`${endDateKey}T20:00:00Z`);
+  return { id: `store-${String(n).padStart(20, '0')}`, kind: 'store', retailerId, shop, title, note, url, checkedAt, endDateKey, validUntil, expiresAt: Math.min(validUntil, checkedAt + 24 * HOUR) };
+};
 const ok = { status: 'ok', checkedAt: NOW - HOUR };
 const failed = { status: 'unavailable', checkedAt: NOW - HOUR, error: 'HTTP_403' };
-const retail = { schemaVersion: 1, fetchedAt: NOW - HOUR, flyers: [], retailers: { 'lotus-in': ok, 'pothys-in': ok, 'amazon-in': ok, 'flipkart-in': failed },
+const retail = { schemaVersion: 1, fetchedAt: NOW - HOUR, flyers: [],
+  storeOffers: [inStore(1, 'city-centre-muscat', 'ACO', '20% to 50% off on selected items', 'https://www.citycentremalls.com/en-om/city-centre-muscat/offers/aco', '2027-01-31'),
+    inStore(2, 'lulu-oman', 'LuLu Oman', 'Big Value Days', 'https://www.calameo.com/lulu/read/002539577bbdf7511ccbe', '2027-01-06'),
+    inStore(3, 'lulu-oman', 'LuLu Oman', '50% Off Chocolates & Wafer Rolls', 'https://www.calameo.com/lulu/read/002539577036daace3510', '2027-01-02', 'Selected Outlets only'),
+    inStore(4, 'city-centre-muscat', 'Ended', 'Buy 1 get 1 free', 'https://www.citycentremalls.com/en-om/city-centre-muscat/offers/ended', '2027-01-01')],
+  retailers: { 'city-centre-muscat': { channels: { offline: { ...ok, offers: 1 } } }, 'lulu-oman': { ...failed, channels: { online: failed, offline: { ...ok, offers: 2 } } },
+    'lotus-in': ok, 'pothys-in': ok, 'amazon-in': ok, 'flipkart-in': failed },
   items: [price(1, 'lotus-in', 'Sony Bravia television 55 inch', 'https://www.lotuselectronics.com/product/tv/a/1'),
     price(2, 'pothys-in', 'Green Budget Silk Saree', 'https://www.pothys.com/products/a'),
     price(3, 'amazon-in', 'Organic cow ghee 1 litre', 'https://www.amazon.in/dp/B000000001')] };
@@ -27,7 +37,7 @@ let browser;
 
 async function check(name, options, theme) {
   const context = await browser.newContext({ serviceWorkers: 'block', timezoneId: 'Asia/Kolkata', ...options });
-  await context.addInitScript(theme => { if (!localStorage.getItem('dailyEventAI_settings')) localStorage.setItem('dailyEventAI_settings', JSON.stringify({ theme, upAhead: { locations: ['Pune'] } })); }, theme);
+  await context.addInitScript(theme => { if (!localStorage.getItem('dailyEventAI_settings')) localStorage.setItem('dailyEventAI_settings', JSON.stringify({ theme, upAhead: { locations: ['Pune', 'Muscat'] } })); }, theme);
   await context.route('**/*', route => {
     const url = route.request().url();
     const json = value => route.fulfill({ contentType: 'application/json', body: JSON.stringify(value) });
@@ -55,14 +65,16 @@ async function check(name, options, theme) {
   const button = label => page.getByRole('button', { name: label, exact: true });
   const fits = async label => {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} ${label}: sideways scroll`);
-    const small = await page.evaluate(() => [...document.querySelectorAll('.ua-offer-filters button, .ua-offer-filters select, .ua-offer-directory a')]
+    const small = await page.evaluate(() => [...document.querySelectorAll('.ua-offer-filters button, .ua-offer-filters select, .ua-offer-filters input, .ua-offer-directory a, .ua-offer-directory summary')]
       .filter(node => node.offsetParent && node.getBoundingClientRect().height < 43.5).map(node => node.textContent));
     assert.deepEqual(small, [], `${name} ${label}: controls under 44px`);
   };
   const shot = async label => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-${label}.png`, fullPage: true }); };
 
   await openOffers();
-  await shows(['Sony', 'Green', 'Organic', 'IndiGo', 'Croma'], 'Pune sees every nationwide offer');
+  const airIndia = ['Premium', 'First', 'Student', 'Senior'];
+  const online = ['Sony', 'Green', 'Organic', ...airIndia, 'IndiGo', 'Croma'];
+  await shows(online, 'Pune sees every nationwide offer');
   assert.match(await page.locator('.ua-tab-view').innerText(), /End date not given\. Check with the airline/);
   await fits('all offers');
   await shot('all');
@@ -81,8 +93,13 @@ async function check(name, options, theme) {
   await shot('flipkart');
 
   await button('Airlines & travel').click();
-  await shows(['IndiGo'], 'airlines');
+  await shows([...airIndia, 'IndiGo'], 'airlines');
+  assert.match(await page.locator('.ua-offer-directory').innerText(), /SpiceJet: .*suspended until 21 January 2027/);
+  await fits('airlines');
+  await shot('airlines');
   await page.getByRole('combobox', { name: 'Airline or site' }).selectOption('air-india');
+  await shows(airIndia, 'one airline');
+  await page.getByRole('combobox', { name: 'Airline or site' }).selectOption('salamair');
   await shows([], 'another airline');
   await button('Food').click();
   await page.getByText(/No verified food offers feed/).waitFor();
@@ -94,7 +111,21 @@ async function check(name, options, theme) {
   await openOffers();
   assert.equal(await button('Food').getAttribute('aria-pressed'), 'true', `${name}: choices survive a reload`);
   await button('Clear filters').click();
-  await shows(['Sony', 'Green', 'Organic', 'IndiGo', 'Croma'], 'cleared');
+  await shows(online, 'cleared');
+
+  await page.getByTitle('Local offline offers near your locations').click();
+  await shows(['ACO', 'Big', '50%', 'Croma'], 'in-store offers, the last day included and the ended one gone');
+  const text = await page.locator('.ua-tab-view').innerText();
+  assert.match(text, /In store · Selected Outlets only/);
+  assert.match(text, /From news reports\. Check that your branch takes part\./);
+  assert.equal(await page.getByRole('link', { name: /HyperMax Oman/ }).last().getAttribute('href'), 'https://www.hypermax.com.om/mafomn/en/shop/storespromotions');
+  await page.getByLabel('Area or postal code').fill('Al Hail');
+  await page.getByLabel('Area or postal code').press('Enter');
+  await page.getByText(/City Centre Muscat · In this area|Muscat · In store · In this area/).first().waitFor();
+  await fits('in store');
+  await shot('in-store');
+  await page.getByRole('combobox', { name: 'Store' }).selectOption('lulu-oman');
+  await shows(['Big', '50%'], 'one shop');
   assert.deepEqual(problems, [], name);
   console.log('PASS:', name);
 }

@@ -4,7 +4,7 @@ import { rememberText } from '../utils/rememberText.js';
 
 const fold = rememberText(value => String(value || '').normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase()
   .replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim());
-const FIELDS = ['title', 'description', 'summary', 'venue', 'city', 'locationCanonical', 'source', 'platform', 'retailer', 'eventType', 'organizerName', 'hazard'];
+const FIELDS = ['title', 'description', 'summary', 'venue', 'city', 'locationCanonical', 'source', 'platform', 'retailer', 'shop', 'eventType', 'organizerName', 'hazard'];
 const LISTS = ['platforms', 'areas', 'cities'];
 
 const textOf = item => ` ${groupMembers(item).flatMap(row => [...FIELDS.map(key => row[key]),

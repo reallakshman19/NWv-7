@@ -1,0 +1,165 @@
+{
+  "checkedOn": "2026-12-31",
+  "note": "Malls with an official page, and the areas of the larger cities. A mall link is not a verified offer. pins: a code can belong to several areas. extra: a city offered on the Offers tab only.",
+  "cities": [
+    { "city": "Muscat", "areas": [
+      {"id": "al-seeb", "name": "Al Seeb", "lat": 23.6703, "lon": 58.1891, "aliases": ["seeb", "as seeb", "السيب"], "pins": ["121"]},
+      {"id": "al-mawaleh", "name": "Al Mawaleh / Al Hail / Al Mouj", "lat": 23.6, "lon": 58.245, "aliases": ["mawaleh", "mawalih", "al hail", "al mouj", "the wave", "city centre muscat", "muscat city centre", "city centre seeb", "الموالح", "الحيل"], "pins": ["101", "104", "108", "138"]},
+      {"id": "al-khoud", "name": "Al Khoud", "lat": 23.6, "lon": 58.17, "aliases": ["khoud", "al khoudh", "al khod", "al khud", "الخوض"], "pins": ["109", "132"]},
+      {"id": "al-mabela", "name": "Al Mabela", "lat": 23.62, "lon": 58.12, "aliases": ["mabela", "mabella", "al maabilah", "al mabelah", "mall of muscat", "المعبيلة"], "pins": ["107", "122"]},
+      {"id": "azaiba", "name": "Al Azaiba / Airport Heights", "lat": 23.5975, "lon": 58.3745, "aliases": ["azaiba", "azaibah", "al udhaybah", "18 november street", "العذيبة"], "pins": ["105", "111", "130"]},
+      {"id": "ghala", "name": "Ghala", "lat": 23.575, "lon": 58.362, "aliases": ["al ghala", "ghala heights", "غلا"], "pins": ["130"]},
+      {"id": "bousher", "name": "Bousher", "lat": 23.5715, "lon": 58.404, "aliases": ["bausher", "bawshar", "bosher", "mall of oman", "panorama mall", "بوشر"], "pins": ["130"]},
+      {"id": "al-ghubrah", "name": "Al Ghubrah", "lat": 23.5937, "lon": 58.4083, "aliases": ["ghubrah", "ghubra", "gubra", "al ghubra", "oman avenues mall", "avenues mall", "الغبرة"], "pins": ["133"]},
+      {"id": "al-khuwair", "name": "Al Khuwair", "lat": 23.5917, "lon": 58.4235, "aliases": ["khuwair", "al khwair", "muscat grand mall", "الخوير"], "pins": ["133", "136"]},
+      {"id": "qurum", "name": "Qurum / Madinat Al Sultan Qaboos", "lat": 23.6105, "lon": 58.4765, "aliases": ["qurm", "al qurum", "al qurm", "madinat qaboos", "msq", "shati al qurum", "city centre qurum", "qurum city centre", "sabco", "القرم"], "pins": ["102", "103", "106", "115", "116", "118", "134", "137"]},
+      {"id": "ruwi", "name": "Ruwi / Muttrah / Wadi Al Kabir", "lat": 23.597, "lon": 58.545, "aliases": ["cbd", "muttrah", "mutrah", "wadi kabir", "darsait", "al hamriyah", "روي", "مطرح"], "pins": ["112", "114", "117", "125", "131"]},
+      {"id": "al-amerat", "name": "Al Amerat", "lat": 23.52, "lon": 58.5, "aliases": ["amerat", "al amarat", "العامرات"], "pins": ["119"]}
+    ], "malls": [
+      {"id": "city-centre-muscat", "name": "City Centre Muscat", "area": "al-mawaleh", "url": "https://www.citycentremalls.com/en-om/city-centre-muscat/offers"},
+      {"id": "mall-of-muscat", "name": "Mall of Muscat", "area": "al-mabela", "url": "https://mallofmuscat.com/offers/"},
+      {"id": "oman-avenues", "name": "Oman Avenues Mall", "area": "al-ghubrah", "url": "https://www.omanavenuesmall.om/offers"},
+      {"id": "city-centre-qurum", "name": "City Centre Qurum", "area": "qurum", "url": "https://www.citycentrequrum.com/"}
+    ] },
+    { "city": "Chennai", "areas": [
+      {"id": "t-nagar", "name": "T. Nagar", "lat": 13.0418, "lon": 80.2341, "aliases": ["t nagar", "tnagar", "thyagaraya nagar", "theagaraya nagar", "usman road", "ranganathan street", "pondy bazaar", "west mambalam", "தி நகர்"], "pins": ["600017", "600033"]},
+      {"id": "teynampet", "name": "Teynampet / Nandanam / Saidapet", "lat": 13.0337, "lon": 80.245, "aliases": ["nandanam", "saidapet", "cit nagar", "alwarpet"], "pins": ["600018", "600035", "600015"]},
+      {"id": "royapettah", "name": "Royapettah / Mylapore / Nungambakkam", "lat": 13.0588, "lon": 80.2641, "aliases": ["nungambakkam", "mylapore", "triplicane", "anna salai", "mount road", "express avenue", "ea mall", "spencer plaza", "மயிலாப்பூர்"], "pins": ["600002", "600004", "600014", "600034", "600006"]},
+      {"id": "egmore", "name": "Egmore / Purasawalkam", "lat": 13.079, "lon": 80.261, "aliases": ["purasawalkam", "purasaiwakkam", "kilpauk", "எழும்பூர்"], "pins": ["600008", "600010", "600084"]},
+      {"id": "parrys", "name": "Parrys / Sowcarpet", "lat": 13.092, "lon": 80.285, "aliases": ["george town", "broadway", "sowcarpet", "park town"], "pins": ["600001", "600003", "600079"]},
+      {"id": "perambur", "name": "Perambur / Kolathur", "lat": 13.115, "lon": 80.233, "aliases": ["kolathur", "vyasarpadi", "ayanavaram", "பெரம்பூர்"], "pins": ["600011", "600012", "600099", "600023"]},
+      {"id": "anna-nagar", "name": "Anna Nagar / Koyambedu", "lat": 13.085, "lon": 80.2101, "aliases": ["annanagar", "koyambedu", "vr mall", "vr chennai", "aminjikarai", "ampa skyone", "அண்ணா நகர்"], "pins": ["600040", "600101", "600102", "600107", "600029"]},
+      {"id": "ambattur", "name": "Ambattur / Avadi", "lat": 13.1143, "lon": 80.1548, "aliases": ["avadi", "padi", "mogappair", "அம்பத்தூர்", "ஆவடி"], "pins": ["600053", "600054", "600055", "600058", "600050", "600037"]},
+      {"id": "vadapalani", "name": "Vadapalani / Kodambakkam / K.K. Nagar", "lat": 13.05, "lon": 80.2121, "aliases": ["kodambakkam", "ashok nagar", "kk nagar", "k k nagar", "saligramam", "nexus vijaya mall", "forum vijaya mall", "வடபழனி"], "pins": ["600024", "600026", "600078", "600083", "600093"]},
+      {"id": "porur", "name": "Porur", "lat": 13.0382, "lon": 80.1565, "aliases": ["poroor", "mugalivakkam", "karambakkam", "iyyappanthangal", "போரூர்"], "pins": ["600116"]},
+      {"id": "guindy", "name": "Guindy / Alandur", "lat": 13.0067, "lon": 80.2206, "aliases": ["alandur", "st thomas mount", "ekkatuthangal", "கிண்டி"], "pins": ["600016", "600032"]},
+      {"id": "velachery", "name": "Velachery / Madipakkam", "lat": 12.9815, "lon": 80.218, "aliases": ["velacheri", "velacherry", "madipakkam", "phoenix marketcity", "phoenix mall", "palladium", "grand square", "வேளச்சேரி"], "pins": ["600042", "600091"]},
+      {"id": "adyar", "name": "Adyar / Thiruvanmiyur", "lat": 13.0012, "lon": 80.2565, "aliases": ["adayar", "besant nagar", "thiruvanmiyur", "tiruvanmiyur", "kotturpuram", "அடையாறு"], "pins": ["600020", "600041", "600090", "600085"]},
+      {"id": "omr", "name": "OMR", "lat": 12.9121, "lon": 80.2279, "aliases": ["omr road", "old mahabalipuram road", "it corridor", "it expressway", "sholinganallur", "thoraipakkam", "perungudi", "navalur", "marina mall"], "pins": ["600096", "600097", "600119"]},
+      {"id": "tambaram", "name": "Tambaram / Chromepet / Pallavaram", "lat": 12.9249, "lon": 80.1, "aliases": ["chromepet", "chrompet", "pallavaram", "medavakkam", "selaiyur", "தாம்பரம்"], "pins": ["600043", "600044", "600045", "600046", "600059", "600100"]}
+    ], "malls": [
+      {"id": "express-avenue", "name": "Express Avenue", "area": "royapettah", "url": "https://www.expressavenue.in/"},
+      {"id": "phoenix-chennai", "name": "Phoenix Marketcity Chennai", "area": "velachery", "url": "https://www.phoenixmarketcity.com/chennai/offers-and-packages"},
+      {"id": "vr-chennai", "name": "VR Chennai", "area": "anna-nagar", "url": "https://www.vrchennai.com/"},
+      {"id": "nexus-vijaya", "name": "Nexus Vijaya", "area": "vadapalani", "url": "https://www.nexusselecttrust.com/nexus-vijaya"}
+    ] },
+    { "city": "Bangalore", "areas": [
+      {"id": "koramangala", "name": "Koramangala", "lat": 12.9352, "lon": 77.6245, "aliases": ["kormangala", "koramangla", "nexus koramangala", "forum koramangala", "ejipura"], "pins": ["560034", "560095", "560047"]},
+      {"id": "indiranagar", "name": "Indiranagar / Domlur", "lat": 12.9784, "lon": 77.6408, "aliases": ["indira nagar", "100 feet road", "cmh road", "domlur"], "pins": ["560038", "560008", "560071"]},
+      {"id": "whitefield", "name": "Whitefield / Mahadevapura", "lat": 12.9698, "lon": 77.75, "aliases": ["itpl", "mahadevapura", "brookefield", "phoenix marketcity", "nexus whitefield", "nexus shantiniketan"], "pins": ["560048", "560066"]},
+      {"id": "mg-road", "name": "M.G. Road / Central", "lat": 12.9756, "lon": 77.6066, "aliases": ["mg road", "brigade road", "church street", "commercial street", "ub city", "garuda mall", "shivajinagar"], "pins": ["560001", "560025", "560051"]},
+      {"id": "rajajinagar", "name": "Rajajinagar / Malleswaram", "lat": 12.9982, "lon": 77.553, "aliases": ["rajaji nagar", "malleshwaram", "orion mall", "mantri square", "yeshwanthpur"], "pins": ["560003", "560010", "560022", "560055"]},
+      {"id": "jayanagar", "name": "Jayanagar / J.P. Nagar", "lat": 12.925, "lon": 77.5938, "aliases": ["jaya nagar", "jp nagar", "btm layout", "btm", "bannerghatta road", "vega city"], "pins": ["560011", "560041", "560076", "560078"]},
+      {"id": "hsr-layout", "name": "HSR Layout / Bellandur / Marathahalli", "lat": 12.9121, "lon": 77.6446, "aliases": ["hsr", "bellandur", "sarjapur road", "marathahalli"], "pins": ["560102", "560103", "560037"]},
+      {"id": "electronic-city", "name": "Electronic City", "lat": 12.8452, "lon": 77.6602, "aliases": ["e city", "bommasandra", "hosur road"], "pins": ["560100"]},
+      {"id": "hebbal", "name": "Hebbal / Yelahanka", "lat": 13.0358, "lon": 77.597, "aliases": ["yelahanka", "sahakarnagar", "mall of asia", "manyata tech park"], "pins": ["560024", "560064", "560092"]}
+    ], "malls": [
+      {"id": "phoenix-bangalore", "name": "Phoenix Marketcity Bangalore", "area": "whitefield", "url": "https://www.phoenixmarketcity.com/bangalore/offers-and-packages"},
+      {"id": "nexus-whitefield", "name": "Nexus Whitefield", "area": "whitefield", "url": "https://www.nexusselecttrust.com/nexus-whitefield"},
+      {"id": "nexus-shantiniketan", "name": "Nexus Shantiniketan", "area": "whitefield", "url": "https://www.nexusselecttrust.com/nexus-shantiniketan"},
+      {"id": "nexus-koramangala", "name": "Nexus Koramangala", "area": "koramangala", "url": "https://www.nexusselecttrust.com/nexus-koramangala"},
+      {"id": "vega-city", "name": "Vega City", "area": "jayanagar", "url": "https://www.nexusselecttrust.com/vega-city"},
+      {"id": "orion", "name": "Orion Mall", "area": "rajajinagar", "url": "https://www.orionmalls.com/"}
+    ] },
+    { "city": "Hyderabad", "areas": [
+      {"id": "hitec-city", "name": "HITEC City / Madhapur", "lat": 17.4435, "lon": 78.3772, "aliases": ["hitech city", "madhapur", "mindspace", "inorbit mall", "raidurg"], "pins": ["500081"]},
+      {"id": "gachibowli", "name": "Gachibowli / Kondapur", "lat": 17.4401, "lon": 78.3489, "aliases": ["kondapur", "financial district", "nanakramguda", "sarath city capital mall", "amb cinemas"], "pins": ["500032", "500084"]},
+      {"id": "banjara-hills", "name": "Banjara Hills / Jubilee Hills", "lat": 17.4156, "lon": 78.4347, "aliases": ["jubilee hills", "punjagutta", "panjagutta", "somajiguda", "ameerpet"], "pins": ["500033", "500034", "500082", "500016"]},
+      {"id": "kukatpally", "name": "Kukatpally / KPHB / Miyapur", "lat": 17.4948, "lon": 78.3996, "aliases": ["kphb", "miyapur", "jntu", "lulu mall", "nexus hyderabad", "forum sujana mall"], "pins": ["500072", "500085", "500049"]},
+      {"id": "secunderabad", "name": "Secunderabad / Begumpet", "lat": 17.4399, "lon": 78.4983, "aliases": ["begumpet", "trimulgherry", "paradise circle"], "pins": ["500003", "500015"]},
+      {"id": "central-hyderabad", "name": "Abids / Koti / Himayatnagar", "lat": 17.389, "lon": 78.477, "aliases": ["abids", "koti", "himayatnagar", "nampally", "charminar"], "pins": ["500001", "500002", "500029", "500095"]},
+      {"id": "lb-nagar", "name": "L.B. Nagar / Dilsukhnagar", "lat": 17.3457, "lon": 78.5522, "aliases": ["lb nagar", "dilsukhnagar", "uppal", "kothapet", "vanasthalipuram"], "pins": ["500035", "500060", "500074", "500039"]}
+    ], "malls": [
+      {"id": "inorbit-cyberabad", "name": "Inorbit Mall Cyberabad", "area": "hitec-city", "url": "https://www.inorbit.in/inorbit-mall-cyberabad"},
+      {"id": "sarath-city", "name": "Sarath City Capital Mall", "area": "gachibowli", "url": "https://sarathcitycapitalmall.com/"},
+      {"id": "nexus-hyderabad", "name": "Nexus Hyderabad", "area": "kukatpally", "url": "https://www.nexusselecttrust.com/nexus-hyderabad"},
+      {"id": "lulu-hyderabad", "name": "LuLu Mall Hyderabad", "area": "kukatpally", "url": "https://www.hyderabad.lulumall.in/"}
+    ] },
+    { "city": "Dubai", "extra": true, "aliases": ["dxb", "دبي"], "areas": [
+      {"id": "downtown", "name": "Downtown Dubai", "lat": 25.1972, "lon": 55.2744, "aliases": ["dubai mall", "burj khalifa", "business bay", "difc", "city walk"], "pins": []},
+      {"id": "al-barsha", "name": "Al Barsha", "lat": 25.1181, "lon": 55.2006, "aliases": ["barsha", "mall of the emirates", "tecom", "al quoz", "dubai hills"], "pins": []},
+      {"id": "dubai-marina", "name": "Dubai Marina / JBR", "lat": 25.0805, "lon": 55.1403, "aliases": ["marina", "jbr", "jlt", "palm jumeirah", "ibn battuta mall"], "pins": []},
+      {"id": "deira", "name": "Deira", "lat": 25.2697, "lon": 55.3249, "aliases": ["city centre deira", "al rigga", "al ghurair centre", "naif"], "pins": []},
+      {"id": "bur-dubai", "name": "Bur Dubai / Karama", "lat": 25.2532, "lon": 55.3005, "aliases": ["karama", "burjuman", "meena bazaar", "oud metha", "wafi mall"], "pins": []},
+      {"id": "mirdif", "name": "Mirdif / Festival City", "lat": 25.2165, "lon": 55.4081, "aliases": ["city centre mirdif", "dubai festival city", "al warqa"], "pins": []},
+      {"id": "silicon-oasis", "name": "Silicon Oasis / International City", "lat": 25.1212, "lon": 55.3773, "aliases": ["dso", "international city", "dragon mart", "academic city"], "pins": []}
+    ], "malls": [
+      {"id": "dubai-mall", "name": "The Dubai Mall", "area": "downtown", "url": "https://thedubaimall.com/"},
+      {"id": "mall-of-the-emirates", "name": "Mall of the Emirates", "area": "al-barsha", "url": "https://www.malloftheemirates.com/en/offers"},
+      {"id": "city-centre-deira", "name": "City Centre Deira", "area": "deira", "url": "https://www.citycentremalls.com/en-ae/city-centre-deira/offers"},
+      {"id": "city-centre-mirdif", "name": "City Centre Mirdif", "area": "mirdif", "url": "https://www.citycentremalls.com/en-ae/city-centre-mirdif/offers"}
+    ] },
+    { "city": "Abu Dhabi", "extra": true, "aliases": ["abudhabi", "auh", "أبوظبي"], "areas": [], "malls": [
+      {"id": "yas-mall", "name": "Yas Mall", "area": null, "url": "https://www.yasmall.ae/en/offers"},
+      {"id": "al-wahda", "name": "Al Wahda Mall", "area": null, "url": "https://alwahda-mall.com/offers"}
+    ] },
+    { "city": "Sharjah", "extra": true, "aliases": ["shj", "الشارقة"], "areas": [], "malls": [
+      {"id": "city-centre-zahia", "name": "City Centre Al Zahia", "area": null, "url": "https://www.citycentremalls.com/en-ae/city-centre-zahia/offers"}
+    ] },
+    { "city": "Ajman", "extra": true, "aliases": ["عجمان"], "areas": [], "malls": [
+      {"id": "city-centre-ajman", "name": "City Centre Ajman", "area": null, "url": "https://www.citycentremalls.com/en-ae/city-centre-ajman/offers"}
+    ] },
+    { "city": "Ras Al Khaimah", "extra": true, "aliases": ["rak", "رأس الخيمة"], "areas": [], "malls": [] },
+    { "city": "Mumbai", "areas": [], "malls": [
+      {"id": "phoenix-mumbai", "name": "Phoenix Marketcity Mumbai", "area": null, "url": "https://www.phoenixmarketcity.com/mumbai/offers-and-packages"},
+      {"id": "inorbit-malad", "name": "Inorbit Mall Malad", "area": null, "url": "https://www.inorbit.in/malad"}
+    ] },
+    { "city": "Navi Mumbai", "areas": [], "malls": [
+      {"id": "inorbit-vashi", "name": "Inorbit Mall Vashi", "area": null, "url": "https://www.inorbit.in/inorbit-mall-vashi"},
+      {"id": "nexus-seawoods", "name": "Nexus Seawoods", "area": null, "url": "https://www.nexusselecttrust.com/nexus-seawood"}
+    ] },
+    { "city": "Delhi", "areas": [], "malls": [
+      {"id": "nexus-city-walk", "name": "Nexus Select Citywalk", "area": null, "url": "https://www.nexusselecttrust.com/nexus-city-walk"}
+    ] },
+    { "city": "Pune", "areas": [], "malls": [
+      {"id": "phoenix-pune", "name": "Phoenix Marketcity Pune", "area": null, "url": "https://www.phoenixmarketcity.com/pune/offers-and-packages"},
+      {"id": "nexus-westend", "name": "Nexus Westend", "area": null, "url": "https://www.nexusselecttrust.com/nexus-westend"}
+    ] },
+    { "city": "Kolkata", "areas": [], "malls": [
+      {"id": "diamond-plaza", "name": "Diamond Plaza", "area": null, "url": "https://www.nexusselecttrust.com/diamond-plaza"}
+    ] },
+    { "city": "Ahmedabad", "areas": [], "malls": [
+      {"id": "nexus-ahmedabad-one", "name": "Nexus Ahmedabad One", "area": null, "url": "https://www.nexusselecttrust.com/nexus-ahmedabad-one"}
+    ] },
+    { "city": "Vadodara", "areas": [], "malls": [
+      {"id": "inorbit-vadodara", "name": "Inorbit Mall Vadodara", "area": null, "url": "https://www.inorbit.in/inorbit-mall-vadodara"}
+    ] },
+    { "city": "Indore", "areas": [], "malls": [
+      {"id": "nexus-treasure-island", "name": "Treasure Island", "area": null, "url": "https://www.nexusselecttrust.com/nexus-treasure-island"},
+      {"id": "nexus-indore-central", "name": "Nexus Indore Central", "area": null, "url": "https://www.nexusselecttrust.com/nexus-indore-central"}
+    ] },
+    { "city": "Visakhapatnam", "areas": [], "malls": [
+      {"id": "inorbit-visakhapatnam", "name": "Inorbit Mall Visakhapatnam", "area": null, "url": "https://www.inorbit.in/inorbit-mall-visakhapatnam"}
+    ] },
+    { "city": "Lucknow", "areas": [], "malls": [
+      {"id": "lulu-lucknow", "name": "LuLu Mall Lucknow", "area": null, "url": "https://www.lucknow.lulumall.in/"}
+    ] },
+    { "city": "Amritsar", "areas": [], "malls": [
+      {"id": "nexus-amritsar", "name": "Nexus Amritsar", "area": null, "url": "https://www.nexusselecttrust.com/nexus-amritsar"}
+    ] },
+    { "city": "Ludhiana", "areas": [], "malls": [
+      {"id": "mbd-ludhiana", "name": "MBD Complex Ludhiana", "area": null, "url": "https://www.nexusselecttrust.com/mbd-complex"}
+    ] },
+    { "city": "Chandigarh", "areas": [], "malls": [
+      {"id": "nexus-elante", "name": "Nexus Elante", "area": null, "url": "https://www.nexusselecttrust.com/nexus-elante"}
+    ] },
+    { "city": "Aurangabad", "areas": [], "malls": [
+      {"id": "prozone-aurangabad", "name": "Prozone Mall Aurangabad", "area": null, "url": "https://prozonemalls.com/offers"}
+    ] },
+    { "city": "Coimbatore", "areas": [], "malls": [
+      {"id": "prozone-coimbatore", "name": "Prozone Mall Coimbatore", "area": null, "url": "https://prozonemalls.com/offers"}
+    ] },
+    { "city": "Mysore", "areas": [], "malls": [
+      {"id": "nexus-centre-city", "name": "Nexus Centre City", "area": null, "url": "https://www.nexusselecttrust.com/nexus-centre-city"}
+    ] },
+    { "city": "Mangalore", "areas": [], "malls": [
+      {"id": "nexus-fiza", "name": "Nexus Fiza", "area": null, "url": "https://www.nexusselecttrust.com/nexus-fiza"}
+    ] },
+    { "city": "Kochi", "areas": [], "malls": [
+      {"id": "lulu-kochi", "name": "LuLu Mall Kochi", "area": null, "url": "https://www.kochi.lulumall.in/"}
+    ] },
+    { "city": "Thiruvananthapuram", "areas": [], "malls": [
+      {"id": "lulu-thiruvananthapuram", "name": "LuLu Mall Thiruvananthapuram", "area": null, "url": "https://www.thiruvananthapuram.lulumall.in/"}
+    ] }
+  ]
+}

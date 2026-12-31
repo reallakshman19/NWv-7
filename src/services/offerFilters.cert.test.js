@@ -78,7 +78,7 @@ describe('offer filters', () => {
   });
 
   it('recognises Indian chains without the word India', () => {
-    expect(classifyRetailOffer({ title: 'Croma Black Friday sale: offers on iPhones' }, ['Pune'])).toMatchObject({ market: 'india', online: true, offline: false });
+    expect(classifyRetailOffer({ title: 'Croma Black Friday sale: offers on iPhones' }, ['Pune'])).toMatchObject({ market: 'india', online: true, offline: true });
     expect(classifyRetailOffer({ title: 'Croma Black Friday sale: offers on iPhones' }, ['Muscat'])).toBeNull();
   });
 });

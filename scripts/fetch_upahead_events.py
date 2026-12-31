@@ -41,7 +41,7 @@ from upahead_place_files import HOME_CITIES, in_main_file, publish_place_files
 from story_media import safe_image
 from upahead_release_pictures import add_release_pictures, small_picture
 from upahead_places import CITIES, STATE_CODES, find_place, places_named_in, region_code
-from upahead_local_policy import announces_fare_sale, classify_retail_offer, explicit_city, source_authority
+from upahead_local_policy import airline_names, announces_fare_sale, classify_retail_offer, explicit_city, source_authority
 from upahead_disaster_alerts import SOURCE_ID as DISASTER_SOURCE, collect_disaster_alerts
 from upahead_local_collectors import SOURCES as LOCAL_SOURCES, collect_local_source
 from prefetch_common import (
@@ -152,14 +152,17 @@ CATEGORY_FEEDS = {
     'shopping': {
         'online-india': [google_feed('(Amazon India OR Flipkart) (sale OR discount OR offer) (India OR Indian)', 'India online retailer discovery'),
                          google_feed('(intitle:Croma OR intitle:"Reliance Digital" OR intitle:"Vijay Sales" OR intitle:Myntra) (intitle:sale OR intitle:discount OR intitle:"% off")',
-                                     'India store chain sales')],
+                                     'India store chain sales'),
+                         google_feed('(intitle:"Shoppers Stop" OR intitle:Pantaloons OR intitle:Pothys OR intitle:RmKV) (intitle:sale OR intitle:discount OR intitle:offers)',
+                                     'India fashion store sales')],
         'online-oman': [google_feed('(Lulu OR Hypermax) Oman (online OR app OR delivery) (sale OR discount OR offer)', 'Oman online retailer discovery', 'Oman')],
         'Chennai': [google_feed('Chennai Lulu (sale OR discount OR offer)', 'Chennai LuLu discovery', 'Chennai')],
         'Muscat': [google_feed('(Muscat OR Seeb OR Ghubrah OR Mawaleh OR "across Oman") (Lulu OR Hypermax OR "Sharaf DG" OR "eXtra Oman") (sale OR discount OR offer)', 'Muscat retailer discovery', 'Muscat')],
     },
-    'airlines': {'global': [google_feed('(intitle:IndiGo OR intitle:"Air India" OR intitle:Akasa OR intitle:SpiceJet OR intitle:"Oman Air" OR intitle:SalamAir) '
-                                        '(intitle:sale OR intitle:fares OR intitle:discount OR intitle:"% off")',
-                                        'Google News Airline Offers')]},
+    # One search per group keeps each query short enough for the source.
+    'airlines': {'global': [google_feed('(' + ' OR '.join(f'intitle:"{name}"' for name in airline_names(group)) + ') '
+                                        '(intitle:sale OR intitle:fares OR intitle:discount OR intitle:"% off")', label)
+                            for group, label in (('india', 'Google News Airline Offers'), ('gulf', 'Google News Gulf Airline Offers'))]},
     **{category: {city: [city_feed(category, city, shared_notices=city not in HOME_CITIES)] for city in FULL_CITIES
                   if category != 'sports' or city in HOME_CITIES} for category in CITY_QUERIES},
 }
@@ -368,7 +371,7 @@ def has_category_intent(category, text):
     if category == 'airlines':
         return announces_fare_sale(text)
     if category == 'shopping' and not re.search(
-        r'\b(croma|reliance digital|vijay sales|myntra|amazon|flipkart|lulu|hypermax|sharaf dg|extra|discount|coupon|offer|deal)\b|%\s*off',
+        r'\b(croma|reliance digital|vijay sales|myntra|shoppers stop|pantaloons|pothys|rmkv|amazon|flipkart|lulu|hypermax|sharaf dg|extra|discount|coupon|offer|deal)\b|%\s*off',
         text, re.IGNORECASE
     ):
         return False

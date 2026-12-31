@@ -47,12 +47,16 @@ export function retailFlyerKey(row, source) {
   return link ? `${source.id}|${link.campaign}|${row.validUntil}` : null;
 }
 
-function muscatDateBoundary(key) {
+function calendarDay(key) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return null;
   const [year, month, day] = key.split('-').map(Number);
   const utc = new Date(Date.UTC(year, month - 1, day));
-  if (utc.getUTCFullYear() !== year || utc.getUTCMonth() !== month - 1 || utc.getUTCDate() !== day) return null;
-  return utc.getTime() - 4 * 3600000;
+  return utc.getUTCFullYear() === year && utc.getUTCMonth() === month - 1 && utc.getUTCDate() === day ? utc.getTime() : null;
+}
+
+function muscatDateBoundary(key) {
+  const start = calendarDay(key);
+  return start === null ? null : start - 4 * 3600000;
 }
 
 export function isMuscatFlyerScope(value) {
@@ -89,8 +93,51 @@ export function validateRetailFlyer(row, source, now, freshHours = 24) {
     storeScopeVerified: false };
 }
 
+const oneLine = value => String(value || '').replace(/\s+/g, ' ').trim();
+
+/** One offer's own page: below the list's page, or below its `linkPrefix` when the flyers are kept elsewhere. */
+export function storeOfferUrl(value, list) {
+  const url = retailHttpsUrl(value);
+  if (!url || !list) return null;
+  const address = url.origin + url.pathname, prefix = list.linkPrefix || `${list.url}/`;
+  return address.startsWith(prefix) && /^[a-z0-9-]+$/i.test(address.slice(prefix.length)) ? address : null;
+}
+
+// One page is one offer; its newest reading wins. A shop can also be listed twice with the same offer.
+export const storeOfferKey = row => `${row.retailerId}|${row.url}`;
+export const storeOfferText = row => [row.retailerId, row.shop, row.title, row.endDateKey].join('|').toLowerCase();
+
+/** Newest reading of each offer, without repeats. */
+export function uniqueStoreOffers(rows) {
+  const pages = new Map();
+  for (const row of rows) {
+    const old = pages.get(storeOfferKey(row));
+    if (!old || row.checkedAt >= old.checkedAt) pages.set(storeOfferKey(row), row);
+  }
+  return [...new Map([...pages.values()].map(row => [storeOfferText(row), row])).values()];
+}
+
+// Dated offers from a mall's or a shop's own page. No price: the shop's words are shown as they are.
+export function validateStoreOffer(row, list, now, freshHours = 24) {
+  const url = storeOfferUrl(row?.url, list);
+  if (!url || row.retailerId !== list.id || !/^store-[a-f0-9]{20}$/.test(row.id) || row.kind !== 'store') return null;
+  if (!Number.isFinite(row.checkedAt) || row.checkedAt <= 0 || row.checkedAt > now + 300000 || now - row.checkedAt > freshHours * 3600000) return null;
+  const start = calendarDay(row.endDateKey);
+  // The last day counts in full, in the shop's time zone.
+  if (start === null || row.validUntil !== start + 86400000 - list.offsetMinutes * 60000) return null;
+  if (row.validUntil <= now || row.validUntil > row.checkedAt + 366 * 86400000) return null;
+  const expiresAt = Math.min(row.validUntil, row.checkedAt + freshHours * 3600000);
+  if (row.expiresAt !== expiresAt || expiresAt <= now) return null;
+  const shop = oneLine(row.shop), title = oneLine(row.title);
+  if (shop.length < 2 || shop.length > 100 || title.length < 3 || title.length > 300) return null;
+  const note = oneLine(row.note).slice(0, 100) || null;
+  return { id: row.id, kind: 'store', retailerId: list.id, retailer: list.name, market: list.market, cities: [list.city], city: list.city,
+    channel: 'offline', shop, title, note, url, checkedAt: row.checkedAt, endDateKey: row.endDateKey, validUntil: row.validUntil, expiresAt };
+}
+
 export function retailSnapshotContent(snapshot) {
-  return JSON.stringify(Array.isArray(snapshot.flyers) ? { items: snapshot.items, flyers: snapshot.flyers } : snapshot.items);
+  if (!Array.isArray(snapshot.flyers)) return JSON.stringify(snapshot.items);
+  return JSON.stringify({ items: snapshot.items, flyers: snapshot.flyers, ...(Array.isArray(snapshot.storeOffers) ? { storeOffers: snapshot.storeOffers } : {}) });
 }
 
 // Used at both publication and display. Observation age is never a sale end date.

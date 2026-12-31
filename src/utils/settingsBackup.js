@@ -1,5 +1,5 @@
 import { DEFAULT_SETTINGS } from './storage.js';
-import offerDirectory from '../config/offerDirectory.json';
+import { AREA_MAX, offerStoreIds } from '../services/offerFilters.js';
 import { OFFER_CATEGORIES, OFFER_TYPES } from './offerCategories.js';
 import { UP_AHEAD_TABS } from '../services/upAheadTabPlaces.js';
 import { EVENT_ORDERS } from '../services/upAheadEventOrder.js';
@@ -92,8 +92,9 @@ const rules = [
     .map(([field, { options }]) => [`upAhead.filters.${tab}.${field}`, oneOf('all', ...Object.keys(options))])),
   ['upAhead.eventOrder', oneOf(...Object.keys(EVENT_ORDERS))],
   ['upAhead.offers.type', oneOf('all', ...Object.keys(OFFER_TYPES))],
-  ['upAhead.offers.store', oneOf('all', ...offerDirectory.links.map(link => link.id))],
+  ['upAhead.offers.store', oneOf('all', ...offerStoreIds())],
   ['upAhead.offers.category', oneOf('all', ...Object.keys(OFFER_CATEGORIES))],
+  ['upAhead.offers.area', value => value === '' || textList([value]) && value.length <= AREA_MAX],
   ...group('upAhead.categories', Object.keys(DEFAULT_SETTINGS.upAhead.categories)),
   ...group('upAhead.keywords', Object.keys(DEFAULT_SETTINGS.upAhead.keywords), textList)
 ];

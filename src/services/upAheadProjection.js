@@ -5,6 +5,7 @@ import { upAheadOccurrenceKey, sameUpAheadDisplayOccurrence } from './upAheadLif
 import { getUpAheadEvidence } from './upAheadEvidence.js';
 import { getUpAheadBriefing } from './upAheadBriefing.js';
 import { isReleaseNearby, matchesUpAheadLocation } from './upAheadLocation.js';
+import { isUsableFareSale } from './airlines.js';
 import { classifyRetailOffer, matchesLocalAlert, getAlertProvenance, isOfficialNotice, isLocalHoliday, isActionableCivicNotice, isActionableLocalAlert } from './upAheadLocalPolicy.js';
 import { groupReviewOnlyEventListings } from './upAheadReviewGrouping.js';
 import { groupUpAheadListings } from './upAheadGrouping.js';
@@ -286,7 +287,8 @@ function getVisibleUpAheadProjection({ data, settings }) {
         ...item, retailerId: scope.retailer.id, offerMarket: scope.market,
       })),
       ...asArray(airlines).filter(item =>
-        isActualOfferText(`${item?.title || ''} ${item?.description || ''}`, upAheadSettings)),
+        isActualOfferText(`${item?.title || ''} ${item?.description || ''}`, upAheadSettings)
+        && isUsableFareSale(item, placesFor('offers'), now)),
     ];
 
     // Group near-duplicate online offers (e.g. the many "Amazon Prime Day 2026"
