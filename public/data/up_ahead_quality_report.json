@@ -1,22 +1,22 @@
 {
-  "activeBytes": 180827,
+  "activeBytes": 184400,
   "categoryCounts": {
     "airlines": 1,
     "events": 59,
-    "movies": 30,
+    "movies": 31,
     "shopping": 2,
-    "weather_alerts": 1
+    "weather_alerts": 2
   },
   "contentClassCounts": {
-    "upahead_alert": 1,
-    "upahead_event": 89,
+    "upahead_alert": 2,
+    "upahead_event": 90,
     "upahead_offer": 3
   },
-  "contentHash": "71b2e79724c1",
+  "contentHash": "3245bd225af0",
   "contractVersion": "upahead-lifecycle-v1",
   "errors": [],
-  "fetchedAt": 1798698688903,
-  "generatedAt": 1798698742394,
+  "fetchedAt": 1798698873628,
+  "generatedAt": 1798699062719,
   "horizon": {
     "alertFallbackHours": 36,
     "eventPastGraceHours": 24,
@@ -24,32 +24,32 @@
     "offerFallbackHours": 48,
     "plannerPastGraceHours": 6
   },
-  "itemCount": 93,
+  "itemCount": 95,
   "lifecycleSummary": {
     "categoryCounts": {
       "airlines": 1,
       "events": 59,
-      "movies": 30,
+      "movies": 31,
       "shopping": 2,
-      "weather_alerts": 1
+      "weather_alerts": 2
     },
     "contentClassCounts": {
-      "upahead_alert": 1,
-      "upahead_event": 89,
+      "upahead_alert": 2,
+      "upahead_event": 90,
       "upahead_offer": 3
     },
     "horizonViolationCount": 0,
     "horizonViolationSample": [],
-    "itemCount": 93,
-    "plannerEligibleByLifecycleCount": 70,
-    "visibleItemCount": 93
+    "itemCount": 95,
+    "plannerEligibleByLifecycleCount": 71,
+    "visibleItemCount": 95
   },
   "pendingItemCount": 48,
-  "plannerEligibleByLifecycleCount": 70,
-  "publishedSnapshotBytes": 556170,
+  "plannerEligibleByLifecycleCount": 71,
+  "publishedSnapshotBytes": 560207,
   "retention": {
-    "activeBytes": 180827,
-    "activeItemCount": 93,
+    "activeBytes": 184400,
+    "activeItemCount": 95,
     "futureAdmissionDays": 180,
     "historyDays": 7,
     "maxActiveBytes": 3000000,
@@ -80,7 +80,7 @@
     "minVisibleItems": 3,
     "plannerPastGraceHours": 6
   },
-  "visibleItemCount": 93,
+  "visibleItemCount": 95,
   "warnings": [
     "4 acquisition sources failed; coverage is partial",
     "alerts: no currently active items",
