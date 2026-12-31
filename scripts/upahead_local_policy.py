@@ -25,8 +25,10 @@ def explicit_city(text, expected=None):
     return next((city for city in named if expected not in CITIES or city == expected), None)
 
 
-def classify_retail_offer(text, source_url='', acquisition_location=''):
-    """Only named retailers/markets/channels; no unsupported branch assignments."""
+def classify_retail_offer(text, source_url='', acquisition_location='', place_text=None):
+    """Only named retailers/markets/channels; no unsupported branch assignments.
+
+    `place_text` is the text without its publisher, whose name can hold a city."""
     if re.search(r'\b(usa|united states|united kingdom|uae|dubai|abu dhabi|saudi arabia|riyadh|qatar|doha|bahrain|kuwait)\b', text, re.I):
         return None
     hostname = (urlparse(source_url).hostname or '').removeprefix('www.')
@@ -43,7 +45,7 @@ def classify_retail_offer(text, source_url='', acquisition_location=''):
         any(has_word(text, alias) for alias in row['aliases']) or any(hostname == domain or hostname.endswith('.' + domain) for domain in row['domains']))), None)
     if not retailer:
         return None
-    city = explicit_city(text)
+    city = explicit_city(text if place_text is None else place_text)
     if city and not _serves(retailer['cities'], city):
         return None
     online_only = bool(re.search(r'\b(online.only|online exclusive|app.only|website.only)\b', text, re.I))

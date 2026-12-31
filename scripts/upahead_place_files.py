@@ -60,12 +60,19 @@ def _write(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
 
 
-def publish_place_files(incoming, ts, *, acquisition, statuses, admitted, seed=None, pictures=None, folder=FOLDER):
+def stored_place_items(folder=FOLDER):
+    """Every item in the published place files."""
+    files = (read_json(str(Path(folder) / f"{row['id']}.json"), None) or {} for row in FILES)
+    return [item for file in files for pool in ('items', 'pendingItems') for item in file.get(pool, [])]
+
+
+def publish_place_files(incoming, ts, *, acquisition, statuses, admitted, seed=None, pictures=None, refile=None, folder=FOLDER):
     """Merge new items into each place file and return the manifest.
 
     `seed` is the combined snapshot. It fills a place's first file, so the home
     cities do not lose events that were found on an earlier day. `pictures` holds
-    the pictures found later for stories that a file already carries.
+    the pictures found later for stories that a file already carries. `refile`
+    corrects the place of a stored item, which leaves a file it no longer fits.
     """
     folder = Path(folder)
     incoming_by_file, seed_by_file = {}, {}
@@ -78,7 +85,8 @@ def publish_place_files(incoming, ts, *, acquisition, statuses, admitted, seed=N
         path = folder / f"{row['id']}.json"
         previous = read_json(str(path), None)
         base = previous or dict(items=seed_by_file.get(row['id'], []))
-        base = {**base, **{pool: [item for item in base.get(pool, []) if admitted(item)] for pool in ('items', 'pendingItems')}}
+        base = {**base, **{pool: [item for item in map(refile or (lambda item: item), filter(admitted, base.get(pool, [])))
+                                  if row['id'] in file_ids_for(item)] for pool in ('items', 'pendingItems')}}
         for item in (*base['items'], *base['pendingItems']):
             if not item.get('imageUrl') and item['id'] in (pictures or {}):
                 item['imageUrl'] = pictures[item['id']]

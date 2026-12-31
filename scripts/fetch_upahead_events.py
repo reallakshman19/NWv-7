@@ -37,7 +37,7 @@ from html import unescape
 from urllib.parse import urlencode, urlsplit
 from fetch_tmdb_releases import fetch_tmdb_releases
 from enrich_upahead_contract import RETENTION_POLICY, merge_upahead_snapshot
-from upahead_place_files import HOME_CITIES, in_main_file, publish_place_files
+from upahead_place_files import HOME_CITIES, in_main_file, publish_place_files, stored_place_items
 from story_media import safe_image
 from upahead_release_pictures import add_release_pictures, small_picture
 from upahead_places import CITIES, STATE_CODES, find_place, places_named_in, region_code
@@ -378,11 +378,21 @@ def has_category_intent(category, text):
     return bool(re.search(INTENT.get(category, r'.'), text, re.IGNORECASE))
 
 
-def item_locality(text, acquisition_location):
+def without_publisher(text, publisher):
+    """Search results end a headline and a summary with the publisher's name."""
+    return re.sub(r'(?:^|\s+-\s+|\s+)' + re.escape(publisher) + r'\s*$', '', text, flags=re.I) if publisher else text
+
+
+def item_locality(text, acquisition_location, publisher=''):
+    """City and region a story is about. `text` must not carry the publisher's
+    name: "Kerala TV" or "Pune Mirror" says who wrote it, not where it happens."""
     metadata = dict(LOCATION_LOCALITY.get(acquisition_location, {'city': None, 'region': None, 'localityScore': 0.3}))
     # A search location is acquisition scope, not proof of the event venue.
     named = places_named_in(text)
     cities = [place for place in named if place['kind'] in ('city', 'elsewhere')]
+    if not named:
+        # Only a paper of the searched city itself stands in for a missing place.
+        cities = [place for place in places_named_in(publisher) if place['kind'] == 'city' and place['name'] == acquisition_location]
     city = next((place for place in cities if place['name'] == acquisition_location), cities[0] if cities else None)
     if city:
         return {**metadata, 'city': city['name'], 'region': region_code(city)}
@@ -462,18 +472,19 @@ def fetch_category_items(category: str, location: str, feeds: list, ts: int) -> 
                 # Google appends the publisher to the headline. It is provenance,
                 # not event identity or an event-date token.
                 title = re.sub(r'\s+-\s+' + re.escape(publisher_name) + r'\s*$', '', title, flags=re.I)
-                retail_scope = classify_retail_offer(raw_text, publisher_url, location) if category == 'shopping' else None
+                place_text = f'{title} {without_publisher(summary, publisher_name)}'
+                retail_scope = classify_retail_offer(raw_text, publisher_url, location, place_text) if category == 'shopping' else None
                 if category == 'shopping' and not retail_scope:
                     continue
                 if category in ('alerts', 'weather_alerts', 'civic') and not explicit_city(raw_text, location):
                     continue
-                locality_meta = item_locality(raw_text, location)
+                locality_meta = item_locality(place_text, location, publisher_name)
                 if retail_scope:
                     locality_meta.update(city=retail_scope['city'], region=retail_scope['offerMarket'])
                 elif category in ('alerts', 'weather_alerts', 'civic'):
                     locality_meta['city'] = explicit_city(raw_text, location)
                 if category == 'movies':
-                    locality_meta['city'] = None  # Releases are national; "Kerala TV" is a publisher.
+                    locality_meta['city'] = None  # Releases are national.
                 # Without a city, use the country's clock rather than UTC.
                 venue = locality_meta.get('city') or locality_meta.get('region')
                 date_text = ' • '.join(filter(None, (title, summary)))
@@ -556,14 +567,30 @@ def still_admitted(item):
     return True
 
 
+def refiled(item):
+    """A story that an earlier run filed under its publisher's place, under its own."""
+    publisher, location = item.get('source') or '', item.get('acquisitionLocation')
+    # Notices and shop offers take their place from their own rules.
+    if not location or item.get('category') in ('alerts', 'weather_alerts', 'civic', 'shopping') or not places_named_in(publisher):
+        return item
+    place = item_locality(f"{item.get('title', '')} {without_publisher(item.get('summary') or '', publisher)}", location, publisher)
+    city = None if item['category'] == 'movies' else place['city']
+    if (city, place['region']) == (item.get('city'), item.get('region')):
+        return item
+    return {**item, 'city': city, 'region': place['region']}
+
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 def main():
     ts = now_ms()
     existing = read_json(UP_AHEAD_PATH, {'schemaVersion': 1, 'fetchedAt': 0, 'contentHash': '', 'items': []})
     for pool in ('items', 'pendingItems'):
-        existing[pool] = [item for item in existing.get(pool, []) if still_admitted(item)]
+        existing[pool] = [moved for item in existing.get(pool, []) if still_admitted(item)
+                          and ((moved := refiled(item)) is item or in_main_file(moved))]
     all_health = {}
-    new_items = []
+    # Search results reach back a week. Stories already stored under a wrong place
+    # are therefore moved here rather than waiting to be found again.
+    new_items = [moved for item in stored_place_items() if still_admitted(item) and (moved := refiled(item)) is not item]
 
     previous_health = read_json(SOURCE_HEALTH_PATH, {}).get('sources', {})
     # Fixed public-source set, at most six concurrent requests and no browser
@@ -599,7 +626,7 @@ def main():
     snapshot['sourceStatuses'] = {key: value for key, value in all_health.items() if key in LOCAL_SOURCES or key == DISASTER_SOURCE}
     places = publish_place_files(
         new_items, ts, statuses=snapshot['sourceStatuses'], admitted=still_admitted, seed=existing,
-        acquisition=acquisition_summary(all_health, ts), pictures=pictures)
+        acquisition=acquisition_summary(all_health, ts), pictures=pictures, refile=refiled)
     print(f"Place files: {sum(row['itemCount'] > 0 for row in places['places'])} of {len(places['places'])} have items")
     for category, row in snapshot['acquisitionSummary']['byCategory'].items():
         row['activeItems'] = snapshot['lifecycleSummary']['categoryCounts'].get(category, 0)
