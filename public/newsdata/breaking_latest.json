@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": 1798721691604,
+  "fetchedAt": 1798724719451,
   "contentHash": "f8e2ccffdbae",
   "breaking": [
     {
@@ -21,7 +21,7 @@
       "sourceOrigin": "bbc",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 6.83,
+      "breakingScore": 6.76,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -62,7 +62,7 @@
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 6.661,
+      "breakingScore": 6.591,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -103,7 +103,7 @@
       "sourceOrigin": "ndtv",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.937,
+      "breakingScore": 5.867,
       "breakingReasons": [
         "multi_source_velocity",
         "severity_lexicon"
@@ -222,6 +222,47 @@
       ]
     },
     {
+      "title": "At least 28 dead and dozens missing after avalanche buries Kashmir village",
+      "summary": "At least 28 people have been killed and more than 60 missing after a massive avalanche struck a remote Kashmir valley.",
+      "source": "BBC World",
+      "sourceGroup": "bbc",
+      "url": "https://www.bbc.co.uk/news/articles/cwlyy8dexke3o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": 1798715958000,
+      "publishedAtSource": "feed_published",
+      "timestampConfidence": "high",
+      "category": "world",
+      "region": "in",
+      "language": "en",
+      "id": "1f39b1eec35a3f32",
+      "discoveredAt": 1798716008959,
+      "updatedAt": 1798715958000,
+      "sourceOrigin": "bbc",
+      "suppressionReason": null,
+      "isBreaking": true,
+      "breakingScore": 5.367,
+      "breakingReasons": [
+        "severity_lexicon"
+      ],
+      "sourceCount": 1,
+      "allSources": [
+        "bbc"
+      ],
+      "firstSeen": 1798715958000,
+      "newsEvidenceRows": [
+        {
+          "url": "https://www.bbc.co.uk/news/articles/cwlyy8dexke3o?at_medium=RSS&at_campaign=rss",
+          "title": "At least 28 dead and dozens missing after avalanche buries Kashmir village",
+          "source": "BBC World",
+          "sourceGroup": "bbc",
+          "sourceOrigin": "bbc",
+          "publishedAt": 1798715958000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "At least 28 people have been killed and more than 60 missing after a massive avalanche struck a remote Kashmir valley."
+        }
+      ]
+    },
+    {
       "title": "Man kills 9-year-old Roma girl in Hungary after alleged racist threats",
       "summary": "Prime Minister Peter Magyar says man suspected of shooting dead a nine-year-old Roma girl posted racist threats online.",
       "source": "Al Jazeera",
@@ -239,7 +280,7 @@
       "sourceOrigin": "al_jazeera",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.38,
+      "breakingScore": 5.31,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -280,7 +321,7 @@
       "sourceOrigin": "ndtv",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.377,
+      "breakingScore": 5.307,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -302,52 +343,11 @@
           "summary": "The blast happened around noon, and the van's driver escaped unhurt."
         }
       ]
-    },
-    {
-      "title": "At least 28 dead and dozens missing after avalanche buries Kashmir village",
-      "summary": "At least 28 people have been killed and more than 60 missing after a massive avalanche struck a remote Kashmir valley.",
-      "source": "BBC World",
-      "sourceGroup": "bbc",
-      "url": "https://www.bbc.co.uk/news/articles/cwlyy8dexke3o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": 1798715958000,
-      "publishedAtSource": "feed_published",
-      "timestampConfidence": "high",
-      "category": "world",
-      "region": "in",
-      "language": "en",
-      "id": "1f39b1eec35a3f32",
-      "discoveredAt": 1798716008959,
-      "updatedAt": 1798715958000,
-      "sourceOrigin": "bbc",
-      "suppressionReason": null,
-      "isBreaking": true,
-      "breakingScore": 5.367,
-      "breakingReasons": [
-        "severity_lexicon"
-      ],
-      "sourceCount": 1,
-      "allSources": [
-        "bbc"
-      ],
-      "firstSeen": 1798715958000,
-      "newsEvidenceRows": [
-        {
-          "url": "https://www.bbc.co.uk/news/articles/cwlyy8dexke3o?at_medium=RSS&at_campaign=rss",
-          "title": "At least 28 dead and dozens missing after avalanche buries Kashmir village",
-          "source": "BBC World",
-          "sourceGroup": "bbc",
-          "sourceOrigin": "bbc",
-          "publishedAt": 1798715958000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "At least 28 people have been killed and more than 60 missing after a massive avalanche struck a remote Kashmir valley."
-        }
-      ]
     }
   ],
   "scan": {
-    "attemptedAt": 1798721691604,
-    "lastSuccessfulAt": 1798721691604,
+    "attemptedAt": 1798724719451,
+    "lastSuccessfulAt": 1798724719451,
     "lastCompleteAt": 1798710005095,
     "status": "partial",
     "successfulFeeds": 12,
