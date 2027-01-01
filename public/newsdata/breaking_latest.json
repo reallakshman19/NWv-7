@@ -1,59 +1,87 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": 1798808424477,
-  "contentHash": "66c86df900d4",
+  "fetchedAt": 1798818626374,
+  "contentHash": "e6359264d255",
   "breaking": [
     {
-      "title": "Israeli strikes in Gaza kill 13 including two children: rescue services",
-      "summary": "Seven more people including two children were killed overnight in a strike on a house in the Al-Tuffah neighbourhood of Gaza City, the civil defence reported",
-      "source": "The Hindu International",
-      "sourceGroup": "the_hindu",
-      "url": "https://www.thehindu.com/news/international/israeli-strikes-in-gaza-kill-13-including-two-children-rescue-services/article71879624.ece",
-      "publishedAt": 1798793701000,
+      "title": "Russian attacks kill six in Ukraine during new year ceasefire, Kyiv says",
+      "summary": "The Ukrainian military says six civilians have been killed since the 48-hour truce began on Wednesday evening.",
+      "source": "BBC",
+      "sourceGroup": "bbc",
+      "url": "https://www.bbc.co.uk/news/articles/ckq6692g1yg4o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": 1798813363000,
       "publishedAtSource": "feed_published",
       "timestampConfidence": "high",
       "category": "world",
       "region": "in",
       "language": "en",
-      "id": "f0f3e2992e7b2774",
-      "discoveredAt": 1798797111646,
-      "updatedAt": 1798793701000,
+      "id": "a42cf265b2ff79aa",
+      "discoveredAt": 1798818626374,
+      "updatedAt": 1798813363000,
+      "sourceOrigin": "bbc",
+      "suppressionReason": null,
+      "isBreaking": true,
+      "breakingScore": 6.878,
+      "breakingReasons": [
+        "severity_lexicon"
+      ],
+      "sourceCount": 1,
+      "allSources": [
+        "bbc"
+      ],
+      "firstSeen": 1798813363000,
+      "newsEvidenceRows": [
+        {
+          "url": "https://www.bbc.co.uk/news/articles/ckq6692g1yg4o?at_medium=RSS&at_campaign=rss",
+          "title": "Russian attacks kill six in Ukraine during new year ceasefire, Kyiv says",
+          "source": "BBC",
+          "sourceGroup": "bbc",
+          "sourceOrigin": "bbc",
+          "publishedAt": 1798813363000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "The Ukrainian military says six civilians have been killed since the 48-hour truce began on Wednesday evening."
+        }
+      ]
+    },
+    {
+      "title": "Pakistan says 19 terrorists killed in targeted strikes in Afghanistan",
+      "summary": "The strikes ⁠come a day after Pakistan’s military said it had evidence of Afghanistan’s involvement in the December 4 ‌attack on the Reko Diq copper-gold mine that killed eight",
+      "source": "The Hindu International",
+      "sourceGroup": "the_hindu",
+      "url": "https://www.thehindu.com/news/international/new-pakistani-airstrikes-in-afghanistan-many-killed-scores-injured/article71847749.ece",
+      "publishedAt": 1798808733000,
+      "publishedAtSource": "feed_published",
+      "timestampConfidence": "high",
+      "category": "world",
+      "region": "in",
+      "language": "en",
+      "id": "60a4e6ffce39e710",
+      "discoveredAt": 1798818626374,
+      "updatedAt": 1798808733000,
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.659,
+      "breakingScore": 6.771,
       "breakingReasons": [
-        "multi_source_velocity",
         "severity_lexicon"
       ],
-      "sourceCount": 2,
+      "sourceCount": 1,
       "allSources": [
-        "al_jazeera",
         "the_hindu"
       ],
-      "firstSeen": 1798792589000,
+      "firstSeen": 1798808733000,
       "newsEvidenceRows": [
         {
-          "url": "https://www.thehindu.com/news/international/israeli-strikes-in-gaza-kill-13-including-two-children-rescue-services/article71879624.ece",
-          "title": "Israeli strikes in Gaza kill 13 including two children: rescue services",
+          "url": "https://www.thehindu.com/news/international/new-pakistani-airstrikes-in-afghanistan-many-killed-scores-injured/article71847749.ece",
+          "title": "Pakistan says 19 terrorists killed in targeted strikes in Afghanistan",
           "source": "The Hindu International",
           "sourceGroup": "the_hindu",
           "sourceOrigin": "the_hindu",
-          "publishedAt": 1798793701000,
+          "publishedAt": 1798808733000,
           "publishedAtSource": "feed_published",
           "timestampConfidence": "high",
-          "summary": "Seven more people including two children were killed overnight in a strike on a house in the Al-Tuffah neighbourhood of Gaza City, the civil defence reported"
-        },
-        {
-          "url": "https://www.aljazeera.com/news/2027/1/1/israeli-attacks-in-gaza-kill-13-including-two-children?traffic_source=rss",
-          "title": "Israeli attacks in Gaza kill 15, including two children",
-          "source": "Al Jazeera",
-          "sourceGroup": "al_jazeera",
-          "sourceOrigin": "al_jazeera",
-          "publishedAt": 1798792589000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "The dead include seven members of the same family, all of whom were cousins of a Gaza-based Al Jazeera correspondent."
+          "summary": "The strikes ⁠come a day after Pakistan’s military said it had evidence of Afghanistan’s involvement in the December 4 ‌attack on the Reko Diq copper-gold mine that killed eight"
         }
       ]
     },
@@ -95,6 +123,47 @@
           "publishedAtSource": "feed_published",
           "timestampConfidence": "high",
           "summary": "Search and rescue teams continue looking for 13 missing residents, official says."
+        }
+      ]
+    },
+    {
+      "title": "New Year attacks kill seven relatives of Al Jazeera reporter in Gaza",
+      "summary": "Israel killed at least 17 people in Gaza as 2027 began, including 7 relatives of Al Jazeera reporter Ibrahim al-Khalili.",
+      "source": "Al Jazeera",
+      "sourceGroup": "al_jazeera",
+      "url": "https://www.aljazeera.com/video/newsfeed/2027/1/1/new-year-attacks-kill-seven-relatives-of-al-jazeera-reporter-in-gaza?traffic_source=rss",
+      "publishedAt": 1798808042000,
+      "publishedAtSource": "feed_published",
+      "timestampConfidence": "high",
+      "category": "world",
+      "region": "in",
+      "language": "en",
+      "id": "684b2b26d0ba261e",
+      "discoveredAt": 1798818626374,
+      "updatedAt": 1798808042000,
+      "sourceOrigin": "al_jazeera",
+      "suppressionReason": null,
+      "isBreaking": true,
+      "breakingScore": 5.255,
+      "breakingReasons": [
+        "severity_lexicon"
+      ],
+      "sourceCount": 1,
+      "allSources": [
+        "al_jazeera"
+      ],
+      "firstSeen": 1798808042000,
+      "newsEvidenceRows": [
+        {
+          "url": "https://www.aljazeera.com/video/newsfeed/2027/1/1/new-year-attacks-kill-seven-relatives-of-al-jazeera-reporter-in-gaza?traffic_source=rss",
+          "title": "New Year attacks kill seven relatives of Al Jazeera reporter in Gaza",
+          "source": "Al Jazeera",
+          "sourceGroup": "al_jazeera",
+          "sourceOrigin": "al_jazeera",
+          "publishedAt": 1798808042000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "Israel killed at least 17 people in Gaza as 2027 began, including 7 relatives of Al Jazeera reporter Ibrahim al-Khalili."
         }
       ]
     },
@@ -181,47 +250,6 @@
       ]
     },
     {
-      "title": "Seven Andhra engineers, engineering students die in two road accidents on New Year’s Day",
-      "summary": "Four B.Tech students were killed in Nandyal district and three software engineers near Tirupati",
-      "source": "The Hindu National",
-      "sourceGroup": "the_hindu",
-      "url": "https://www.thehindu.com/news/national/andhra-pradesh/seven-andhra-engineers-engineering-students-die-in-two-road-accidents-on-new-years-day/article71879976.ece",
-      "publishedAt": 1798805389000,
-      "publishedAtSource": "feed_published",
-      "timestampConfidence": "high",
-      "category": "india",
-      "region": "in",
-      "language": "en",
-      "id": "a6f7fe0d5aa42b24",
-      "discoveredAt": 1798808424477,
-      "updatedAt": 1798805389000,
-      "sourceOrigin": "the_hindu",
-      "suppressionReason": null,
-      "isBreaking": true,
-      "breakingScore": 3.93,
-      "breakingReasons": [
-        "severity_lexicon"
-      ],
-      "sourceCount": 1,
-      "allSources": [
-        "the_hindu"
-      ],
-      "firstSeen": 1798805389000,
-      "newsEvidenceRows": [
-        {
-          "url": "https://www.thehindu.com/news/national/andhra-pradesh/seven-andhra-engineers-engineering-students-die-in-two-road-accidents-on-new-years-day/article71879976.ece",
-          "title": "Seven Andhra engineers, engineering students die in two road accidents on New Year’s Day",
-          "source": "The Hindu National",
-          "sourceGroup": "the_hindu",
-          "sourceOrigin": "the_hindu",
-          "publishedAt": 1798805389000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "Four B.Tech students were killed in Nandyal district and three software engineers near Tirupati"
-        }
-      ]
-    },
-    {
       "title": "3 killed after car rams into truck in Delhi on New Year",
       "summary": "",
       "source": "Indian Express Latest",
@@ -302,56 +330,15 @@
           "summary": "People in Indian-administered Kashmir have offered funeral prayers for victims of a devastating avalanche that killed at"
         }
       ]
-    },
-    {
-      "title": "More than 40 dead and dozens missing in Kashmir avalanche that buried village",
-      "summary": "The death toll is expected to go up as rescue operations continue at the remote village in Indian-administered Kashmir.",
-      "source": "BBC World",
-      "sourceGroup": "bbc",
-      "url": "https://www.bbc.co.uk/news/articles/cw0778394981o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": 1798804422000,
-      "publishedAtSource": "feed_published",
-      "timestampConfidence": "high",
-      "category": "world",
-      "region": "in",
-      "language": "en",
-      "id": "720bbc575b64a244",
-      "discoveredAt": 1798808424477,
-      "updatedAt": 1798804422000,
-      "sourceOrigin": "bbc",
-      "suppressionReason": null,
-      "isBreaking": true,
-      "breakingScore": 3.907,
-      "breakingReasons": [
-        "severity_lexicon"
-      ],
-      "sourceCount": 1,
-      "allSources": [
-        "bbc"
-      ],
-      "firstSeen": 1798804422000,
-      "newsEvidenceRows": [
-        {
-          "url": "https://www.bbc.co.uk/news/articles/cw0778394981o?at_medium=RSS&at_campaign=rss",
-          "title": "More than 40 dead and dozens missing in Kashmir avalanche that buried village",
-          "source": "BBC World",
-          "sourceGroup": "bbc",
-          "sourceOrigin": "bbc",
-          "publishedAt": 1798804422000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "The death toll is expected to go up as rescue operations continue at the remote village in Indian-administered Kashmir."
-        }
-      ]
     }
   ],
   "scan": {
-    "attemptedAt": 1798808424477,
-    "lastSuccessfulAt": 1798808424477,
+    "attemptedAt": 1798818626374,
+    "lastSuccessfulAt": 1798818626374,
     "lastCompleteAt": 1798808424477,
-    "status": "success",
-    "successfulFeeds": 13,
+    "status": "partial",
+    "successfulFeeds": 12,
     "expectedFeeds": 13,
-    "recoveredReports": 0
+    "recoveredReports": 24
   }
 }
