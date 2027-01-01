@@ -35,12 +35,18 @@ function spelling(rows) {
   return { upper, lower };
 }
 
+const STORM = new RegExp(settings.storms, 'giu');
+const stormsIn = row => new Set([...`${row.title}. ${row.summary}`.matchAll(STORM)].filter(([, name]) => /^\p{Lu}/u.test(name)).map(([, name]) => name.toLowerCase()));
+
 /** Does this report tell of the same event as the others? A missing angle is better than one on the wrong story. */
 function belongs(row, others, { upper, lower }, weak) {
   const rest = new Set(others.flatMap(other => [...other.all]));
   const { both } = shareOf(row.all, rest);
   const head = shareOf(row.head, rest);
   const names = both.filter(word => upper.has(word) || !lower.has(word));
+  // A storm has a name. A report that names only another storm tells of another storm.
+  const [mine, theirs] = [stormsIn(row), new Set(others.flatMap(other => [...stormsIn(other)]))];
+  if (mine.size && theirs.size && ![...mine].some(name => theirs.has(name))) return { ok: false, detail: `${[...mine].join(', ')}, not ${[...theirs].join(', ')}` };
   const need = settings.sharedWithStory;
   const least = weak ? settings.weakJoins : need;
   return { ok: both.length >= least.words && names.length >= need.names && head.share >= least.share, detail: `${both.length} words shared, ${Math.round(head.share * 100)}% of the headline: ${both.slice(0, 5).join(', ')}` };
@@ -89,7 +95,7 @@ export function readAngles(reports = [], { lead = 0, links = null, doubtful = li
 
   const found = originals.flatMap(row => row.passages.flatMap(({ text, where }) => {
     const views = viewsIn(text, known.lower).map(view => ({ kind: 'view', row, where, ...view, passage: text }));
-    return [...views, ...aspectsOf(text).filter(hit => !(views.length && hit.aspect === 'reaction')).map(hit => ({ kind: 'aspect', row, where, passage: text, ...hit }))];
+    return [...views, ...aspectsOf(text).filter(hit => !(views.length && ['reaction', 'politics'].includes(hit.aspect))).map(hit => ({ kind: 'aspect', row, where, passage: text, ...hit }))];
   }));
 
   // What the event itself is about: what most headlines say, else what the card's own headline says first.
@@ -97,12 +103,13 @@ export function readAngles(reports = [], { lead = 0, links = null, doubtful = li
   for (const { kind, aspect, where, row } of found) if (kind === 'aspect' && where === 'headline') headlines.set(aspect, (headlines.get(aspect) || new Set()).add(row.index));
   const canBase = aspect => !settings.neverBase.includes(aspect);
   let base = [...headlines].filter(([, set]) => set.size / originals.length >= settings.baseShare && (set.size > 1 || originals.length === 1)).map(([aspect]) => aspect).filter(aspect => canBase(aspect) || settings.alsoBase.aspects.includes(aspect));
-  for (const hit of found) if (hit.kind === 'aspect' && hit.row === first && hit.where === 'headline' && canBase(hit.aspect) && !base.includes(hit.aspect)) base.push(hit.aspect);
+  for (const hit of found) if (hit.kind === 'aspect' && hit.row === first && hit.where === 'headline' && (canBase(hit.aspect) || settings.headlineBase.includes(hit.aspect)) && !base.includes(hit.aspect)) base.push(hit.aspect);
   const count = new Map();
   for (const hit of found) if (hit.kind === 'aspect' && canBase(hit.aspect)) count.set(hit.aspect, (count.get(hit.aspect) || new Set()).add(hit.row.index));
   const { share: most, reports: least } = settings.toldByMost;
   for (const [aspect, set] of count) if (set.size >= least && set.size / originals.length >= most && !base.includes(aspect)) base.push(aspect);
   base = base.filter(aspect => !base.includes(settings.answers[aspect]));
+  for (const [part, whole] of Object.entries(settings.comesWith)) if (part !== 'about' && base.includes(whole) && !base.includes(part)) base.push(part);
   if (!base.length) {
     base = [...count].sort((a, b) => b[1].size - a[1].size).slice(0, 1).map(([aspect]) => aspect);
   }
