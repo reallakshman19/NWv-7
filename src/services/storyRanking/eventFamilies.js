@@ -15,9 +15,9 @@ export const KINDS = [...new Set([...FAMILIES.map(family => family.kind), OTHER.
 
 const fits = (family, text) => (firstWording(family.not, text) ? null : firstWording(family.words, text));
 
-/** Deaths and injuries stated in a headline. Ages ("a 60-year-old") and years are not counts. */
+/** Deaths and injuries stated in a headline. Ages ("a 60-year-old"), sums of money and years are not counts. */
 export function readToll(title) {
-  const text = title.replace(/\b\d{1,3}[-\s]year[-\s]olds?\b/gi, 'person').replace(/\baged \d+/gi, '');
+  const text = title.replace(/\b\d{1,3}[-\s](?:year|month|week|day)[-\s]olds?\b/gi, 'person').replace(/(?:₹|rs\.?|[$£€])\s*[\d.,]+(?:\s*(?:cr|crore|lakh|bn|billion|million|m|k)\b)?/gi, 'money').replace(/\baged \d+/gi, '');
   const count = (...patterns) => {
     for (const pattern of patterns) {
       const hit = new RegExp(pattern.replace(/#/g, `(${NUMBER_SOURCE})`), 'i').exec(text);
@@ -36,7 +36,7 @@ export function readToll(title) {
 /** The family of a story, with the wording that decided it. */
 export function classifyEvent({ title, summary }, story = {}, { countries = 0 } = {}) {
   const path = String(story.url || '').replace(/^https?:\/\/[^/]+/, '');
-  const made = (family, found, where) => ({ family, toll: readToll(title), trace: [trace('event', FILE, family.id, found ? `"${found.text}" in the ${where}` : where)] });
+  const made = (family, found, where) => ({ family, toll: readToll(title), weak: where === 'summary, weak', trace: [trace('event', FILE, family.id, found ? `"${found.text}" in the ${where}` : where)] });
   const opinion = byId.get('opinion');
   if (urls.get('opinion')?.test(path)) return made(opinion, null, 'publisher section');
   const harm = fits(settings.harm, title);

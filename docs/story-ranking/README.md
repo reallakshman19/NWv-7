@@ -2,6 +2,7 @@
 
 The new ranking is in `src/services/storyRanking/`. It is **not connected**: Main keeps today's ranking until the criteria pass and the owner says yes.
 
+- `REPORT.md`: how well it works, today's ranking beside the new one, and what still fails.
 - `LOCAL_AGENT_PROMPT.md`: the prompt for a local coding agent that measures and improves it. It also explains the modules, the settings files, the labels and the criteria.
 - `scripts/story-ranking/cli.mjs`: extract the saved editions, replay both rankings, make sheets for judging, score.
 - `scripts/story-ranking/labels/`: the judged sample.

@@ -1,13 +1,14 @@
 {
-"version": 1,
+"version": 4,
 "about": "Kinds of event and their wording. The first family that fits the headline wins, so order matters. words: see compileWording in text.js for * ... ( | ) _ and #. not: wordings that rule the family out. kind: the broad kind used in reports. join: how two reports of this family can be the same event (rare: place and day are enough; exact: also a near place or the same toll; none: wording must match). summary: true lets the summary decide when the headline fits no family.",
 "summaryLength": 160,
 "headlineOnly": ["opinion", "price_list", "anniversary", "sport", "politics", "diplomacy", "probe", "civic_event", "temple", "festival", "crime", "election"],
-"harmFirst": {"about": "A headline that counts this many deaths is a public harm, unless its family is already one of these kinds.", "deaths": 2, "kinds": ["disaster", "accident", "conflict", "crime", "health", "opinion"]},
-"harm": {"about": "A headline with deaths or injuries that fits no family above is still a public harm.", "id": "harm", "kind": "accident", "join": "exact", "words": ["# ... (killed|dead|die|dies|died|injured|hurt|hospitalised|hospitalized|missing|feared dead|trapped)", "(kills|killing|killed|injures|claims) ... #", "(killed|dead|dies|died|death toll|deaths|injured|trapped|fatal|fatally|toll rises|toll climbs)", "(accident|mishap|tragedy|collision)"], "not": ["dead (heat|end|sea)", "killed it", "(accident|accidents) (prevention|awareness|insurance)", "deadline"]},
+"harmFirst": {"about": "A headline that counts this many deaths is a public harm, unless its family is already one of these kinds.", "deaths": 2, "kinds": ["disaster", "accident", "conflict", "weather", "crime", "health", "opinion"]},
+"harm": {"about": "A headline with deaths or injuries that fits no family above is still a public harm.", "id": "harm", "kind": "accident", "join": "exact", "words": ["# ... (killed|dead|die|dies|died|injured|hurt|hospitalised|hospitalized|missing|feared dead|trapped)", "(kills|killing|killed|injures|claims) ... #", "(killed|dead|dies|died|death toll|deaths|injured|trapped|fatal|fatally|toll rises|toll climbs)", "(accident|mishap|tragedy|collision)"], "not": ["dead (heat|end|sea)", "killed it", "(accident|accidents) (prevention|awareness|insurance)", "deadline", "(salaries|compensation) ... deaths", "custodial deaths", "claims downing", "dead_cat", "(bodybuilding|champion) ... dies"]},
 "twoCountries": {"about": "A headline that fits no family but names two countries is about their relations.", "family": "diplomacy"},
 "families": [
-{ "id": "opinion", "kind": "opinion", "join": "none", "url": "/(edit|editorial|editorials|opinion|columns?|blogs?|op-ed|lead|comment|letters|interview|cartoon|podcasts?|education/careers)/", "words": [
+{ "id": "opinion", "kind": "opinion", "join": "none", "url": "/(edit|editorial|editorials|opinion|columns?|blogs?|op-ed|lead|comment|letters|interview|cartoon|podcasts?|education/careers)/", "words": [ "(today headlines|top headlines)", "week ahead",
+ 
   "^(editorial|opinion|letters|comment|column|analysis|interview|explained|explainer|podcast|quiz|cartoon|essay|recipe|review) (:|-|to|of|and)",
   "^(explained|explainer|opinion|editorial|analysis)",
   "what we know",
@@ -39,7 +40,7 @@
   "^(watch|photos|photo)",
   "(a timeline|timeline of|explained in|in maps|yearender|year_ender|year in review|a year of|looking back|flashback|here's what happened|what do we know|my life|your rights)",
   "^(opinion|as it happened|frank gardner|analysis)",
-  "(how to avoid it|here's why|here's how)"] },
+  "(how to avoid it|here's why|here's how)", "^quote of the day", "reader's mail", "(experts say|what's behind|key points of|view from|the state of the nation|return of the far)", "^(hits|what's next)", "^will ... (bounce|rise|fall|perform|win|cheaper)", "what's next", "^how are", "'i ... i'm"] },
 { "id": "price_list", "kind": "price_list", "join": "none", "words": [
   "(gold|silver|petrol|diesel|fuel) ... (price|prices|rate|rates) ... (today|check|unchanged|december|november|january|june|july|october|here)",
   "check out (petrol|gold|silver)",
@@ -59,6 +60,35 @@
   "(pays|pay|paid) ... (tribute|tributes|homage)",
   "jayanti",
   "throwback"] },
+{ "id": "market", "kind": "economy", "join": "none", "words": [
+ "(sensex|nifty|nasdaq|dow jones|wall street|dalal street|d_st|stock market*|share market|global markets|midcap|smallcap|brokerage*|target price|upside potential|upside|mutual fund*|intraday|dead_cat|model portfolio|multibagger|market_cap)",
+ "(shares|stock|stocks) ... (fall*|rise*|surge*|jump*|drop*|gain*|slip*|slide*|climb*|tumble*|rally*|rallies|hit|hits|open*|close*|flat|muted|crack*)",
+ "(oil|crude|gold|silver|brent) ... (price|prices|futures|rate|rates) ... (fall*|rise*|surge*|jump*|drop*|gain*|slip*|slide*|climb*|tumble*|edge*|hit|today|settle*|steady|under pressure)",
+ "oil (edges|falls|rises|jumps|slips|climbs|drops|settles|futures)",
+ "rupee ... (flat|ends|paise|low|high|fall*|rise*|weaken*|gain*|dollar|usd|settles|opens|closes)",
+ "(investors|traders) (await*|pull*|eye*|bet*|brace*)",
+ "(bitcoin|ether|crypto) (price*|falls|rises|slides|jumps|rally)",
+ "(quarterly|q1|q2|q3|q4|first_quarter|second_quarter|third_quarter|net) (profit|results|earnings|loss)"],
+ "not": ["(stock|stocks) of (the situation|situation)", "takes stock"] },
+{ "id": "exam", "kind": "education", "join": "none", "words": [
+ "(neet|jee|ugc net|cat|cuet|clat|gate|ctet|tet|tnpsc|upsc|ssc|cbse|icse|board|sslc|plus two|plus_two|class (10|12|x|xii)) ... (exam|exams|re_exam|examination*|guidelines|result|results|answer key|admit card|paper|counselling|candidates|test|aspirants|scorecard*|syllabus)",
+ "(exam|exams|examination) ... (guidelines|dos and don'ts|do's and don'ts|hall ticket*|centres|begins|candidates|postponed|schedule|timetable)"],
+ "not": ["(killed|dead|dies|died|death|deaths|arrest*|murder*|suicide|ends ... life|protest*|leak*|scam|fraud|assault*)", "(gate|cat|board) ... (collaps*|crash*)", "(high|supreme) court"] },
+{ "id": "space", "kind": "science", "join": "none", "words": [
+ "(rocket|spacecraft|spaceship|astronaut*|satellite*|lunar lander|moon mission|space station|sub_orbital) ... (launch*|orbit|lift_off|lifts off|success*|test|reach*|land*|return*|enter*|flight|mission|took off|takes off|deploy*)",
+ "(launch*|successfully ...) ... (rocket|spacecraft|spaceship|astronaut*|satellite*)",
+ "(isro|nasa|spacex|skyroot|chandrayaan|gaganyaan|artemis|starship|vikram_1|agnikul) ... (launch*|test*|mission|success*|orbit|lands|landing|arrived|conducts)",
+ "space_walk"],
+ "not": ["rocket (attack|fire|barrage|strike*)", "(hezbollah|hamas|houthi*|israel*|kyiv) ... rocket*"] },
+{ "id": "wedding", "kind": "culture", "join": "none", "words": [
+ "(marries|weds|got married|get married|gets married|ties the knot|tie the knot|wedding|honeymoon|nuptials)"],
+ "not": ["(dupes|duped|cheat*|for money|# times)", "(killed|dead|dies|died|death|deaths|arrest*|murder*|suicide|ends ... life|protest*|leak*|scam|fraud|assault*)", "(blast|fire|crash|collapse*|accident|dowry|police|court|hc|strike|shooting|wedding hall)"] },
+{ "id": "climate_talks", "kind": "diplomacy", "join": "none", "words": [
+ "(cop_##|cop##|cop_#|cop#|climate (talks|summit|conference|deal)|nature (talks|summit|goals)|paris agreement|unfccc)"] },
+{ "id": "animal", "kind": "service", "join": "none", "words": [
+ "(tiger|leopard|elephant|lion|bear|crocodile|cheetah|gaur) ... (escape*|missing|elusive|search|sighted|spotted|camera trap|presence|strays|strayed|on the loose|recaptured|captured|tranquillis*|tranquiliz*)",
+ "(escaped|missing|elusive|stray) ... (tiger|leopard|elephant|lion|bear|crocodile|cheetah)"],
+ "not": ["(kill*|dead|dies|died|death|maul*|trampl*|attack*|operation tiger)"] },
 { "id": "avalanche", "kind": "disaster", "join": "rare", "summary": true, "words": [
   "avalanche*",
   "snow_slide",
@@ -78,6 +108,9 @@
   "tropical storm",
   "storm ... (kills|killed|toll|dead|leaves|lashes|batters)"], "not": [
   "cyclone shelter inaugurat*"] },
+{ "id": "displaced", "kind": "conflict", "join": "none", "words": [
+ "(displaced|displacement|refugee camp*|famine|starvation|humanitarian crisis|hunger crisis)"],
+ "not": ["(job|worker|workers) displac*"] },
 { "id": "flood", "kind": "disaster", "join": "exact", "summary": true, "words": [
   "(flood|floods|flooding|deluge|cloudburst|flash_floods)",
   "flooded",
@@ -103,7 +136,8 @@
   "crash probe"] },
 { "id": "rail", "kind": "accident", "join": "rare", "summary": true, "words": [
   "(train|trains|rail|tram|metro|coach|coaches|locomotive) ... (derail*|collid*|collision|crash*|accident|mishap)",
-  "derail*"] },
+  "derail*"],
+ "not": ["derail* ... (debate|talks|case|plan|bid)", "(debate|talks) ... derail*"] },
 { "id": "boat", "kind": "accident", "join": "rare", "summary": true, "words": [
   "(boat|ferry|ship|vessel|dinghy|migrant boat) ... (capsiz*|sink*|sank|overturn*|collid*|collision|missing)",
   "capsiz*",
@@ -138,6 +172,16 @@
   "mine rescue"], "not": [
   "land mine*",
   "landmine*"] },
+{ "id": "ship_attack", "kind": "conflict", "join": "exact", "summary": true, "words": [
+ "(ship|tanker|tankers|vessel|boat|carrier) ... (attacked|targeted|struck|hit by|hit off|ablaze|on fire|burning|limpet|seized|hijack*)",
+ "burning ... (ship|tanker|vessel|boat)",
+ "(rescues|evacuates|rescued|evacuated|rescue|evacuate) ... (crew|sailors|seafarers|ship|tanker|vessel)",
+ "(limpet mine*|pirates|piracy)"],
+ "not": ["(fishing nets|cruise passengers)", "(flight|plane|airport)"] },
+{ "id": "cyber_spy", "kind": "crime", "join": "none", "words": [
+ "(cyber_attack*|cyberattack*|data breach|hackers|hacking|ransomware|spyware|cybersecurity breach|security breach|breached in)",
+ "(spy|spies|spying|espionage|sabotage)"],
+ "not": ["spy (agency|chief)", "war", "(spy film|spy thriller|spy movie|film|ott|trailer)", "whatsapp", "life_hacks"] },
 { "id": "attack", "kind": "conflict", "join": "exact", "summary": true, "words": [
   "(air_strike|airstrike|air_raid|missile|drone)* ... (attack*|hit*|strike*|kill*|fire*|launch*|down*|struck|barrage|target*|intercept*)",
   "(airstrike|air strike|air_strike)*",
@@ -167,7 +211,7 @@
   "(blast|explosion|explodes|exploded|explosions|blasts)",
   "(gas|ammonia|chlorine|chemical) leak",
   "(cylinder|boiler|cracker unit|firecracker unit|firework*) ... (burst*|blast*|explosion|explod*)",
-  "(tanker|tankers|ship|vessel|truck|car|boiler|cylinder) ... explode*"], "not": [
+  "(tanker|tankers|ship|vessel|truck|car|boiler|cylinder) ... explode*"], "not": ["politics explod*", 
   "blast* (from the past|opposition|government|centre|critics|congress|bjp)",
   "population explosion",
   "blasts off"] },
@@ -178,7 +222,7 @@
   "(major|massive|huge|deadly) (fire|blaze)",
   "(fire|blaze) (at|in)",
   "(firefighters|fire services|fire tenders|fire force) ... (fire|blaze|battle|douse|control)",
-  "burnt (to death|alive)"], "not": [
+  "burnt (to death|alive)"], "not": ["(heritage|survived a) ... fire", 
   "open* fire",
   "fire safety (norms|audit|awareness|training)",
   "under fire",
@@ -237,11 +281,12 @@
   "sir (phase|exercise|process|drive|rolls|draft)",
   "(polling|campaigning|electioneering)",
   "elected to",
-  "(first|second|third|single|two) phase polling"], "not": [
+  "(first|second|third|single|two) phase polling"], "not": ["(visitor|visitors) turnout", "(are|is) similar", "leadership challenge", "book", 
   "election commission* (house|building) fire",
   "opinion poll on (food|sport)",
   "(next|eyes|eyeing|ahead of|upcoming|to contest|to fight|contest) ... (election|elections|polls)"] },
-{ "id": "sport", "kind": "sport", "join": "none", "url": "/(sport|sports|cricket|football|ipl|tennis|olympics|worldcup|fifa)[/-]", "words": [
+{ "id": "sport", "kind": "sport", "join": "none", "url": "/(sport|sports|cricket|football|ipl|tennis|olympics|worldcup|fifa)[/-]", "words": [ "(wtc|six_fer|five_fer|bowled out|stumps|trail by|final clash|cracking match|spain coach|gaming championship|saves to keep|goalkeeper|keeper who|momentum at|auditor's cup|all_out|dominant win|ironman|baja|champions (trophy|crowned))", "(first|second|third|#st|#nd|#rd|#th) (test|odi|t20i) (day|ton|stumps)",
+ 
   "(test match|boxing day test|t20|t20i|t20is|odi|odis|wicket|wickets|premier league|cricket|cricketer|cricketers|football|footballer|footballers|tennis|chess|hockey|kabaddi|badminton|golf|f1|grand prix|formula 1|goalless|hat_trick|fifa|ipl|icc|bcci|nfl|nba|innings|series win|semi_final|semi_finals|semis|quarter_final|quarter_finals|world cup|asia cup|champions league|la liga|ballon d'or|wimbledon|olympic|olympics|paralympic|paralympics|asian games|grandmaster|athlete|athletes|athletics|marathon|half_marathon|medal|medals|medallist|ranji|super kings|all_rounder|batter|batters|bowler|bowlers|midfielder|striker|goalkeeper|penalty shoot_out|afcon|ashes|uefa|wwe|boxing|boxer|ufc|horse race|regatta|rally championship|polo|swimmer|wrestler|wrestlers|sprinter|ligue 1|serie a|bundesliga|arsenal|chelsea|liverpool|manchester (united|city)|tottenham|real madrid|barcelona (beat|win|face)|premiership|scrum|rugby|snooker|darts|fih|handball|volleyball|basketball|49ers|hat_trick|sooryavanshi|gavaskar|iyer|centurion test)",
   "(beat|beats|thrash*|defeat*|edge*|outclass*) ... (by # (runs|wickets|goals)|#-#)",
   "(captain|coach|squad) ... (series|tour|match|team|squad)",
@@ -258,7 +303,8 @@
   "(military|naval|navy|army|air force|joint|war|defence) ... (exercise|exercises|drill|drills|war games|parade)",
   "(military|army|navy|air force|defence) (chief|deal|deals|ties|budget|spending|minister|ministry|secretary|staff)",
   "(fighter jet|fighter jets|warship|warships|submarine|submarines|missile test|air defence|aircraft carrier|su_57|s_400|rafale|brahmos|arms deal|weapons)",
-  "(iaf|indian army|indian navy|coast guard|bsf|crpf|drdo)"] },
+  "(iaf|indian army|indian navy|coast guard|bsf|crpf|drdo)"],
+ "not": ["jet ski", "internship*"] },
 { "id": "war", "kind": "conflict", "join": "none", "words": [
   "(ceasefire|cease_fire|truce|peace (deal|plan|talks|agreement|proposal)|armistice)",
   "war ... (live|day|continues|escalat*|update*|crimes|ends|end|powers)",
@@ -278,6 +324,25 @@
   "trade war",
   "tug of war",
   "war film"] },
+{ "id": "aid", "kind": "diplomacy", "join": "none", "words": [
+ "(humanitarian aid|air_bridge|aid (convoy|flight*|shipment*|plane*)|relief (aid|supplies|material*|flight*))"] },
+{ "id": "shipping", "kind": "economy", "join": "none", "words": [
+ "(ships|tankers|supertankers|vessels|shipping) ... (transit*|hormuz|strait|reappear*|reroute*|u_turn*|halt*|traffic)",
+ "(hormuz|strait) ... (fee|fees|toll|traffic|transit*)"] },
+{ "id": "trade", "kind": "economy", "join": "none", "words": [
+ "(tariff|tariffs|trade (deal|pact|agreement|war|talks|probe)|fta|free trade|cepa)"],
+ "not": ["(electricity|power|water|tangedco|tnerc) tariff*", "tariff* (hike|order) for (power|electricity|water)"] },
+{ "id": "holiday", "kind": "policy", "join": "exact", "words": [
+ "(public|national day|eid|official|paid|government|local) holiday*",
+ "holiday* ... (announced|declared|confirm*|known)",
+ "(declares|announces|confirms) ... holiday*"],
+ "not": ["holiday (homes|season|package*|destination*|shopping|travel)"] },
+{ "id": "fuel_limit", "kind": "policy", "join": "none", "words": [
+ "fuel (limit|rationing|ration|shortage|quota|assistance)",
+ "(petrol|diesel|lpg) (shortage|rationing|ration|limit)"] },
+{ "id": "royal_tour", "kind": "politics", "join": "none", "words": [
+ "(his majesty|hm the sultan|sultan haitham) ... (inspection|visit|visits|tour|receives|meets|inaugurat*|presides|issues)"],
+ "not": ["royal decree*", "(state|official) visit to", "(cable|greetings|condolence*|congratulat*)"] },
 { "id": "state_politics", "kind": "politics", "join": "none", "words": [
   "(mekedatu|mullaperiyar|cauvery water|all_party meeting|assembly session|floor test|winter session|monsoon session|budget session|delimitation|women's reservation|no confidence motion|governor's address)",
   "(impeach*)",
@@ -293,12 +358,13 @@
   "(acquit*|convict*|sentenced|life (term|imprisonment|sentence)|death (penalty|sentence)|anticipatory bail|bail (plea|granted|denied)|gets bail|granted bail)"], "not": [
   "(tennis|basketball|food|squash|badminton|royal) court*",
   "sc/st"] },
-{ "id": "crime", "kind": "crime", "join": "none", "summary": true, "words": [
+{ "id": "crime", "kind": "crime", "join": "none", "summary": true, "words": [ "(man|woman|teen|men|women|youth|couple) charged", "(booking scam*|scamsters)", "(ends|ended) life",
+ 
   "(murder*|homicide|lynch*|stabb*|strangl*|behead*|hacked to death|beaten to death|shot dead|gunned down|found dead|body found|bodies found|dismember*|dowry death|honour killing)",
   "(rape|raped|rapist|molest*|sexual* (abuse*|assault*|harass*|offence*|exploit*)|sexual harassment|pocso|paedophile|child abuse|trafficking|grooming)",
   "(arrest*|nabbed|nabs|apprehended|detained|busted|booked|in custody|remanded|surrenders|absconding|extradit*)",
   "(theft|thefts|stolen|dupes|duped|duping|conned|swindl*|robbery|robbed|burglar*|burgled|loot|looted|heist|chain_snatching|snatch*|dacoit*|extort*|kidnap*|abduct*|ransom)",
-  "(fraud|scam|scams|scammers|cheat*|duped|swindl*|forg*|counterfeit|fake (currency|call|notes|doctor|documents)|cybercrime|cyber crime|digital arrest|embezzl*|misappropriat*|money laundering|bribe*|graft|corruption case|smuggl*|ganja|narcotic*|drugs (seized|worth|haul)|drug (bust|haul|peddl*|traffick*|racket)|contraband|seiz*|gold seized|liquor seized|hawala)",
+  "(fraud|scam|scams|scammers|cheat*|duped|swindl*|forged|forgery|forgeries|counterfeit|fake (currency|call|notes|doctor|documents)|cybercrime|cyber crime|digital arrest|embezzl*|misappropriat*|money laundering|bribe*|graft|corruption case|smuggl*|ganja|narcotic*|drugs (seized|worth|haul)|drug (bust|haul|peddl*|traffick*|racket)|contraband|seizes|seized|seize|seizure|gold seized|liquor seized|hawala)",
   "(assault*|attacked (by|with|his|her)|acid attack|hit by brother|thrash*|hacked|vandalis*|ransack*|gang war|gangster|gunfire|shooting|shot|shoots|opens fire|open fire|knife)",
   "(police|cops|rop|cbi|ed|nia|ncb) ... (raid*|nab*|bust*|seize*|crack*|case against|probe*|recover*|hunt*|search* for|book|books|arrest*|identif*|solve*)",
   "(suicide|dies by suicide|ends life|end* (his|her|their) life)",
@@ -311,7 +377,7 @@
   "(beat*|beaten|hack*|burn*|stab*) ... to death",
   "(cyberattack|cyber_attack|cybercriminal*|hacking|hackers|siphon*|cyber (fraud|crime*))",
   "(theft|thieves|thief|burglars)",
-  "(execut*|hanged)",
+  "(executed|execution|executions|hanged)",
   "(torso|corpse|remains) ... found",
   "(rape|rapes|raping|gang_rape*)",
   "(crossbow|knife|sword|machete|axe|hammer|sickle|bill_hook) attack*",
@@ -320,7 +386,7 @@
   "(hoax|bomb threat|bomb threats)",
   "(men|duo|gang|robbers|thieves|trio|burglars) flee*",
   "police ... (investigat*|appeal for|hunt|search for)",
-  "to kill (self|himself|herself)"], "not": [
+  "to kill (self|himself|herself)"], "not": ["(shooting to (resume|begin|start)|film shooting|shoot schedule|voter fraud|moot court|scam alert)", "(human chain|awareness)", "(resign*|minister) ... cheating", 
   "cardiac arrest*",
   "shot (at|in the arm)",
   "long shot",
@@ -347,28 +413,32 @@
   "(coldest|hottest|wettest)",
   "monsoon (sets|arrives|onset|withdraw*|active|advances|reaches|session*)",
   "(rainfall|heavy rains|showers|heatwave|northeast monsoon|southwest monsoon|low pressure area)",
-  "(snow|snowfall|snowbound|snowstorm|wet spell|dry spell|sultry|dense fog|poor monsoon|unusual heat|scorching)"], "not": [
+  "(snow|snowfall|snowbound|snowstorm|wet spell|dry spell|sultry|dense fog|poor monsoon|unusual heat|scorching)"], "not": ["cat iii", "upgrades to", 
   "monsoon session",
   "(market|funding|political|cold) (storm|war|shoulder)",
   "cold case",
   "economic depression",
   "rain of"] },
+{ "id": "confidence_vote", "kind": "politics", "join": "none", "words": [
+ "(confidence vote|vote of confidence|no_confidence|floor test|trust vote|government formation|form* government|majority claim|hung (assembly|parliament)|stakes claim)"] },
 { "id": "office_change", "kind": "politics", "join": "none", "words": [
   "(resign|resigns|resigned|resignation|steps down|stepped down|quits|quit|ousted|sacked|expelled) ... (minister|ministers|party|bjp|dmk|aiadmk|tvk|congress|cabinet|pm|cm|president|mp|mla|chief|leader|government|post|board|chairman|governor|speaker|ceo|role)",
   "(minister|ministers|bjp|dmk|aiadmk|tvk|congress|cabinet|pm|cm|president|mp|mla|chief|leader|governor|speaker|adviser|mayor|secretary) ... (resign|resigns|resigned|resignation|steps down|stepped down|quits|quit|exit|ousted|sacked|expelled|sworn in|sworn_in|takes oath|take oath|to take oath)",
   "(take|takes|took|taking) oath",
   "(sworn in|swearing_in)",
   "(cabinet|ministry) ... (reshuffle|shake_up|expansion|expanded|inducted|portfolio*)",
-  "portfolio*",
+ "(minister*|ministerial|cabinet) portfolio*",
   "no_confidence",
-  "(vote of confidence|trust vote|floor test)"], "not": [
+  "(vote of confidence|trust vote|floor test)"], "not": ["(citizen*|citizenship) ... oath","(shares|stock|stocks|assets|printer*|models)", "asks ... to quit", "expelled leaders", 
   "(quits|quit) (smoking|job)"] },
 { "id": "protest", "kind": "politics", "join": "none", "words": [
-  "(protest*|demonstrators|demonstration|demonstrations|agitat*|hunger strike|sit_in|dharna|gherao|bandh|hartal|picket*|rail roko|road roko|stir|walkout|march to|unrest|riot|riots|rioters|clashes|clash between|clash over|crackdown on protest*)",
+  "(protest*|demonstrators|demonstration|demonstrations|agitat*|hunger strike|sit_in|dharna|gherao|bandh|hartal|picket*|rail roko|road roko|stirs|walkout|march to|unrest|riot|riots|rioters|clashes|clash between|clash over|crackdown on protest*)",
   "(workers|doctors|nurses|transport|bus|teachers|drivers|pilots|union|unions|staff|general|nationwide|indefinite|truckers|rail) ... strike*",
-  "strike ... (enter*|call* off|continue*|withdrawn|notice|day)"], "not": [
+  "strike ... (enter*|call* off|continue*|withdrawn|notice|day)"], "not": ["designated ... protest*", "causes stir", 
   "air strike*",
   "strikes (deal|gold|balance)"] },
+{ "id": "new_route", "kind": "service", "join": "none", "words": [
+ "(air|airways|airlines|airline|indigo|flydubai|emirates|salamair|batik) ... (new routes|new route|# ... routes|launch* ... (services|flights|flight)|expands network|new flights|direct flight*)"] },
 { "id": "shutdown", "kind": "service", "join": "none", "words": [
   "power (shutdown|cut|cuts|outage|supply|failure|disruption|shortage)*",
   "(blackout|load_shedding|outage|outages)",
@@ -399,15 +469,15 @@
   "(sanction|sanctions|tariff|tariffs) ... (on|against|lift*|impos*|threat*|ease*)",
   "(solidarity|condemns|condoles|condolences|congratulat*|cable|cables) ... (president|sultan|king|minister|leaders|attack|victims)",
   "(xi jinping|xi|putin|trump|modi|president|prime minister|pm|king|sultan|foreign minister) ... (visit|visits|travel|travels|trip|arrives) ... (next week|first visit|to|in)",
-  "(two-state|peace plan|open letter|strait of hormuz)",
-  "gcc (joint|council|states|countries|summit|ministers|ministerial|secretary)"], "not": [
+  "(two-state|peace plan|strait of hormuz)", "(state|official|bilateral|first) visit", "open letter to (putin|trump|modi|xi)", "(sayyid badr|jaishankar|lavrov|foreign ministry) ... (meets|receives|speaks|talks|says|discuss*|phone|condemn*)", "(talks|agreements) ... (with|between|ahead of) ... visit", "(recalls ambassador|persona non grata|expels diplomat*)", "(kremlin|taiwan|north korea|south korea) ... (says|reject*|accuse*|warn*|declares|vow*)",
+  "gcc (joint|council|states|countries|summit|ministers|ministerial|secretary)"], "not": ["(investment|investor|investors|semiconductor|employer|child safety|mountain) ... summit", "(semiconductor|employer|child safety|mountain) summit", "politically motivated", "police visit", 
   "family ties",
   "meets (fans|family|deadline|target)",
   "(mou|agreement) ... (college|university|institute|hospital|school)",
   "(college|university|institute|hospital|school|bank) ... (mou|agreement|memorandum)"] },
 { "id": "rule", "kind": "policy", "join": "none", "words": [
   "(new|revised|draft|stricter|amended) (rule|rules|law|laws|regulation|regulations|guidelines|policy|norms|act|code|bill)",
-  "(ban|bans|banned|banning|prohibit*|outlaw*|restrict*|curb|curbs|mandatory|compulsory|deadline|amnesty|moratorium)",
+  "(ban|bans|banned|banning|prohibit*|outlaw*|restrict*|curb|curbs|mandatory|compulsory|amnesty|moratorium)", "(sets|set|extends|extended|misses) ... deadline", "deadline (looms|for)",
   "(bill|bills|ordinance|amendment|legislation|law) ... (pass*|introduc*|table*|clear*|approv*|sign*|reject*|withdraw*|notif*|assent|propos*|review*|effect|amend*|issued|draft)",
   "(passes|passed|introduces|tables|clears|approves|signs|rejects|issues|notifies|reviews|repeals|amends) ... (bill|ordinance|amendment|legislation|law|laws|act|policy|scheme|package|decree|regulations|decision|budget|plan)",
   "royal decree*",
@@ -428,29 +498,43 @@
   "ponzi scheme*",
   "policy bazaar",
   "bans celebrat*",
-  "(fellowship*|internship*|eligibility|admit card|registration guidelines|pariksha)"] },
-{ "id": "culture", "kind": "culture", "join": "none", "url": "/(entertainment|lifestyle|life-and-style|food|travel|music|movies|culture|cinema|society|theatre|dance|art|books|fashion|television|offbeat|feature)/", "words": [
+  "(fellowship*|internship*|eligibility|admit card|registration guidelines|pariksha)", "during ... rule", "(net open position|rupee bets)", "dies aged"] },
+{ "id": "culture", "kind": "culture", "join": "none", "url": "/(entertainment|lifestyle|life-and-style|food|travel|music|movies|culture|cinema|society|theatre|dance|art|books|fashion|television|offbeat|feature)/", "words": [ "(film director|stadium show|begins dubbing|sketch their|u/a|ua certificate|star in his|#th film|inktober|lyricist|playback|oleographs)",
+ 
   "(film|films|biopic|movie|movies|actor|actress|singer|rapper|musician|concert|album|song|songs|music|melody|margazhi|carnatic|bharatanatyam|box office|trailer|teaser|ott|netflix|celebrity|celebrities|contestant*|jackpot|cricketer wedding|beauty pageant|miss universe|miss india|miss world|kollywood|bollywood|hollywood|oscar|oscars|grammy*|cinema|theatre festival|web series|novelist|novels|author|beauty queen|miss teen|book fair|literature|lit fest|painting*|sculpture*|museum|art exhibition|exhibition|dance|café|cafe|restaurant|recipe*|biryani|cuisine|chef|first_look)",
-  "(memoir|memoirs|bibliophile*|book launch|book release*|literary|poet|poetry|playwright)"] },
+  "(memoir|memoirs|bibliophile*|book launch|book release*|literary|poet|poetry|playwright)"],
+ "not": ["(cafe|restaurant|hotel|bar) ... (raid*|fire|police)", "(contesting|election|party)"] },
 { "id": "education", "kind": "education", "join": "none", "url": "/education/", "words": [
-  "(school|schools|college|colleges|university|universities|student|students|teacher|teachers|exam|exams|examination*|neet|jee|cbse|icse|sslc|plus two|plus_two|class (10|12|x|xii)|board exam*|admission|admissions|counselling|syllabus|curriculum|degree|convocation|campus|scholarship*|ncert|ugc|ctet|tnpsc|upsc|recruitment|admit card|answer key|hall ticket*|cut_off|literacy|textbook|textbooks|headmistress|headmaster|library|libraries|iit|iits|nit|aiims|ssc|pupils|academic|professor|vice_chancellor|training programme)"] },
+  "(school|schools|college|colleges|university|universities|student|students|teacher|teachers|exam|exams|examination*|neet|jee|cbse|icse|sslc|plus two|plus_two|class (10|12|x|xii)|board exam*|admission|admissions|counselling|syllabus|curriculum|degree|convocation|campus|scholarship*|ncert|ugc|ctet|tnpsc|upsc|recruitment|admit card|answer key|hall ticket*|cut_off|literacy|textbook|textbooks|headmistress|headmaster|library|libraries|iit|iits|nit|aiims|ssc|pupils|academic|professor|vice_chancellor|training programme)"],
+ "not": ["hires college", "watch son's", "(ponds|channel|lake) ... campus"] },
 { "id": "health", "kind": "health", "join": "none", "url": "/(health|well-being)/", "words": [
-  "(hospital|hospitals|doctor|doctors|patient|patients|health|healthcare|medical|medicine|medicines|disease*|cancer|vaccine*|surgery|surgeries|transplant*|virus|infection*|diabetes|heart|kidney|obesity|mental health|drug (trial|recall|approval)|nhs|world health organization|clinic*|organ donation|ambulance*|nurses|pharma*|blood donation|tb|hiv|maternal|newborn)",
-  "(drug inspector*|drug storage|adverse event*|contaminated drug|infant deaths|maternal mortality|mortality|phc|uphc|treated|treatment|nutrition|drug control*)"] },
+  "(hospital|hospitals|doctor|doctors|patient|patients|health|healthcare|medical|medicine|medicines|disease*|cancer|vaccine*|surgery|surgeries|transplant*|virus|infection*|diabetes|heart (disease|attack*|patients|surgery|failure)|kidney|obesity|mental health|drug (trial|recall|approval)|nhs|world health organization|clinic*|organ donation|ambulance*|nurses|pharma*|blood donation|tb|hiv|maternal|newborn)",
+  "(drug inspector*|drug storage|adverse event*|contaminated drug|infant deaths|maternal mortality|mortality|phc|uphc|treated|treatment|nutrition|drug control*)"],
+ "not": ["ambulance authority", "hospitals ... ipo"] },
+{ "id": "farming", "kind": "economy", "join": "none", "words": [
+ "(paddy|kuruvai|samba|thaladi|crop|crops|harvest*|sowing|fertiliser*|fertilizer*|farm loan*|cultivat*|horticultur*|farmers' association|farm conditions|sugarcane|banana growers|procurement centre*)",
+ "farmers ... (seek|demand|urge|want|worried|happy|dissatisfied|lose)"],
+ "not": ["rainwater harvesting"] },
+{ "id": "vigilance", "kind": "crime", "join": "none", "words": [
+ "(dvac|vigilance|anti_corruption) ... (search*|check*|raid*|book*|probe*|arrest*|launch*|conduct*|case*)",
+ "(cops|police) ... (track|hunt*|scamster*|form human chain)",
+ "(man|woman|teen|men|women|youth|couple) ... charged ... (over|with|in)",
+ "(exhumed|found hanging|summons on|case against)"] },
 { "id": "politics", "kind": "politics", "join": "none", "words": [
   "(government|govt|parliament|assembly|lok sabha|rajya sabha|senate|congress|house of|cabinet|ministry|coalition|opposition|party|minister|ministers|president|prime minister|premier|pm|chief minister|cm|governor|mp|mps|mla|mlas|senator|lawmaker*|mayor|councillor*|deputy cm|leader|leaders|politic*|republicans|democrats|labour|tories|reform uk)",
   "(bjp|dmk|aiadmk|tvk|pmk|vck|mdmk|naam tamilar|aap|tmc|cpi*|nda|rss|shiv sena|ncp|jdu|rjd|sp|bsp|brs|ysrcp|tdp|jmm|nc|pdp|muslim league|upa)",
   "(trump|modi|stalin|palaniswami|vijay|rahul gandhi|amit shah|putin|netanyahu|starmer|macron|biden|harris|vance|xi jinping|zelensky*|siddaramaiah|shivakumar|revanth|naidu|pinarayi|mamata|yogi|nitish|fadnavis|kejriwal|annamalai|udhayanidhi|kharge|khamenei|pezeshkian|maduro|milei|orban|sheikh hasina|yunus|rubio|hegseth|king charles)",
-  "(take oath|takes oath|taking oath|oath taking|resign*|sworn in|swearing_in|reshuffle|expelled|defect*|no_confidence|portfolio*|impeach*|coup|state of emergency|martial law|alliance|manifesto|appointed|takes charge|assumes office|transferred|ias officer*|ips officer*|epstein)"], "not": [
+  "(take oath|takes oath|taking oath|oath taking|resign*|sworn in|swearing_in|reshuffle|expelled|defects to|defected|defection*|defector*|no_confidence|impeach*|coup|state of emergency|martial law|alliance|manifesto|appointed|takes charge|assumes office|transferred|ias officer*|ips officer*|epstein)"], "not": [
   "party (dress|hall|season)",
   "birthday party",
   "team leader"] },
 { "id": "infrastructure", "kind": "service", "join": "none", "words": [
   "(flyovers|riverbank|riverfront|cycle tracks|water resources|water scarcity|borewell|borewells|industrial park|highway|highways|road|roads|bridge|flyover|dam|infrastructure|skywalk|pwd|harbour|bus stand|bus terminus|park|pond|ponds|reservoir|desalination|housing board|streetlights|lighting|rainwater|waterbody|waterbodies|airport|railway|metro rail|suburban rail)",
-  "(corporation|municipality|municipal) ... (survey*|appoint*|plan*|inspect*|project*|propos*|to|begin*)"], "not": [
+  "(corporation|municipality|municipal) ... (survey*|appoint*|plan*|inspect*|project*|propos*|to|begin*)"], "not": ["(stray dog|born on|currencies|road ahead|mahotsav|air_bridge)", 
   "road (movie|show|shows)",
   "silk road"] },
-{ "id": "economy", "kind": "economy", "join": "none", "url": "/(business|markets|economy|personal-finance|industry|wealth|money)/", "words": [
+{ "id": "economy", "kind": "economy", "join": "none", "url": "/(business|markets|economy|personal-finance|industry|wealth|money)/", "words": [ "(investment|investor|investors) ... summit", "(global venture|venture platform|competitiveness|logistics conference|sectoral indices|supply chains|cement conclave)", "chief financial officer", "(cfo|ceo) ... (join*|appoint*|quits)",
+ 
   "(economy|economic|inflation|rupee|gdp|export|exports|import|imports|forex|recession|deficit|budget|fiscal|trade|investment*|investor*|fdi|remittance*|monetary|repo rate|interest rate*|central bank|bond*|debt|unemployment|jobs|hiring|layoff*|job cuts|lay* off)",
   "(sensex|nifty|stock market|stocks|shares|share|ipo|ipos|market|markets|msx|bourse|dividend|mutual fund*|nasdaq|wall street|dow|bitcoin|crypto*|sebi|listing)",
   "(profit|profits|revenue|earnings|quarter|q1|q2|q3|q4|results|turnover|merger|acquisition|acquir*|stake|startup|start_up|funding|company|companies|firm|firms|industry|industries|industrial|industrial clusters|investors' meet|business connect|hotels|subscriptions|factory|plant|manufactur*|msme*|oil|crude|brent|gas|lng|gold|silver|steel|semiconductor*|port|ports|cargo|freight|container*|shipping|airline|bank|banks|loan|loans|insurance|real estate|property|retail*|tata|adani|reliance|ambani)",
@@ -474,9 +558,16 @@
 { "id": "festival", "kind": "culture", "join": "none", "words": [
   "(celebrat*|festiv*|festival|carnival|christmas|new year's eve|diwali|deepavali|navaratri|onam|eid|vaikunta ekadasi|temple festival|consecration|kumbabishekam|kumbhabhishekam|pongal (gift|kolam)|khareef (season|festival)|yoga day|bakrid|ramadan|ramzan|muharram|procession|chariot)",
   "(tourist|tourists|tourism|holidaymakers|visitors) ... (flock*|throng*|attract*|destination*|season|boost|rise*|arrivals)"] },
+{ "id": "local_service", "kind": "service", "join": "none", "words": [
+ "(grievance*|grievances meet|power consumers|bollards|desilting|rejuvenation|cable car|teleferik|waterfront|tenements|express train|storage sufficient|water storage|ration shops|fair price shops)",
+ "(energy|electricity|gas|water) bill*",
+ "(cash payments|online booking|online registry|e_ticket*|smart card*|mobile app|disaster response team*|emergency plan|essential services|housing units|civil defence|cdaa)",
+ "(public toilet*|burial ground*|crematorium|fuse off|lift|lifts|escalator*)"] },
 { "id": "civic_event", "kind": "community", "join": "none", "words": [
-  "(workshop|seminar|conference|symposium|webinar|forum|awareness|campaign|programme|program|inaugurat*|felicitat*|award|awards|honour*|honor*|initiative|volunteer*|ngo|rotary|charity|donat*|camp|drive|rally|walkathon|expo|fair|competition|contest|training|certificate*|launch*|unveil*|participat*|concludes|kicks off|commences|organis*|host|hosts|recognis*|ceremony|milestone)"] },
-{ "id": "temple", "kind": "culture", "join": "none", "words": [
+  "(workshop|seminar|conference|symposium|webinar|forum|awareness|campaign|programme|program|inaugurat*|felicitat*|award|awards|honour*|honor*|initiative|volunteer*|ngo|rotary|charity|donat*|camp|drive|rally|walkathon|expo|fair|competition|contest|training|certificate*|launch*|unveil*|participat*|concludes|kicks off|commences|organis*|host|hosts|recognis*|ceremony|milestone)"],
+ "not": ["(signs|signed) ... billion"] },
+{ "id": "temple", "kind": "culture", "join": "none", "words": [ "(girivalam|deepam ... (lit|throng*)|maha deepam|karthigai|vaikunta ekadasi|kumbabishegam|devotees throng)",
+ 
   "(temple|temples|church|mosque|pilgrim*|devotees|sabarimala|tirumala|ttd|heritage|archaeolog*|excavation|idol|idols|monument*)"] }
 ]
 }
