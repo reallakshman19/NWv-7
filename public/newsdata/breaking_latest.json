@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": 1798835395157,
-  "contentHash": "27591c2c090b",
+  "fetchedAt": 1798836062736,
+  "contentHash": "a0e558500a09",
   "breaking": [
     {
       "title": "New Year floods and landslides hit Indonesia",
@@ -21,7 +21,7 @@
       "sourceOrigin": "al_jazeera",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 6.724,
+      "breakingScore": 6.709,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -62,7 +62,7 @@
       "sourceOrigin": "hindustan_times",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 6.642,
+      "breakingScore": 6.627,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -103,7 +103,7 @@
       "sourceOrigin": "ndtv",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.421,
+      "breakingScore": 5.405,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -144,7 +144,7 @@
       "sourceOrigin": "the_hindu",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.373,
+      "breakingScore": 5.357,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -185,7 +185,7 @@
       "sourceOrigin": "hindustan_times",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 5.169,
+      "breakingScore": 5.153,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -250,6 +250,47 @@
       ]
     },
     {
+      "title": "Truck explosion in New York City injures eight people",
+      "summary": "The blast, which appears to be accidental according to authorities, happened in the East Village neighbourhood at midday.",
+      "source": "BBC World",
+      "sourceGroup": "bbc",
+      "url": "https://www.bbc.co.uk/news/articles/ck3008qlzrg3o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": 1798835919000,
+      "publishedAtSource": "feed_published",
+      "timestampConfidence": "high",
+      "category": "world",
+      "region": "in",
+      "language": "en",
+      "id": "95b50cb5583bb742",
+      "discoveredAt": 1798836062736,
+      "updatedAt": 1798835919000,
+      "sourceOrigin": "bbc",
+      "suppressionReason": null,
+      "isBreaking": true,
+      "breakingScore": 3.997,
+      "breakingReasons": [
+        "severity_lexicon"
+      ],
+      "sourceCount": 1,
+      "allSources": [
+        "bbc"
+      ],
+      "firstSeen": 1798835919000,
+      "newsEvidenceRows": [
+        {
+          "url": "https://www.bbc.co.uk/news/articles/ck3008qlzrg3o?at_medium=RSS&at_campaign=rss",
+          "title": "Truck explosion in New York City injures eight people",
+          "source": "BBC World",
+          "sourceGroup": "bbc",
+          "sourceOrigin": "bbc",
+          "publishedAt": 1798835919000,
+          "publishedAtSource": "feed_published",
+          "timestampConfidence": "high",
+          "summary": "The blast, which appears to be accidental according to authorities, happened in the East Village neighbourhood at midday."
+        }
+      ]
+    },
+    {
       "title": "Celebratory gunfire during Texas new year celebrations leaves one dead and eight hurt",
       "summary": "The series of shootings across Texas included several children being hurt by gunfire that fell from the sky.",
       "source": "BBC World",
@@ -267,7 +308,7 @@
       "sourceOrigin": "bbc",
       "suppressionReason": null,
       "isBreaking": true,
-      "breakingScore": 3.948,
+      "breakingScore": 3.933,
       "breakingReasons": [
         "severity_lexicon"
       ],
@@ -289,52 +330,11 @@
           "summary": "The series of shootings across Texas included several children being hurt by gunfire that fell from the sky."
         }
       ]
-    },
-    {
-      "title": "Truck explosion in New York City injures eight people",
-      "summary": "The blast happened in the East Village neighbourhood at midday and could be heard blocks away.",
-      "source": "BBC World",
-      "sourceGroup": "bbc",
-      "url": "https://www.bbc.co.uk/news/articles/ck3008qlzrg3o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": 1798830763000,
-      "publishedAtSource": "feed_published",
-      "timestampConfidence": "high",
-      "category": "world",
-      "region": "in",
-      "language": "en",
-      "id": "95b50cb5583bb742",
-      "discoveredAt": 1798833456094,
-      "updatedAt": 1798830763000,
-      "sourceOrigin": "bbc",
-      "suppressionReason": null,
-      "isBreaking": true,
-      "breakingScore": 3.893,
-      "breakingReasons": [
-        "severity_lexicon"
-      ],
-      "sourceCount": 1,
-      "allSources": [
-        "bbc"
-      ],
-      "firstSeen": 1798830763000,
-      "newsEvidenceRows": [
-        {
-          "url": "https://www.bbc.co.uk/news/articles/ck3008qlzrg3o?at_medium=RSS&at_campaign=rss",
-          "title": "Truck explosion in New York City injures eight people",
-          "source": "BBC World",
-          "sourceGroup": "bbc",
-          "sourceOrigin": "bbc",
-          "publishedAt": 1798830763000,
-          "publishedAtSource": "feed_published",
-          "timestampConfidence": "high",
-          "summary": "The blast happened in the East Village neighbourhood at midday and could be heard blocks away."
-        }
-      ]
     }
   ],
   "scan": {
-    "attemptedAt": 1798835395157,
-    "lastSuccessfulAt": 1798835395157,
+    "attemptedAt": 1798836062736,
+    "lastSuccessfulAt": 1798836062736,
     "lastCompleteAt": 1798808424477,
     "status": "partial",
     "successfulFeeds": 12,
