@@ -12,8 +12,8 @@ function Report({ detail }) {
   );
 }
 
-export default function StoryCritique({ story, panel = "sources" }) {
-  const review = useMemo(() => buildStoryCritique(story), [story]);
+export default function StoryCritique({ story, panel = "sources", section = "" }) {
+  const review = useMemo(() => buildStoryCritique(story, { section }), [story, section]);
   if (panel === 'views') return (
     <section className="story-critique" aria-label="Other views">
       <h3>Other views</h3>

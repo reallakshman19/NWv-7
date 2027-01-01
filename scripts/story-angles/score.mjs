@@ -18,6 +18,8 @@ export function scoreAngles(labels, results, { shown = 99 } = {}) {
       // Insight's labels do not say which of the two they are, so either counts.
       const options = angle.either ? [...asView(), ...asAspect()] : angle.kind === 'view' ? asView() : asAspect();
       if (options.length) { tally[0] += 1; tally[1] += 1; real = true; options.forEach(row => hit.add(row)); continue; }
+      // Insight today also lists the event itself among its angles. That is no angle, and no mistake either.
+      if (angle.either && any(label.base || [], angle.aspects)) continue;
       if (label.maybe.some(row => any(row.reports, joined) && (angle.kind === 'view' ? row.aspects.includes('view') : any(row.aspects, angle.aspects)))) continue;
       tally[1] += 1;
       failures.push(`G${at} wrong: ${describe(angle)}`);

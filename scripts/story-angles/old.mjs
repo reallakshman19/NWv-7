@@ -1,6 +1,9 @@
-// What the app's present detectors find in the same groups: Insight's ranked angles, and the critique's "Other views".
+// What Insight and the critique find in the same groups: today, and through their adapters on the shared angles.
 import { newsIdentityKey } from '../../src/services/newsStoryIdentity.js';
 import { buildStoryCritique } from '../../src/services/storyCritique.js';
+import { ASPECT_IDS, aspectLabel } from '../../src/services/storyAngles/aspects.js';
+import { critiqueViews } from '../../src/services/storyAngles/critique.js';
+import { insightAngles } from '../../src/services/storyAngles/insight.js';
 import { findAttributedViews } from '../../src/services/storyViewEvidence.js';
 import { distinctRankedAngles } from '../../src/services/insightRankedSelection.js';
 import { sanitizeHtmlText } from '../../src/utils/htmlText.js';
@@ -36,3 +39,10 @@ export function oldViews(group) {
   const lead = group.reports[group.lead];
   return views(group, group.reports.flatMap(row => findAttributedViews(row, { title: row.title, url: row.url, source: row.source }, lead.summary)));
 }
+
+/** Through the adapters. Insight's first entry is the event itself and is no angle. */
+export const newInsight = group => ({ angles: insightAngles(group.reports.map(insightRow), group.reports[group.lead].url).slice(1).map(({ evidence, contributions }) => {
+  const aspect = ASPECT_IDS.find(id => aspectLabel(id) === evidence.label);
+  return { kind: aspect ? 'aspect' : 'view', aspects: [aspect || 'reaction'], speaker: evidence.label.split(': ')[0], stance: evidence.label, reports: contributions.map(one => one.row.at), text: evidence.scope };
+}) });
+export const newCritique = group => views(group, critiqueViews({ ...group.reports[group.lead], eventReports: { reports: group.reports, links: null } }));

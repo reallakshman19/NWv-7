@@ -142,6 +142,11 @@
 "common": "about after again against also amid among and another are back been before being between both could day days during each even first following for from had has have her his how into its just last latest live made make many may more most near new news next not now off one only other our out over people said says set she should since some still take than that the their them then there these they this those three through time today two under until update updates was were what when where which while who why will with would year years",
 "neverBase": ["cause", "outlook", "background", "reaction", "people"],
 "weakJoins": {"about": "Joins that rest on a name or a country alone. Below this likeness of the two headlines such a report must share more words with the others, or nothing from it is shown.", "rules": ["similar wording, same names", "same name and kind", "name in the news", "same names", "similar wording, same country", "same strikes between two countries", "same two countries, same kind", "same unusual number", "shares the words the story keeps using"], "alike": 0.45, "words": 4, "share": 0.4},
+"kinds": [
+{ "id": "guide", "title": "\\b(?:live (?:streaming|updates?|score|blog|telecast)|how to (?:apply|check|download|get|use|watch)|step[- ]by[- ]step|full (?:list|schedule))\\b|\\blive:" },
+{ "id": "analysis", "title": "^(?:opinion|analysis|explained|editorial|column|comment)\\b\\s*[:|]|\\b(?:explained|explainer|analysis|decoded|takeaways|what (?:it|this|that) means|what we know)\\b|^(?:why|how|what|who)\\b" },
+{ "id": "announcement", "title": "\\b(?:press release|official statement|notification issued)\\b" }
+],
 "storms": "(?:cyclone|storm|hurricane|typhoon)s?,? ['\"]?(\\p{Lu}\\p{L}{3,})",
 "comesWith": {"about": "Whom an attack killed or hurt is part of the attack.", "impact": "security"},
 "headlineBase": ["outlook", "background"],

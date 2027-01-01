@@ -28,7 +28,7 @@ if (command === 'groups') {
   const groups = JSON.parse(fs.readFileSync(`${file}.groups.json`, 'utf8'));
   const labels = [...readLabels(`${file}.labels.txt`, groups).values()];
   const fresh = group => ({ angles: readAngles(group.reports, { lead: group.lead, links: group.links }).angles.map(angle => ({ kind: angle.kind, aspects: [angle.aspect], speaker: angle.speaker, stance: angle.stance, reports: angle.evidence.map(one => one.report), text: angle.evidence[0].text })) });
-  const runs = [['Shared module', fresh], ['Insight today', old.oldInsight], ['Critique today', old.oldCritique], ['Critique, given all reports', old.oldViews]].map(([name, run]) => ({ name, ...scoreAngles(labels, groups.map(run)) }));
+  const runs = [['Shared module', fresh], ['Insight adapter', old.newInsight], ['Critique adapter', old.newCritique], ['Insight today', old.oldInsight], ['Critique today', old.oldCritique], ['Critique, given all reports', old.oldViews]].map(([name, run]) => ({ name, ...scoreAngles(labels, groups.map(run)) }));
   console.log(`| ${groups.length} events | ${runs.map(run => run.name).join(' | ')} |\n|---|${runs.map(() => '---').join('|')}|`);
   for (const row of reportRows(runs)) console.log(`| ${row.join(' | ')} |`);
   console.log(`| Shown from a wrongly joined report | ${runs.map(run => run.sum.onWrongJoin).join(' | ')} |`);

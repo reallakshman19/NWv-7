@@ -5,6 +5,7 @@ import { independentReportingOrigins } from '../breakingNewsIntelligence.js';
 import { newsUrl } from '../newsStoryIdentity.js';
 import settings from './settings/angles.json' with { type: 'json' };
 import { aspectLabel, aspectsOf } from './aspects.js';
+import { kindOf } from './kinds.js';
 import { isTitleCase, readPassages, wordsOf } from './passages.js';
 import { trace } from './trace.js';
 import { stanceLabel, viewsIn } from './views.js';
@@ -66,7 +67,7 @@ export function doubtfulReports(links = [], count = 0, lead = 0) {
 /**
  * readAngles(reports, { lead, links, doubtful })
  * `lead`: index of the report the card shows. `doubtful`: indexes that the grouping itself is unsure of, which must share more words, read from its `links` when it gives them.
- * Returns { base, angles, leftOut, trace }. An angle: { kind: 'aspect' | 'view', aspect, label, stance, speaker, evidence, publishers, trace }.
+ * Returns { base, event, angles, leftOut, trace }. base: the aspects of the event itself; event: the card's own headline. An angle: { kind: 'aspect' | 'view', aspect, label, stance, speaker, evidence, publishers, trace }.
  */
 export function readAngles(reports = [], { lead = 0, links = null, doubtful = links ? doubtfulReports(links, reports.length, lead) : [] } = {}) {
   const rows = reports.map(read).filter(row => row.title);
@@ -74,7 +75,7 @@ export function readAngles(reports = [], { lead = 0, links = null, doubtful = li
   const leftOut = [];
   const known = spelling(rows);
   const first = rows.find(row => row.index === lead) || rows[0];
-  if (!first) return { base: [], angles: [], leftOut, trace: notes };
+  if (!first) return { base: [], event: null, angles: [], leftOut, trace: notes };
   const kept = [first];
   for (const row of rows) {
     if (row === first) continue;
@@ -119,7 +120,7 @@ export function readAngles(reports = [], { lead = 0, links = null, doubtful = li
   const put = (key, hit, start) => {
     const angle = angles.get(key) || { ...start, evidence: [], trace: [] };
     if (!angle.evidence.some(entry => entry.report === hit.row.index)) {
-      angle.evidence.push({ report: hit.row.index, url: hit.row.report.url || hit.row.report.link || '', source: hit.row.report.source || hit.row.report.publisher || '', text: hit.passage, where: hit.where });
+      angle.evidence.push({ report: hit.row.index, url: hit.row.report.url || hit.row.report.link || '', source: hit.row.report.source || hit.row.report.publisher || '', text: hit.passage, where: hit.where, reportKind: kindOf(hit.row.title) });
       angle.trace.push(trace(hit.kind, hit.kind === 'view' ? `${hit.speaker}: ${hit.stance}, ${hit.rule}` : `${hit.aspect}, ${hit.rule}`, `"${hit.text}" in the ${hit.where} of report ${hit.row.index}`));
     }
     angles.set(key, angle);
@@ -131,5 +132,5 @@ export function readAngles(reports = [], { lead = 0, links = null, doubtful = li
     } else if (!base.includes(hit.aspect)) put(hit.aspect, hit, { kind: 'aspect', aspect: hit.aspect, label: aspectLabel(hit.aspect), stance: null, speaker: null });
   }
   const list = [...angles.values()].map(angle => ({ ...angle, publishers: independentReportingOrigins(angle.evidence.map(({ report }) => reports[report])) }));
-  return { base, angles: list, leftOut, trace: notes };
+  return { base, event: { report: first.index, text: first.title, where: 'headline', reportKind: kindOf(first.title) }, angles: list, leftOut, trace: notes };
 }

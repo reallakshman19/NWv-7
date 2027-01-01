@@ -340,7 +340,7 @@ function NewsSection({
                                 </StoryFrame>
                                 {hasCritique && <div className="mnc-evidence-row">
                                     {item.isBreaking && <span className="mnc-badge mnc-badge--breaking">⚡ Breaking</span>}
-                                    <StoryEvidenceActions story={item} onOpen={showStoryInfo} />
+                                    <StoryEvidenceActions story={item} onOpen={showStoryInfo} section={id} />
                                 </div>}
 
                                 <div className="mnc-badges">
@@ -462,7 +462,7 @@ function NewsSection({
                             </div>
                         </div>
                         <div className="news-info-modal__body">
-                            {critiqueStory && <StoryCritique story={critiqueStory} panel={evidencePanel} />}
+                            {critiqueStory && <StoryCritique story={critiqueStory} panel={evidencePanel} section={id} />}
                             {(() => {
                                 return infoText.split('\n').map((line, index) => {
                                     if (!line.trim()) return <div key={index} className="nim-separator" />;
