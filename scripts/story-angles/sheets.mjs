@@ -29,6 +29,9 @@ export const sheetText = groups => groups.map((group, at) => `G${at} ${group.day
  * G3 view 4 condemns ambassador   a named speaker's position: report, stance, a word of the speaker's name
  * G3 maybe 1 legal            right or not shown, both are fine. Also "maybe 4 view"
  */
+// Other words that the first set was judged with.
+const SAME = { rejects: 'against', defends: 'for', welcomes: 'for', expects: 'warns' };
+
 export function readLabels(file, groups) {
   const out = new Map(groups.map((_, at) => [at, { base: null, wrong: new Set(), angles: [], views: [], maybe: [] }]));
   for (const line of fs.readFileSync(file, 'utf8').split('\n').map(row => row.replace(/#.*/, '').trim()).filter(Boolean)) {
@@ -40,7 +43,7 @@ export function readLabels(file, groups) {
     if (what === 'base') label.base = rest[0].split('/');
     else if (what === 'wrong' && known(rest.map(Number))) rest.forEach(at => label.wrong.add(Number(at)));
     else if (what === 'angle' && known(numbers(rest[0]))) label.angles.push({ reports: numbers(rest[0]), aspects: rest[1].split('/') });
-    else if (what === 'view' && known(numbers(rest[0]))) label.views.push({ reports: numbers(rest[0]), stances: rest[1].split('/'), speaker: rest.slice(2).join(' ').toLowerCase() });
+    else if (what === 'view' && known(numbers(rest[0]))) label.views.push({ reports: numbers(rest[0]), stances: rest[1].split('/').map(word => SAME[word] || word), speaker: rest.slice(2).join(' ').toLowerCase() });
     else if (what === 'maybe' && known(numbers(rest[0]))) label.maybe.push({ reports: numbers(rest[0]), aspects: rest[1].split('/') });
     else throw new Error(`cannot read "${line}"`);
   }

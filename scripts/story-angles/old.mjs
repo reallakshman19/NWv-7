@@ -2,6 +2,7 @@
 import { newsIdentityKey } from '../../src/services/newsStoryIdentity.js';
 import { buildStoryCritique } from '../../src/services/storyCritique.js';
 import { ASPECT_IDS, aspectLabel } from '../../src/services/storyAngles/aspects.js';
+import angles from '../../src/services/storyAngles/settings/angles.json' with { type: 'json' };
 import { critiqueViews } from '../../src/services/storyAngles/critique.js';
 import { insightAngles } from '../../src/services/storyAngles/insight.js';
 import { findAttributedViews } from '../../src/services/storyViewEvidence.js';
@@ -31,7 +32,7 @@ export function oldInsight(group) {
   }) };
 }
 
-const views = (group, list) => ({ angles: list.map(view => ({ kind: 'view', aspects: ['reaction'], speaker: view.speaker, stance: view.type, reports: [group.reports.findIndex(row => row.url === view.url)], text: view.excerpt })) });
+const views = (group, list) => ({ angles: list.map(view => ({ kind: 'view', aspects: ['reaction'], speaker: view.speaker, stance: view.key.split(' ').at(-1), reports: [group.reports.findIndex(row => row.url === view.url)], text: view.excerpt })) });
 /** The critique as it is: it drops reports that its own check does not take for the same event. */
 export const oldCritique = group => { const lead = group.reports[group.lead]; return views(group, buildStoryCritique({ ...lead, newsEvidenceRows: group.reports })?.views || []); };
 /** Its view finder alone, given every report of the event. */
@@ -40,9 +41,10 @@ export function oldViews(group) {
   return views(group, group.reports.flatMap(row => findAttributedViews(row, { title: row.title, url: row.url, source: row.source }, lead.summary)));
 }
 
+const stanceOf = label => angles.stances.find(stance => label.endsWith(`: ${stance.label.toLowerCase()}`))?.id || '';
 /** Through the adapters. Insight's first entry is the event itself and is no angle. */
 export const newInsight = group => ({ angles: insightAngles(group.reports.map(insightRow), group.reports[group.lead].url).slice(1).map(({ evidence, contributions }) => {
   const aspect = ASPECT_IDS.find(id => aspectLabel(id) === evidence.label);
-  return { kind: aspect ? 'aspect' : 'view', aspects: [aspect || 'reaction'], speaker: evidence.label.split(': ')[0], stance: evidence.label, reports: contributions.map(one => one.row.at), text: evidence.scope };
+  return { kind: aspect ? 'aspect' : 'view', aspects: [aspect || 'reaction'], speaker: evidence.label.split(': ')[0], stance: stanceOf(evidence.label), reports: contributions.map(one => one.row.at), text: evidence.scope };
 }) });
 export const newCritique = group => views(group, critiqueViews({ ...group.reports[group.lead], eventReports: { reports: group.reports, links: null } }));

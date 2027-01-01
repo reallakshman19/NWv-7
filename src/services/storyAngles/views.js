@@ -5,6 +5,9 @@ import { isTitleCase, wordsOf } from './passages.js';
 const UNNAMED = new Set(settings.unnamed);
 const BODY = new RegExp(settings.bodies, 'i');
 const SILENT = new RegExp(settings.notSpeakers, 'i');
+// "Hasina enters India, calls for ...": the name ends where its first verb starts.
+const DOING = new RegExp(`\\b(?:${[...settings.stances.map(({ verbs }) => verbs), settings.notInName].join('|')})\\b`, 'iu');
+const ONLY_TITLE = new RegExp(settings.onlyTitle, 'i');
 const SAYING = new RegExp(`\\b(?:${settings.saying})\\b`, 'i');
 const stances = settings.stances.map(({ id, label, verbs }) => ({ id, label, verb: new RegExp(`^(.{2,110}?)\\s+(?:also |has |have |had |on \\p{Lu}[\\p{L}]+day |strongly |again |publicly |later )?\\b(${verbs})\\b(.*)$`, 'iu') }));
 const ORDER = ['denies', 'warns', 'demands', 'against', 'for'];
@@ -18,9 +21,21 @@ const VERBAL = /\b(?:is|are|was|were|has|have|had|will|would|to|after|when|if|th
 
 /** The speaker's name, or '' when nobody is named. `lower`: words that the group's running text writes small. */
 export function speakerIn(raw, { titleCase = false, lower = new Set() } = {}) {
-  const text = raw.replace(/["“”]/g, '').replace(/^[\s,:;.–—-]+|[\s,:;.–—-]+$/g, '').replace(/^(?:but|and|however|meanwhile|while|as|also|earlier),?\s+/i, '').replace(/^the\s+/i, '').replace(/^[^,]*\s[^,]*,\s+(?=\p{Lu}[\p{L}.]+\s+\p{Lu})/u, '').replace(/,\s.*$/, '').replace(/\s+(?:had|has|have|also|later)$/i, '').trim();
+  // "... after Trump blamed", "..., as Netanyahu vows": the speaker is who stands nearest before the verb.
+  const nearest = raw.split(/\s(?:after|as|while|when|because|before|since)\s+(?=\p{Lu})/u);
+  if (nearest.length > 1) return speakerIn(nearest.at(-1), { titleCase, lower });
+  // "West Asia war LIVE: Bahrain", "'Blatant violation': Iran": the name stands after the colon.
+  const text = raw.replace(/["“”]/g, '').replace(/^.*:\s+/, '').replace(/^[\s,:;.–—-]+|[\s,:;–—-]+$|(?<!\b\p{Lu})\.+$/gu, '').replace(/^(?:but|and|however|meanwhile|while|as|also|earlier),?\s+/i, '').replace(/^the\s+/i, '').replace(/^[^,]*\s[^,]*,\s+(?=\p{Lu}[\p{L}.]+\s+\p{Lu})/u, '').replace(/,\s.*$/, '').replace(/\s+(?:had|has|have|also|later|earlier|now|again|still)$/i, '').trim();
+  const doing = DOING.exec(text);
+  if (doing?.index > 1) {
+    // "As Hasina reaches Kolkata, BNP activists chant": what follows the comma is somebody else.
+    const other = /,\s+(?=\p{Lu})(.*)$/u.exec(raw.slice(raw.indexOf(doing[0])))?.[1];
+    const rest = text.slice(doing.index + doing[0].length);
+    return VERBAL.test(rest) ? '' : speakerIn(other || text.slice(0, doing.index), { titleCase, lower });
+  }
+  if (ONLY_TITLE.test(text)) return '';
   const words = wordsOf(text);
-  if (!words.length || words.length > settings.speakerWords || VERBAL.test(text) || SILENT.test(text) || /[?!]/.test(text)) return '';
+  if (!words.length || words.length > settings.speakerWords || VERBAL.test(text) || SILENT.test(text) || doing || /[?!]/.test(text)) return '';
   if (UNNAMED.has(words[0].toLowerCase()) && !(words.length > 1 && BODY.test(text) && words.slice(1).some(word => /^\p{Lu}/u.test(word) && !lower.has(word.toLowerCase())))) return '';
   const names = words.filter(word => /^\p{Lu}/u.test(word) && !UNNAMED.has(word.toLowerCase()) && !(titleCase && lower.has(word.toLowerCase())));
   // One capital at the start of a sentence proves nothing: it has to be a name elsewhere, a short form, or stand before a body's name.
@@ -46,8 +61,9 @@ export function viewsIn(passage, lower) {
     // "... is illegal, says X" and "X says ... is illegal"
     const saying = SAYING.exec(clause);
     if (saying) {
-      const [before, after] = [clause.slice(0, saying.index), clause.slice(saying.index + saying[0].length)];
-      if (wordsOf(before).length > 3 && judge(before)) add(named(after), judge(before), 'a judgement, then its speaker');
+      // What comes after "after" or "as" is somebody else's act.
+      const [before, after] = [clause.slice(0, saying.index), clause.slice(saying.index + saying[0].length).split(/\s(?:after|as|while)\s/)[0]];
+      if (!/^t(?:old|ells?)$/i.test(saying[0]) && wordsOf(before).length > 3 && judge(before)) add(named(after), judge(before), 'a judgement, then its speaker');
       else if (judge(after)) add(named(before), judge(after), 'the speaker, then a judgement');
     }
   }

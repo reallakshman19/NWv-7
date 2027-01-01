@@ -13,7 +13,7 @@ export function scoreAngles(labels, results, { shown = 99 } = {}) {
       const joined = angle.reports.filter(report => !label.wrong.has(report));
       const tally = angle.kind === 'view' ? sum.views : sum.aspects;
       if (!joined.length) { sum.onWrongJoin += 1; failures.push(`G${at} on a wrong join: ${describe(angle)}`); continue; }
-      const asView = () => label.views.filter(view => any(view.reports, joined) && view.speaker.split(' ').some(word => `${angle.speaker} ${angle.text}`.toLowerCase().includes(word)));
+      const asView = () => label.views.filter(view => any(view.reports, joined) && (angle.either || view.stances.includes(angle.stance)) && view.speaker.split(' ').some(word => (angle.either ? angle.text : angle.speaker).toLowerCase().includes(word)));
       const asAspect = () => label.angles.filter(row => any(row.reports, joined) && any(row.aspects, angle.aspects));
       // Insight's labels do not say which of the two they are, so either counts.
       const options = angle.either ? [...asView(), ...asAspect()] : angle.kind === 'view' ? asView() : asAspect();

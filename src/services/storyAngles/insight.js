@@ -6,7 +6,7 @@ import consumers from './settings/consumers.json' with { type: 'json' };
 export const INSIGHT_USES_SHARED_ANGLES = consumers.insight.on;
 
 /** A view always shows. An aspect shows when a headline carries it or two publishers do. */
-const strong = angle => angle.kind === 'view' || angle.publishers > 1 || angle.evidence.some(({ where }) => where === 'headline');
+const strong = angle => angle.kind === 'view' || angle.publishers.length > 1 || angle.evidence.some(({ where }) => where === 'headline');
 
 const shape = (rows, label, evidence, modality) => {
   const contributions = evidence.map(({ report, text }) => ({ row: rows[report], evidence: { label, scope: text, basis: 'shared-angle', modality, sourceContext: true }, scope: text, claims: [] }));
