@@ -66,7 +66,7 @@ for (const token of [
   '.insight-audit__chips',
   '.insight-audit__reasons',
   '@media (min-width: 1024px)',
-  '@media (max-width: 760px)'
+  '@media (max-width: 767px)'
 ]) {
   assert(insightCss.includes(token), `InsightPage.css missing audit token: ${token}`);
 }

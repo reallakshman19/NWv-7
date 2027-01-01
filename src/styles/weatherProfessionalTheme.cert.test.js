@@ -13,7 +13,7 @@ describe('Weather professional theme certification', () => {
   it('protects QuickWeather desktop visibility', () => {
     expect(css).toContain('.quick-weather-card');
     expect(css).toContain('visibility: visible');
-    expect(css).toContain('@media (min-width: 900px)');
+    expect(css).toContain('@media (min-width: 1024px)');
   });
 
   it('styles the item below QuickWeather professionally', () => {
@@ -30,7 +30,7 @@ describe('Weather professional theme certification', () => {
   });
 
   it('includes mobile compact guards', () => {
-    expect(css).toContain('@media (max-width: 680px)');
+    expect(css).toContain('@media (max-width: 767px)');
     expect(css).toContain('grid-template-columns: 1fr 1fr');
   });
 });

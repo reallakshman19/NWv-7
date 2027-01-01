@@ -19,7 +19,7 @@ for (const token of ['following-page--pro', 'FollowingStories', 'Refresh updates
   assert(followingPage.includes(token), `FollowingPage missing token: ${token}`);
 }
 assert(followingViewModel.includes('useTopics()') && !followingViewModel.includes('useDataset'), 'Multiple Following authorities');
-for (const token of ['.following-page__hero', '.following-story-list', '.following-topic-list', '@media (max-width: 450px)']) {
+for (const token of ['.following-page__hero', '.following-story-list', '.following-topic-list', '@media (max-width: 599px)']) {
   assert(followingCss.includes(token), `Following CSS missing ${token}`);
 }
 for (const token of ['Time window', '24h', '7d', '30d', 'You can still follow this topic']) {

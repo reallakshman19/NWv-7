@@ -75,7 +75,7 @@ for (const token of [
   '.market-trust-panel__source-status--live',
   '.market-trust-panel__source-status--snapshot',
   '.market-trust-panel__source-status--failed',
-  '@media (max-width: 760px)'
+  '@media (max-width: 767px)'
 ]) {
   assert(trustCss.includes(token), `MarketTrustPanel.css missing token: ${token}`);
 }
