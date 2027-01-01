@@ -1,6 +1,6 @@
 // One adapter per section: which feeds it reads, which places it accepts, what it raises, how much it shows.
 import settings from './settings/adapters.json' with { type: 'json' };
-import { freshnessPoints } from './importance.js';
+import { IMPORTANCE_SETTINGS, freshnessPoints } from './importance.js';
 import { holds, namedPlace } from './places.js';
 import { trace } from './trace.js';
 
@@ -68,7 +68,7 @@ export function rankSection(adapter, groups, now) {
         trace('place check', FILE, 'accepted', best.check.reason),
         ...(raise ? [trace('section', FILE, `${adapter.id} raises ${best.member.event.family.id}`, '', raise)] : []),
         ...(near ? [trace('section', FILE, 'closest place', best.check.reason, near)] : []),
-        trace('freshness', { file: 'importance.json', version: settings.version }, 'newest report', `${((now - newest) / 3_600_000).toFixed(1)} hours old`, fresh)],
+        trace('freshness', IMPORTANCE_SETTINGS, 'newest report', `${((now - newest) / 3_600_000).toFixed(1)} hours old`, fresh)],
     });
   }
   // Below the needed importance a story waits behind all the others.

@@ -51,7 +51,7 @@ export function prepareReport(reading, known = learnNames([reading])) {
     numbers: new Set((text.title.replace(/(\d),(\d)/g, '$1$2').match(/\d+(?:\.\d+)?/g) || []).filter(number => number.length > 2 && !/^(?:19|20)\d\d$/.test(number) && !/^\d0+$/.test(number))),
     // A day still to come, or one the summary mentions in passing, does not date the event.
     day: when.date && when.date.start === when.date.end ? when.date.start : null,
-    several: Boolean(firstWording(settings.severalEvents, text.title)),
+    several: Boolean(firstWording(settings.severalEvents, text.title)), strikers: strikersOf(reading),
     family: event.family, toll: event.toll, place: where.place, placeFrom: where.from,
   };
 }
@@ -82,6 +82,12 @@ function alikeness(a, b, weigh) {
   return Math.max(title, (1 - settings.summaryShare) * title + settings.summaryShare * whole);
 }
 
+/** The countries that the headline names as the one who strikes: "Russian attacks kill 13", "Ukraine strikes a plant". */
+const attacker = new RegExp(settings.attacker.follows, 'i');
+const notAttacker = new RegExp(settings.attacker.notAfter, 'i');
+const strikersOf = ({ where }) => new Set(where.written.filter(({ place, before, after }) => place.kind === 'country' && attacker.test(after) && !notAttacker.test(before)).map(({ place }) => place.country));
+const wholeAndPart = (a, b) => [a, b].every(report => settings.wholeAndPart.families.includes(report.family.id) && report.placeFrom === 'headline') && a.place.country === b.place.country && [a, b].filter(report => report.place.kind === 'country').length === 1;
+
 const daysApart = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / DAY;
 const named = report => report.place && report.placeFrom !== 'publisher section' && report.place.kind !== 'country';
 
@@ -101,6 +107,8 @@ function contradiction(a, b, alike) {
     const countries = report => new Set([...report.reading.where.title, ...report.reading.where.summary].map(place => place.country));
     if (![...countries(a)].some(code => countries(b).has(code))) return `other country: ${a.place.country} and ${b.place.country}`;
   }
+  if (a.strikers.size && b.strikers.size && ![...a.strikers].some(code => b.strikers.has(code))) return `other side strikes: ${[...a.strikers]} and ${[...b.strikers]}`;
+  if (wholeAndPart(a, b)) return `one for the whole country, one for a part: ${a.place.name} and ${b.place.name}`;
   // "Brunei's sultan appoints ministers" and "Tamil Nadu government appoints ministers".
   if (a.placeFrom === 'headline' && b.placeFrom === 'headline' && a.place.country !== b.place.country && alike < settings.otherCountryAlike && ![...a.countries].some(code => b.countries.has(code))) return `other country in the headline: ${a.place.country} and ${b.place.country}`;
   if (a.family.join !== 'none' && b.family.join !== 'none' && a.family.kind !== b.family.kind && !related(a.family.id, b.family.id) && alike < settings.sameWording) return `other kind of event: ${a.family.id} and ${b.family.id}`;
@@ -185,7 +193,7 @@ function joinByCore(groups, reports, against, key) {
     if (shared.length < core.sharedWords) return null;
     const score = shared.reduce((sum, word) => sum + a.terms.get(word) * b.terms.get(word) * weight(word) ** 2, 0) / (size(a.terms) * size(b.terms));
     if (score < core.alike) return null;
-    const names = [...namesOf(a)].filter(name => namesOf(b).has(name) ); 
+    const names = [...namesOf(a)].filter(name => namesOf(b).has(name));
     const family = reports[a.members[0]].family;
     const place = a.members.some(one => b.members.some(two => named(reports[one]) && named(reports[two]) && reports[one].place.kind !== 'state' && placesFit(reports[one].place, reports[two].place)));
     if (score < core.alikeWithoutName && !names.length && !(place && family === reports[b.members[0]].family)) return null;

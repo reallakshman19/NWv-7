@@ -35,6 +35,7 @@ export function rateImportance(reading, { publishers = 1, toll = reading.event.t
   const spread = Math.min(cap, pointsPerDoubling * Math.log2(Math.max(1, publishers))) * (base < weakBelow ? weakKindsShare : 1);
   score += add('separate publishers', String(publishers), spread);
   if (family.id === 'opinion' && score > settings.essayCap) score += add('essays stay low', '', settings.essayCap - score);
+  add('points end at 100', '', clamp(score) - score);
   return { level: Math.round(clamp(score)), base, trace: steps };
 }
 

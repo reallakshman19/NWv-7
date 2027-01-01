@@ -9,6 +9,8 @@
 "sameWordingWithPlace": 0.32,
 "sameTopicWithPlace": 0.42,
 "eventKinds": ["disaster", "accident", "conflict", "crime", "weather", "service", "election"],
+"attacker": { "about": "A country followed by these words strikes; not when the words in notAfter stand before it. Two reports with other attackers are two events.", "follows": "^(?:'s)?\\s+(?:(?:drone|missile|air|deadly|fresh|new|overnight|military|forces|army|navy|jets)\\s+){0,2}(?:strikes?|attacks?|bombs|shells|pounds|hits|kills?|launches|targets)\\b", "notAfter": "\\b(?:on|against|at|in|near|hits?|strikes?|attacks?)\\s+(?:\\w+\\s+)?$" },
+"wholeAndPart": { "about": "For these kinds of event a report on the whole country and one on a part of it are two stories.", "families": ["local_election"] },
 "templates": { "families": ["price_list"], "alike": 0.75 },
 "sharedNames": 2,
 "sharedNamesAlike": 0.3,

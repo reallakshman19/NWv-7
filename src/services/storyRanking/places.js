@@ -41,6 +41,8 @@ const RANK = { country: 0, state: 1, area: 2, city: 3 };
 // "Chennai Super Kings", "Delhi High Court judge", "New York Times".
 const notAfter = new RegExp(`^(?:${settings.notBefore.join('|')})\\b`, 'i');
 const notBefore = new RegExp(`\\b(?:${settings.notAfter.join('|')})\\s*$`, 'i');
+// "Centre" is India's government, but not in "Media Centre".
+const centre = new RegExp(settings.centreNotAfter, 'i');
 
 /** Every place named in a text, in order, longest name first. `near` prefers a country when a name exists twice. */
 export function placesIn(text, { near = '' } = {}) {
@@ -60,6 +62,7 @@ export function placesIn(text, { near = '' } = {}) {
       const exact = candidates.filter(({ written, exact: asWritten }) => (capital || asWritten) && (!asWritten || raw.replace(/'s$/i, '').replace(/\.$/, '') === written) && (written.replace(/\W/g, '').length > 3 || raw.replace(/\.$/, '').replace(/'s$/, '') === written.replace(/\.$/, '') || raw === written));
       if (!exact.length) continue;
       taken = size;
+      if (raw === 'Centre' && centre.test(text.slice(0, words[start].at))) break;
       if (notAfter.test(text.slice(end).trimStart()) || notBefore.test(text.slice(0, words[start].at))) break;
       found.push({ options: exact.map(({ place }) => place), text: raw, at: words[start].at, institution: exact.every(row => row.institution) });
     }
@@ -112,7 +115,7 @@ export function locateStory({ title, summary }, story = {}, { near = '' } = {}) 
   return {
     place: main?.place || null, from, title: inTitle.map(row => row.place), summary: inSummary.map(row => row.place), dateline: lead?.place || null, section: rule?.place || null,
     // Everything the headline points to, bodies and people included, and the publisher's own city page.
-    pointers: allInTitle.map(row => row.place), cityPage: page && !['country', 'state'].includes(page.place.kind) ? page.place : null,
+    pointers: allInTitle.map(row => row.place), written: allInTitle.map(({ place, text, at }) => ({ place, after: title.slice(at + text.length), before: title.slice(0, at) })), cityPage: page && !['country', 'state'].includes(page.place.kind) ? page.place : null,
     trace: [trace('place', FILE, main ? `${main.place.name}${main.place.state && main.place.kind !== 'state' ? `, ${main.place.state}` : ''}, ${main.place.country}` : 'no place named', main ? `"${main.text}" in the ${from}` : '')],
   };
 }

@@ -5,7 +5,8 @@
 // days    --in DIR                                       the days and what each may be used for
 // replay  --in DIR --out RUN [choice]                    both rankings on the chosen editions
 // sheet   lists|pairs|dates --run RUN --out LABELS [choice] [--name N] [--count N] [--seed N]
-// score   --run RUN --labels LABELS --out REPORT [--use tuning|unseen|final]
+// score   --run RUN --labels LABELS --out REPORT [--use tuning|unseen|final] [--failures]
+//         rates for any days; the list of failures only for tuning days, unless --failures asks for it
 // show    --run RUN --edition ID                         the visible cards of one edition, old beside new
 // [choice] is any of --use tuning|unseen|final, --days D,D, --editions ID,ID, --per-day N
 import fs from 'node:fs';
@@ -14,7 +15,7 @@ import { parseArgs } from 'node:util';
 import { chooseEditions, extractEditions, listEditions, muscatDay, readEdition, useOfDay } from './editions.mjs';
 
 const text = { type: 'string' };
-const { values: options, positionals: [command, what] } = parseArgs({ allowPositionals: true, options: { in: text, out: text, run: text, labels: text, use: text, days: text, editions: text, edition: text, 'per-day': text, name: text, count: text, seed: text } });
+const { values: options, positionals: [command, what] } = parseArgs({ allowPositionals: true, options: { in: text, out: text, run: text, labels: text, use: text, days: text, editions: text, edition: text, 'per-day': text, name: text, count: text, seed: text, failures: { type: 'boolean' } } });
 const need = name => options[name] || (console.error(`Missing --${name}`), process.exit(2));
 const resultsOf = dir => new Map(fs.readdirSync(dir).filter(name => /^\d+\.json$/.test(name)).map(name => [name.slice(0, -5), path.join(dir, name)]));
 const load = file => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -61,9 +62,13 @@ if (command === 'extract') {
   fs.mkdirSync(need('out'), { recursive: true });
   const name = use || 'all';
   fs.writeFileSync(path.join(options.out, `${name}.md`), report);
-  fs.writeFileSync(path.join(options.out, `${name}-failures.txt`), outcome.failures.map(({ measure, day, edition, detail, trace }) => `[${measure}] ${day} ${edition} ${detail}\n${(trace || []).map(line => `    ${line}\n`).join('')}`).join(''));
+  const file = path.join(options.out, `${name}-failures.txt`);
+  // Reading the failures of unseen days and then fixing them would make those days tuning days.
+  const closed = sheets.flatMap(editionsOf).some(id => useOfDay(muscatDay(Number(id) * 1000)) !== 'tuning') && !options.failures;
+  fs.rmSync(file, { force: true });
+  if (!closed) fs.writeFileSync(file, outcome.failures.map(({ measure, day, edition, detail, trace }) => `[${measure}] ${day} ${edition} ${detail}\n${(trace || []).map(line => `    ${line}\n`).join('')}`).join(''));
   console.log(report);
-  console.log(`Every failure with its trace: ${path.join(options.out, `${name}-failures.txt`)}`);
+  console.log(closed ? 'Failures are not written for unseen or final days. Add --failures for the final report only.' : `Every failure with its trace: ${file}`);
 } else if (command === 'show') {
   const result = load(path.join(need('run'), `${need('edition')}.json`));
   const titles = new Map([...Object.entries(result.today.titles), ...result.stories.map(story => [story.id, story.title])]);
