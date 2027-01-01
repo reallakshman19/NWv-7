@@ -139,7 +139,7 @@ async function measure(limits) {
     for (const node of document.querySelectorAll('#root a, #root button, #root p, #root h2, #root h3, #root li, #root small')) {
       const box = node.getBoundingClientRect();
       if (!visible(node) || nav.contains(node) || box.bottom <= top + 2 || box.top > innerHeight) continue;
-      let fixed = false; for (let up = node; up; up = up.parentElement) if (/fixed|sticky/.test(getComputedStyle(up).position)) fixed = true;
+      let fixed = false; for (let up = node; up; up = up.parentElement) if (/fixed|sticky/.test(getComputedStyle(up).position) || (up !== document.body && up.id !== 'root' && /auto|scroll/.test(getComputedStyle(up).overflowY))) fixed = true;
       if (!fixed) covered = { node: name(node), by: round(box.bottom - top), text: node.textContent.trim().slice(0, 40) };
     }
   }

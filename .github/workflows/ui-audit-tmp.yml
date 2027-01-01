@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: { kind: ['before', 'reader'] }
+      matrix: { kind: ['before'] }
     env: { NW_BROWSER_CHANNEL: chrome, LAYOUT_VIEWS: '360,390', LAYOUT_SHOTS: shots }
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22', cache: npm }
       - run: sudo apt-get install -y -qq fonts-noto-core fonts-noto-color-emoji >/dev/null 2>&1 || true
-      - run: cp scripts/measure_mobile_layout.mjs /tmp/m.mjs; if [ "${{ matrix.kind }}" = before ]; then git checkout -q origin/main; cp /tmp/m.mjs scripts/; fi
+      - run: cp scripts/measure_mobile_layout.mjs /tmp/m.mjs; if [ "${{ matrix.kind }}" = before ]; then git checkout -q -f origin/main; cp /tmp/m.mjs scripts/measure_mobile_layout.mjs; fi
       - run: npm ci --no-audit --no-fund
       - run: npm run build 2>&1 | tail -3
       - run: |
@@ -46,3 +46,22 @@ jobs:
           export LAYOUT_PAGES=main,insight,hub,upahead-suggested; export LAYOUT_CSS='.header .fetch-mode-toggle,.grade-badge,.obs-health-control,.section-health-badge,.obs-legacy-audit,.ib-coverage-note,.data-state-badge,.header .data-pill,.story-evidence-controls,.ua-quality-btn{display:none!important} .insight-page details:has(> summary){display:none!important}'; fi
           node scripts/measure_mobile_layout.mjs
       - run: for f in shots/*.jpg; do echo "@@BEGIN ${{ matrix.kind }}-$(basename $f)"; base64 -w 4000 "$f"; echo "@@END"; done
+  drive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { kind: ['before', 'after'] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm }
+      - run: if [ "${{ matrix.kind }}" = before ]; then git checkout -q -f origin/main; fi
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: npm run build 2>&1 | tail -3
+      - run: |
+          for t in upahead_type_scale upahead_offers upahead_releases upahead_filters upahead_places upahead_search upahead_now_later upahead_show_more planner_transfer mobile_nav_loop settings_layout settings_backup mobile_reading_health market_s tamil story_frame breaking_banner quick_weather_city story_card_evidence home_media; do
+            if PLANNER_DIST=dist timeout 100 node scripts/test_${t}_browser.mjs > /tmp/o.txt 2>&1; then echo "@@PASS $t"; else echo "@@FAIL $t"; grep -E "Error|assert|expected|actual|\+ |- " /tmp/o.txt | head -12 | cut -c1-260 | sed 's/^/@@   /'; fi
+          done
