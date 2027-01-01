@@ -1,0 +1,102 @@
+{
+"version": 1,
+"about": "What a report adds to an event. aspects: what a passage is about, tried in this order; a passage may hold several. frames: the editorial frames of config/insight_editorial_angles.json, used where no aspect wording fits, with the aspect each stands for. stances: the position a named speaker takes. Wordings: crash* any ending, (a|b) one of these, ... up to six words, ^ the start, # a number, _ an optional space or hyphen, re: a plain regular expression.",
+"aspects": [
+{ "id": "impact", "label": "Impact", "words": [
+  "(killed|kills|kill|dead|deaths|die|dying|dies|died|death toll|toll (rises|mounts|climbs|reaches)|injured|injures|wounded|hurt|hospitalised|hospitalized|missing|trapped|stranded|displaced|casualties|casualty|fatalities|succumb*|bodies)",
+  "(damage|damaged|damages|destroyed|destroys|submerged|flattened|homeless|uprooted|inundated|without (water|power|electricity)|blackout|shattered|engulfed)",
+  "(flights|trains|buses|services|operations|schools|traffic|exports) ... (suspended|cancelled|diverted|disrupted|hit|halted|closed|grounded|delayed)",
+  "(disrupt*|halt*|divert*) ... (flights|trains|services|traffic|connectivity|supply|supplies)",
+  "(severe|hazardous|very poor) (category|aqi|air)",
+  "aqi",
+  "(sleepless night|flee|fled|fleeing|evacuated|panic)",
+  "what (it|this) means for",
+  "(lives lost|losses)" ], "not": ["(no|any|without) ... (injuries|deaths|fatalities|casualties)", "hurt (republicans|democrats|chances|image|growth|his|her|their)", "the dead to"] },
+{ "id": "cause", "label": "Cause", "not": ["no ... caused by"], "words": [
+  "(what (caused|led to|triggered)|cause of|caused by|triggered by|blamed on|linked to|sparked by|fuelled by)",
+  "(fail|failed|fails|failure) (to|of) ... (control|stop|brake*|follow|comply|maintain|signal)",
+  "(not working|malfunction*|negligence|lapses|safety violations|short circuit|brake failure|human error|overspeeding|intoxicated|faulty)",
+  "over ... (concerns|paper leak|fears of)",
+  "to (curb|prevent|stop) ...",
+  "why ... (happen*|collapse*|crash*|fail*|challenging|so many|vulnerable|prone)",
+  "(responsible for|behind the) (attack|blast|crash|explosion|leak)",
+  "(claimed responsibility|claims responsibility)",
+  "(attributes|attributed|attributing) the (attack|blast|crash|rise|fall|spike|deaths) to" ] },
+{ "id": "official", "label": "Official action", "words": [
+  "(government|govt|centre|state|ministry|minister|cm|pm|prime minister|president|chief minister|governor|cabinet|council|authority|authorities|police|army|navy|ndrf|iaf|embassy|officials|collector|court|regulator|rbi|agency|commission) ... (order|orders|ordered|announce|announces|announced|approve|approves|approved|launch|launches|launched|set* up|deploy|deploys|deployed|issue|issues|issued|suspend|suspends|suspended|ban|bans|banned|convene*|call* ... meeting|sanction*|release*|direct|directs|directed|notif*|impose|imposes|imposed|restrict*|tighten*|form* ... (panel|committee|sit))",
+  "(ex_gratia|compensation|relief (fund|package|material|operations)|rescue (operation|operations|teams|efforts|work)|rescued|inquiry committee|(#|a|special)_member (panel|committee|inquiry)|probe ordered|orders (probe|inquiry)|evacuation (order|orders|warning|warnings))",
+  "(security ... (tightened|stepped up|intensified|beefed up)|intensified surveillance|additional (forces|personnel)|personnel deployed|rushed to)",
+  "all_party meet*",
+  "emergency (meeting|declared|session)",
+  "(holiday|curfew|lockdown|advisory|alert) (declared|imposed|issued|sounded)",
+  "locks down",
+  "(bans|blocks|restricts|approves|sanctions|notifies|constitutes|unveils) ... (access|app|telegram|scheme|board|panel|project|plan|holidays|policy|rules|crore|entry)",
+  "(announces|announced|approves|approved) ... (holidays|leave|package|scheme|panel|measures|decisions|calendar|bonus|relief|aid)",
+  "(sets up|set up|takes charge|assumes charge)",
+  "(to change|changes|revises|tightens|eases) ... (rules|regulations|norms|policy)",
+  "budget (live|speech|session)",
+  "presents ... budget" ], "not": ["fresh (warning|threat)"] },
+{ "id": "legal", "label": "Legal side", "words": [
+  "(court|supreme court|high court|hc|sc|tribunal|magistrate) ... (rules|ruled|ruling|order|orders|ordered|rejects|rejected|dismisses|dismissed|refuses|grants|granted|hears|hearing|stays|stayed|summonses|summoned|plea|petition|notice|bail|verdict|convict*)",
+  "(arrest|arrests|arrested|remanded|detained|nabbed|booked|charged|charges|charge_sheet|fir|convicted|sentenced|jailed|acquitted|bail|lawsuit|sues|sued|prosecutor*|prosecution|death sentence|extradition|warrant|red notice|summonses|main suspect|suspects)",
+  "(international law|illegal|unlawful|unconstitutional|war crime*|legality|legal (challenge|action|basis|grounds|status))",
+  "(investigation|investigating|investigators|sit probe|police probe|autopsy|under probe)" ] },
+{ "id": "diplomacy", "label": "Diplomacy", "words": [
+  "(to meet|meeting with|talks with|agreement between|after ... talks|finalize ... deal|finalise ... deal)",
+  "(holding|holds|held|hold|direct|daily|peace|bilateral|diplomatic|high_level) (talks|negotiations|exchanges|contacts)",
+  "(ceasefire|truce|peace deal|peace plan|mediat*|negotiat*)",
+  "(ambassador|envoy|foreign minister|diplomat|diplomats|un security council|united nations|un chief|embassy) ... (summon*|meet*|met|talks|recall*|address*|emergency|session|help)",
+  "(summons|summoned|recalls|expels) ... (ambassador|envoy|diplomat*|charge d'affaires)",
+  "(state visit|bilateral|summit|strategic partnership|phone call|closer ties)" ] },
+{ "id": "economy", "label": "Economic side", "words": [
+  "(oil|crude|gold|rupee|dollar|stock|stocks|shares|bond|bonds|bitcoin|markets|sensex|nifty|yields) ... (rise*|rose|fall*|fell|drop*|jump*|surge*|slump*|slip*|drag*|gain*|hit|climb*|tumble*|rally|rallies|prices|lower|higher)",
+  "(import|export|trade|import_export|shipping|tourism|business) ... (suspend*|halt*|hit|loss|losses|flows|risk|risks|resume*|disrupt*|operations)",
+  "(economic (impact|cost|fallout|loss|growth)|borrowing costs|funding costs|inflation|defence costs|defense costs|trade deficit|insurance premiums|supply chain*|tariff*)",
+  "(risk to|threat to|blow to) ... (flows|trade|supplies|economy|growth)",
+  "(crore|million|billion) (loss|losses|damage)" ] },
+{ "id": "politics", "label": "Political side", "words": [
+  "(impeach*|by_election|re_election|resigns|resigned|resignation|quits over|step down|stay in (job|office|power)|lost authority|all_party|seat_sharing|alliance partners|awami league|municipal (polls|elections|councils)|assembly ... resolution|timetable to quit)",
+  "(opposition|ruling party|party|parties|congress|bjp|dmk|aiadmk|tvk|tmc|trinamool|labour|conservatives|republicans|democrats|lawmakers|mps|senate|parliament|house|coalition|alliance) ... (walk* out|split|divided|rift|blame*|vote*|motion|back*|hurt|election*|poll*|dilemma|catch_22|pressure|hearing|resolution|committee|face*)",
+  "(catch_22|political (storm|row|fallout|cost|crisis|pressure|slugfest|unrest|dilemma)|leadership (challenge|contest|bid)|vote of (confidence|no confidence)|midterm*|ahead of (polls|elections|election))",
+  "(senate|parliamentary|congressional) ... (committee|hearing|inquiry)",
+  "(conflict of interest|not disclosing|allegations ... (disclos*|son|links))" ] },
+{ "id": "security", "label": "Security side", "words": [
+  "(suicide blast|suicide bomb*|bomb blast|bomb attack|bombing|strike|strikes|airstrike*|missile*|drone*|shelling|troops|attack|attacks|attacked|clashes|gunfire|firing|shooting|militants|encounter|offensive|retaliat*|intercept*)",
+  "(security (situation|concerns|considerations|forces)|border (guard*|force*)|troop cuts|(intensified|stepped_up|tight) (surveillance|security))" ], "not": ["(avalanche|avalanches|quake|earthquake|cyclone|storm|lightning|hunger|tornado|heatwave) (strike|strikes|struck|hits)", "heart attack*", "(rate|fee) (attack|strike)"] },
+{ "id": "reaction", "label": "Public reaction", "words": [
+  "(protest|protests|protesters|protesting|rally|slogans|chant*|outrage|backlash|boycott|agitation|demonstrat*|bandh|walkout|block* (road|roads|highway)|break barricades|furore|uproar)" ] },
+{ "id": "outlook", "label": "What may come next", "words": [
+  "(further|more|additional) ... (hikes|increases|strikes|rain|cuts|layoffs|attacks) ... (possible|likely|expected|coming)",
+  "(scope for|signal* ... (hikes|cuts|more)|what (next|happens next|lies ahead)|what's next|next steps|could (lead|spread|trigger|face|lose)|likely to (rise|affect|face|continue|hit)|expected to (rise|continue|affect|last)|hikes are coming|may (hurt|weigh|lead|trigger))",
+  "(forecast*|outlook|projection*) ... (rise|fall|cut|raised|revised|upgraded|higher|lower)",
+  "(fears|fear) (of|that|over)",
+  "raising (fresh )?(fears|concerns)" ] },
+{ "id": "background", "label": "Background", "words": [
+  "(explained|explainer|what we know|what to know|who (is|was|are)|timeline|a look (at|back)|in charts|history of|the story of|here's (why|what|how)|five things|what it means|what they mean)",
+  "re:^(?:why|how|what)\\b",
+  "^(opinion|analysis|editorial) ...",
+  "((have|has|had) previously (targeted|struck|hit|killed)|last such|similar (incident|attack|case) in|years (ago|after)|decades (ago|later)|comes amid a|comes (weeks|months|days) after)" ] },
+{ "id": "people", "label": "People's accounts", "words": [
+  "(survivor*|eyewitness*|relatives|recalls|recounts|recalled|mother of|father of|wife of|neighbourhood|residents (say|recall|describe)|ordeal|last call|heroic|hero*)" ] }
+],
+"frames": {"leadership-prospect": "politics", "coalition": "politics", "confidence": "politics", "cabinet": "politics", "leadership-profile": "background", "leadership-change": "politics", "immigration": "official", "market-outlook": "economy", "market": "economy", "listing": "economy", "disaster-litigation": "legal", "weather-restriction": "official", "enforcement": "legal", "policy-proposal": "official", "negotiation-process": "diplomacy", "implementation-obligation": "official", "case-proceedings": "legal", "collective-action-plan": "reaction", "service-disruption-outlook": "impact", "ceasefire-proposal": "diplomacy", "negotiation-agenda": "diplomacy", "settlement-decision": "legal", "settlement-qualification": "legal", "implementation-deadline": "official", "health-prevention": "official"},
+"frameReach": 125,
+"stances": [
+{ "id": "against", "label": "Against", "verbs": "condemn(?:s|ed)?|strongly condemn(?:s|ed)|slam(?:s|med)?|criticis(?:es|ed)|criticiz(?:es|ed)|reject(?:s|ed)?|oppos(?:es|ed)|object(?:s|ed)?(?: to)?|denounc(?:es|ed)|blam(?:es|ed)|accus(?:es|ed)|flay(?:s|ed)|hit(?:s)? out(?: at)?|hit(?:s)? back(?: at)?|lash(?:es|ed) out(?: at)?|disput(?:es|ed)|question(?:s|ed)|mock(?:s|ed)|walk(?:s|ed) out|chant(?:s|ed)? slogans against|protest(?:s|ed)?(?: against)?|decri(?:es|ed)|trash(?:es|ed)|rubbish(?:es|ed)|takes? (?:a )?dig at" },
+{ "id": "for", "label": "In support", "verbs": "welcom(?:es|ed)|hail(?:s|ed)|back(?:s|ed)|support(?:s|ed)|prais(?:es|ed)|laud(?:s|ed)|defend(?:s|ed)|endors(?:es|ed)|justif(?:ies|ied)|expresses? solidarity" },
+{ "id": "denies", "label": "Denies", "verbs": "(?:also |has |have )?den(?:y|ies|ied)|refut(?:es|ed)|dismiss(?:es|ed) (?:claims?|reports?|allegations?|rumou?rs)|rules? out|ruled out" },
+{ "id": "demands", "label": "Demands", "verbs": "(?:is |are |while )?demand(?:s|ed|ing)?|urg(?:es|ed)|calls? for|called for|calls? on|called on|seeks? (?:probe|inquiry|answers|action|resignation|apology)|appeals? (?:to|for)|insist(?:s|ed)" },
+{ "id": "warns", "label": "Warns", "verbs": "warn(?:s|ed)?|threaten(?:s|ed)?|vow(?:s|ed)?|caution(?:s|ed)|issues? (?:fresh |new )?(?:threat|warning)" }
+],
+"judgement": {"about": "A statement counts as a position only when it judges or asks: 'UK should condemn the strike as illegal, says a Labour MP'.", "against": "\\b(?:illegal|unlawful|violat(?:es|ed|ion)|wrong|unacceptable|unjustified|shameful|betray\\w*|mistake|failure|failed|cannot|can't|won't work|will not (?:accept|tolerate|work|quit|go|step)|not going to|never|outrag\\w+|genocid\\w+|assault on|attack on (?:democracy|freedom|rights)|baseless|false|lies?|traitors?|too (?:tough|harsh|much)|against (?:my |his |her |our )?conscience|has not lost|will fight|undemocratic|unconstitutional|inappropriate|why (?:was|were|did|is|are)|hypocri\\w+)\\b", "for": "\\b(?:right (?:decision|move|step)|great|historic (?:step|decision|win)|victory|justified|proud|good (?:step|move|news)|necessary)\\b", "demands": "\\b(?:should|must|needs? to|has to|have to|ought to)\\b", "warns": "\\b(?:will (?:pay|face|regret|respond|retaliate)|consequences|reserve all options|(?:be|to be) ['\"]?arrested|don't care)\\b"},
+"saying": "say|says|said|tells?|told|argu(?:es|ed)|claims?|claimed|calls?|called|insists?|insisted|stat(?:es|ed)|add(?:s|ed)|alleg(?:es|ed)|convey(?:s|ed)",
+"unnamed": ["he", "she", "they", "it", "we", "i", "a", "an", "one", "some", "many", "most", "critics", "experts", "sources", "analysts", "economists", "officials", "authorities", "police", "residents", "locals", "villagers", "farmers", "families", "relatives", "witnesses", "protesters", "activists", "people", "man", "woman", "students", "workers", "report", "reports", "study", "who", "which", "that", "this", "these", "there", "but", "and", "as", "after", "amid", "while", "when", "if", "in", "on", "live", "watch", "video", "updates", "highlights", "opinion", "both", "all", "no", "statement", "leaders", "lawmakers", "doctors", "scientists", "researchers", "investors", "court", "blast", "attack", "strike", "strikes", "storm", "cyclone", "earthquake"],
+"bodies": "\\b(?:mps?|ambassador|envoy|minister|ministry|spokes(?:person|man|woman)|president|prosecutor|chief|leader|party|union|government|army|military|command|embassy|council|commission|opposition|centre|senator|governor|mayor|activists|group|association|federation)\\b",
+"speakerWords": 9,
+"sharedWithStory": {"about": "A report belongs to the event only when it shares enough of its own words with the other reports. Less is a doubtful join, and then nothing from it is shown.", "words": 2, "names": 1, "share": 0.12},
+"copy": {"about": "Two headlines or summaries this much alike are one text, printed twice.", "headline": 0.8, "summary": 0.8},
+"baseShare": 0.5,
+"common": "about after again against also amid among and another are back been before being between both could day days during each even first following for from had has have her his how into its just last latest live made make many may more most near new news next not now off one only other our out over people said says set she should since some still take than that the their them then there these they this those three through time today two under until update updates was were what when where which while who why will with would year years",
+"neverBase": ["cause", "outlook", "background", "reaction", "people"],
+"weakJoins": {"about": "Joins that rest on a name or a country alone. Below this likeness of the two headlines such a report must share more words with the others, or nothing from it is shown.", "rules": ["similar wording, same names", "same name and kind", "name in the news", "same names", "similar wording, same country", "same strikes between two countries", "same two countries, same kind", "same unusual number", "shares the words the story keeps using"], "alike": 0.45, "words": 4, "share": 0.3}
+}
