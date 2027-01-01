@@ -1,0 +1,20 @@
+name: UI audit (temporary)
+on:
+  push:
+    branches: [claude/mobile-ui-release-ks0lwc]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build 2>&1 | tail -60
+      - run: node scripts/measure_mobile_layout.mjs
+      - run: echo "@@BEGIN json"; gzip -9c artifacts/mobile-layout.json | base64 -w 4000; echo "@@END"
