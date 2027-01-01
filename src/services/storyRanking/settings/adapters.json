@@ -1,12 +1,12 @@
 {
-"version": 1,
+"version": 2,
 "about": "How each section uses the shared modules. A section starts from the one it extends and lists only what differs. place.accept: places a story may be about, best first; extra points go to the earlier ones only when placeBreaksTies is true. raise: points added for a kind of event in this section only. minLevel: importance a story needs to be shown while better ones exist.",
 "default": { "feeds": [], "show": 5, "maxAgeHours": 24, "minLevel": 30, "raise": {}, "place": null, "placeBreaksTies": false, "drop": ["opinion", "price_list"], "maxPerPublisher": 0, "onMain": true },
 "local": { "extends": "default", "maxAgeHours": 36, "minLevel": 16, "placeBreaksTies": true, "raise": { "attack": 20, "blast": 10, "earthquake": 10, "oil_spill": 12, "shutdown": 12, "weather": 6, "local_election": 15, "rule": 6, "education": 6, "health": 6 } },
 "sections": {
- "topStories": { "extends": "default", "name": "Top Stories", "feeds": ["topStories", "world", "india", "tn", "trichy", "muscat", "business", "technology"], "show": 10, "maxAgeHours": 14, "minLevel": 46, "maxPerPublisher": 6 },
- "world": { "extends": "default", "name": "World", "feeds": ["world"], "place": { "reject": ["India", "Oman"], "acceptUnknown": true }, "minLevel": 34 },
- "india": { "extends": "default", "name": "India", "feeds": ["india"], "place": { "accept": ["India"], "acceptUnknown": true }, "minLevel": 34 },
+ "topStories": { "extends": "default", "name": "Top Stories", "feeds": ["topStories", "world", "india", "tn", "trichy", "muscat", "business", "technology"], "show": 10, "maxAgeHours": 14, "minLevel": 42, "maxPerPublisher": 6 },
+ "world": { "extends": "default", "name": "World", "feeds": ["world"], "place": { "reject": ["India", "Oman"], "acceptUnknown": true }, "minLevel": 30 },
+ "india": { "extends": "default", "name": "India", "feeds": ["india"], "place": { "accept": ["India"], "acceptUnknown": true }, "minLevel": 30 },
  "chennai": { "extends": "local", "name": "Chennai", "feeds": ["tn"], "place": { "accept": ["Chennai", "Tamil Nadu"], "acceptUnknown": false }, "raise": { "attack": 20, "blast": 10, "earthquake": 10, "oil_spill": 12, "shutdown": 14, "weather": 8, "local_election": 15, "rule": 8, "education": 6, "health": 6, "protest": 4, "politics": 2 } },
  "trichy": { "extends": "local", "name": "Trichy", "feeds": ["trichy"], "place": { "accept": ["Tiruchi", "Tamil Nadu"], "acceptUnknown": false }, "onMain": false },
  "muscat": { "extends": "local", "name": "Muscat", "feeds": ["muscat"], "place": { "accept": ["Muscat", "Oman"], "acceptUnknown": false }, "raise": { "attack": 20, "blast": 10, "earthquake": 10, "oil_spill": 12, "shutdown": 14, "weather": 8, "local_election": 18, "rule": 10, "health": 6, "education": 6, "economy": 6, "diplomacy": 2, "politics": 4, "civic_event": 2 } }
