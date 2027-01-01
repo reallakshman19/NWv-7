@@ -1,0 +1,21 @@
+{
+"version": 1,
+"about": "When two reports are one event. alike is how much two headlines share, 0 to 1, rare words counting more. maxHoursApart: publication times further apart are two stories. strayConflicts: share of contradicting pairs a story may hold before a report is kept out.",
+"maxHoursApart": 48,
+"maxDaysApart": 1,
+"summaryShare": 0.3,
+"summaryLength": 220,
+"sameWording": 0.5,
+"sameWordingWithPlace": 0.34,
+"sharedNames": 2,
+"sharedNamesAlike": 0.3,
+"eventAlike": 0.08,
+"rareEventAlike": 0,
+"nearPlaceKm": 60,
+"widePlaceAlike": 0.2,
+"linksNeeded": 0.34,
+"strayConflicts": 0.12,
+"tollRatio": 3,
+"severalEvents": ["(avalanches|accidents|incidents|landslides|blasts|fires|crashes|murders|earthquakes) ... (across|separate|multiple|several|in # (days|places|districts|states))", "(separate|different|multiple|several|two|three|four) ... (accidents|incidents|cases|fires|crashes|avalanches|landslides)", "(round_up|roundup|news in brief|top (news|headlines|stories)|morning digest|evening digest|news wrap|live updates|highlights|as it happened|bulletin)"],
+"commonNames": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December", "New Year", "Christmas", "Watch", "Live", "Here", "Why", "How", "What", "The", "Who"]
+}

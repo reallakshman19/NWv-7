@@ -1,0 +1,42 @@
+{
+"version": 1,
+"about": "Points for one story, 0 to 100, the same for every section. base: points for the kind of event. scale: more people affected, more points. reach: national or state-wide matters. publishers: separate newsrooms that report the event. adjust: wordings that raise or lower a story of the named kinds.",
+"base": {
+ "avalanche": 62, "earthquake": 55, "cyclone": 62, "flood": 58, "landslide": 55, "wildfire": 54, "heat_cold": 46,
+ "aviation": 54, "rail": 54, "boat": 52, "road": 40, "stampede": 62, "mine": 56, "attack": 64, "war": 60, "blast": 52, "fire": 44, "collapse": 48, "drown": 38, "harm": 42,
+ "poison": 50, "outbreak": 54, "local_election": 50, "election": 52, "protest": 42, "diplomacy": 46, "rule": 50, "politics": 40, "economy": 40, "court": 42, "crime": 34,
+ "weather": 46, "shutdown": 46, "education": 32, "health": 38, "science": 28, "civic_event": 18, "culture": 10, "festival": 12, "temple": 16, "obituary": 24, "sport": 8, "anniversary": 8, "price_list": 6, "opinion": 4, "other": 20
+},
+"scale": {
+ "families": ["avalanche", "earthquake", "cyclone", "flood", "landslide", "wildfire", "heat_cold", "aviation", "rail", "boat", "road", "stampede", "mine", "attack", "war", "blast", "fire", "collapse", "drown", "harm", "poison", "outbreak", "crime", "protest", "weather"],
+ "deathFloor": 52, "deathsFrom": 2, "pointsPerDoubling": 8, "deathCap": 32,
+ "massDeaths": 10, "massFloor": 78,
+ "injuredFrom": 10, "injuredPoints": 8, "singleDeath": 0
+},
+"reach": [
+ { "words": ["(nationwide|countrywide|national|across (india|the country|oman)|all states|millions of)"], "points": 6, "minBase": 36 },
+ { "words": ["(statewide|state-wide|across (tamil nadu|the state)|tamil nadu govt|tamil nadu government|all districts)"], "points": 4, "minBase": 36 },
+ { "words": ["(supreme court|parliament|lok sabha|rajya sabha|union cabinet|union budget|royal decree|cabinet|council of ministers)"], "points": 8, "minBase": 36 },
+ { "words": ["(prime minister|president|pm modi|trump|putin|xi jinping|sultan|chief minister)"], "points": 4, "minBase": 40 }
+],
+"publishers": { "pointsPerDoubling": 7, "cap": 16, "weakKindsShare": 0.35, "weakBelow": 30 },
+"essayCap": 6,
+"adjust": [
+ { "id": "major_turn", "families": ["war", "attack", "politics", "diplomacy", "election", "economy", "court"], "words": ["(declares war|ceasefire (agreed|begins|takes effect|collapses|ends)|resigns|ousted|coup|assassinat*|impeached|state of emergency|martial law|sworn in|wins (election|presidency)|dies|killed|signs (deal|treaty|agreement)|peace deal|nuclear)"], "points": 12 },
+ { "id": "new_decision", "families": ["rule", "economy", "politics"], "words": ["(approves|approved|bans|banned|ban on|announces|notifies|passes|passed|imposes|hikes|hiked|raises|cuts|slashes|waives|launches|issues|takes effect|comes into (force|effect)|from (january|february|march|april|may|june|july|august|september|october|november|december) #|royal decree*)"], "points": 8 },
+ { "id": "service_hit", "families": ["shutdown", "weather"], "words": ["(cancelled|cancels|suspended|shut|closed|stranded|disrupt*|blackout|shortage|contaminat*|outage|paralys*|red alert|orange alert|evacuat*|holiday for schools|schools closed)"], "points": 10 },
+ { "id": "voting_day", "families": ["local_election", "election"], "words": ["(goes to (polls|the polls)|head* to ... polls|voting (begins|opens|day|under way|underway|ends)|turnout|results|announced|wins|won|elected|cast* (vote|votes|ballots))"], "points": 12 },
+ { "id": "voting_preparation", "families": ["local_election", "election"], "words": ["(press conference|preparations|workshop|training|awareness|nomination*|committee|reviews|meeting)"], "points": -8 },
+ { "id": "serious_crime", "families": ["crime"], "words": ["(murder*|rape*|gang_rape|lynch*|shot dead|stabbed to death|killed|acid attack|trafficking|serial|massacre|terror|mass shooting)"], "points": 12 },
+ { "id": "big_money", "families": ["crime", "economy", "court", "rule"], "words": ["(#|₹#|rs #|$#|rs.#) (crore|billion|bn|lakh crore)"], "points": 6 },
+ { "id": "small_matter", "families": ["crime", "court", "politics", "shutdown", "road"], "words": ["(snatch*|phone|mobile phones|wallet|bike theft|two-wheeler|pickpocket*|petty|suspended for|minor injuries|narrow escape|escape unhurt|viral|video shows|selfie|reel|cable of (thanks|greetings)|written message|credentials)"], "points": -12 },
+ { "id": "party_quarrel", "families": ["politics", "attack", "war", "rule"], "words": ["(slams|flays|hits back|hits out|blasts|lashes out|takes a dig|dig at|mocks|accuses|alleges|claims|criticises|criticizes|condemns|urges|demands|recalls|hails|praises|war of words|jibe|swipe|retorts|reacts)"], "points": -10 },
+ { "id": "courtesy", "families": ["diplomacy", "politics"], "words": ["(greets|greetings|congratulat*|condol*|thanks|cable|cables|farewell|credentials|written message|receives ... ambassador|receives ... message|courtesy|national day|felicitat*|interview|speech|closing ceremony|inaugurat*|felicitates|patronage)"], "points": -16 },
+ { "id": "look_back", "families": ["avalanche", "earthquake", "cyclone", "flood", "landslide", "aviation", "rail", "road", "stampede", "attack", "blast", "fire", "collapse", "harm", "crime", "politics", "war"], "words": ["(anniversary|years (after|ago|later|on)|year after|since #|decade*|recalls|remember*|survivor* (recall*|recount*)|mock drill|drill|safety (audit|awareness|week|norms))"], "points": -22 },
+ { "id": "exercise", "families": ["war", "attack"], "words": ["(exercise|exercises|drill|drills|naval drill|parade|memorial|veterans|museum)"], "points": -26 },
+ { "id": "follow_up", "families": ["avalanche", "earthquake", "cyclone", "flood", "landslide", "aviation", "rail", "road", "stampede", "blast", "fire", "collapse", "harm", "attack"], "words": ["(probe|inquiry|inquest|report|compensation|ex_gratia|blame*|lapses|visits (injured|victims|families)|relief fund|donat*|cleared of|bail|court|hc|charge_sheet)"], "points": -12 },
+ { "id": "market_chatter", "families": ["economy"], "words": ["(shares|stock|stocks|ipo|target price|brokerage|sensex|nifty|dividend|listing|q1|q2|q3|q4|nasdaq|wall street|dow|bitcoin)"], "points": -12 },
+ { "id": "company_notice", "families": ["economy", "rule", "civic_event", "education", "health"], "words": ["(customers|launches new|offers|offer|brand|showroom|store|awarded|award|partnership|partners|sponsor*|csr|collaborat*|signs mou|mou)"], "points": -14 }
+],
+"freshness": { "points": 16, "halfLifeHours": 9 }
+}
