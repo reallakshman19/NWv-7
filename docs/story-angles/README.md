@@ -30,13 +30,13 @@ It uses Insight's editorial frames (`config/insight_editorial_angles.json`) wher
 
 209 events from the saved editions, judged by hand from title and summary. 54 were for tuning from the start. Three further sets came from other days. Each was judged before any detector ran on it and scored once. The first two then became tuning sets.
 
-First score of each unseen set, before any tuning on it:
+First score of each unseen set, before any tuning on it. This is the module itself, which knows from the grouping which joins are doubtful. The adapters did not, so their rows below differ:
 
 | | 1st set (55) | 2nd set (50) | Last set (50) |
 |---|---|---|---|
-| Views shown that are right | 6 of 11 | 8 of 10 | 6 of 6 |
+| Views shown that are right | 6 of 11 | 8 of 11 | 6 of 6 |
 | Real views that were found | 6 of 16 | 7 of 21 | 5 of 13 |
-| Aspects shown that are right | 12 of 24 | 6 of 17 | 5 of 15 |
+| Aspects shown that are right | 12 of 25 | 6 of 20 | 5 of 15 |
 | Real aspects that were found | 13 of 32 | 6 of 15 | 5 of 19 |
 
 Old against new on the last set, first score:
@@ -45,34 +45,37 @@ Old against new on the last set, first score:
 |---|---|---|---|---|
 | Events with a real second angle where one is shown | 7 of 23 | 9 of 23 | 0 of 23 | 5 of 23 |
 | Events that show an angle and have a real one | 7 of 20 | 9 of 17 | none shown | 5 of 10 |
-| Views shown that are right | 1 of 1 | 7 of 7 | none shown | 7 of 7 |
+| Views shown that are right | 1 of 1 | 7 of 8 | none shown | 7 of 8 |
 | Real views that were found | 5 of 13 | 6 of 13 | 0 of 13 | 6 of 13 |
-| Aspects shown that are right | 6 of 8 | 5 of 11 | not used | not used |
+| Aspects shown that are right | 6 of 9 | 5 of 11 | not used | not used |
 | Shown from a wrongly joined report | 1 | 1 | 0 | 1 |
 
 How to read it:
 
+- An angle from a wrongly joined report counts as wrong in "shown that are right", and has its own row as well.
 - "Events that show an angle and have a real one" counts aspects as real too. The critique shows views only.
 - Insight's present labels name no speaker and sometimes no aspect, so they were matched generously: a label counts for every aspect it can stand for, and the event itself was not counted against it.
 - Today's critique found nothing in any of the 209 events, also when it was given every report. It looks for an objection in one narrow sentence form.
-- Four faults were corrected after the last score: a protest in the card's own headline counted as an angle, the rule for two publishers never applied, speakers' names carried other words along, and "sentences to death" was no legal wording. With these, the last set gives 8 of 9 views right and 7 of 13 found, and 6 of 8 aspects right for Insight. That is no unseen result.
-- **Views are ready to try. Aspects are not:** on unseen days about half of them are wrong.
+- Four faults were corrected after the last score: a protest in the card's own headline counted as an angle, the rule for two publishers never applied, speakers' names carried other words along, and "sentences to death" was no legal wording. With these, the adapters get 8 of 10 views right on the last set and 7 of 13 found, and 6 of 8 aspects right for Insight. That is no unseen result.
+- **Neither is ready to switch on.** The critique showed 8 views on the last set. 7 were right, and one came from another story, in 1 event of 50. Both are short of the targets below. Of the aspects, more than half were wrong.
 
 Wrong joins are the grouping's, not the angles': 28 of 472 joined reports over the four sets. One angle from them still reached each consumer on the last set.
 
-## Proposed targets
+## Targets
 
 To be met on unseen days, by one judged set of at least 50 events:
 
-| Measure | Target | Why |
-|---|---|---|
-| Views shown that are right | 95% | A wrong view puts words in somebody's mouth. |
-| Real views that were found | 50% | A missing view only leaves today's state. |
-| Aspects shown that are right | 80% | Insight prints the label as a heading. |
-| Real aspects that were found | 40% | Same as for views, and the lead report still shows. |
-| Events with an angle from a wrong join | at most 1 in 100 | It is worse than a wrong label. Fix it in the grouping. |
+| Measure | Target | State | Why |
+|---|---|---|---|
+| Views shown that are right | at least 95% | accepted by the owner, 1 January 2027 | A wrong view puts words in somebody's mouth. |
+| Aspects shown that are right (Insight's labels) | at least 80% | accepted by the owner, 1 January 2027 | Insight prints the label as a heading. |
+| Events with a view from another story | at most 1 in 100 | accepted by the owner, 1 January 2027 | It is worse than a wrong label. Better grouping should cut it. |
+| Real views that were found | 50% | proposed | A missing view only leaves today's state. |
+| Real aspects that were found | 40% | proposed | Same as for views, and the lead report still shows. |
 
-The critique waits only for views, Insight for both.
+A set of 50 events can show that the third target is missed, but not that it is met. That takes at least 100.
+
+The critique waits only for the view targets, Insight for all.
 
 ## Measure again
 
