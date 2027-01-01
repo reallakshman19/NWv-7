@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "fetchedAt": 1798787004841,
-  "contentHash": "819ae466df55",
+  "fetchedAt": 1798808471058,
+  "contentHash": "fc7704f70f66",
   "items": [
     {
       "id": "29220c5ab9d92645c2d54ee0",
@@ -40,6 +40,51 @@
         "contentClass": "upahead_alert",
         "displayUntil": 1798833540000,
         "archiveUntil": 1799438340000,
+        "retentionReason": "expiryAt",
+        "isVisible": true,
+        "isActionValid": true,
+        "withinSevenDayHorizon": true,
+        "plannerPastGraceHours": 6,
+        "plannerEligibleByLifecycle": true
+      }
+    },
+    {
+      "id": "5f31b55947cbcfb8021e35a6",
+      "title": "Muscat weather warning: Alert for Rain",
+      "url": "https://met.caa.gov.om/en/home/",
+      "source": "Oman CAA Meteorology",
+      "sourceUrl": "https://met.caa.gov.om/en/home/",
+      "sourceGroup": "oman-warnings",
+      "sourceAuthority": "official",
+      "city": "Muscat",
+      "region": "oman",
+      "localityScore": 1,
+      "affectedLocations": [
+        "Muscat"
+      ],
+      "category": "weather_alerts",
+      "publishedAt": 1798789140000,
+      "observedAt": 1798808471058,
+      "dateSource": "structured_source",
+      "dateConfidence": "exact",
+      "suppressionReason": null,
+      "displayEligible": true,
+      "actionabilityScore": 0.8,
+      "language": "en-US",
+      "occurrenceId": "oman-warnings:8a750855-205c-4985-8def-091c4e0b6c36",
+      "eventStartAt": 1798789080000,
+      "eventEndAt": 1798875480000,
+      "expiryAt": 1798875480000,
+      "datePrecision": "time",
+      "plannerEligible": true,
+      "summary": "What should I expect? • Some pooling of water on roads or low lying areas, and low risk of flooding. • Minimal disruption of traffic flow. • Stay informed about changing weather conditions. • Be cautious if traveling, especially in areas prone to effect.",
+      "venue": "AD DAKHILIYYAH GOVERNORATE,AD DHAHIRAH GOVERNORATE,ALBATINAH NORTH GOVERNORATE,ALBATINAH SOUTH GOVERNORATE,ALBURAYMI GOVERNORATE,AS SHARQIYYAH NORTH GOVERNORATE,MUSCAT GOVERNORATE",
+      "firstVisibleAt": 1798808471058,
+      "contentClass": "upahead_alert",
+      "lifecycle": {
+        "contentClass": "upahead_alert",
+        "displayUntil": 1798875480000,
+        "archiveUntil": 1799480280000,
         "retentionReason": "expiryAt",
         "isVisible": true,
         "isActionValid": true,
@@ -2913,7 +2958,7 @@
         "isActionValid": true,
         "withinSevenDayHorizon": true,
         "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": true
+        "plannerEligibleByLifecycle": false
       }
     },
     {
@@ -2963,7 +3008,7 @@
         "isActionValid": true,
         "withinSevenDayHorizon": true,
         "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": true
+        "plannerEligibleByLifecycle": false
       }
     },
     {
@@ -3013,7 +3058,7 @@
         "isActionValid": true,
         "withinSevenDayHorizon": true,
         "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": true
+        "plannerEligibleByLifecycle": false
       }
     },
     {
@@ -3063,7 +3108,7 @@
         "isActionValid": true,
         "withinSevenDayHorizon": true,
         "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": true
+        "plannerEligibleByLifecycle": false
       }
     },
     {
@@ -3113,7 +3158,7 @@
         "isActionValid": true,
         "withinSevenDayHorizon": true,
         "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": true
+        "plannerEligibleByLifecycle": false
       }
     },
     {
@@ -3163,7 +3208,7 @@
         "isActionValid": true,
         "withinSevenDayHorizon": true,
         "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": true
+        "plannerEligibleByLifecycle": false
       }
     },
     {
@@ -3213,7 +3258,7 @@
         "isActionValid": true,
         "withinSevenDayHorizon": true,
         "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": true
+        "plannerEligibleByLifecycle": false
       }
     },
     {
@@ -3263,7 +3308,7 @@
         "isActionValid": true,
         "withinSevenDayHorizon": true,
         "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": true
+        "plannerEligibleByLifecycle": false
       }
     },
     {
@@ -3313,7 +3358,7 @@
         "isActionValid": true,
         "withinSevenDayHorizon": true,
         "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": true
+        "plannerEligibleByLifecycle": false
       }
     },
     {
@@ -3363,7 +3408,7 @@
         "isActionValid": true,
         "withinSevenDayHorizon": true,
         "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": true
+        "plannerEligibleByLifecycle": false
       }
     },
     {
@@ -3413,7 +3458,7 @@
         "isActionValid": true,
         "withinSevenDayHorizon": true,
         "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": true
+        "plannerEligibleByLifecycle": false
       }
     },
     {
@@ -3463,7 +3508,7 @@
         "isActionValid": true,
         "withinSevenDayHorizon": true,
         "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": true
+        "plannerEligibleByLifecycle": false
       }
     },
     {
@@ -3513,7 +3558,7 @@
         "isActionValid": true,
         "withinSevenDayHorizon": true,
         "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": true
+        "plannerEligibleByLifecycle": false
       }
     },
     {
@@ -3563,7 +3608,7 @@
         "isActionValid": true,
         "withinSevenDayHorizon": true,
         "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": true
+        "plannerEligibleByLifecycle": false
       }
     },
     {
@@ -3613,7 +3658,7 @@
         "isActionValid": true,
         "withinSevenDayHorizon": true,
         "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": true
+        "plannerEligibleByLifecycle": false
       }
     },
     {
@@ -3664,88 +3709,6 @@
         "withinSevenDayHorizon": true,
         "plannerPastGraceHours": 6,
         "plannerEligibleByLifecycle": true
-      }
-    },
-    {
-      "title": "Air India Launches 10% Student Discount on Domestic Fares",
-      "summary": "Air India Launches 10% Student Discount on Domestic Fares    https://safariindia.com/",
-      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFA4dXUwRVB3bFRTVllIQWJ4aC0tbUhaTkt2SmlCZENkTUlPbnM4Zkh3bUpCV2hNNkJNSUpnUnYtdGJZTkdlMHRpaDExMXROdkFBa3JIblZBYlgwcUVQUllWMHhLalBnWHIzaEpDTA?oc=5",
-      "source": "https://safariindia.com/",
-      "sourceUrl": "https://safariindia.com",
-      "sourceAuthority": "retailer_or_news",
-      "sourceGroup": "google_news",
-      "category": "airlines",
-      "publishedAt": 1798618141000,
-      "eventStartAt": null,
-      "eventEndAt": null,
-      "expiryAt": 1798790941000,
-      "dateConfidence": "unknown",
-      "dateSource": "none",
-      "datePrecision": null,
-      "eventDateKey": null,
-      "acquisitionLocation": "global",
-      "city": null,
-      "region": null,
-      "localityScore": 0.3,
-      "language": "en",
-      "id": "273f961684ce9fb4",
-      "suppressionReason": null,
-      "actionabilityScore": 0.5,
-      "plannerEligible": false,
-      "observedAt": 1798777552983,
-      "firstVisibleAt": 1798737371516,
-      "contentClass": "upahead_offer",
-      "lifecycle": {
-        "contentClass": "upahead_offer",
-        "displayUntil": 1798790941000,
-        "archiveUntil": 1799395741000,
-        "retentionReason": "expiryAt",
-        "isVisible": true,
-        "isActionValid": true,
-        "withinSevenDayHorizon": true,
-        "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": false
-      }
-    },
-    {
-      "title": "IndiGo Launches Independence Day Sale",
-      "summary": "IndiGo Launches Independence Day Sale    https://safariindia.com/",
-      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE9YaWJybjBQVWI3SGtlUXMxRWl6NUxzVENTaEtneXdmSklCSWd1TWdSWDAwWjdEVjh6TmtxSDAtQmV5WVhlVXpoTnViUTBreE1HU0JlRDNGSGh1ZHBHX2ZaMi1mSGRxT2t6emRKbFZDUQ?oc=5",
-      "source": "https://safariindia.com/",
-      "sourceUrl": "https://safariindia.com",
-      "sourceAuthority": "retailer_or_news",
-      "sourceGroup": "google_news",
-      "category": "airlines",
-      "publishedAt": 1798618808000,
-      "eventStartAt": null,
-      "eventEndAt": null,
-      "expiryAt": 1798791608000,
-      "dateConfidence": "unknown",
-      "dateSource": "none",
-      "datePrecision": null,
-      "eventDateKey": null,
-      "acquisitionLocation": "global",
-      "city": null,
-      "region": null,
-      "localityScore": 0.3,
-      "language": "en",
-      "id": "1cf55a9b47eac568",
-      "suppressionReason": null,
-      "actionabilityScore": 0.5,
-      "plannerEligible": false,
-      "observedAt": 1798777552983,
-      "firstVisibleAt": 1798686423791,
-      "contentClass": "upahead_offer",
-      "lifecycle": {
-        "contentClass": "upahead_offer",
-        "displayUntil": 1798791608000,
-        "archiveUntil": 1799396408000,
-        "retentionReason": "expiryAt",
-        "isVisible": true,
-        "isActionValid": true,
-        "withinSevenDayHorizon": true,
-        "plannerPastGraceHours": 6,
-        "plannerEligibleByLifecycle": false
       }
     },
     {
@@ -3814,7 +3777,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -3864,7 +3827,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -3914,7 +3877,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -3964,7 +3927,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4014,7 +3977,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4034,8 +3997,8 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -4101,7 +4064,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4151,7 +4114,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4201,7 +4164,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4251,7 +4214,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4301,7 +4264,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4351,7 +4314,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4401,7 +4364,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4451,7 +4414,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4501,7 +4464,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4551,7 +4514,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4696,7 +4659,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4720,8 +4683,8 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -4746,7 +4709,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4770,8 +4733,8 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -4796,7 +4759,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4820,8 +4783,8 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -4846,7 +4809,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4870,8 +4833,8 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -4896,7 +4859,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4920,8 +4883,8 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -4946,7 +4909,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -4970,8 +4933,8 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -4996,7 +4959,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -5020,8 +4983,8 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -5046,7 +5009,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -5070,8 +5033,8 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -5096,7 +5059,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -5120,8 +5083,8 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -5146,7 +5109,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -5170,8 +5133,58 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
+        "retentionReason": "max_7d_without_verified_refresh",
+        "isVisible": true,
+        "isActionValid": true,
+        "withinSevenDayHorizon": true,
+        "plannerPastGraceHours": 6,
+        "plannerEligibleByLifecycle": true
+      }
+    },
+    {
+      "id": "85cb94bc377cf81e8cacd327",
+      "title": "Japanese Mug Kintsugi Workshop",
+      "url": "https://chennai2go.in/event/japanese-mug-kintsugi-workshop-20270102-69381f",
+      "source": "chennai2go",
+      "sourceUrl": "https://chennai2go.in/event/japanese-mug-kintsugi-workshop-20270102-69381f",
+      "sourceGroup": "chennai-calendar",
+      "sourceAuthority": "event_listing",
+      "city": "Chennai",
+      "region": "tn",
+      "localityScore": 1,
+      "affectedLocations": [
+        "Chennai"
+      ],
+      "category": "events",
+      "publishedAt": null,
+      "observedAt": 1798808471058,
+      "dateSource": "structured_source",
+      "dateConfidence": "exact",
+      "suppressionReason": null,
+      "displayEligible": true,
+      "actionabilityScore": 0.8,
+      "language": "en",
+      "eventStartAt": 1798878600000,
+      "eventEndAt": 1801420200000,
+      "expiryAt": 1801420200000,
+      "eventDateKey": "2027-01-02",
+      "datePrecision": "time",
+      "eventDateEndKey": "2027-01-31",
+      "eventDateEndExclusiveKey": "2027-02-01",
+      "eventEndPrecision": "day",
+      "expirySource": "event_day_display_boundary",
+      "venue": "Kreate by Kraft",
+      "summary": "Kreate by Kraft, Chennai. 2:00 PM. Runs until Sun 31 Jan. Tickets from ₹1,499. Confirm availability with the organiser; end time not provided.",
+      "imageUrl": "https://chennai2go.in/img/chennai/ev/japanese-mug-kintsugi-workshop-20270102-69381f.webp?w=112",
+      "plannerEligible": true,
+      "firstVisibleAt": 1798808471058,
+      "contentClass": "upahead_event",
+      "lifecycle": {
+        "contentClass": "upahead_event",
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -5196,7 +5209,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -5220,8 +5233,8 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -5246,7 +5259,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -5270,8 +5283,8 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -5296,7 +5309,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -5320,8 +5333,8 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -5346,7 +5359,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -5370,8 +5383,8 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -5396,7 +5409,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -5420,8 +5433,8 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -5446,7 +5459,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -5470,8 +5483,8 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -5496,7 +5509,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -5520,8 +5533,8 @@
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
-        "displayUntil": 1799391804841,
-        "archiveUntil": 1799996604841,
+        "displayUntil": 1799413271058,
+        "archiveUntil": 1800018071058,
         "retentionReason": "max_7d_without_verified_refresh",
         "isVisible": true,
         "isActionValid": true,
@@ -5916,7 +5929,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -6179,7 +6192,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": false,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "firstVisibleAt": 1798714059736,
       "contentClass": "upahead_event",
       "lifecycle": {
@@ -6405,7 +6418,7 @@
   ],
   "quarantinedItems": [],
   "contractVersion": "upahead-lifecycle-v1",
-  "generatedAt": 1798787004841,
+  "generatedAt": 1798808471058,
   "horizon": {
     "lookaheadDays": 7,
     "eventPastGraceHours": 24,
@@ -6430,7 +6443,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -6676,7 +6689,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -6721,7 +6734,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -6777,7 +6790,7 @@
       "suppressionReason": null,
       "actionabilityScore": 0.5,
       "plannerEligible": false,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "contentClass": "upahead_event",
       "lifecycle": {
         "contentClass": "upahead_event",
@@ -7407,7 +7420,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -7452,7 +7465,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -7497,7 +7510,7 @@
       ],
       "category": "events",
       "publishedAt": null,
-      "observedAt": 1798787004841,
+      "observedAt": 1798808471058,
       "dateSource": "structured_source",
       "dateConfidence": "exact",
       "suppressionReason": null,
@@ -8402,7 +8415,7 @@
     "maxActiveItems": 400,
     "maxActiveBytes": 3000000,
     "activeItemCount": 139,
-    "activeBytes": 269426,
+    "activeBytes": 270195,
     "rejectedActiveCount": 0,
     "rejectedActiveByCategory": {},
     "rejectedSafetyAlertCount": 0,
@@ -8413,55 +8426,25 @@
   "lifecycleSummary": {
     "itemCount": 139,
     "visibleItemCount": 139,
-    "plannerEligibleByLifecycleCount": 99,
+    "plannerEligibleByLifecycleCount": 86,
     "categoryCounts": {
-      "airlines": 3,
-      "events": 83,
+      "airlines": 1,
+      "events": 84,
       "movies": 48,
       "shopping": 3,
       "sports": 1,
-      "weather_alerts": 1
+      "weather_alerts": 2
     },
     "contentClassCounts": {
-      "upahead_alert": 1,
-      "upahead_event": 132,
-      "upahead_offer": 6
+      "upahead_alert": 2,
+      "upahead_event": 133,
+      "upahead_offer": 4
     },
     "horizonViolationCount": 0,
     "horizonViolationSample": []
   },
-  "lifecyclePrunedCount": 106,
+  "lifecyclePrunedCount": 19,
   "retiredOccurrences": [
-    {
-      "occurrenceId": "ndma-sachet:IN-1797993794984036_53:Amritsar",
-      "category": "weather_alerts",
-      "source": "ndma-sachet",
-      "observedAt": 1798195319108
-    },
-    {
-      "occurrenceId": "ndma-sachet:IN-1797993794984036_53:Ludhiana",
-      "category": "weather_alerts",
-      "source": "ndma-sachet",
-      "observedAt": 1798195319108
-    },
-    {
-      "occurrenceId": "ndma-sachet:IN-1798012072445036_53:Amritsar",
-      "category": "weather_alerts",
-      "source": "ndma-sachet",
-      "observedAt": 1798195319108
-    },
-    {
-      "occurrenceId": "ndma-sachet:IN-1798012072445036_53:Ludhiana",
-      "category": "weather_alerts",
-      "source": "ndma-sachet",
-      "observedAt": 1798195319108
-    },
-    {
-      "occurrenceId": "ndma-sachet:IN-1798012073094036_53:Punjab",
-      "category": "weather_alerts",
-      "source": "ndma-sachet",
-      "observedAt": 1798195319108
-    },
     {
       "occurrenceId": "ndma-sachet:IN-1798018826596013_58:Ghaziabad",
       "category": "weather_alerts",
@@ -9084,100 +9067,254 @@
       "occurrenceId": "ndma-sachet:IN-1798561966224041_43:Chennai",
       "category": "weather_alerts",
       "source": "ndma-sachet",
-      "observedAt": 1798787004841
+      "observedAt": 1798808471058
     },
     {
       "occurrenceId": "ndma-sachet:IN-1798572339946041_43:Chennai",
       "category": "weather_alerts",
       "source": "ndma-sachet",
-      "observedAt": 1798787004841
+      "observedAt": 1798808471058
     },
     {
       "occurrenceId": "ndma-sachet:IN-1798584423048041_43:Chennai",
       "category": "weather_alerts",
       "source": "ndma-sachet",
-      "observedAt": 1798787004841
+      "observedAt": 1798808471058
     },
     {
       "occurrenceId": "ndma-sachet:IN-1798588064939036_53:Amritsar",
       "category": "weather_alerts",
       "source": "ndma-sachet",
-      "observedAt": 1798787004841
+      "observedAt": 1798808471058
     },
     {
       "occurrenceId": "ndma-sachet:IN-1798588064939036_53:Ludhiana",
       "category": "weather_alerts",
       "source": "ndma-sachet",
-      "observedAt": 1798787004841
+      "observedAt": 1798808471058
     },
     {
       "occurrenceId": "ndma-sachet:IN-1798601293095036_53:Amritsar",
       "category": "weather_alerts",
       "source": "ndma-sachet",
-      "observedAt": 1798787004841
+      "observedAt": 1798808471058
     },
     {
       "occurrenceId": "ndma-sachet:IN-1798614555606036_53:Punjab",
       "category": "weather_alerts",
       "source": "ndma-sachet",
-      "observedAt": 1798787004841
+      "observedAt": 1798808471058
     },
     {
       "occurrenceId": "ndma-sachet:IN-1798614557186036_53:Amritsar",
       "category": "weather_alerts",
       "source": "ndma-sachet",
-      "observedAt": 1798787004841
+      "observedAt": 1798808471058
     },
     {
       "occurrenceId": "ndma-sachet:IN-1798614558588024_53:Haryana",
       "category": "weather_alerts",
       "source": "ndma-sachet",
-      "observedAt": 1798787004841
+      "observedAt": 1798808471058
     },
     {
       "occurrenceId": "ndma-sachet:IN-1798614559753024_53:Faridabad",
       "category": "weather_alerts",
       "source": "ndma-sachet",
-      "observedAt": 1798787004841
+      "observedAt": 1798808471058
     },
     {
       "occurrenceId": "ndma-sachet:IN-1798616679987009_65:Uttarakhand",
       "category": "weather_alerts",
       "source": "ndma-sachet",
-      "observedAt": 1798787004841
+      "observedAt": 1798808471058
     },
     {
       "occurrenceId": "ndma-sachet:IN-1798616681125009_65:Uttarakhand",
       "category": "weather_alerts",
       "source": "ndma-sachet",
-      "observedAt": 1798787004841
+      "observedAt": 1798808471058
     },
     {
       "occurrenceId": "ndma-sachet:IN-1798665124415036_53:Amritsar",
       "category": "weather_alerts",
       "source": "ndma-sachet",
-      "observedAt": 1798787004841
+      "observedAt": 1798808471058
     },
     {
       "occurrenceId": "ndma-sachet:IN-1798665124415036_53:Ludhiana",
       "category": "weather_alerts",
       "source": "ndma-sachet",
-      "observedAt": 1798787004841
+      "observedAt": 1798808471058
     },
     {
       "occurrenceId": "ndma-sachet:IN-1798665126018024_53:Amritsar",
       "category": "weather_alerts",
       "source": "ndma-sachet",
-      "observedAt": 1798787004841
+      "observedAt": 1798808471058
     },
     {
       "occurrenceId": "ndma-sachet:IN-1798665126018024_53:Chandigarh",
       "category": "weather_alerts",
       "source": "ndma-sachet",
-      "observedAt": 1798787004841
+      "observedAt": 1798808471058
     }
   ],
   "retiredRevisions": [
+    {
+      "identity": [
+        "weather_alerts",
+        "09864508263e73c4181d2b39"
+      ],
+      "revisionAt": 1798808471058,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "1b8be4352cc53e01d9d8ae33"
+      ],
+      "revisionAt": 1798808471058,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "af2a0f63511dc6eb0deeae9b"
+      ],
+      "revisionAt": 1798808471058,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "624af8904993c6f9aeca3c0a"
+      ],
+      "revisionAt": 1798808471058,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "7593ff76b2bdc299c75c63f9"
+      ],
+      "revisionAt": 1798808471058,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "e2c1228297e66aca8ab275c4"
+      ],
+      "revisionAt": 1798808471058,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "454cec25a4d650a9ce2249fb"
+      ],
+      "revisionAt": 1798808471058,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "8aa51566176fcf70697ffb7c"
+      ],
+      "revisionAt": 1798808471058,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "b7c9f72434813bcdda12e7d4"
+      ],
+      "revisionAt": 1798808471058,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "591798f251fa27aacb551a42"
+      ],
+      "revisionAt": 1798808471058,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "cd1924ac4bc46e3ba2ab4834"
+      ],
+      "revisionAt": 1798808471058,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "b964853eadcb23450cfe7f6a"
+      ],
+      "revisionAt": 1798808471058,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "40b7e920b278c8b82269d2ea"
+      ],
+      "revisionAt": 1798808471058,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "26d8502abb19566f55640aa3"
+      ],
+      "revisionAt": 1798808471058,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "f1375acdf912512d3297a8fd"
+      ],
+      "revisionAt": 1798808471058,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "weather_alerts",
+        "849ecf4493ad37de0db057d4"
+      ],
+      "revisionAt": 1798808471058,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "airlines",
+        "273f961684ce9fb4"
+      ],
+      "revisionAt": 1798777552983,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "airlines",
+        "1cf55a9b47eac568"
+      ],
+      "revisionAt": 1798777552983,
+      "retiredAt": 1798808471058
+    },
+    {
+      "identity": [
+        "events",
+        "77f261897dd758cf"
+      ],
+      "revisionAt": 1798808471058,
+      "retiredAt": 1798808471058,
+      "sourceObservationId": "77f261897dd758cf",
+      "sourceListingUrl": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxOcERzc2p6NkpwcWFMN1Y4RXlWemJkdmVEOHM4eE5kc1ZQZl9acFA3SHE0eTRtbXVKWFJPejExdlRYQUZOaC04eVZaUWRydXJwOTlySVRGa25MUkhZUW9QS3BrbVpqQ2k3aFB0MlUyR1NPME92OEtZVUp5VVRwYlpOclZ4WFRFR0tuOGUyMHNodHZIcGFIeWRRTVZxUkh6QUNHQTNCRXo1MmhBM3hIcXctdDktZVRaanFPVlBJaWloSXdraXpHOGo2TDRBckJ3V1d4N3plcTYyNnNzaVJsLUtMZUtkcjlubkHSAewBQVVfeXFMTUlwN1Z1UGRzUTFkYkFnUWIxeDV1cUwyTzlHNGFLc2tVcGRENUJaazNnUEZsTHNpZjM0ZVhpMkRYZTNKSDdmX2EzbWdwNnMyOHZSc091VjgwOEFDeDdOZE5oNkNkR3cyd1lyMEFyVXpMaXhCNUlQSllJMTlDTlJyTWFxMnE0dldHUEg0aklwX291LXJzdVp2TmFnUk8zWXJPLWh6RDNBYVRscE5sUU1zT1NENng1Ym51VE9DTHk4TWl6eHBmV0YzVDNhaEpxNFZtWDR2UFJmQ0JyZ2hiU0RXSG1xUlhkdXpBaE5SVkY?oc=5"
+    },
     {
       "identity": [
         "weather_alerts",
@@ -9252,136 +9389,8 @@
     },
     {
       "identity": [
-        "weather_alerts",
-        "09864508263e73c4181d2b39"
-      ],
-      "revisionAt": 1798787004841,
-      "retiredAt": 1798787004841
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "1b8be4352cc53e01d9d8ae33"
-      ],
-      "revisionAt": 1798787004841,
-      "retiredAt": 1798787004841
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "af2a0f63511dc6eb0deeae9b"
-      ],
-      "revisionAt": 1798787004841,
-      "retiredAt": 1798787004841
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "624af8904993c6f9aeca3c0a"
-      ],
-      "revisionAt": 1798787004841,
-      "retiredAt": 1798787004841
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "7593ff76b2bdc299c75c63f9"
-      ],
-      "revisionAt": 1798787004841,
-      "retiredAt": 1798787004841
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "e2c1228297e66aca8ab275c4"
-      ],
-      "revisionAt": 1798787004841,
-      "retiredAt": 1798787004841
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "454cec25a4d650a9ce2249fb"
-      ],
-      "revisionAt": 1798787004841,
-      "retiredAt": 1798787004841
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "8aa51566176fcf70697ffb7c"
-      ],
-      "revisionAt": 1798787004841,
-      "retiredAt": 1798787004841
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "b7c9f72434813bcdda12e7d4"
-      ],
-      "revisionAt": 1798787004841,
-      "retiredAt": 1798787004841
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "591798f251fa27aacb551a42"
-      ],
-      "revisionAt": 1798787004841,
-      "retiredAt": 1798787004841
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "cd1924ac4bc46e3ba2ab4834"
-      ],
-      "revisionAt": 1798787004841,
-      "retiredAt": 1798787004841
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "b964853eadcb23450cfe7f6a"
-      ],
-      "revisionAt": 1798787004841,
-      "retiredAt": 1798787004841
-    },
-    {
-      "identity": [
         "movies",
         "a21730ce60f00a20"
-      ],
-      "revisionAt": 1798787004841,
-      "retiredAt": 1798787004841
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "40b7e920b278c8b82269d2ea"
-      ],
-      "revisionAt": 1798787004841,
-      "retiredAt": 1798787004841
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "26d8502abb19566f55640aa3"
-      ],
-      "revisionAt": 1798787004841,
-      "retiredAt": 1798787004841
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "f1375acdf912512d3297a8fd"
-      ],
-      "revisionAt": 1798787004841,
-      "retiredAt": 1798787004841
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "849ecf4493ad37de0db057d4"
       ],
       "revisionAt": 1798787004841,
       "retiredAt": 1798787004841
@@ -11274,14 +11283,6 @@
     },
     {
       "identity": [
-        "airlines",
-        "273f961684ce9fb4"
-      ],
-      "revisionAt": 1798714059736,
-      "retiredAt": 1798714059736
-    },
-    {
-      "identity": [
         "sports",
         "ca89936f900f86a4"
       ],
@@ -11905,14 +11906,6 @@
       "retiredAt": 1798639836174,
       "sourceObservationId": "d168f2be98f4b372",
       "sourceListingUrl": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNZ0MwYm9PU3hoU3dxMXVabVdtVDBuUVJack9YVlNFZm5VMmpGY1FJYXBPZDI0TmhOd1U1eDJEaHZYZWRVTEpuOUxoWXpmN1J4YmRqT0JzWV80VXQ2V3dyc0p4V0RyVDdEUVpDWDI2SGNBWC0xMi1UaUxmX3VwUjhkSTFZaWFhUV9BbUJTSkpxVlNqdWNDT0VCYlFUT25IcEJvaWhPeFFQTHRrS3dKWGc?oc=5"
-    },
-    {
-      "identity": [
-        "airlines",
-        "1cf55a9b47eac568"
-      ],
-      "revisionAt": 1798639836174,
-      "retiredAt": 1798639836174
     },
     {
       "identity": [
@@ -17337,212 +17330,26 @@
       ],
       "revisionAt": 1798195319108,
       "retiredAt": 1798207262815
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "43a16cdc831c35d16d44c7e7"
-      ],
-      "revisionAt": 1798195319108,
-      "retiredAt": 1798195319108
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "48890fbbe98cb33b88ced0fc"
-      ],
-      "revisionAt": 1798195319108,
-      "retiredAt": 1798195319108
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "3ca70ef364df731ecf24eeea"
-      ],
-      "revisionAt": 1798195319108,
-      "retiredAt": 1798195319108
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "52b298290ce605fc1e3a564e"
-      ],
-      "revisionAt": 1798195319108,
-      "retiredAt": 1798195319108
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "c9dbaba15e9e1fb83b39ca18"
-      ],
-      "revisionAt": 1798195319108,
-      "retiredAt": 1798195319108
-    },
-    {
-      "identity": [
-        "movies",
-        "18c3eed8ce5798f1"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "9de81344c04f7015"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "03d195eec6a92e57"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "be09e489d0e1230a"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900
-    },
-    {
-      "identity": [
-        "alerts",
-        "5303b5eb5f71fb7d"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900
-    },
-    {
-      "identity": [
-        "events",
-        "9b4e4ba2ae844472"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900,
-      "sourceObservationId": "9b4e4ba2ae844472",
-      "sourceListingUrl": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE9mTUVzMVpIaWtfRzNuUEN3U2RlNUt1LUplTnlUdFRMT2RDQm10WFR3b1hmbGsxNmxzT3pTczRSZU95bUhLaWZKSkREc25xWlJGTkxMWHJtMzU0Tk5MNnhZSkZJdmw?oc=5"
-    },
-    {
-      "identity": [
-        "alerts",
-        "1038f8eb03175f40"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900
-    },
-    {
-      "identity": [
-        "alerts",
-        "bbd55a664cd12cab"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900
-    },
-    {
-      "identity": [
-        "alerts",
-        "36cc680c94c9114d"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900
-    },
-    {
-      "identity": [
-        "alerts",
-        "28ffde6f14d4be16"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "2cf409d267842832"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900
-    },
-    {
-      "identity": [
-        "alerts",
-        "696ae761af9d7423"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900
-    },
-    {
-      "identity": [
-        "alerts",
-        "d5d944aa270ae5f7"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900
-    },
-    {
-      "identity": [
-        "alerts",
-        "b3e3867e36faf843"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "c7910a9f2e97f8d2"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900
-    },
-    {
-      "identity": [
-        "weather_alerts",
-        "3f9d8782862aad4a"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900
-    },
-    {
-      "identity": [
-        "movies",
-        "1ea1286043fb8f4b"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900
-    },
-    {
-      "identity": [
-        "movies",
-        "7d19a080b278a614"
-      ],
-      "revisionAt": 1798194087900,
-      "retiredAt": 1798194087900
     }
   ],
   "acquisitionSummary": {
     "attemptedSources": 40,
-    "successfulSources": 37,
-    "failedSources": 3,
-    "returnedItems": 259,
+    "successfulSources": 38,
+    "failedSources": 2,
+    "returnedItems": 256,
     "byCategory": {
       "movies": {
         "attemptedSources": 4,
         "successfulSources": 4,
         "failedSources": 0,
-        "returnedItems": 134,
-        "checkedAt": 1798787004841,
+        "returnedItems": 131,
+        "checkedAt": 1798808471058,
         "byLocation": {
           "India": {
             "attemptedSources": 4,
             "successfulSources": 4,
             "failedSources": 0,
-            "returnedItems": 134,
+            "returnedItems": 131,
             "checkedAt": 1798760415739
           }
         },
@@ -17591,7 +17398,7 @@
         "successfulSources": 5,
         "failedSources": 0,
         "returnedItems": 72,
-        "checkedAt": 1798787004841,
+        "checkedAt": 1798808471058,
         "byLocation": {
           "Chennai": {
             "attemptedSources": 2,
@@ -17615,14 +17422,14 @@
             "checkedAt": 1798787004841
           }
         },
-        "activeItems": 83
+        "activeItems": 84
       },
       "alerts": {
         "attemptedSources": 5,
         "successfulSources": 5,
         "failedSources": 0,
         "returnedItems": 5,
-        "checkedAt": 1798787004841,
+        "checkedAt": 1798808471058,
         "byLocation": {
           "Chennai": {
             "attemptedSources": 2,
@@ -17653,7 +17460,7 @@
         "successfulSources": 7,
         "failedSources": 1,
         "returnedItems": 12,
-        "checkedAt": 1798787004841,
+        "checkedAt": 1798808471058,
         "byLocation": {
           "Chennai": {
             "attemptedSources": 3,
@@ -17677,7 +17484,7 @@
             "checkedAt": 1798777552983
           }
         },
-        "activeItems": 1
+        "activeItems": 2
       },
       "sports": {
         "attemptedSources": 3,
@@ -17712,10 +17519,10 @@
       },
       "civic": {
         "attemptedSources": 7,
-        "successfulSources": 5,
-        "failedSources": 2,
+        "successfulSources": 6,
+        "failedSources": 1,
         "returnedItems": 6,
-        "checkedAt": 1798787004841,
+        "checkedAt": 1798808471058,
         "byLocation": {
           "Chennai": {
             "attemptedSources": 3,
@@ -17733,8 +17540,8 @@
           },
           "Muscat": {
             "attemptedSources": 3,
-            "successfulSources": 2,
-            "failedSources": 1,
+            "successfulSources": 3,
+            "failedSources": 0,
             "returnedItems": 0,
             "checkedAt": 1798787004841
           }
@@ -17756,10 +17563,10 @@
             "checkedAt": 1798777552983
           }
         },
-        "activeItems": 3
+        "activeItems": 1
       }
     },
-    "checkedAt": 1798787004841,
+    "checkedAt": 1798808471058,
     "status": "partial"
   },
   "sourceStatuses": {
@@ -17768,11 +17575,11 @@
       "city": "Chennai",
       "source": "chennai2go",
       "url": "https://chennai2go.in/this-week",
-      "checkedAt": 1798787004841,
+      "checkedAt": 1798808471058,
       "ok": true,
       "items": 32,
       "bodySha256": "879fd8eb5aaada07cc70f9e01e0327dde231585be4775d6adcca97d6401fe74c",
-      "lastSuccess": 1798787004841,
+      "lastSuccess": 1798808471058,
       "status": "active",
       "message": "32 current dated event listing(s)."
     },
@@ -17781,11 +17588,11 @@
       "city": "Muscat",
       "source": "Experience Oman",
       "url": "https://experienceoman.om/events?governorate=1519&startDate=2027-01-01&endDate=2027-04-01",
-      "checkedAt": 1798787004841,
+      "checkedAt": 1798808471058,
       "ok": true,
       "items": 8,
-      "bodySha256": "c1db917d8c0a80e277891d75395dd5c7c9ba994900e994a25e8158a3a1930aea",
-      "lastSuccess": 1798787004841,
+      "bodySha256": "c173080d76861b78ba24778c94f9e6cbc4a71e62b54f2002387a1a64dcb32701",
+      "lastSuccess": 1798808471058,
       "status": "active",
       "message": "8 current dated event listing(s)."
     },
@@ -17794,7 +17601,7 @@
       "city": "Chennai",
       "source": "IMD Chennai",
       "url": "https://mausam.imd.gov.in/chennai/mcdata/nowcast.pdf",
-      "checkedAt": 1798787004841,
+      "checkedAt": 1798808471058,
       "ok": false,
       "items": 0,
       "status": "unavailable",
@@ -17806,7 +17613,7 @@
       "city": "Chennai",
       "source": "TNEB",
       "url": "https://tneb.tnebnet.org/cpro/today.html",
-      "checkedAt": 1798787004841,
+      "checkedAt": 1798808471058,
       "ok": false,
       "items": 0,
       "status": "unavailable",
@@ -17818,11 +17625,11 @@
       "city": "Hyderabad",
       "source": "Lamakaan",
       "url": "https://lamakaan.com/events.json",
-      "checkedAt": 1798787004841,
+      "checkedAt": 1798808471058,
       "ok": true,
       "items": 18,
       "bodySha256": "03ca3c2a7c564016bf5b6dbc845b6167710a83d08b582845abdf6eab612035ab",
-      "lastSuccess": 1798787004841,
+      "lastSuccess": 1798808471058,
       "status": "active",
       "message": "18 current dated event listing(s)."
     },
@@ -17831,12 +17638,12 @@
       "city": "Delhi",
       "source": "Delhi Traffic Police",
       "url": "https://traffic.delhipolice.gov.in/en/rss.xml",
-      "checkedAt": 1798787004841,
+      "checkedAt": 1798808471058,
       "ok": true,
-      "items": 4,
+      "items": 3,
       "bodySha256": "cfd25b33b33bb23e3c7701fbdaed1ed5c3b751782cf6302c1ae8af235aec1226",
-      "message": "4 current traffic notice(s).",
-      "lastSuccess": 1798787004841,
+      "message": "3 current traffic notice(s).",
+      "lastSuccess": 1798808471058,
       "status": "active"
     },
     "oman-warnings": {
@@ -17844,26 +17651,26 @@
       "city": "Muscat",
       "source": "Oman CAA Meteorology",
       "url": "https://met.caa.gov.om/en/home/",
-      "checkedAt": 1798787004841,
+      "checkedAt": 1798808471058,
       "ok": true,
       "items": 1,
-      "bodySha256": "72dc8fa91a828195e230fff818d0b337292c3ca6fd1a0b8807d7b039f9577bb9",
+      "bodySha256": "6b7810f84885097f2de5d7059055c08314891a686d74e36895ba20f447b178f7",
       "status": "active",
       "message": "1 current dated Muscat warning(s) in the CAA public feed.",
-      "lastSuccess": 1798787004841
+      "lastSuccess": 1798808471058
     },
     "ndma-sachet": {
       "category": "weather_alerts",
       "city": null,
       "source": "NDMA SACHET",
       "url": "https://sachet.ndma.gov.in/cap_public_website/rss/rss_india.xml",
-      "checkedAt": 1798787004841,
+      "checkedAt": 1798808471058,
       "ok": true,
       "items": 0,
-      "lastSuccess": 1798787004841,
+      "lastSuccess": 1798808471058,
       "status": "checked_empty",
       "unreadable": 0,
-      "message": "0 current warning(s) for listed cities and states, from 74 recent notices."
+      "message": "0 current warning(s) for listed cities and states, from 61 recent notices."
     }
   }
 }
