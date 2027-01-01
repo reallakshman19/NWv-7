@@ -1,5 +1,5 @@
 {
-  "generatedAt": 1798785760082,
+  "generatedAt": 1798808487081,
   "policyVersion": "section-source-policy-v4-direct-publishers",
   "reportVersion": "section-source-policy-report-v1",
   "schemaVersion": 1,
@@ -16,16 +16,16 @@
       ],
       "topSources": [
         {
-          "count": 11,
-          "sourceGroup": "economic_times"
+          "count": 13,
+          "sourceGroup": "business_line"
         },
         {
-          "count": 10,
+          "count": 13,
           "sourceGroup": "mint"
         },
         {
-          "count": 8,
-          "sourceGroup": "business_line"
+          "count": 3,
+          "sourceGroup": "economic_times"
         },
         {
           "count": 1,
@@ -34,18 +34,22 @@
       ]
     },
     "entertainment": {
-      "sourceGroupCount": 1,
-      "storyCount": 20,
-      "thin": true,
+      "sourceGroupCount": 2,
+      "storyCount": 30,
+      "thin": false,
       "topCategories": [
         {
           "category": "entertainment",
-          "count": 20
+          "count": 30
         }
       ],
       "topSources": [
         {
-          "count": 20,
+          "count": 16,
+          "sourceGroup": "indian_express"
+        },
+        {
+          "count": 14,
           "sourceGroup": "ndtv"
         }
       ]
@@ -92,12 +96,12 @@
         },
         {
           "count": 10,
-          "sourceGroup": "the_arabian_stories"
+          "sourceGroup": "oman_observer"
         }
       ]
     },
     "sports": {
-      "sourceGroupCount": 3,
+      "sourceGroupCount": 4,
       "storyCount": 30,
       "thin": false,
       "topCategories": [
@@ -112,12 +116,16 @@
           "sourceGroup": "ndtv"
         },
         {
-          "count": 5,
+          "count": 7,
+          "sourceGroup": "bbc"
+        },
+        {
+          "count": 2,
           "sourceGroup": "the_hindu"
         },
         {
-          "count": 5,
-          "sourceGroup": "bbc"
+          "count": 1,
+          "sourceGroup": "indian_express"
         }
       ]
     },
@@ -133,15 +141,15 @@
       ],
       "topSources": [
         {
-          "count": 20,
+          "count": 16,
           "sourceGroup": "gadgets360"
         },
         {
-          "count": 8,
+          "count": 11,
           "sourceGroup": "the_hindu"
         },
         {
-          "count": 2,
+          "count": 3,
           "sourceGroup": "ars_technica"
         }
       ]
@@ -168,7 +176,7 @@
       ]
     },
     "topStories": {
-      "sourceGroupCount": 3,
+      "sourceGroupCount": 4,
       "storyCount": 30,
       "thin": false,
       "topCategories": [
@@ -183,12 +191,16 @@
           "sourceGroup": "the_hindu"
         },
         {
-          "count": 6,
-          "sourceGroup": "ndtv"
+          "count": 8,
+          "sourceGroup": "indian_express"
         },
         {
-          "count": 4,
+          "count": 1,
           "sourceGroup": "economic_times"
+        },
+        {
+          "count": 1,
+          "sourceGroup": "ndtv"
         }
       ]
     },
@@ -229,16 +241,16 @@
       ],
       "topSources": [
         {
-          "count": 15,
-          "sourceGroup": "the_hindu"
-        },
-        {
-          "count": 7,
+          "count": 10,
           "sourceGroup": "al_jazeera"
         },
         {
-          "count": 4,
+          "count": 9,
           "sourceGroup": "bbc"
+        },
+        {
+          "count": 7,
+          "sourceGroup": "the_hindu"
         }
       ]
     }
@@ -487,10 +499,9 @@
     {
       "configuredFeeds": 5,
       "health": {
-        "error": "403 Client Error: Forbidden for url: https://indianexpress.com/section/entertainment/feed/",
         "feedUrl": "https://indianexpress.com/section/entertainment/feed/",
-        "items": 0,
-        "ok": false,
+        "items": 20,
+        "ok": true,
         "section": "entertainment"
       },
       "sections": [
@@ -700,10 +711,9 @@
     {
       "configuredFeeds": 3,
       "health": {
-        "error": "500 Server Error: Internal Server Error for url: https://www.omanobserver.om/rssFeed/1/53",
         "feedUrl": "https://www.omanobserver.om/rssFeed/1/53",
-        "items": 0,
-        "ok": false,
+        "items": 20,
+        "ok": true,
         "section": "muscat"
       },
       "sections": [
@@ -720,7 +730,7 @@
       "configuredFeeds": 1,
       "health": {
         "feedUrl": "https://www.thearabianstories.com/category/oman-news/feed/",
-        "items": 10,
+        "items": 0,
         "ok": true,
         "section": "muscat"
       },
