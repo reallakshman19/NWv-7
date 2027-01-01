@@ -17,8 +17,8 @@ const stampOf = story => (typeof story.publishedAt === 'number' ? story.publishe
 export function readStory(raw, feeds = [raw.section].filter(Boolean)) {
   const story = { ...raw, publishedAt: stampOf(raw), section: raw.section || feeds[0] };
   const text = storyText(story);
-  const event = classifyEvent(text, story);
   const where = locateStory(text, story, { near: NEAR[feeds.find(feed => NEAR[feed])] || '' });
+  const event = classifyEvent(text, story, { countries: new Set(where.title.map(place => place.country)).size });
   const when = dateStory(text, story);
   return { id: newsIdentityKey(story), story, feeds, text, event, where, when, trace: [...event.trace, ...where.trace, ...when.trace] };
 }

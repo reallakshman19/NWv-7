@@ -27,8 +27,8 @@ export function rateImportance(reading, { publishers = 1, toll = reading.event.t
     const found = base >= minBase && firstWording(words, title);
     if (found) { score += add('reach', found.text, points); break; }
   }
-  for (const { id, families, words, points } of settings.adjust) {
-    const found = families.includes(family.id) && firstWording(words, title);
+  for (const { id, families = [], kinds = [], words, points } of settings.adjust) {
+    const found = (families.includes(family.id) || kinds.includes(family.kind)) && firstWording(words, title);
     if (found) score += add(id, `"${found.text}"`, points);
   }
   const { pointsPerDoubling, cap, weakBelow, weakKindsShare } = settings.publishers;

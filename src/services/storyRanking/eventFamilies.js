@@ -26,7 +26,7 @@ export function readToll(title) {
     }
     return 0;
   };
-  const dead = count("\\b#\\+?\\b(?! (?:crore|lakh|%|per cent|days?|hours?|years?|months?|km|kg))[^.,;:]{0,32}?\\b(?:killed|dead|die|dies|died|deaths|lose lives|lost lives|drown(?:ed)?|feared dead|martyred|electrocuted)\\b",
+  const dead = count("\\b#\\+?\\b(?! (?:crore|lakh|%|per cent|days?|hours?|years?|months?|km|kg))[^.,;:]{0,45}?\\b(?:killed|dead|die|dies|died|deaths|lose lives|lost lives|drown(?:ed)?|feared dead|martyred|electrocuted)\\b",
     '\\b(?:kills?|killing|killed|claims?|claimed|leaves?|dead|deaths?|toll)\\b[^.,;:]{0,26}?\\b#\\+?\\b(?! (?:crore|lakh|%|per cent|days?|hours?|years?|months?|km|kg|injured|hurt|others injured|houses|homes))');
   const hurt = count('\\b#\\+?\\b[^.;:]{0,24}?\\b(?:injured|hurt|wounded|hospitalised|hospitalized|fall ill|fell ill|taken ill|trapped|missing|rescued|stranded)\\b', '\\b(?:injures|injuring|hurts)\\b[^.,;:]{0,16}?\\b#\\b');
   const any = /\b(?:killed|kills?|dead|dies|died|death|deaths|fatal|fatally|murdered)\b/i.test(text);
@@ -34,7 +34,7 @@ export function readToll(title) {
 }
 
 /** The family of a story, with the wording that decided it. */
-export function classifyEvent({ title, summary }, story = {}) {
+export function classifyEvent({ title, summary }, story = {}, { countries = 0 } = {}) {
   const path = String(story.url || '').replace(/^https?:\/\/[^/]+/, '');
   const made = (family, found, where) => ({ family, toll: readToll(title), trace: [trace('event', FILE, family.id, found ? `"${found.text}" in the ${where}` : where)] });
   const opinion = byId.get('opinion');
@@ -56,6 +56,12 @@ export function classifyEvent({ title, summary }, story = {}) {
     const found = fits(family, lead);
     if (found) return made(family, found, 'summary');
   }
+  // Nothing in the headline: let the first lines of the report name the kind, the widest families last.
+  for (const family of settings.families) if (!settings.headlineOnly.includes(family.id)) {
+    const found = fits(family, lead);
+    if (found) return made(family, found, 'summary, weak');
+  }
+  if (countries > 1) return made(byId.get(settings.twoCountries.family), null, 'two countries named');
   return made(OTHER, null, 'no wording matched');
 }
 

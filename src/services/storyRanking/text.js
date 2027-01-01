@@ -15,10 +15,14 @@ export function cleanText(value) {
 
 /** Google News puts the publisher at the end: "Headline - The Times of India". */
 export function storyText(story = {}) {
-  const source = cleanText(story.source);
   let title = cleanText(story.title || story.headline);
-  if (/news\.google\.|^google news/i.test(`${story.url || ''} ${source}`) || /google news/i.test(source)) title = title.replace(/\s+[-–|]\s+[^-–|]{2,40}$/, '');
   let summary = cleanText(story.summary || story.description);
+  if (/news\.google\.|google news/i.test(`${story.url || ''} ${story.source || ''}`)) {
+    // Title: "Headline - Publisher". Summary: the headline again, then the publisher, which is no place: "The Times of India".
+    const publisher = /\s[-–|]\s+([^–|]{2,60})$/.exec(title)?.[1];
+    if (publisher && summary.toLowerCase().endsWith(publisher.toLowerCase())) title = title.slice(0, -publisher.length).replace(/\s+[-–|]\s*$/, '');
+    summary = '';
+  }
   // Some feeds repeat the headline as the summary.
   if (summary.toLowerCase().startsWith(title.toLowerCase().slice(0, 40))) summary = summary.slice(title.length).replace(/^[\s.:|-]+/, '');
   return { title, summary };
@@ -35,9 +39,11 @@ const RIGHT = '(?![\\p{L}\\p{N}])';
  *   ...               up to six words in between
  *   ^ at the start    only at the start of the headline
  *   # a number, in digits or words
+ *   re: at the start  the rest is a plain regular expression, for what the signs above cannot say
  */
 export function compileWording(wording) {
   const source = String(wording).trim();
+  if (source.startsWith('re:')) return new RegExp(source.slice(3).trim(), 'iu');
   const anchored = source.startsWith('^');
   const parts = (anchored ? source.slice(1) : source).trim().split(/\s+/);
   let pattern = '';

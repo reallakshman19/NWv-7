@@ -19,12 +19,17 @@ const placeOf = name => namedPlace(name, COUNTRY[name]) || namedPlace(name);
 export function checkPlace(adapter, where) {
   const rule = adapter.place;
   if (!rule) return { ok: true, tier: 0, reason: 'no place check' };
-  const evidence = where.title.length ? where.title : where.dateline && where.summary.length ? [where.dateline, ...where.summary.slice(0, 2)] : where.summary.length ? where.summary : where.section ? [where.section] : [];
+  const evidence = where.title.length ? [...where.title, ...where.pointers.filter(place => !where.title.includes(place))] : where.dateline && where.summary.length ? [where.dateline, ...where.summary.slice(0, 2)] : where.summary.length ? where.summary : where.section ? [where.section] : [];
   if (rule.accept) {
     const inside = evidence.map(place => rule.accept.findIndex(name => holds(placeOf(name), place))).filter(tier => tier >= 0);
     // The publisher's own city page is proof that its city is concerned.
     const section = where.section ? rule.accept.findIndex(name => holds(placeOf(name), where.section)) : -1;
     if (inside.length) return { ok: true, tier: Math.min(...inside), reason: `${evidence.find(place => holds(placeOf(rule.accept[Math.min(...inside)]), place)).name} is in ${rule.accept[Math.min(...inside)]}` };
+    // "Muscat: ..." is written by a newsroom there about a matter there, even when the headline names Kenya.
+    const lead = where.dateline ? rule.accept.findIndex(name => holds(placeOf(name), where.dateline)) : -1;
+    if (lead >= 0 && !where.title.some(place => place.country !== where.dateline.country && place.kind !== 'country')) return { ok: true, tier: rule.accept.length - 1, reason: `written from ${where.dateline.name}` };
+    // A city page reports on its city, whatever else the headline names.
+    if (where.cityPage && section >= 0) return { ok: true, tier: section, reason: `publisher's ${where.cityPage.name} page` };
     if (!evidence.length) return { ok: rule.acceptUnknown, tier: rule.accept.length - 1, reason: 'no place named' };
     // "Centre" or "India" in a Tamil Nadu report of the publisher's state page.
     if (section >= 0 && evidence.every(place => place.kind === 'country' ? place.country === placeOf(rule.accept.at(-1)).country : false)) return { ok: true, tier: section, reason: `publisher's ${where.section.name} page` };

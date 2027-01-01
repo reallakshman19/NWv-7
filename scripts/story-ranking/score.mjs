@@ -7,7 +7,8 @@ const FEED = { world: 'world', india: 'india', chennai: 'tn', trichy: 'trichy', 
 const BELONGS = { topStories: /./, world: /w/, india: /[icts]/, chennai: /[cts]/, trichy: /[cts]/, muscat: /[mo]/ };
 const MAX_HOURS = { topStories: 12, world: 24, india: 24, chennai: 24, trichy: 24, muscat: 24 };
 export const TARGETS = {
-  precision: ['Joined reports that are one event', 0.95, 'min'], recall: ['Reports of one event that were joined', 0.85, 'min'],
+  pairsRight: ['Joins that are right, sampled pairs', 0.95, 'min'], pairsFound: ['Same-event pairs that were joined, sampled pairs', 0.85, 'min'],
+  precision: ['Joins that are right', 0.95, 'min'], recall: ['Reports of one event that were joined', 0.85, 'min'],
   sameEvent: ['Cards that repeat an event already shown', 0.01, 'max'], sameArticle: ['Cards that repeat the same article', 0, 'max'],
   place: ['Place check right (Chennai, Trichy, Muscat)', 0.97, 'min'], kind: ['Kind of event right', 0.9, 'min'], dates: ['Stated days right', 0.98, 'min'],
   order: ['Right story ahead where two clearly differ', 0.85, 'min'], firstFive: ['Important stories among the first 5 (average)', 4, 'min'], major: ['Major events in the first 3 of their section', 0.98, 'min'],
@@ -52,19 +53,30 @@ export function scoreLabels(sheets, results) {
     const doubt = new Set(sheet.maybe.flatMap(ids => ids.flatMap(a => ids.map(b => `${eventOf.get(a)} ${eventOf.get(b)}`))));
     const titleOf = id => stories.get(id)?.title || result.today.titles[id] || id;
 
-    // Grouping: every pair of labelled stories, without word-for-word copies.
+    // Grouping, counted in joins: a story of 4 reports needs 3 joins, a group of 4 reports made 3 joins.
+    // Word-for-word copies count once. Groups with a doubtful member are not held against the ranking.
     const ids = sheet.ids.filter(id => stories.has(id) && sheet.stories.has(id));
-    for (let i = 0; i < ids.length; i += 1) for (let j = i + 1; j < ids.length; j += 1) {
-      const [a, b] = [stories.get(ids[i]), stories.get(ids[j])];
-      if (plain(a.title) === plain(b.title)) continue;
-      const truth = eventOf.get(a.id) === eventOf.get(b.id);
-      const joined = { fresh: a.event === b.event, today: joinedToday(a, b) };
-      if (!truth && doubt.has(`${eventOf.get(a.id)} ${eventOf.get(b.id)}`)) { if (joined.fresh) notes.unsure += 1; continue; }
-      for (const side of ['fresh', 'today']) {
-        if (joined[side]) scores[side].precision.add(truth);
-        if (truth) scores[side].recall.add(joined[side]);
+    const once = [...new Map(ids.map(id => [plain(stories.get(id).title), id])).values()];
+    const unsurePair = (a, b) => doubt.has(`${eventOf.get(a)} ${eventOf.get(b)}`);
+    const groupsBy = (list, keyOf) => { const map = new Map(); for (const id of list) map.set(keyOf(id), [...(map.get(keyOf(id)) || []), id]); return [...map.values()]; };
+    const todayGroup = new Map(once.map(id => [id, id]));
+    for (let i = 0; i < once.length; i += 1) for (let j = i + 1; j < once.length; j += 1) if (joinedToday(stories.get(once[i]), stories.get(once[j]))) { const [from, to] = [todayGroup.get(once[j]), todayGroup.get(once[i])]; if (from !== to) for (const [id, group] of todayGroup) if (group === from) todayGroup.set(id, to); }
+    const groupIn = { fresh: id => stories.get(id).event, today: id => todayGroup.get(id) };
+    for (const side of ['fresh', 'today']) {
+      for (const members of groupsBy(once, id => eventOf.get(id))) {
+        const parts = groupsBy(members, groupIn[side]).sort((x, y) => y.length - x.length);
+        for (let n = 1; n < members.length; n += 1) scores[side].recall.add(n > parts.length - 1);
+        if (side === 'fresh') for (const part of parts.slice(1)) fail('recall', sheet.edition, `not joined: ${titleOf(part[0])} || ${titleOf(parts[0][0])}${parts[0].length > 1 ? ` (and ${parts[0].length - 1} more)` : ''}`, [...stories.get(part[0]).trace.slice(0, 3), ...stories.get(parts[0][0]).trace.slice(0, 3)]);
       }
-      if (joined.fresh !== truth) fail(truth ? 'recall' : 'precision', sheet.edition, `${truth ? 'not joined' : 'wrongly joined'}: ${a.title} || ${b.title}`, [...a.trace.slice(0, 3), ...b.trace.slice(0, 3), ...result.links.filter(link => link.event === a.event && !truth).map(link => `link: ${titleOf(link.from).slice(0, 50)} ~ ${titleOf(link.to).slice(0, 50)}: ${link.rule} ${link.detail}`)]);
+      for (const members of groupsBy(once, groupIn[side])) {
+        const parts = groupsBy(members, id => eventOf.get(id)).sort((x, y) => y.length - x.length);
+        for (let n = parts.reduce((sum, part) => sum + part.length - 1, 0); n > 0; n -= 1) scores[side].precision.add(true);
+        for (const part of parts.slice(1)) {
+          if (unsurePair(part[0], parts[0][0])) { if (side === 'fresh') notes.unsure += 1; continue; }
+          scores[side].precision.add(false);
+          if (side === 'fresh') fail('precision', sheet.edition, `wrongly joined: ${titleOf(part[0])} || ${titleOf(parts[0][0])}`, result.links.filter(link => link.event === stories.get(part[0]).event).map(link => `link: ${titleOf(link.from).slice(0, 60)} ~ ${titleOf(link.to).slice(0, 60)}: ${link.rule} ${link.detail}`));
+        }
+      }
     }
 
     for (const id of ids) {
@@ -104,10 +116,11 @@ export function scoreLabels(sheets, results) {
         const five = (shown[section] || order).slice(0, 5);
         const good = id => { const row = label(id); return row ? row.level !== null && row.level >= 2 && BELONGS[section].test(row.where || '') : false; };
         if (five.length) {
-          const missing = five.filter(id => !label(id)).length;
-          if (!missing) scores[side].firstFive.add(true, section, 0);
           const tally = scores[side].firstFive;
-          for (const row of [tally, tally.sections[section] ??= { hit: 0, all: 0 }]) { row.all += 1; row.hit += five.filter(good).length; }
+          // What the edition could give: important events of this section that no other section shows already.
+          const elsewhere = new Set(Object.entries(shown).filter(([id]) => id !== section).flatMap(([, list]) => list.map(id => eventOf.get(id) || id)));
+          const available = new Set(ids.filter(id => good(id) && (section === 'topStories' || stories.get(id).feeds.includes(FEED[section]))).map(id => eventOf.get(id)).filter(event => !elsewhere.has(event) || five.some(id => eventOf.get(id) === event)));
+          for (const row of [tally, tally.sections[section] ??= { hit: 0, all: 0 }]) { row.all += 1; row.hit += five.filter(good).length; row.best = (row.best || 0) + Math.min(5, available.size); }
           if (side === 'fresh') for (const id of five) if (!good(id)) fail('firstFive', sheet.edition, `${section}: ${titleOf(id)} (label ${label(id) ? `${label(id).level ?? '?'} ${label(id).where}` : 'missing'})`, result.fresh.ranked[section].find(row => row.id === id)?.trace);
         }
         // Each event once, with its highest label, when it belongs here and is recent enough.
@@ -152,8 +165,8 @@ function scorePairs(sheet, results, scores, fail, notes) {
     const weight = sheet.sizes[pair.stratum] / labelled[pair.stratum];
     const joined = { fresh: a.event === b.event, today: joinedToday(a, b) };
     for (const side of ['fresh', 'today']) {
-      if (joined[side]) scores[side].precision.add(pair.same, 'sampled pairs', weight);
-      if (pair.same) scores[side].recall.add(joined[side], 'sampled pairs', weight);
+      if (joined[side]) scores[side].pairsRight.add(pair.same, '', weight);
+      if (pair.same) scores[side].pairsFound.add(joined[side], '', weight);
     }
     if (joined.fresh !== pair.same) fail(pair.same ? 'recall' : 'precision', pair.edition, `${pair.same ? 'not joined' : 'wrongly joined'}: ${a.title} || ${b.title}`, [...a.trace.slice(0, 3), ...b.trace.slice(0, 3)]);
   }
@@ -161,7 +174,7 @@ function scorePairs(sheet, results, scores, fail, notes) {
 
 const show = (name, tally) => {
   if (!tally.all) return 'not measured';
-  if (name === 'firstFive') return `${(tally.hit / tally.all).toFixed(1)} of 5`;
+  if (name === 'firstFive') return `${(tally.hit / tally.all).toFixed(1)} of 5 (possible ${(tally.best / tally.all).toFixed(1)})`;
   return `${(100 * tally.hit / tally.all).toFixed(1)}% (${Math.round(tally.hit)} of ${Math.round(tally.all)})`;
 };
 const passes = (name, tally) => { const [, target, side] = TARGETS[name]; const value = tally.all ? tally.hit / tally.all : null; return value === null ? null : side === 'min' ? value >= target - 1e-9 : value <= target + 1e-9; };

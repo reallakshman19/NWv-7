@@ -98,16 +98,21 @@ const urlRules = settings.urlPlaces.map(({ path, place, country }) => ({ path: n
 
 /** Where the story happened, with its evidence: headline first, then summary, then the publisher's own section. */
 export function locateStory({ title, summary }, story = {}, { near = '' } = {}) {
-  const inTitle = real(placesIn(title, { near }));
+  const allInTitle = placesIn(title, { near });
+  const inTitle = real(allInTitle);
   // A report opens with its place: "Muscat: The ...".
-  const dateline = /^([\p{Lu}][\p{L}' -]{2,24})(?:\s*\([^)]{2,20}\))?\s*(?::|—|–|,\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))/u.exec(summary || '');
+  const dateline = /^([\p{Lu}][\p{L}' -]{2,24}?)(?:\s*\([^)]{2,20}\))?(?:\s*\[[^\]]{2,20}\])?\s*(?::|[-—–]{1,3}\s|,\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))/u.exec(summary || '');
   const inSummary = real(placesIn(summary, { near }));
   const lead = dateline ? placesIn(dateline[1], { near })[0] || null : null;
-  const rule = urlRules.find(({ path, place }) => place && path.test(story.url || ''));
+  const named = settings.sourcePlaces[story.source];
+  const page = urlRules.find(({ path, place }) => place && path.test(story.url || ''));
+  const rule = page || (named ? { place: namedPlace(...named) } : null);
   const main = narrowest(inTitle) || lead || narrowest(inSummary) || (rule ? { place: rule.place, text: 'publisher section' } : null);
   const from = inTitle.length ? 'headline' : lead ? 'dateline' : inSummary.length ? 'summary' : rule ? 'publisher section' : 'nothing';
   return {
     place: main?.place || null, from, title: inTitle.map(row => row.place), summary: inSummary.map(row => row.place), dateline: lead?.place || null, section: rule?.place || null,
+    // Everything the headline points to, bodies and people included, and the publisher's own city page.
+    pointers: allInTitle.map(row => row.place), cityPage: page && !['country', 'state'].includes(page.place.kind) ? page.place : null,
     trace: [trace('place', FILE, main ? `${main.place.name}${main.place.state && main.place.kind !== 'state' ? `, ${main.place.state}` : ''}, ${main.place.country}` : 'no place named', main ? `"${main.text}" in the ${from}` : '')],
   };
 }
