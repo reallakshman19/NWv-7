@@ -387,14 +387,6 @@ function UpAheadPage() {
   const noteOnSources = !error && coverageNote && <p className="ua-coverage-note" role="status">{coverageNote}</p>;
   const civicStateFor=tab=>({...civicState,coverage:inPlaces(civicState.coverage,tab,'name')});
   const civicActive=view==='feed'||view==='alerts';
-  // A failure stands above the cards. The grey lines of a first load stand below
-  // the tabs and filters, so nothing jumps when they make room for the cards.
-  const boundary = !hasVisibleContent && !(civicActive && (civicView.civics.length || civicView.alerts.length)) && <DataStateBoundary envelope={envelope} loading={loading} error={error}
-    onRetry={handleRefresh} label="Up Ahead" emptyTitle="No matching dated items"
-    emptyMessage="Check the official sources in Alerts and Offers for current notices and deals."
-    errorTitle="Up Ahead unavailable"
-    errorMessage={error || 'Unable to load Up Ahead.'}
-    allowDegraded={false} treatEmptyAsReady={false} showMeta={true} showBanner={false} />;
   const releases=filterTab('releases',movieCards,laterItems?.movies);
   const events=filterTab('events',eventItems,laterItems?.events);
   const order=eventOrder(upAheadSettings);
@@ -444,6 +436,15 @@ function UpAheadPage() {
   // A page left open can be an older version of the app, which cannot show newer kinds of cards.
   const handleRefresh = () => { void loadNewAppVersion(); setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: false }); };
   const handleForceRefresh = () => { void loadNewAppVersion(); setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: true }); };
+
+  // A failure stands above the cards. The grey lines of a first load stand below
+  // the tabs and filters, so nothing jumps when they make room for the cards.
+  const boundary = !hasVisibleContent && !(civicActive && (civicView.civics.length || civicView.alerts.length)) && <DataStateBoundary envelope={envelope} loading={loading} error={error}
+    onRetry={handleRefresh} label="Up Ahead" emptyTitle="No matching dated items"
+    emptyMessage="Check the official sources in Alerts and Offers for current notices and deals."
+    errorTitle="Up Ahead unavailable"
+    errorMessage={error || 'Unable to load Up Ahead.'}
+    allowDegraded={false} treatEmptyAsReady={false} showMeta={true} showBanner={false} />;
 
   // Navigation to independent Civic/Alert/Offer modules must remain available
   // while the general Up Ahead acquisition is pending.
