@@ -588,7 +588,7 @@ function UpAheadPage() {
           <div className="ua-tab-view">
             <ProgressBar active={loading || isRefreshing} />
             {placeBar('offers')}
-            <div className="ua-offer-subtabs" style={{ display: 'flex', gap: '8px', marginBottom: '12px', padding: '0 8px' }}>
+            <div className="ua-offer-subtabs" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px', padding: '0 8px' }}>
               <button
                 className={`ua-toggle-btn ${offerMode === 'online' ? 'active' : ''}`}
                 onClick={() => setOfferMode('online')}

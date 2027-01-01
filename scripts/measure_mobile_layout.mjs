@@ -4,6 +4,7 @@
 //   node scripts/measure_mobile_layout.mjs                 writes artifacts/mobile-layout.json
 //   node scripts/measure_mobile_layout.mjs --check         fails when a page breaks a limit below
 //   LAYOUT_PAGES=main,planner LAYOUT_VIEWS=360             only these
+//   LAYOUT_CSS='.grade-badge{display:none}'               tries a style before the pictures
 //   LAYOUT_DIST=dist  LAYOUT_OUT=artifacts  LAYOUT_SHOTS=folder  LAYOUT_SHOT_PAGES=main
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
@@ -55,7 +56,7 @@ async function measure(limits) {
   const round = value => Math.round(value * 10) / 10;
   const visible = node => {
     const box = node.getBoundingClientRect(), style = getComputedStyle(node);
-    return box.width > 1 && box.height > 1 && style.visibility !== 'hidden' && style.opacity !== '0' && !node.closest('[aria-hidden="true"], [inert]')
+    return box.width > 1 && box.height > 1 && node.checkVisibility() && style.visibility !== 'hidden' && style.opacity !== '0' && !node.closest('[aria-hidden="true"], [inert]')
       && !/inset\(50%\)/.test(style.clipPath);
   };
   const name = node => {
@@ -199,6 +200,7 @@ try {
         await page.goto(`${BASE}#${spec.path}`, { waitUntil: 'load', timeout: 45000 });
         await page.waitForFunction(() => document.querySelector('.app-shell') && !document.querySelector('.route-loader'), null, { timeout: 30000 });
         await page.waitForTimeout(4500);
+        if (process.env.LAYOUT_CSS) await page.addStyleTag({ content: process.env.LAYOUT_CSS });
         if (spec.open) { await spec.open(page); await page.waitForTimeout(1200); }
         if (process.env.LAYOUT_SHOTS && (!list('LAYOUT_SHOT_PAGES').length || list('LAYOUT_SHOT_PAGES').includes(key))) {
           await fs.mkdir(process.env.LAYOUT_SHOTS, { recursive: true });

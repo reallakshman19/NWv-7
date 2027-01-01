@@ -169,22 +169,10 @@ function TechSocialPage() {
                 </DataStateBoundary>
             </main>
 
-            {!activeCategory && <SectionNavigator sections={navSections} />}
+            {filled && !activeCategory && <SectionNavigator sections={navSections} />}
             {customising && <CustomiseSheet hubSettings={hubSettings} updateHubSettings={updateHubSettings} feed={feed} language={language} onClose={closeSheet} />}
 
-            <button
-                type="button"
-                aria-label="Back to top"
-                onClick={scrollToTop}
-                style={{
-                    position: 'fixed', bottom: '90px', left: '50%', transform: 'translateX(-50%)', width: '44px', height: '44px',
-                    borderRadius: '50%', background: 'rgba(0,0,0,0.6)', color: '#fff', border: '1px solid rgba(255,255,255,0.2)',
-                    fontSize: 'var(--type-title)', cursor: 'pointer', opacity: showBackToTop ? 1 : 0, visibility: showBackToTop ? 'visible' : 'hidden',
-                    transition: 'opacity 0.3s ease', zIndex: 900,
-                }}
-            >
-                ↑
-            </button>
+            {showBackToTop && <button type="button" className="back-to-top" onClick={scrollToTop} aria-label="Back to top">↑</button>}
         </div>
     );
 }

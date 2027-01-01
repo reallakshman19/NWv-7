@@ -1,6 +1,6 @@
 /* What several publishers write about now. */
 .trending { min-width: 0; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--border-default); border-radius: 14px; background: var(--bg-secondary); color: var(--text-primary); }
-.trending__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.trending__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
 .trending h2 { margin: 0; font-size: var(--nw-title); font-weight: 700; line-height: 1.3; color: var(--text-primary); }
 .trending button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 .trending__head button { min-height: 40px; padding: 0 4px; color: var(--accent-secondary); font-size: var(--nw-small); font-weight: 600; white-space: nowrap; }

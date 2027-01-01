@@ -241,13 +241,6 @@ const MainPage = () => {
                 >
                     {() => (
                         <>
-                            {isLoading && (
-                                <div className="loading" style={{ padding: '40px' }}>
-                                    <div className="loading__spinner"></div>
-                                    <span>Loading Updates...</span>
-                                </div>
-                            )}
-
                             {isWebView ? (
                                 <div className="main-page-grid">
                                     <div className="left-col">
@@ -271,6 +264,14 @@ const MainPage = () => {
                                     <TravelLocalStories newsData={prioritizedNewsData} profile={travelLocationProfile} />
 
                                     <div className="news-sections">{readingSections}</div>
+                                </div>
+                            )}
+
+                            {/* Below the sections, so they do not jump when it leaves. */}
+                            {isLoading && (
+                                <div className="loading" style={{ padding: '40px' }}>
+                                    <div className="loading__spinner"></div>
+                                    <span>Loading Updates...</span>
                                 </div>
                             )}
 
