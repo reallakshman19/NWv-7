@@ -9,6 +9,9 @@ import {
   FaLanguage,
 } from 'react-icons/fa';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { usePullToRefresh } from '../hooks/usePullToRefresh.js';
+import { useSwipeTabs } from '../hooks/useSwipeTabs.js';
+import PullIndicator from '../components/PullIndicator.jsx';
 import NewspaperCard from '../components/NewspaperCard';
 import '../components/NewspaperLayout.css';
 import {

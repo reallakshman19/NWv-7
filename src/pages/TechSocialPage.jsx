@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Header from '../components/Header';
 import PullIndicator from '../components/PullIndicator.jsx';
 import { usePullToRefresh } from '../hooks/usePullToRefresh.js';
+import { useFirstFill } from '../hooks/useFirstFill.js';
 import { useSwipeTabs } from '../hooks/useSwipeTabs.js';
 import SectionNavigator from '../components/SectionNavigator';
 import ProgressBar from '../components/ProgressBar';
@@ -90,6 +91,7 @@ function TechSocialPage() {
     const [customising, setCustomising] = useState(false);
     const closeSheet = React.useCallback(() => setCustomising(false), []);
     const error = vmError || null;
+    const filled = useFirstFill(!contextLoading && !buzzDatasetLoading);
     const pull = usePullToRefresh(handleRefresh);
     // "For you" comes first, then the categories in the reader's order.
     const tabs = [null, ...feed.visible.map(row => row.id)];
@@ -109,8 +111,8 @@ function TechSocialPage() {
 
             <main className="main-content">
                 <DataStateBoundary
-                    envelope={envelope}
-                    loading={contextLoading || buzzDatasetLoading}
+                    envelope={filled ? envelope : null}
+                    loading={!filled || contextLoading || buzzDatasetLoading}
                     error={error}
                     onRetry={handleRefresh}
                     label="Hub"

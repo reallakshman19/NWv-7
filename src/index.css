@@ -180,6 +180,7 @@ html[data-layout-mode='desktop'] {
 button, input, select, textarea { font-family: inherit; }
 :where(button, input, select, textarea) { font-size: var(--nw-small); }
 :where(a) { color: var(--accent-secondary); }
+:where(small) { font-size: max(12px, .86em); }
 /* Plain buttons. :where keeps any page's own button style in charge. */
 :where(.btn, .btn-icon) {
   min-height: 36px; padding: 6px 12px; border: 1px solid var(--border-default); border-radius: 10px;

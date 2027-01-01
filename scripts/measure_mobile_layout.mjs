@@ -78,6 +78,7 @@ async function measure(limits) {
     const text = [...node.childNodes].filter(child => child.nodeType === 3).map(child => child.data.trim()).join(' ').trim();
     if (!text || node.closest('style, script, noscript')) continue;
     const style = getComputedStyle(node), size = round(parseFloat(style.fontSize) * (node.closest('svg') ? (node.getScreenCTM?.()?.a || 1) : 1));
+    if (!size) continue;
     sizes[size] = (sizes[size] || 0) + text.length; letters += text.length;
     families[style.fontFamily.split(',')[0].replaceAll('"', '')] = (families[style.fontFamily.split(',')[0].replaceAll('"', '')] || 0) + text.length;
     if (size < limits.text) { smallLetters += text.length; small.add(`${name(node)} ${size}`, { text: text.slice(0, 40) }); }
@@ -189,7 +190,7 @@ try {
         localStorage.setItem('dailyEventAI_settings', JSON.stringify(stored));
         const layout = window.__layout = { shift: 0, shifts: [], paint: 0 };
         new PerformanceObserver(entries => entries.getEntries().forEach(entry => { if (entry.hadRecentInput) return; layout.shift += entry.value;
-          if (entry.value > .01) layout.shifts.push({ by: Math.round(entry.value * 1000) / 1000, at: Math.round(entry.startTime), node: String(entry.sources?.[0]?.node?.className || entry.sources?.[0]?.node?.nodeName || '').slice(0, 50) }); })).observe({ type: 'layout-shift', buffered: true });
+          if (entry.value > .01) layout.shifts.push({ by: Math.round(entry.value * 1000) / 1000, at: Math.round(entry.startTime), node: (entry.sources || []).slice(0, 4).map(({ node, previousRect, currentRect }) => `${String(node?.className || node?.nodeName || '').slice(0, 40)} ${Math.round(previousRect.top)}+${Math.round(previousRect.height)}>${Math.round(currentRect.top)}+${Math.round(currentRect.height)}`).join(' ; ') }); })).observe({ type: 'layout-shift', buffered: true });
         new PerformanceObserver(entries => entries.getEntries().forEach(entry => { layout.paint = entry.startTime; })).observe({ type: 'largest-contentful-paint', buffered: true });
       }, { fontSize: 26, ...settings, ...spec.settings });
       const page = await context.newPage();

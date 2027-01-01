@@ -96,13 +96,12 @@ export default class ErrorBoundary extends React.Component {
         style={{
           padding: '24px 16px',
           textAlign: 'center',
-          color: '#9CA5B0',
-          fontFamily: 'system-ui, sans-serif',
+          color: 'var(--text-secondary)',
         }}
       >
         <div style={{ fontSize: '2rem', marginBottom: '8px' }}>⚠️</div>
 
-        <strong style={{ color: '#D0D7DE' }}>
+        <strong style={{ color: 'var(--text-primary)' }}>
           {label} encountered an error
         </strong>
 
@@ -117,9 +116,9 @@ export default class ErrorBoundary extends React.Component {
             marginTop: '12px',
             padding: '6px 16px',
             borderRadius: '8px',
-            border: '1px solid rgba(48,54,61,0.65)',
-            background: 'rgba(18,23,30,0.6)',
-            color: '#D0D7DE',
+            border: '1px solid var(--border-default)',
+            background: 'var(--bg-secondary)',
+            color: 'var(--text-primary)',
             cursor: 'pointer',
             fontSize: 'var(--type-small)',
           }}

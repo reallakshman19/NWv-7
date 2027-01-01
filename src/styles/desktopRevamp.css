@@ -210,6 +210,12 @@ html[data-layout-mode='desktop'] .main-content--desktop[style] {
 
 .bottom-nav--mobile .bottom-nav__item {
   min-width: 66px;
+  padding-inline: 4px;
+}
+
+/* Room for the five first names, the fifth being the longest. */
+@media (max-width: 400px) {
+  .bottom-nav--mobile .bottom-nav__item { min-width: 48px; padding-inline: 3px; }
 }
 
 .bottom-nav--mobile .bottom-nav__layout-toggle {
