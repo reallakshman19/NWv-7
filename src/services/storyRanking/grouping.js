@@ -34,6 +34,7 @@ function learnNames(readings) {
 const WEAK = new Set(settings.weakWords.flatMap(word => [word, ...storyWords(word)]));
 const TALKS = new Set(settings.talks.words.flatMap(word => [word, ...storyWords(word)]));
 const SAME = new Map(Object.entries(settings.sameWords).flatMap(([word, others]) => [[storyWords(word)[0] ?? word, word], ...others.split(' ').map(other => [storyWords(other)[0] ?? other, word])]));
+const ACTOR_WORDS = new Set(settings.commonActors.flatMap(name => storyWords(name)));
 const wordsOf = text => storyWords(text).map(word => SAME.get(word) ?? word);
 
 /** Everything the pair rules need, read once per story. */
@@ -71,6 +72,9 @@ function weights(reports) {
   for (const { words, lead } of reports) for (const word of new Set([...words, ...lead])) seen.set(word, (seen.get(word) || 0) + 1);
   const weigh = word => Math.min(3, Math.log((reports.length + 2) / ((seen.get(word) || 0) + 0.5))) * (WEAK.has(word) ? settings.weakWeight : 1);
   weigh.mentions = name => titles.get(name) || 0;
+  const inTitles = new Map();
+  for (const { words } of reports) for (const word of words) inTitles.set(word, (inTitles.get(word) || 0) + 1);
+  weigh.headlines = word => inTitles.get(word) || 0;
   return weigh;
 }
 
@@ -173,7 +177,12 @@ export function compareReports(a, b, weigh) {
   if (settings.sameRound.families.includes(a.family.id) && settings.sameRound.families.includes(b.family.id) && sides.length > 1 && alike >= (a.toll.stated !== b.toll.stated ? settings.sameRound.alikeWhenOneCounts : settings.sameRound.alike) && Math.abs(a.at - b.at) <= settings.sameRound.hours * HOUR) return yes('same strikes between two countries', sides.join(' and '), 0.5 + alike);
   const { talks } = settings;
   if (sides.length > 1 && [a, b].every(one => talks.kinds.includes(one.family.kind)) && [...TALKS].some(word => a.words.has(word) && b.words.has(word)) && alike >= talks.alike && Math.abs(a.at - b.at) <= talks.hours * HOUR) return yes('same talks between two countries', `${sides.join(' and ')}, alike ${alike.toFixed(2)}`, 0.5 + alike);
-  if (a.family.kind === b.family.kind && (fit || a.family.join === 'none') && strong.length + shared.length >= settings.sharedWordsAlike.words && alike >= settings.sharedWordsAlike.alike) return yes('same kind, several strong words', `${[...shared, ...strong].slice(0, 4).join(', ')}, alike ${alike.toFixed(2)}`, 0.5 + alike);
+  const kin = a.family.kind === b.family.kind || related(a.family.id, b.family.id);
+  if (kin && (fit || a.family.join === 'none' || a.family !== b.family) && strong.length + shared.length >= settings.sharedWordsAlike.words && alike >= settings.sharedWordsAlike.alike) return yes('same kind, several strong words', `${[...shared, ...strong].slice(0, 4).join(', ')}, alike ${alike.toFixed(2)}`, 0.5 + alike);
+  const own = strong.filter(word => !ACTORS.has(word) && !ACTOR_WORDS.has(word));
+  const rare = own.length > 1 && own.find(word => word.length > 4 && weigh.headlines(word) <= settings.rareWord.headlines && !/\d/.test(word));
+  const plain = [a, b].every(one => one.family.join === 'none' && !settings.rareWord.notFamilies.includes(one.family.id));
+  if (rare && plain && alike >= settings.rareWord.alike && sides.length) return yes('a rare word in both headlines', `${rare}, alike ${alike.toFixed(2)}`, 0.4 + alike);
   if (inBoth && inBoth.km <= settings.nearPlaceKm && strong.length > 1 && alike >= settings.samePlaceInBoth.alike) return yes('same town in both headlines', `${inBoth.name}, ${strong.slice(0, 3).join(', ')}, alike ${alike.toFixed(2)}`, 0.5 + alike);
   if (sides.length > 1 && a.family.kind === b.family.kind && alike >= settings.twoCountriesAlike) return yes('same two countries, same kind', `${sides.join(' and ')}, alike ${alike.toFixed(2)}`, 0.5 + alike);
   if (numbers.length && alike >= settings.sharedNumberAlike && (fit || shared.length)) return yes('same unusual number', `${numbers.join(', ')}, alike ${alike.toFixed(2)}`, 0.5 + alike);

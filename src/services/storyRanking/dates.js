@@ -6,6 +6,7 @@ import { trace } from './trace.js';
 
 const FILE = { file: 'dates.json', version: settings.version };
 const DAY = 86_400_000;
+const NOT_DAYS = new RegExp(settings.notDays.words, 'g');
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const WEEKDAY = /\b(?:(on|last|this|next|coming|by|from|until|till|since)\s+)?(?:(?:early|late)\s+)?(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:rs|rsday)?|fri(?:day)?|sat(?:urday)?)\b(?:\s+(?:morning|afternoon|evening|night))?/gi;
 const NUMERIC = /(?<![\d/.-])(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})(?![\d/-])/;
@@ -23,7 +24,8 @@ const sentenceAround = (text, at) => {
 };
 
 /** { start, end, basis, text } with days as YYYY-MM-DD, or null when the text states no day. */
-export function readDate(text, publishedAt, { zone = 0, monthFirst = false } = {}) {
+export function readDate(written, publishedAt, { zone = 0, monthFirst = false } = {}) {
+  const text = String(written || '').replace(NOT_DAYS, ' ');
   const stamp = typeof publishedAt === 'number' ? publishedAt : Date.parse(publishedAt);
   if (!text || !Number.isFinite(stamp) || stamp <= 0) return null;
   const local = stamp + zone * 3_600_000;
