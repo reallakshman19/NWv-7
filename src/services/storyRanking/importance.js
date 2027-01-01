@@ -4,6 +4,7 @@ import { firstWording } from './text.js';
 import { trace } from './trace.js';
 
 const FILE = { file: 'importance.json', version: settings.version };
+const PAGES = settings.pages.map(page => ({ ...page, pattern: new RegExp(page.url, 'i') }));
 const clamp = value => Math.max(0, Math.min(100, value));
 
 /** `publishers`: separate newsrooms in the story's group. `toll`: the group's highest stated toll. */
@@ -19,11 +20,16 @@ export function rateImportance(reading, { publishers = 1, toll = reading.event.t
     const dead = toll.stated ? toll.dead : 0;
     if (dead >= scale.deathsFrom) {
       let target = Math.max(score, scale.deathFloor) + Math.min(scale.deathCap, scale.pointsPerDoubling * Math.log2(dead / scale.deathsFrom + 1));
-      if (dead >= scale.massDeaths) target = Math.max(target, scale.massFloor);
+      target = dead >= scale.massDeaths ? Math.max(target, scale.massFloor) : Math.max(score, Math.min(target, scale.belowMassCap));
       score += add('deaths', String(dead), target - score);
     } else if (toll.hurt >= scale.injuredFrom) score += add('people hurt or in danger', String(toll.hurt), scale.injuredPoints);
   }
   if (reading.event.weak) score += add('kind read only from the summary', '', settings.weakEvidence);
+  const url = String(reading.story.url || '');
+  const page = PAGES.find(({ pattern }) => pattern.test(url));
+  if (page) score += add(page.id, '', page.points);
+  const { frontPage } = settings;
+  if (reading.feeds?.includes(frontPage.feed) && reading.feeds.some(feed => frontPage.besides.includes(feed))) score += add("on the publisher's front page", '', frontPage.points);
   for (const { words, points, minBase } of settings.reach) {
     const found = base >= minBase && firstWording(words, title);
     if (found) { score += add('reach', found.text, points); break; }
