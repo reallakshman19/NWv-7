@@ -1,0 +1,271 @@
+# Judged from title and summary alone, 1 Jan 2027, before any detector ran on these events. See sheets.mjs for the format.
+# 72 events sampled from the tuning days of the ranking. No earlier angle set holds any of their reports.
+# A position that is itself the event is marked "maybe": showing it is neither right nor wrong.
+G0 base diplomacy/economy/official
+G0 angle 6/7 economy/security
+G0 maybe 0/5/7 view
+G0 maybe 0/1/5 outlook
+G1 base official/legal
+G1 angle 1 background
+G1 maybe 2/3 background/legal/outlook
+G2 base security/diplomacy
+G2 view 2 against france
+G2 maybe 0/1/2 view
+G2 angle 0/1/2 impact
+G3 base official/legal
+G3 angle 0 legal/cause
+G3 maybe 1/2 outlook/security
+G4 base legal
+G4 view 3 against aiadmk
+G4 angle 3 politics
+G4 maybe 0/1/2 view
+G4 maybe 0/1/2/3 politics
+G5 base diplomacy/politics
+G5 angle 1 reaction
+G5 angle 2 economy/outlook
+G5 maybe 1/2 view
+G5 maybe 0/3 cause/outlook
+G6 base diplomacy/official
+G7 base impact
+G8 base impact/security
+G8 angle 1 people
+G9 base politics
+G9 angle 0 background
+G9 angle 3 legal/politics/background
+G9 angle 4/5 diplomacy
+G9 view 4/5 demands un united nations
+G9 maybe 1/2 outlook
+G9 maybe 1/3 view
+G9 maybe 5 background
+G10 base impact/security
+G10 maybe 0 view
+G10 maybe 0/1 official/background
+G11 base official/politics/economy/diplomacy
+G11 wrong 0
+G11 maybe 1/2 cause
+G12 base politics
+G12 view 1 demands congress rahul opposition
+G12 view 0 against/for modi
+G12 maybe 0/1/2 view
+G12 maybe 2 outlook
+G13 base economy
+G13 angle 1/5 impact/outlook
+G13 angle 0/6 economy/cause
+G13 maybe 0/1/2/3/4/5/6 view
+G13 maybe 0/1/2/3/4/5/6 impact/official/background
+G14 base legal
+G14 wrong 2
+G14 maybe 0/1 impact/background/official/outlook
+G15 base impact
+G15 wrong 0 1
+G15 maybe 2 people/background
+G16 base diplomacy
+G16 maybe 2 view
+G16 angle 0 politics
+G16 angle 1 reaction/politics
+G16 view 1 for left leaders
+G16 angle 3 background
+G16 maybe 0 cause
+G17 base impact
+G17 angle 0 people/official
+G17 maybe 1 outlook
+G18 base legal
+G18 maybe 0/1 cause/background
+G18 maybe 0/1 view
+G19 base impact/security
+G19 angle 0 reaction
+G19 angle 2 background
+G19 maybe 0 view
+G19 maybe 1 legal/cause
+G20 base official/economy/diplomacy
+G20 maybe 0/1/2 view
+G21 base politics/official
+G22 base security/impact
+G22 view 0 against/warns iran foreign ministry
+G22 angle 0 diplomacy/legal
+G22 maybe 0/1/2/3/4/5/6/7 view
+G22 maybe 7 cause
+G23 base impact
+G23 angle 1 official/reaction
+G23 angle 2 cause/background
+G23 angle 3 cause
+G23 angle 4 official/diplomacy
+G23 angle 0 official
+G23 maybe 2/5 background
+G23 maybe 2 view
+G24 base security/impact
+G24 angle 1/2 security/impact/diplomacy
+G24 maybe 0 view
+G25 base reaction/official/security
+G25 angle 0/1 politics/official
+G25 view 4 demands protesters
+G25 maybe 2 view
+G25 maybe 2/4 cause/background
+G26 base impact/security
+G26 angle 0/7 official/diplomacy
+G26 maybe 1/2/3 view
+G26 maybe 1/2/3/6 people/reaction
+G27 base diplomacy/security/official
+G27 view 0/1 against/denies iran tehran baqaei
+G27 angle 2 outlook
+G27 angle 5/6 background/economy/legal
+G27 maybe 3/4/5 economy/outlook
+G27 maybe 4 view
+G28 base impact
+G28 angle 0/3 reaction/people
+G28 maybe 0/1/2/3 background
+G28 maybe 3 view
+G29 base diplomacy/security
+G29 maybe 0/1/2 view
+G30 base impact/official
+G30 angle 0 official
+G30 angle 1 legal
+G30 angle 2 cause/background
+G30 maybe 1 cause
+G30 maybe 1/2 view
+G31 base impact
+G31 maybe 0/2 official/cause
+G32 base impact/official
+G32 view 1 denies omani firm
+G32 angle 1/2 official/economy
+G32 maybe 0/2 view
+G32 maybe 0/1/3/4/5/6/7 cause/economy/security
+G33 base politics
+G33 maybe 0/1/2 view
+G33 view 1 denies/against china
+G33 view 1 against/warns democrats
+G33 view 0 against critics
+G33 view 2 demands trump
+G33 angle 0/1 reaction/diplomacy
+G33 maybe 2 legal/background
+G34 base official
+G34 angle 1 economy/outlook
+G34 maybe 0/2 economy/background
+G35 base outlook/impact
+G35 angle 1 politics
+G35 angle 3/5 official
+G35 angle 0 official/impact
+G35 maybe 1 view
+G36 base legal
+G36 maybe 0/1 view
+G36 maybe 1/2 background/outlook/official
+G37 base diplomacy/economy
+G37 view 0 against oman
+G37 angle 1 politics/background/diplomacy
+G37 maybe 1/2 view
+G38 base legal/official
+G38 maybe 0/1/2/3 politics/background/cause
+G39 base security/diplomacy
+G39 view 0 against far-right minister gvir israel
+G39 view 1 warns tehran iran
+G39 view 1 demands/for trump
+G39 angle 0 politics/reaction
+G39 angle 1 outlook/security
+G39 maybe 1/2/3 view
+G39 maybe 3 outlook
+G40 base impact
+G40 angle 0 official/legal
+G40 maybe 1/2/3/4/5/6/7 cause
+G41 base impact
+G41 angle 0/7 official
+G41 angle 6 politics
+G41 view 6 demands jharkhand cm
+G41 angle 0 cause
+G41 maybe 2/3/4/5/6 official
+G42 base legal
+G42 maybe 0/1/2 view
+G42 maybe 0/1/2 politics
+G43 base diplomacy/economy/outlook
+G43 view 1 demands/against piyush goyal
+G43 maybe 1 cause
+G43 maybe 2 background
+G44 base politics
+G44 angle 0 outlook
+G44 angle 1 cause
+G44 maybe 2/4/5 outlook
+G45 base security/legal
+G45 angle 2 cause/people
+G45 maybe 0 official
+G46 base official/outlook/impact
+G46 maybe 0/1/2 view
+G46 maybe 0/1/2 cause/background
+G47 base security/diplomacy
+G47 view 2 for trump
+G47 view 5 for/demands zelenskyy
+G47 maybe 1 view
+G47 view 3 for/demands pope pontiff
+G47 angle 3 reaction/diplomacy
+G47 angle 4 people
+G47 angle 5 outlook/diplomacy
+G47 maybe 4 view
+G48 base security/impact
+G48 view 1 against/demands trump
+G48 angle 0 impact
+G48 maybe 1 diplomacy/politics
+G49 base official/legal
+G49 view 1 for australia
+G49 angle 1 background/diplomacy
+G49 maybe 0 economy/view
+G50 base impact
+G50 angle 1 people
+G50 maybe 0 background
+G51 base impact
+G51 angle 1 cause
+G52 base security/diplomacy
+G52 view 1 against gharibabadi iran
+G52 view 0 against/warns iran
+G52 maybe 0 view
+G52 angle 1 legal/politics
+G53 base diplomacy/reaction
+G53 maybe 0/1 view
+G53 maybe 0/1 legal/security
+G54 base politics/legal
+G54 maybe 0/1 cause/background/official
+G55 base official/economy
+G55 angle 1 cause
+G55 maybe 1 view
+G55 maybe 1 background/politics
+G56 base politics/official
+G56 maybe 0 view
+G56 maybe 0 outlook
+G57 base impact/official
+G57 angle 0 official
+G57 angle 1 cause
+G57 maybe 0 view
+G58 base reaction/politics
+G58 maybe 0/1 view
+G58 maybe 0/1 cause
+G58 maybe 0/1 outlook
+G59 base impact
+G59 wrong 1
+G60 base impact
+G60 angle 1 background
+G61 base politics
+G61 view 0 denies govt government centre
+G61 maybe 0 legal/outlook/impact
+G62 base politics
+G62 wrong 1
+G63 base economy/official/impact
+G63 maybe 0/1 cause
+G64 base legal
+G64 angle 0 cause
+G64 maybe 1 impact/background
+G65 base legal
+G65 maybe 0/1 view
+G65 maybe 1 background
+G66 base politics
+G66 angle 0 reaction/outlook
+G66 maybe 0 security
+G67 base impact
+G67 angle 1 official
+G68 base security/impact
+G69 base security/diplomacy/legal/cause
+G69 view 0/1 against us u.s.
+G69 maybe 0/1 view
+G69 maybe 0/1 cause/impact
+G69 maybe 1 view
+G70 base impact/security
+G70 angle 1 official
+G71 base impact
+G71 maybe 0 cause/official
+G71 maybe 1 official

@@ -26,7 +26,7 @@ It uses Insight's editorial frames (`config/insight_editorial_angles.json`) wher
 - **Insight** (`insight.on`): `distinctRankedAngles` returns the shared angles. Before it is switched on, raise the projection cache key in `scripts/publish_insight_story_first_reader.mjs`, and replay Insight's own stories. The measurement below uses Main's groups, not Insight's.
 - **Critique** (`critique.on`): "Other views" in the Top Stories section. Breaking news, the newspaper and the other sections keep their present critique. It can only compare the reports a story carries. Today nearly every card carries one, so it pays only after the new ranking's grouping is connected (`story.eventReports`).
 
-## Measurement, 1 January 2027
+## First measurement, 1 January 2027
 
 209 events from the saved editions, judged by hand from title and summary. 54 were for tuning from the start. Three further sets came from other days. Each was judged before any detector ran on it and scored once. The first two then became tuning sets.
 
@@ -61,6 +61,24 @@ How to read it:
 
 Wrong joins are the grouping's, not the angles': 28 of 472 joined reports over the four sets. One angle from them still reached each consumer on the last set.
 
+## Measured again on the tuned ranking, 1 January 2027
+
+The ranking core joins reports differently since its tuning (grouping settings 4), so the angles were measured again, with unchanged angle settings. 120 events that no earlier set holds were judged before any detector ran on them, and scored once: `fourth` (48 events, all that were left of the unseen days) and `fifth` (72 events, from the days the ranking was tuned on; no angle rule was ever tuned on them).
+
+| | Insight today | Insight adapter | Critique today | Critique adapter | Target |
+|---|---|---|---|---|---|
+| Views shown that are right | 2 of 3 | 23 of 28 (82%) | none shown | 23 of 28 (82%) | 95%, **not met** |
+| Aspects shown that are right | 5 of 21 | 10 of 23 (43%) | not used | not used | 80%, **not met** |
+| Events with an angle from another story | 2 of 120 | 1 of 120 | 0 of 120 | 0 of 120 | 1 in 100, met |
+| Real views that were found | 5 of 35 | 20 of 35 | 0 of 35 | 20 of 35 | 50%, proposed |
+| Real aspects that were found | 3 of 81 | 10 of 81 | not used | not used | 40%, proposed |
+| Events with a real second angle where one is shown | 6 of 61 | 25 of 61 | 0 of 61 | 18 of 61 | |
+
+- **Both switches stay off.** The better grouping solved the third target: wrong joins are 11 of 244 reports, and almost none reaches a reader. The first two fail because of the wording rules, not the joins.
+- Wrong views are mostly an organisation that only reports or acts: a tribunal that "rejects" a plea, an astronomical society, an anti-corruption office that questions a politician, "Iran retaliates".
+- Wrong aspects come from a word that carries the event itself ("trade deal talks" as diplomacy) or from a passing mention.
+- The same reader wrote the module and judged the events. Somebody else should check part of them.
+
 ## Targets
 
 To be met on unseen days, by one judged set of at least 50 events:
@@ -85,7 +103,7 @@ From the repository's folder, with `R="node --experimental-transform-types --no-
 2. `$R sheet --groups groups.json --name new --count 50 --seed 7` writes a sheet. Judge it in `labels/new.labels.txt` **before** scoring. The format is at the top of `scripts/story-angles/sheets.mjs`.
 3. `$R score --name new --failures` prints old against new and every failure.
 
-All groups of the present unseen days but 28 are used, so a new unseen set needs new days.
+All groups of the present unseen days are used, so a new unseen set needs new days.
 
 ## Later consumers, not switched
 
