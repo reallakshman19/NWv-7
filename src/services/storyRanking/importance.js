@@ -25,7 +25,7 @@ export function rateImportance(reading, { publishers = 1, toll = reading.event.t
     } else if (toll.hurt >= scale.injuredFrom) score += add('people hurt or in danger', String(toll.hurt), scale.injuredPoints);
   }
   if (reading.event.weak) score += add('kind read only from the summary', '', settings.weakEvidence);
-  const url = String(reading.story.url || '');
+  const url = String(reading.story?.url || '');
   const page = PAGES.find(({ pattern }) => pattern.test(url));
   if (page) score += add(page.id, '', page.points);
   const { frontPage } = settings;

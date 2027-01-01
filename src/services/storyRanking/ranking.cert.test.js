@@ -40,6 +40,19 @@ describe('joining reports of one event', () => {
     expect(groupOf(a)).toBeGreaterThan(-1);
     expect(groupOf(a)).toBe(groupOf(b));
   });
+  // Headlines of tuning days, compared among the other headlines of their kind.
+  const day = [
+    ['Cyclone Arnab makes landfall in Andhra Pradesh', 'india'], ['Cyclone Arnab causes high waves in north Chennai, Tiruvallur', 'tn'],
+    ["Turkiye's final draft at UN climate talks doesn't mention fossil fuels that cause global warming", 'world'], ["COP31: Backlash after Türkiye's draft agreement omits fossil fuels", 'world'],
+    ['U.S. Vice-President Vance arrives in Switzerland to launch talks with Iran on its nuclear programme', 'world'], ['U.S. and Iran to talk in Switzerland as Tehran says it closed Strait of Hormuz again', 'world'],
+    ['ICICI Bank Q1 Results: Profit jumps 16% YoY to Rs 14,805 crore; NII rises 13% as margins expand', 'india'], ['Yes Bank Q1 Results: Net profit surges 34% YoY to Rs 1,071 crore; NII advances 18%', 'india'],
+    ['Sriperumbudur police arrest man for sexual assault on 15-year-old girl', 'tn'], ['Man arrested for sexually harassing woman in Vadapalani', 'tn'],
+    ['Oman Air Cargo starts RFS between Muscat and Dubai', 'muscat'], ['Heavy rain expected in Kerala', 'india'], ['Teachers seek better pay in Bihar', 'india'], ['France counts its votes', 'world'],
+  ].map(([title, feed], at) => readStory({ title, summary: '', url: `https://example.com/${at}`, source: `Paper ${at}`, publishedAt: Date.UTC(2026, 9, 28, 6), section: feed }, [feed]));
+  const dayGroups = groupReadings(day);
+  const together = (a, b) => dayGroups.some(group => [a, b].every(title => group.members.some(member => member.text.title.startsWith(title))));
+  it.each([['a storm with a name', 'Cyclone Arnab makes', 'Cyclone Arnab causes'], ['one climate summit', "Turkiye's final draft", 'COP31: Backlash'], ['one round of talks', 'U.S. Vice-President Vance', 'U.S. and Iran to talk']])('joins: %s', (_, a, b) => { expect(together(a, b)).toBe(true); });
+  it.each([['two bank results', 'ICICI Bank', 'Yes Bank'], ['two arrests in the same words', 'Sriperumbudur police', 'Man arrested for']])('keeps apart: %s', (_, a, b) => { expect(together(a, b)).toBe(false); });
   it('says which rule joined two reports', () => {
     const avalanche = groups[groupOf('At least 60 dead after avalanche buries Kashmir village')];
     expect(avalanche.links.length).toBe(avalanche.members.length - 1);

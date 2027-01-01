@@ -70,6 +70,25 @@ describe('kind of event', () => {
     expect(kind('In Visakhapatnam, unchecked effluents and plastic waste threatening the food chain')).not.toBe('economy');
     expect(kind("Stalin, Palaniswami slam Vijay government over ''victory festival'' amid drought")).toBe('politics');
   });
+  it('names the matter, not a passing word', () => {
+    const wanted = {
+      market: ['Rupee ends flat, forward premiums slip with focus turning to Fed decision', 'Tata Steel shares fall 3% after fire breaks out at UK\'s Port Talbot plant'],
+      exam: ['UGC NET 2026 Exam Day Guidelines For June 22 Exam: Reporting Time, Important Documents'],
+      ship_attack: ['Oman rescues 25 from burning oil tanker in Strait of Hormuz', 'Oman evacuates 25 crew after vessel attacked off Musandam'],
+      animal: ['Tiger escapes from rescue centre on Chennai suburbs; massive search launched'],
+      confidence_vote: ["Israel's Knesset to hold confidence vote on new Eisenkot government"],
+      space: ["Space start-up launches India's first commercial rocket designed for orbit"],
+      holiday: ['Oman confirms Nov. 25–26 National Day holiday'],
+    };
+    for (const [id, titles] of Object.entries(wanted)) for (const title of titles) expect(family(title), title).toBe(id);
+    expect(family('Oman REIT Fund Acquires New Portfolio Of Nine Mixed-Use Residential, Commercial, Office Assets')).not.toBe('office_change');
+    expect(family('U.S., Cuba shouting match derails debate at UN')).not.toBe('rail');
+    expect(family("150 people from 50 countries become U.S. citizens at Mount Vernon, take oath of citizenship")).not.toBe('office_change');
+  });
+  it('a baby\'s age and a sum of money are no death toll', () => {
+    expect(readToll('13-day-old baby dies under suspicious circumstances in Trichy')).toMatchObject({ dead: 1, stated: false });
+    expect(readToll('Sanjay Raut claims Congress MLC offered ₹20 cr to switch loyalties').stated).toBe(false);
+  });
   it('counts people, not ages or years', () => {
     expect(readToll('At least 60 dead after avalanche buries Kashmir village')).toMatchObject({ dead: 60, stated: true });
     expect(readToll('60-year-old woman killed in Chennai')).toMatchObject({ dead: 1, stated: false });
@@ -102,12 +121,28 @@ describe('places', () => {
   });
 });
 
+describe('short forms in Oman', () => {
+  it('GCC and OMR are Gulf words in an Oman report and Chennai words in a Tamil Nadu one', () => {
+    const near = section => ({ near: section });
+    expect(locateStory({ title: 'Nine pacts worth OMR signed', summary: '' }, {}, near('OM')).pointers.map(place => place.name)).toContain('Oman');
+    expect(locateStory({ title: 'GCC clears encroachments', summary: '' }, {}, near('IN')).pointers.map(place => place.name)).toContain('Chennai');
+  });
+  it('the Gulf of Mexico is off the US coast', () => {
+    expect(locateStory({ title: 'Small plane crashed into the Gulf of Mexico', summary: '' }).place.country).toBe('US');
+  });
+});
+
 describe('dates', () => {
   const day = (text, options) => readDate(text, TUESDAY, options)?.start ?? null;
   it('reads a weekday from the day of the report', () => {
     expect(day('Voters to cast their ballots this Tuesday')).toBe('2026-12-29');
     expect(day('Court to hear the plea on Friday')).toBe('2027-01-01');
     expect(day('The bus overturned on Sunday, police said. Six were killed')).toBe('2026-12-27');
+  });
+  it('a planned or effective weekday is still to come, and a newspaper\'s name is no day', () => {
+    expect(day('Commuters face another planned walkout on Thursday')).toBe('2026-12-31');
+    expect(day('Revised limit effective Friday')).toBe('2027-01-01');
+    expect(day('The Sunday Times says the leader failed to register support')).toBe(null);
   });
   it('reads 29-12-26 and 12/29/2026 as one day', () => {
     expect(day('Notice dated 29-12-26')).toBe('2026-12-29');
@@ -137,6 +172,12 @@ describe('importance', () => {
   });
   it('the vote stands above its press centre', () => {
     expect(level('Oman goes to polls to elect Municipal Council members on Sunday')).toBeGreaterThan(level('Media Centre for fourth-term Municipal Council Elections inaugurated'));
+  });
+  it('ten deaths stand above nine in a war, and a national page above another state\'s page', () => {
+    const at = (dead, url = '') => rateImportance({ story: { url }, text: { title: 'x' }, event: { family: familyById('attack'), toll: { dead, stated: true, hurt: 0 } } }).level;
+    expect(at(10)).toBeGreaterThan(at(9) + 8);
+    const page = url => rateImportance({ story: { url }, text: { title: 'x' }, event: { family: familyById('politics'), toll: { dead: 0, stated: false, hurt: 0 } } }).level;
+    expect(page('https://www.thehindu.com/news/national/some-story/article1.ece')).toBeGreaterThan(page('https://www.thehindu.com/news/national/karnataka/some-story/article1.ece'));
   });
   it('more dead is never less important', () => {
     const at = dead => rateImportance({ text: { title: 'x' }, event: { family: familyById('avalanche'), toll: { dead, stated: true, hurt: 0 } } }).level;

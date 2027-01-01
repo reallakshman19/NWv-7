@@ -1,5 +1,5 @@
 {
-"version": 3,
+"version": 4,
 "about": "When two reports are one event. alike is how much two headlines share, 0 to 1, rare words counting more. maxHoursApart: publication times further apart are two stories. strayConflicts: share of contradicting pairs a story may hold before a report is kept out.",
 "maxHoursApart": 48,
 "maxDaysApart": 1,
@@ -20,7 +20,7 @@
 "burstMentions": 3,
 "burstAlike": 0.22,
 "talks": { "about": "Reports of one round of talks between the same two countries.", "words": ["talk", "deal", "peace", "truce", "ceasefire", "negotiation"], "kinds": ["conflict", "diplomacy", "economy", "opinion", "politics"], "alike": 0.18, "hours": 24 },
-"oneAtATime": { "about": "Kinds of event that happen once at a time in the world (climate_talks) or in one place (weather): this much in common is enough.", "world": { "climate_talks": 0.15 }, "place": { "weather": 0.24, "holiday": 0.2, "space": 0.2 } },
+"oneAtATime": { "about": "Kinds of event that happen once at a time in the world (climate_talks) or in one place (weather): this much in common is enough.", "world": { "climate_talks": 0.08 }, "place": { "weather": 0.24, "holiday": 0.2, "space": 0.2 } },
 "sharedWordsAlike": { "about": "Two headlines of one kind of event that share this many strong words.", "words": 3, "alike": 0.43 },
 "rareWord": { "about": "Two headlines on matters of one country share two strong words, one of which few headlines of the day use: delimitation.", "headlines": 4, "alike": 0.26, "notFamilies": ["sport", "culture", "market", "education", "exam", "opinion", "price_list", "obituary", "temple", "festival"] },
 "samePlaceInBoth": { "about": "Both headlines name the same town and share two strong words.", "alike": 0.38 },

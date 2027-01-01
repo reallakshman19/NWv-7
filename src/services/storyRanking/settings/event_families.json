@@ -1,5 +1,5 @@
 {
-"version": 3,
+"version": 4,
 "about": "Kinds of event and their wording. The first family that fits the headline wins, so order matters. words: see compileWording in text.js for * ... ( | ) _ and #. not: wordings that rule the family out. kind: the broad kind used in reports. join: how two reports of this family can be the same event (rare: place and day are enough; exact: also a near place or the same toll; none: wording must match). summary: true lets the summary decide when the headline fits no family.",
 "summaryLength": 160,
 "headlineOnly": ["opinion", "price_list", "anniversary", "sport", "politics", "diplomacy", "probe", "civic_event", "temple", "festival", "crime", "election"],
@@ -65,7 +65,7 @@
  "(shares|stock|stocks) ... (fall*|rise*|surge*|jump*|drop*|gain*|slip*|slide*|climb*|tumble*|rally*|rallies|hit|hits|open*|close*|flat|muted|crack*)",
  "(oil|crude|gold|silver|brent) ... (price|prices|futures|rate|rates) ... (fall*|rise*|surge*|jump*|drop*|gain*|slip*|slide*|climb*|tumble*|edge*|hit|today|settle*|steady|under pressure)",
  "oil (edges|falls|rises|jumps|slips|climbs|drops|settles|futures)",
- "rupee ... (low|high|fall*|rise*|weaken*|gain*|dollar|usd|settles|opens|closes)",
+ "rupee ... (flat|ends|paise|low|high|fall*|rise*|weaken*|gain*|dollar|usd|settles|opens|closes)",
  "(investors|traders) (await*|pull*|eye*|bet*|brace*)",
  "(bitcoin|ether|crypto) (price*|falls|rises|slides|jumps|rally)",
  "(quarterly|q1|q2|q3|q4|first_quarter|second_quarter|third_quarter|net) (profit|results|earnings|loss)"],
@@ -82,7 +82,7 @@
  "not": ["rocket (attack|fire|barrage|strike*)", "(hezbollah|hamas|houthi*|israel*|kyiv) ... rocket*"] },
 { "id": "wedding", "kind": "culture", "join": "none", "words": [
  "(marries|weds|got married|get married|gets married|ties the knot|tie the knot|wedding|honeymoon|nuptials)"],
- "not": ["(killed|dead|dies|died|death|deaths|arrest*|murder*|suicide|ends ... life|protest*|leak*|scam|fraud|assault*)", "(blast|fire|crash|collapse*|accident|dowry|police|court|hc|strike|shooting|wedding hall)"] },
+ "not": ["(dupes|duped|cheat*|for money|# times)", "(killed|dead|dies|died|death|deaths|arrest*|murder*|suicide|ends ... life|protest*|leak*|scam|fraud|assault*)", "(blast|fire|crash|collapse*|accident|dowry|police|court|hc|strike|shooting|wedding hall)"] },
 { "id": "climate_talks", "kind": "diplomacy", "join": "none", "words": [
  "(cop_##|cop##|cop_#|cop#|climate (talks|summit|conference|deal)|nature (talks|summit|goals)|paris agreement|unfccc)"] },
 { "id": "animal", "kind": "service", "join": "none", "words": [

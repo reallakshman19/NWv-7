@@ -142,7 +142,9 @@ export function compareReports(a, b, weigh) {
   const placeWords = new Set([...a.reading.where.title, ...b.reading.where.title].flatMap(place => wordsOf(place.name)));
   const words = [...a.words].filter(word => b.words.has(word) && !shared.includes(word) && !/^~/.test(word) && !COMMON.has(word) && !WEAK.has(word));
   const strong = words.filter(word => !placeWords.has(word));
-  const couldJoin = shared.length > 0 && alike >= settings.oneNameAlike || alike >= settings.sharedNumberAlike && numbers.length > 0 || alike >= settings.sharedNamesAlike || sameFamily || alike >= settings.talks.alike && [...a.countries].filter(code => b.countries.has(code)).length > 1;
+  const once = settings.oneAtATime;
+  const oneOfItsKind = a.family === b.family && alike >= Math.min(once.world[a.family.id] ?? Infinity, once.place[a.family.id] ?? Infinity);
+  const couldJoin = oneOfItsKind || shared.length > 0 && alike >= settings.oneNameAlike || alike >= settings.sharedNumberAlike && numbers.length > 0 || alike >= settings.sharedNamesAlike || sameFamily || alike >= settings.talks.alike && [...a.countries].filter(code => b.countries.has(code)).length > 1;
   if (!couldJoin) return { same: false, rule: 'little in common', detail: `alike ${alike.toFixed(2)}`, strength: 0, alike };
   const against = contradiction(a, b, alike);
   if (against) return { same: false, conflict: true, rule: against, detail: `alike ${alike.toFixed(2)}`, strength: 0, alike };
@@ -151,7 +153,6 @@ export function compareReports(a, b, weigh) {
   const inBoth = a.reading.where.title.find(one => one.kind !== 'country' && b.reading.where.title.some(two => two.key === one.key));
   const fit = Boolean(inBoth || (a.place && b.place && placesFit(a.place, b.place)));
   const places = inBoth ? `${inBoth.name} in both` : fit ? `${a.place.name} and ${b.place.name}, ${kmBetween(a.place, b.place)} km` : '';
-  const once = settings.oneAtATime;
   if (a.family === b.family && alike >= (once.world[a.family.id] ?? (fit ? once.place[a.family.id] : undefined) ?? Infinity)) return yes('one of its kind at a time', `${a.family.id}, alike ${alike.toFixed(2)}`, 0.7 + alike);
   const near = fit && Math.max(a.place.km, b.place.km) <= settings.nearPlaceKm;
   const sameToll = a.toll.stated && b.toll.stated && a.toll.dead === b.toll.dead && a.toll.dead > 1;
