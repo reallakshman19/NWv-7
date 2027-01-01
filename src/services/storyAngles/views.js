@@ -4,6 +4,7 @@ import { isTitleCase, wordsOf } from './passages.js';
 
 const UNNAMED = new Set(settings.unnamed);
 const BODY = new RegExp(settings.bodies, 'i');
+const SILENT = new RegExp(settings.notSpeakers, 'i');
 const SAYING = new RegExp(`\\b(?:${settings.saying})\\b`, 'i');
 const stances = settings.stances.map(({ id, label, verbs }) => ({ id, label, verb: new RegExp(`^(.{2,110}?)\\s+(?:also |has |have |had |on \\p{Lu}[\\p{L}]+day |strongly |again |publicly |later )?\\b(${verbs})\\b(.*)$`, 'iu') }));
 const ORDER = ['denies', 'warns', 'demands', 'against', 'for'];
@@ -19,7 +20,7 @@ const VERBAL = /\b(?:is|are|was|were|has|have|had|will|would|to|after|when|if|th
 export function speakerIn(raw, { titleCase = false, lower = new Set() } = {}) {
   const text = raw.replace(/["“”]/g, '').replace(/^[\s,:;.–—-]+|[\s,:;.–—-]+$/g, '').replace(/^(?:but|and|however|meanwhile|while|as|also|earlier),?\s+/i, '').replace(/^the\s+/i, '').replace(/^[^,]*\s[^,]*,\s+(?=\p{Lu}[\p{L}.]+\s+\p{Lu})/u, '').replace(/,\s.*$/, '').replace(/\s+(?:had|has|have|also|later)$/i, '').trim();
   const words = wordsOf(text);
-  if (!words.length || words.length > settings.speakerWords || VERBAL.test(text) || /[?!]/.test(text)) return '';
+  if (!words.length || words.length > settings.speakerWords || VERBAL.test(text) || SILENT.test(text) || /[?!]/.test(text)) return '';
   if (UNNAMED.has(words[0].toLowerCase()) && !(words.length > 1 && BODY.test(text) && words.slice(1).some(word => /^\p{Lu}/u.test(word) && !lower.has(word.toLowerCase())))) return '';
   const names = words.filter(word => /^\p{Lu}/u.test(word) && !UNNAMED.has(word.toLowerCase()) && !(titleCase && lower.has(word.toLowerCase())));
   // One capital at the start of a sentence proves nothing: it has to be a name elsewhere, a short form, or stand before a body's name.
@@ -56,6 +57,9 @@ export function viewsIn(passage, lower) {
   // "'Won't work': PM Modi on Rahul Gandhi's remark" and "... must go: BJP"
   const parts = /^(.{12,}?)["']?\s*[:|]\s+(.{2,70})$/u.exec(passage);
   if (parts && judge(parts[1]) && !SAYING.test(parts[2])) add(named(parts[2].replace(/\s+(?:on|in|to|after|over|as)\s+.*$/i, '')), judge(parts[1]), 'a statement, then its speaker');
+  // "'Some of them I do not like', Trump on G20 leaders"
+  const remark = /^["'](.{6,}?),?["'],?\s+(.{2,50}?)\s+(?:on|at|after|about|in)\s/u.exec(passage);
+  if (remark && judge(remark[1])) add(named(remark[2]), judge(remark[1]), 'a quote, then its speaker');
   // "Rahul Gandhi's "Don't care" reply to ..."
   const quote = /^(.{3,50}?)'s\s+["'](.{3,80}?)["']/u.exec(passage);
   if (quote && judge(quote[2])) add(named(quote[1]), judge(quote[2]), 'the speaker, then a quote');

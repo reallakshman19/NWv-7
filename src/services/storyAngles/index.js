@@ -80,7 +80,11 @@ export function readAngles(reports = [], { lead = 0, links = null, doubtful = li
   const originals = [];
   for (const row of kept) {
     const same = copyOf(row, originals);
-    if (same) { leftOut.push({ report: row.index, reason: 'a copy', of: same.index }); notes.push(trace('copy', `report ${row.index} repeats report ${same.index}`)); } else originals.push(row);
+    // The same headline over other words below it: only what those words add is read.
+    if (same && row.body.size > 9 && newsUrl(row.report) !== newsUrl(same.report) && alike(row.body, same.body) < settings.copy.summary) {
+      notes.push(trace('copy', `the headline of report ${row.index} repeats report ${same.index}`));
+      originals.push({ ...row, passages: row.passages.filter(({ where }) => where !== 'headline') });
+    } else if (same) { leftOut.push({ report: row.index, reason: 'a copy', of: same.index }); notes.push(trace('copy', `report ${row.index} repeats report ${same.index}`)); } else originals.push(row);
   }
 
   const found = originals.flatMap(row => row.passages.flatMap(({ text, where }) => {
@@ -92,12 +96,14 @@ export function readAngles(reports = [], { lead = 0, links = null, doubtful = li
   const headlines = new Map();
   for (const { kind, aspect, where, row } of found) if (kind === 'aspect' && where === 'headline') headlines.set(aspect, (headlines.get(aspect) || new Set()).add(row.index));
   const canBase = aspect => !settings.neverBase.includes(aspect);
-  let base = [...headlines].filter(([, set]) => set.size / originals.length >= settings.baseShare && (set.size > 1 || originals.length === 1)).map(([aspect]) => aspect).filter(canBase);
-  const own = found.find(hit => hit.kind === 'aspect' && hit.row === first && hit.where === 'headline' && canBase(hit.aspect));
-  if (own && !base.includes(own.aspect)) base.push(own.aspect);
+  let base = [...headlines].filter(([, set]) => set.size / originals.length >= settings.baseShare && (set.size > 1 || originals.length === 1)).map(([aspect]) => aspect).filter(aspect => canBase(aspect) || settings.alsoBase.aspects.includes(aspect));
+  for (const hit of found) if (hit.kind === 'aspect' && hit.row === first && hit.where === 'headline' && canBase(hit.aspect) && !base.includes(hit.aspect)) base.push(hit.aspect);
+  const count = new Map();
+  for (const hit of found) if (hit.kind === 'aspect' && canBase(hit.aspect)) count.set(hit.aspect, (count.get(hit.aspect) || new Set()).add(hit.row.index));
+  const { share: most, reports: least } = settings.toldByMost;
+  for (const [aspect, set] of count) if (set.size >= least && set.size / originals.length >= most && !base.includes(aspect)) base.push(aspect);
+  base = base.filter(aspect => !base.includes(settings.answers[aspect]));
   if (!base.length) {
-    const count = new Map();
-    for (const hit of found) if (hit.kind === 'aspect' && canBase(hit.aspect)) count.set(hit.aspect, (count.get(hit.aspect) || new Set()).add(hit.row.index));
     base = [...count].sort((a, b) => b[1].size - a[1].size).slice(0, 1).map(([aspect]) => aspect);
   }
   notes.push(trace('base', base.length ? base.join(', ') : 'plain report', `${originals.length} reports with their own words`));
