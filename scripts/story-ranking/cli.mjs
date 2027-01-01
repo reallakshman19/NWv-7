@@ -3,7 +3,7 @@
 //   node --import ./scripts/story-ranking/loader.mjs scripts/story-ranking/cli.mjs <command> [options]
 // extract --out DIR                                      every saved edition from git history
 // days    --in DIR                                       the days and what each may be used for
-// replay  --in DIR --out RUN [choice]                    both rankings on the chosen editions
+// replay  --in DIR --out RUN [choice] [--labels LABELS]  both rankings on the chosen editions, and on the labelled ones
 // sheet   lists|pairs|dates --run RUN --out LABELS [choice] [--name N] [--count N] [--seed N]
 // score   --run RUN --labels LABELS --out REPORT [--use tuning|unseen|final] [--failures]
 //         rates for any days; the list of failures only for tuning days, unless --failures asks for it
@@ -18,6 +18,7 @@ const text = { type: 'string' };
 const { values: options, positionals: [command, what] } = parseArgs({ allowPositionals: true, options: { in: text, out: text, run: text, labels: text, use: text, days: text, editions: text, edition: text, 'per-day': text, name: text, count: text, seed: text, failures: { type: 'boolean' } } });
 const need = name => options[name] || (console.error(`Missing --${name}`), process.exit(2));
 const resultsOf = dir => new Map(fs.readdirSync(dir).filter(name => /^\d+\.json$/.test(name)).map(name => [name.slice(0, -5), path.join(dir, name)]));
+const editionsOf = sheet => (sheet.edition ? [sheet.edition] : (sheet.pairs || sheet.rows).map(row => row.edition));
 const load = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
 if (command === 'extract') {
@@ -30,6 +31,13 @@ if (command === 'extract') {
 } else if (command === 'replay') {
   const { rankEdition } = await import('./rankings.mjs');
   const list = chooseEditions(need('in'), options);
+  if (options.labels) {
+    // Labelled editions are always replayed, so that every label can be scored.
+    const { readLabels } = await import('./sheets.mjs');
+    const labelled = new Set(readLabels(options.labels).flatMap(editionsOf));
+    const chosen = new Set(list.map(row => row.id));
+    list.push(...listEditions(options.in).filter(row => labelled.has(row.id) && !chosen.has(row.id) && (!options.use || options.use.split(',').includes(row.use))));
+  }
   fs.mkdirSync(need('out'), { recursive: true });
   let failed = 0;
   const started = Date.now();
@@ -51,7 +59,6 @@ if (command === 'extract') {
   const { readLabels } = await import('./sheets.mjs');
   const { scoreLabels, reportText } = await import('./score.mjs');
   const use = options.use;
-  const editionsOf = sheet => (sheet.edition ? [sheet.edition] : (sheet.pairs || sheet.rows).map(row => row.edition));
   const sheets = readLabels(need('labels')).filter(sheet => !use || editionsOf(sheet).every(id => useOfDay(muscatDay(Number(id) * 1000)) === use));
   const files = resultsOf(need('run'));
   const needed = new Set(sheets.flatMap(editionsOf));
