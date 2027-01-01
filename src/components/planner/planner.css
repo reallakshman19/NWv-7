@@ -217,7 +217,7 @@
 .nw-plan-item__actions .nw-icon-btn { width: 44px; margin: 0; }
 /* A 44px target that looks like a small tick box. */
 .nw-plan-item .nw-plan-item__done, .nw-plan-item .nw-plan-item__done:hover { border: 0; background: transparent; }
-.nw-plan-item__done span { display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--text-secondary); border-radius: 50%; color: transparent; font-size: 0.778rem; }
+.nw-plan-item__done span { display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--text-secondary); border-radius: 50%; color: transparent; font-size: var(--type-tiny); }
 .nw-plan-item__done[aria-pressed='true'] span { border-color: var(--accent-primary); background: var(--accent-primary); color: var(--accent-on); }
 .nw-plan-item--done { border-left-color: var(--border-default); }
 .nw-plan-item--done .nw-plan-item__body > :is(a, strong) { color: var(--text-secondary); text-decoration: line-through; }

@@ -106,7 +106,7 @@ export default class ErrorBoundary extends React.Component {
           {label} encountered an error
         </strong>
 
-        <p style={{ fontSize: '0.82rem', marginTop: '8px' }}>
+        <p style={{ fontSize: 'var(--type-small)', marginTop: '8px' }}>
           {errorMessage}
         </p>
 
@@ -121,7 +121,7 @@ export default class ErrorBoundary extends React.Component {
             background: 'rgba(18,23,30,0.6)',
             color: '#D0D7DE',
             cursor: 'pointer',
-            fontSize: '0.82rem',
+            fontSize: 'var(--type-small)',
           }}
         >
           {chunkLoadFailed ? 'Reload page' : 'Retry'}

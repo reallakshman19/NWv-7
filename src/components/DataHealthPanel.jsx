@@ -149,7 +149,7 @@ function DiagnosticDetails({ details }) {
         gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
         gap: '6px 10px',
         margin: '8px 0 0',
-        fontSize: '0.78rem',
+        fontSize: 'var(--type-tiny)',
       }}
     >
       {entries.map(([key, value]) => (
@@ -176,7 +176,7 @@ function EdgeApiSummary({ details }) {
         background: 'rgba(255,255,255,0.03)',
       }}
     >
-      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '6px' }}>
+      <div style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)', marginBottom: '6px' }}>
         Edge API
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '8px' }}>
@@ -192,7 +192,7 @@ function EdgeApiSummary({ details }) {
 function StatusField({ label, value }) {
   return (
     <div>
-      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '2px' }}>{label}</div>
+      <div style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)', marginBottom: '2px' }}>{label}</div>
       <div style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{value}</div>
     </div>
   );
@@ -201,7 +201,7 @@ function StatusField({ label, value }) {
 function CommandBlock({ label, command }) {
   return (
     <div>
-      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '4px' }}>{label}</div>
+      <div style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)', marginBottom: '4px' }}>{label}</div>
       <code
         style={{
           display: 'block',
@@ -236,10 +236,10 @@ function UpAheadEdgeActivationStatus({ envelope, diagnosticEvent, runtimeCapabil
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '10px' }}>
         <div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Operator status</div>
+          <div style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)' }}>Operator status</div>
           <h4 style={{ margin: '2px 0 0' }}>Up Ahead Edge Activation</h4>
         </div>
-        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+        <div style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)' }}>
           {ACTIVATION_STATUS_LABELS.join(' / ')}
         </div>
       </div>
@@ -404,7 +404,7 @@ export default function DataHealthPanel({onInvestigateSections} = {}) {
 
       <div style={{ marginTop: '14px' }} aria-label="Page coverage in this browser session">
         <h3>Page coverage (this browser session)</h3>
-        <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+        <p style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)' }}>
           Not observed means no current-session receipt; it does not prove a route failed.
           An envelope or receipt is not proof of a fresh Cloudflare epoch.
         </p>
@@ -420,7 +420,7 @@ export default function DataHealthPanel({onInvestigateSections} = {}) {
       </div>
 
       {rawUnlinkedEdgeDetails && (
-        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+        <p style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)' }}>
           Unlinked historical Up Ahead edge telemetry is available in Recent diagnostics.
           It is not proof of the selected page or cached dataset source.
         </p>
@@ -483,11 +483,11 @@ export default function DataHealthPanel({onInvestigateSections} = {}) {
               className="modern-card"
               style={{ padding: '10px', background: 'rgba(255,255,255,0.03)' }}
             >
-              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+              <div style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)' }}>
                 {formatTime(item.ts)} · {item.datasetId} · {item.severity}
               </div>
               <div style={{ fontWeight: 600 }}>{item.event}</div>
-              {item.message && <div style={{ fontSize: '0.85rem' }}>{item.message}</div>}
+              {item.message && <div style={{ fontSize: 'var(--type-small)' }}>{item.message}</div>}
               <DiagnosticDetails details={item.details} />
             </div>
           ))}

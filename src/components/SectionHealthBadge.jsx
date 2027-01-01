@@ -71,7 +71,7 @@ export default function SectionHealthBadge({ summary = null, onClick = null }) {
         color: 'inherit',
         cursor: 'help',
         font: 'inherit',
-        fontSize: '0.72rem',
+        fontSize: 'var(--type-tiny)',
         lineHeight: 1,
         padding: '3px 7px',
       }}

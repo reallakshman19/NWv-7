@@ -1,5 +1,7 @@
 import React,{useMemo,useState,useRef,useSyncExternalStore} from 'react';
 import Header from '../Header.jsx';
+import PullIndicator from '../PullIndicator.jsx';
+import {usePullToRefresh} from '../../hooks/usePullToRefresh.js';
 import {useNews} from '../../context/NewsContext.jsx';
 import {useSettings} from '../../context/SettingsContext.jsx';
 import {useShellRuntimeProps} from '../../viewModels/useShellRuntimeProps';
@@ -29,7 +31,7 @@ import recoveryPolicy from '../../../config/dataset_recovery.json';
 import {classifyEditionFreshness,sourceFreshnessMinutes} from '../../services/newsIntelligence/editionFreshness.mjs';
 import {storyFirstMediaRow} from '../../services/insightStoryFirstMedia.js';
 // Same layout breakpoint as InsightBriefing.css; no user-agent guessing.
-const mobileQuery='(max-width:720px)';
+const mobileQuery='(max-width:767px)';
 const mobileSnapshot=()=>typeof window!=='undefined'&&window.matchMedia(mobileQuery).matches;
 function subscribeMobile(notify){const media=window.matchMedia(mobileQuery);media.addEventListener('change',notify);return()=>media.removeEventListener('change',notify);}
 export default function InsightStoryFirstReader({publication}){
@@ -44,6 +46,7 @@ function LegacyRankReader({publication}){
  return <StoryReader publication={publication} authority={news?.envelope?.data?.insightRankAuthority}/>;
 }
 function StoryReader({publication,authority}){
+ const pull=usePullToRefresh(publication.refresh);
  const {settings}=useSettings(),shellRuntimeProps=useShellRuntimeProps();
  const prefs=insightReaderSettings(settings.insight);
  const fingerprint=fingerprintPreference(sectionPreferenceKey(settings));
@@ -86,6 +89,7 @@ function StoryReader({publication,authority}){
  const age=t=>t?Math.max(0,Math.floor((stages.observedAt-t)/60000))+' min ago':'unknown';
  const stale=publication.observedAt-manifest.referenceMs>insightPolicy.freshMaxAgeHours*3600000;
  return <div className="page-container insight-page">
+  <PullIndicator distance={pull.pullDistance} refreshing={pull.refreshing}/>
   <Header title="Insight" stateLabel={privateReview?'Private review':published?'Published intelligence':'Current ranking'} stateType={published?'stale':'live'} shellRuntimeProps={shellRuntimeProps} actions={<button type="button" className="header__action-btn" aria-label="Refresh Insight publication" onClick={publication.refresh}>↻</button>}/>
   <div className="modern-container" data-insight-readiness="content" data-insight-source="story-first-publication" data-insight-provenance={edition.provenance}>
    <div className={'ib-root ib-story-first'+(mobileDetail?' ib-detail-open':'')} data-reading-size={prefs.readingSize} data-insight-briefing>

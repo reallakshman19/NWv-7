@@ -375,7 +375,7 @@ html[data-layout-mode='desktop'] select:focus-visible {
    Medium desktop safety
    -------------------------------------------------------------------------- */
 
-@media (max-width: 1180px) {
+@media (max-width: 1279px) {
   html[data-layout-mode='desktop'] {
     --desktop-polish-gutter: 18px;
   }
@@ -408,7 +408,7 @@ html[data-layout-mode='desktop'] select:focus-visible {
   }
 }
 
-@media (max-width: 980px) {
+@media (max-width: 1023px) {
   html[data-layout-mode='desktop'] .bottom-nav.bottom-nav--desktop {
     align-items: center;
   }

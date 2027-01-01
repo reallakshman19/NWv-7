@@ -7,13 +7,13 @@
 .ib-venn-pair span { min-width: 0; }
 .ib-venn-figure { margin: .25rem 0 .65rem; text-align: center; }
 .ib-venn-figure svg { max-width: 360px; display: block; width: 100%; margin-inline: auto; }
-.ib-venn-figure text { fill: currentColor; font: 600 0.778rem system-ui, sans-serif; }
+.ib-venn-figure text { fill: currentColor; font: 600 var(--type-tiny) system-ui, sans-serif; }
 .ib-venn-circle { stroke-width: 2; fill-opacity: .19; }
 .ib-venn-first { fill: #578cd7; stroke: #578cd7; }
 .ib-venn-second { fill: #b269bb; stroke: #b269bb; }
 .ib-venn-identifiers { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
 .ib-venn-group { border: 1px solid var(--border-color, #8886); border-radius: .45rem; padding: .6rem; min-width: 0; }
-.ib-venn-group h3 { font-size: 1rem; margin: 0; }
+.ib-venn-group h3 { font-size: var(--type-text); margin: 0; }
 .ib-venn-group dl { margin: 0; }
 .ib-venn-row { padding-block: .4rem; }
 .ib-venn-row + .ib-venn-row { border-block-start: 1px solid var(--border-color,#8886); }
@@ -21,4 +21,4 @@
 .ib-venn-row dt span { font-weight: 400; }
 .ib-venn-row dd { margin: 0; }
 .ib-venn-warning { border-inline-start: .25rem solid #b47b28; padding: .4rem .65rem; }
-@media (max-width: 640px) { .ib-venn-identifiers { grid-template-columns: 1fr; } }
+@media (max-width: 767px) { .ib-venn-identifiers { grid-template-columns: 1fr; } }

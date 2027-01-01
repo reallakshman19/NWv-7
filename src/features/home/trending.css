@@ -28,7 +28,7 @@
 .trending button:focus-visible, .trending a:focus-visible { outline: 3px solid var(--accent-secondary); outline-offset: 2px; border-radius: 6px; }
 @media (hover: hover) { .trending__row:hover .trending__name, .trending__row:hover .trending__meta:first-child + .trending__headline, .trending__more li a:hover { text-decoration: underline; } }
 html[data-layout-mode='desktop'] .trending { padding: 14px 18px; margin-bottom: 18px; }
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
   html[data-layout-mode='desktop'] .trending__list { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; }
   /* An open topic takes the whole row, with its reports side by side. */
   html[data-layout-mode='desktop'] .trending__item[data-open] { grid-column: 1 / -1; }

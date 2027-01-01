@@ -22,15 +22,15 @@
 :is(.header, .timeline-header) .grade-badge__letter { font-size: min(.8rem, 16px); }
 
 /* A phone has no room for the title beside Home's controls. The menu below already names the page. */
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .header .header__right { flex-basis: auto; }
-  html .header.header .header__identity { flex: 1 1 0; min-width: min-content; gap: 0 8px; font-size: .72rem; }
+  html .header.header .header__identity { flex: 1 1 0; min-width: min-content; gap: 0 8px; font-size: var(--type-tiny); }
   html .header.header .header__title { white-space: nowrap; font-size: min(1.1rem, 21px); }
   :is(.mode-classic, .mode-timeline, .mode-newspaper-home) > :is(.header, .timeline-header) :is(.header__title, .timeline-header__title) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   :is(.mode-classic, .mode-timeline, .mode-newspaper-home) > :is(.header, .timeline-header) .header__right { justify-content: space-between; }
 }
 /* Narrow phones: slimmer buttons keep all three groups and the grade in one row at every text size. */
-@media (max-width: 480px) {
+@media (max-width: 599px) {
   :is(.header, .timeline-header) { padding-inline: 6px; }
   .header__right { gap: 4px; }
   :is(.header, .timeline-header) .header__right .header__action-btn { width: 30px; flex-basis: 30px; }

@@ -19,7 +19,7 @@
 }
 
 .qm-status {
-    font-size: var(--font-size-xs);
+    font-size: var(--type-tiny);
     font-weight: 600;
     color: var(--text-muted);
     text-transform: uppercase;
@@ -79,7 +79,7 @@
 }
 
 .qm-index-name {
-    font-size: var(--font-size-xs);
+    font-size: var(--type-tiny);
     color: var(--text-muted);
     margin-bottom: 4px;
 }
@@ -101,7 +101,7 @@
     margin-top: var(--spacing-md);
     padding-top: var(--spacing-sm);
     border-top: 1px solid var(--border-default);
-    font-size: var(--font-size-sm);
+    font-size: var(--type-text);
     color: var(--text-secondary);
     font-style: italic;
     display: flex;

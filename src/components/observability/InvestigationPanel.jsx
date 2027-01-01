@@ -10,7 +10,7 @@ export default function InvestigationPanel({initial,kind='trace'}){
  const task=useInvestigation(),sectionRef=useRef(null);
  // Selecting a specific incident on mobile should reveal its investigation,
  // rather than leaving the form beyond the bottom of the incident list.
- useEffect(()=>{if(initial?.value&&window.matchMedia('(max-width:520px)').matches){sectionRef.current?.scrollIntoView({block:'start'});sectionRef.current?.focus({preventScroll:true});}},[initial?.value]);
+ useEffect(()=>{if(initial?.value&&window.matchMedia('(max-width:599px)').matches){sectionRef.current?.scrollIntoView({block:'start'});sectionRef.current?.focus({preventScroll:true});}},[initial?.value]);
  async function search(before=null){const data=await task.request('search',{dimension,value:value.trim(),before,limit:20});if(data)setResult(data);}
  async function compare(){const data=await task.run(async signal=>{const a=await readRun(runA.trim(),signal),b=await readRun(runB.trim(),signal);return {rows:compareRuns(a.events,b.events),complete:a.complete&&b.complete,a:a.events.length,b:b.events.length};});if(data)setComparison(data);}
  const events=traceEvents(result);

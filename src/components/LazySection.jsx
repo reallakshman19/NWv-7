@@ -32,7 +32,7 @@ const LazySection = ({ children, onVisible, isLoaded, placeholderHeight = '200px
                         borderRadius: '50%',
                         animation: 'spin 1s linear infinite'
                     }}></div>
-                    <span style={{ marginLeft: '10px', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>Loading section...</span>
+                    <span style={{ marginLeft: '10px', fontSize: 'var(--type-small)', color: 'var(--text-secondary)' }}>Loading section...</span>
                     <style>{`
                         @keyframes spin {
                             0% { transform: rotate(0deg); }

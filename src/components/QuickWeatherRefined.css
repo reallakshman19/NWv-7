@@ -33,12 +33,12 @@
 }
 
 .quick-weather-card .qw-config-title {
-    font-size: 0.95rem !important;
+    font-size: var(--type-text) !important;
     font-weight: 700 !important;
     color: var(--ink-1) !important;
     letter-spacing: -0.01em !important;
     text-transform: uppercase;
-    font-size: 0.8rem !important;
+    font-size: var(--type-small) !important;
     letter-spacing: 0.05em !important;
     color: var(--ink-4) !important;
 }
@@ -51,7 +51,7 @@
     background: rgb(var(--fill-panel) / 0.6) !important;
     color: var(--ink-1) !important;
     padding: 0 14px !important;
-    font-size: 0.78rem !important;
+    font-size: var(--type-tiny) !important;
     outline: none !important;
     transition: all 0.2s ease !important;
 }
@@ -70,7 +70,7 @@
     color: var(--ink-teal-3) !important;
     padding: 0 14px !important;
     cursor: pointer !important;
-    font-size: 0.78rem !important;
+    font-size: var(--type-tiny) !important;
     font-weight: 700 !important;
     transition: all 0.2s ease !important;
     outline: none !important;
@@ -124,7 +124,7 @@
 
 /* City Info Elements */
 .quick-weather-card .qw-city-row__name {
-    font-size: 0.95rem !important;
+    font-size: var(--type-text) !important;
     font-weight: 700 !important;
     color: var(--ink-1) !important;
     letter-spacing: -0.01em !important;
@@ -139,7 +139,7 @@
 
 /* Forecast Slots inside City Cards */
 .quick-weather-card .qw-city-slot__label {
-    font-size: 0.68rem !important;
+    font-size: var(--type-tiny) !important;
     font-weight: 700 !important;
     text-transform: uppercase !important;
     color: var(--ink-4) !important;
@@ -155,13 +155,13 @@
 .quick-weather-card .qw-pop-high {
     color: var(--ink-blue) !important;
     font-weight: 700 !important;
-    font-size: 0.667rem !important;
+    font-size: var(--type-tiny) !important;
 }
 
 .quick-weather-card .qw-pop-low {
     color: #475569 !important;
     font-weight: 600 !important;
-    font-size: 0.667rem !important;
+    font-size: var(--type-tiny) !important;
 }
 
 /* AI Assistant & Highlights Container */
@@ -197,7 +197,7 @@ section.quick-weather-card div.qw-highlight-text-container {
     border: 1px solid rgba(255, 255, 255, 0.06) !important;
     padding: 5px 12px !important;
     border-radius: 999px !important;
-    font-size: 0.72rem !important;
+    font-size: var(--type-tiny) !important;
     font-weight: 700 !important;
     letter-spacing: 0.04em !important;
     text-transform: uppercase !important;
@@ -206,7 +206,7 @@ section.quick-weather-card div.qw-highlight-text-container {
 
 .qw-location-pin {
     color: #f43f5e !important;
-    font-size: 0.78rem !important;
+    font-size: var(--type-tiny) !important;
     filter: drop-shadow(0 0 3px rgba(244, 63, 94, 0.35)) !important;
 }
 
@@ -238,7 +238,7 @@ section.quick-weather-card div.qw-highlight-text-container {
 .qw-bot-text {
     display: block !important;
     color: var(--ink-1) !important;
-    font-size: 0.92rem !important;
+    font-size: var(--type-small) !important;
     font-weight: 600 !important;
     line-height: 1.45 !important;
     letter-spacing: -0.01em !important;
@@ -271,14 +271,14 @@ section.quick-weather-card div.qw-highlight-text-container {
 }
 
 .qw-severe-text {
-    font-size: 0.82rem !important;
+    font-size: var(--type-small) !important;
     font-weight: 700 !important;
     letter-spacing: 0.01em !important;
     text-transform: uppercase !important;
 }
 
 /* Responsive Overrides */
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
     .quick-weather-card {
         min-height: 180px;
     }
@@ -288,7 +288,7 @@ section.quick-weather-card div.qw-highlight-text-container {
     }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
     .qw-config-bar {
         align-items: stretch !important;
     }
@@ -305,7 +305,7 @@ section.quick-weather-card div.qw-highlight-text-container {
 .quick-weather-card .qw-weather-insight {
     margin: 0;
     color: var(--ink-teal-1);
-    font-size: .8rem;
+    font-size: var(--type-small);
     line-height: 1.4;
     overflow-wrap: anywhere;
 }

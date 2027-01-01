@@ -16,6 +16,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import GradeBadge from '../components/audit/GradeBadge.jsx';
 import '../components/audit/AuditDetailModal.css';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
+import PullIndicator from '../components/PullIndicator.jsx';
 import TravelLocationBanner from '../components/travel/TravelLocationBanner.jsx';
 import TravelLocalStories from '../components/travel/TravelLocalStories.jsx';
 import { useMainTabViewModel } from '../viewModels/useMainTabViewModel.js';
@@ -205,22 +206,7 @@ const MainPage = () => {
         <div className={`page-container mode-${uiMode} ${isWebView ? 'page-container--desktop' : ''}`}>
 
 
-            <div style={{
-                height: `${refreshing ? 36 : pullDistance}px`,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                overflow: 'hidden',
-                background: 'var(--bg-secondary)',
-                color: 'var(--accent-primary)',
-                fontSize: '0.8rem',
-                transition: pullDistance === 0 ? 'height 0.3s ease' : 'none'
-            }}>
-                <span style={{ transform: `rotate(${pullDistance * 2}deg)` }}>↻</span>
-                <span role="status" style={{ marginLeft: '8px' }}>
-                    {refreshing ? 'Refreshing…' : pullDistance >= 60 ? 'Release to refresh' : 'Pull to refresh'}
-                </span>
-            </div>
+            <PullIndicator distance={pullDistance} refreshing={refreshing} />
 
             <Header
                 title="Main"
@@ -297,7 +283,7 @@ const MainPage = () => {
                                     padding: '8px 12px',
                                     background: 'var(--bg-secondary)',
                                     borderRadius: 'var(--radius-sm)',
-                                    fontSize: '0.7rem',
+                                    fontSize: 'var(--type-tiny)',
                                     color: 'var(--text-muted)',
                                     flexWrap: 'wrap'
                                 }}>

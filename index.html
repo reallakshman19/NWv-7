@@ -7,26 +7,32 @@
   <link rel="apple-touch-icon" href="/app-icon-180.png" />
   <meta name="apple-mobile-web-app-title" content="Jannal" />
   <link rel="manifest" href="manifest.json" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#000000" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A0D11" />
+  <meta name="description" content="News, weather, markets and plans for the family" />
+  <!-- The page shows at once in the phone's own typeface and changes to ours when it arrives. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&amp;family=Playfair+Display:wght@700..900&amp;display=swap" media="print" onload="this.media='all'" />
+  <style>
+    .opening { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; background: #0A0D11; color: #9CA5B0; font-family: system-ui, -apple-system, sans-serif; }
+    .opening h1 { margin: 14px 0 10px; color: #F2A71B; }
+    [data-theme="light"] .opening { background: #F0F2F5; color: #5B6472; }
+    [data-theme="light"] .opening h1 { color: #9A4B00; }
+  </style>
+  <script>
+    // A reader in light mode does not get a dark flash first.
+    try { if (JSON.parse(localStorage.getItem('dailyEventAI_settings')).theme === 'light') document.documentElement.dataset.theme = 'light'; } catch { /* no settings yet */ }
+  </script>
   <title>Jannal · News &amp; Weather</title>
 </head>
 
 <body>
   <div id="root">
-    <div style="
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-      background-color: #0A0D11;
-      color: #FFFFFF;
-      font-family: system-ui, -apple-system, sans-serif;">
+    <div class="opening">
       <img src="/app-icon.svg" alt="" width="88" height="88" />
-      <h1 style="color: #F2A71B; margin: 14px 0 10px;">Jannal</h1>
-      <p style="color: #9CA5B0;">Initializing application...</p>
-      <div style="margin-top: 20px; font-size: 0.8rem; color: #555;">v1.0.1</div>
+      <h1>Jannal</h1>
+      <p>Opening…</p>
     </div>
   </div>
   <script>
@@ -39,10 +45,10 @@
       console.error('Application startup error.');
       // Fallback display if console is hidden or broken
       const root = document.getElementById('root');
-      if (root && root.innerText.includes("Initializing")) {
+      if (root && root.innerText.includes("Opening")) {
          const notice = document.createElement("div");
          notice.style.cssText = "color:red; padding:10px;";
-         notice.textContent = "The application could not initialize. Please reload.";
+         notice.textContent = "Jannal could not open. Please reload the page.";
          root.appendChild(notice);
       }
     };

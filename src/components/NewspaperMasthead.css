@@ -28,7 +28,7 @@
 }
 
 .masthead__tagline {
-    font-size: 0.75rem;
+    font-size: var(--type-tiny);
     font-style: italic;
     color: var(--text-muted);
     margin-top: 4px;
@@ -40,12 +40,12 @@
 
 .masthead__date {
     font-family: 'Georgia', serif;
-    font-size: var(--font-size-sm);
+    font-size: var(--type-text);
     color: var(--text-secondary);
 }
 
 .masthead__segment {
-    font-size: var(--font-size-xs);
+    font-size: var(--type-small);
     text-transform: uppercase;
     letter-spacing: 1px;
     color: var(--accent-primary);
@@ -69,21 +69,21 @@
     padding: 2px 8px;
     border-radius: 4px;
     font-weight: 900;
-    font-size: 0.7rem;
+    font-size: var(--type-tiny);
     letter-spacing: 1px;
     flex-shrink: 0;
 }
 
 .breaking-text {
     font-weight: 600;
-    font-size: var(--font-size-md);
+    font-size: var(--type-title);
     flex: 1;
 }
 
 /* Mobile */
-@media (max-width: 640px) {
+@media (max-width: 767px) {
     .masthead__logo {
-        font-size: 1.75rem;
+        font-size: var(--type-huge);
     }
 
     .masthead__header {

@@ -13,6 +13,7 @@ import HomeReadingStatus from '../HomeReadingStatus.jsx';
 import {useHomeWidgets} from '../useHomeWidgets.js';
 import {useProductionReadiness} from '../../../hooks/useProductionReadiness.js';
 import {usePullToRefresh} from '../../../hooks/usePullToRefresh.js';
+import PullIndicator from '../../../components/PullIndicator.jsx';
 import ArticleLink,{ArticleMeta} from '../ArticleLink.jsx';
 import StoryIntelligence from '../StoryIntelligence.jsx';
 import {presentArticle,sectionLabel} from '../articlePresentation.js';
@@ -71,7 +72,7 @@ function TimelineReadingPage({model}){
     <TimelineHeader title="Timeline" marketTickerProps={marketTickerProps} themeToggleProps={themeToggleProps} dataActions={<HomeDataActions refresh={widgets.refresh} label="Timeline"/>} actions={<HomeHeaderActions/>}/>
     <SectionsDataSourceToggle/>
     <main className="main-content home-timeline">
-      <div role="status" style={{height:refreshing?36:pullDistance,overflow:'hidden'}}>{refreshing?'Refreshing…':'Pull to refresh'}</div>
+      <PullIndicator distance={pullDistance} refreshing={refreshing}/>
       <BreakingNews items={widgets.breaking}/>
       <div className="home-reading-toolbar"><label className="home-category-control"><span className="home-category-label">Category</span> <select aria-label="Timeline category" value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All news</option>{categories.map(([key,count])=><option key={key} value={key}>{sectionLabel(key)} ({count})</option>)}{category!=='all'&&!categories.some(([key])=>key===category)&&<option value={category}>{sectionLabel(category)} (0)</option>}</select></label>
         <button type="button" aria-pressed={showImages} onClick={()=>toggleDisplay('showImages',!showImages)}>Images</button><button type="button" aria-pressed={showSummaries} onClick={()=>toggleDisplay('showSummaries',!showSummaries)}>Summaries</button><HomeUtilityJump/><span className="home-reading-order">Latest first</span>

@@ -4,9 +4,9 @@
 .wss-button:focus-visible{outline:2px solid #5eead4;outline-offset:2px}
 .wss-button--healthy{color:var(--ink-teal-3)}.wss-button--limited,.wss-button--stale,.wss-button--snapshot{color:var(--ink-amber)}
 .wss-button--cached,.wss-button--unknown{color:var(--ink-3)}.wss-button--unavailable{color:var(--ink-red)}
-.wss-detail{position:absolute;right:0;top:calc(100% + 7px);width:min(300px,calc(100vw - 28px));padding:14px;border-radius:12px;border:1px solid var(--ink-4);background:rgb(var(--fill-panel));box-shadow:0 14px 36px rgba(0,0,0,.42);color:var(--ink-1);font-size:.79rem;line-height:1.45;text-align:left}
+.wss-detail{position:absolute;right:0;top:calc(100% + 7px);width:min(300px,calc(100vw - 28px));padding:14px;border-radius:12px;border:1px solid var(--ink-4);background:rgb(var(--fill-panel));box-shadow:0 14px 36px rgba(0,0,0,.42);color:var(--ink-1);font-size:var(--type-tiny);line-height:1.45;text-align:left}
 .wss-detail__top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.wss-detail__top strong{font-size:.84rem}.wss-detail__top button{display:grid;place-items:center;width:28px;height:28px;border:0;color:var(--ink-2);background:transparent;cursor:pointer}
+.wss-detail__top strong{font-size:var(--type-small)}.wss-detail__top button{display:grid;place-items:center;width:28px;height:28px;border:0;color:var(--ink-2);background:transparent;cursor:pointer}
 .wss-detail p{margin:7px 0 0;color:var(--ink-3)}.wss-detail small{display:block;margin-top:10px;color:var(--ink-4)}
 .weather-source-status--compact .wss-button{width:30px;height:30px;border-radius:9px}
 
@@ -16,7 +16,7 @@
 @media(max-width:340px){.weather-source-status--compact .wss-detail{right:-118px}}
 
 /* Mobile: source details are a viewport-bound sheet, independent of icon x-position. */
-@media(max-width:640px){
+@media(max-width:767px){
   .weather-source-status:has(.wss-detail){z-index:1201}
   .weather-source-status--compact .wss-detail,
   .weather-source-status .wss-detail{
@@ -28,13 +28,13 @@
 
 .wss-metrics{display:grid;gap:4px;margin-top:9px}
 .wss-metrics>div{display:flex;align-items:center;justify-content:space-between;gap:9px}
-.wss-metrics strong{font-size:0.667rem;color:var(--ink-2);font-weight:650}
+.wss-metrics strong{font-size:var(--type-tiny);color:var(--ink-2);font-weight:650}
 
 /* Explicit pixel typography prevents app-wide font scaling from turning
    the opt-in diagnostic sheet into an oversized second dashboard. */
-.wss-detail{font-size:0.722rem;line-height:1.42;padding:12px}
-.wss-detail__top strong{font-size:0.778rem;line-height:1.25}
-.wss-detail p{font-size:0.667rem;line-height:1.4;margin:6px 0 0}
-.wss-detail small{font-size:0.667rem;line-height:1.4;margin-top:8px}
+.wss-detail{font-size:var(--type-tiny);line-height:1.42;padding:12px}
+.wss-detail__top strong{font-size:var(--type-tiny);line-height:1.25}
+.wss-detail p{font-size:var(--type-tiny);line-height:1.4;margin:6px 0 0}
+.wss-detail small{font-size:var(--type-tiny);line-height:1.4;margin-top:8px}
 .wss-metrics{gap:4px;margin-top:7px}
-.wss-metrics span,.wss-metrics strong{font-size:0.667rem;line-height:1.35}
+.wss-metrics span,.wss-metrics strong{font-size:var(--type-tiny);line-height:1.35}

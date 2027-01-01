@@ -1,4 +1,5 @@
 import React, { Fragment, useDeferredValue, useMemo, useState } from 'react';
+import PullIndicator from '../components/PullIndicator.jsx';
 import Header, { DataStatePill } from '../components/Header';
 import { ImageCard } from '../components/ImageCard';
 import ProgressBar from '../components/ProgressBar';
@@ -386,6 +387,14 @@ function UpAheadPage() {
   const noteOnSources = !error && coverageNote && <p className="ua-coverage-note" role="status">{coverageNote}</p>;
   const civicStateFor=tab=>({...civicState,coverage:inPlaces(civicState.coverage,tab,'name')});
   const civicActive=view==='feed'||view==='alerts';
+  // A failure stands above the cards. The grey lines of a first load stand below
+  // the tabs and filters, so nothing jumps when they make room for the cards.
+  const boundary = !hasVisibleContent && !(civicActive && (civicView.civics.length || civicView.alerts.length)) && <DataStateBoundary envelope={envelope} loading={loading} error={error}
+    onRetry={handleRefresh} label="Up Ahead" emptyTitle="No matching dated items"
+    emptyMessage="Check the official sources in Alerts and Offers for current notices and deals."
+    errorTitle="Up Ahead unavailable"
+    errorMessage={error || 'Unable to load Up Ahead.'}
+    allowDegraded={false} treatEmptyAsReady={false} showMeta={true} showBanner={false} />;
   const releases=filterTab('releases',movieCards,laterItems?.movies);
   const events=filterTab('events',eventItems,laterItems?.events);
   const order=eventOrder(upAheadSettings);
@@ -449,18 +458,7 @@ function UpAheadPage() {
   return (
     <PlanActionsContext.Provider value={planActions}>
     <div className="page-container up-ahead-page nw-themed">
-      <div style={{
-        height: `${pullDistance}px`,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'hidden',
-        background: 'var(--bg-secondary)',
-        color: 'var(--accent-primary)',
-        transition: pullDistance === 0 ? 'height 0.3s ease' : 'none',
-      }}>
-        {pullDistance > 40 ? 'Release to refresh' : 'Pull to refresh'}
-      </div>
+      <PullIndicator distance={pullDistance} />
 
       <Header
         title="Up Ahead"
@@ -470,33 +468,24 @@ function UpAheadPage() {
         shellRuntimeProps={shellRuntimeProps}
       />
 
-      <div style={{ textAlign: 'center', fontSize: 'var(--nw-small)', color: 'var(--text-muted)', padding: '6px', background: 'var(--bg-secondary)', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px' }}>
+      <div className="ua-status">
         {isRefreshing ? (
-          <>
-            <div className="loading__spinner" style={{ width: '12px', height: '12px', borderWidth: '2px' }}></div>
-            <span>Scanning horizon...</span>
-          </>
+          <p><span className="loading__spinner" aria-hidden="true"></span> Scanning horizon...</p>
         ) : (
           <>
-            <span>{modeLabel || (isStaticHost ? 'Snapshot' : 'Live Feed')} • {locationLabel}</span>
-            {upAheadTimeMs(data?.fetchedAt)>0&&<span>Feed checked <time className="ua-publication-clock" dateTime={new Date(upAheadTimeMs(data.fetchedAt)).toISOString()}>{new Date(upAheadTimeMs(data.fetchedAt)).toLocaleString()}</time></span>}
-            <button onClick={handleRefresh} className="nw-icon-btn nw-btn--compact" title="Refresh Up Ahead" aria-label="Refresh Up Ahead">🔄</button>
+            <p>{modeLabel || (isStaticHost ? 'Snapshot' : 'Live Feed')} • {locationLabel}
+              {upAheadTimeMs(data?.fetchedAt)>0&&<>. Feed checked <time className="ua-publication-clock" dateTime={new Date(upAheadTimeMs(data.fetchedAt)).toISOString()}>{new Date(upAheadTimeMs(data.fetchedAt)).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</time></>}</p>
+            <button onClick={handleRefresh} className="nw-icon-btn" title="Refresh Up Ahead" aria-label="Refresh Up Ahead">🔄</button>
             <button onClick={handleForceRefresh} className="nw-btn nw-btn--compact" title="Check for new items and keep your active list">Force Refresh</button>
           </>
         )}
       </div>
 
       <main className="main-content">
-        {!hasVisibleContent && !(civicActive && (civicView.civics.length || civicView.alerts.length)) && <DataStateBoundary envelope={envelope} loading={loading} error={error}
-          onRetry={handleRefresh} label="Up Ahead" emptyTitle="No matching dated items"
-          emptyMessage="Check the official sources in Alerts and Offers for current notices and deals."
-          errorTitle="Up Ahead unavailable"
-          errorMessage={error || 'Unable to load Up Ahead.'}
-          allowDegraded={false} treatEmptyAsReady={false} showMeta={true} showBanner={false} /> }
         {error && hasVisibleContent && (
           <div className="ua-storage-alert" role="status" aria-live="polite">{error}</div>
         )}
-        {view !== 'offers' && noteOnSources}
+        {civicActive && noteOnSources}
         {watchlistError && (
           <div className="ua-storage-alert" role="status" aria-live="polite">
             {watchlistError}
@@ -543,7 +532,7 @@ function UpAheadPage() {
                 const results = await runPlannerBenchmark();
                 console.info(`Planner Benchmark: ${results.summary}`);
               }}
-              style={{ fontSize: '0.7rem', padding: '4px 8px', marginLeft: '8px' }}
+              style={{ fontSize: 'var(--type-tiny)', padding: '4px 8px', marginLeft: '8px' }}
             >
               🧪 Benchmark
             </button>
@@ -566,6 +555,8 @@ function UpAheadPage() {
             </section>
           </aside>
         )}
+
+        {!loading && boundary}
 
         {view === 'search' && <UpAheadSearchResults query={query} groups={findGroups()} loading={loading || civicState.loading || retailState.loading} />}
 
@@ -665,6 +656,8 @@ function UpAheadPage() {
             <CivicPanel items={civics.lists[0]} filtered={civics.active} state={civicStateFor('civics')} channel="civics" emptyMessage={civics.empty(emptyMessages.civic)} onAddToPlan={handleAddToPlan} />
           </div>
         )}
+        {loading && boundary}
+        {view !== 'offers' && !civicActive && noteOnSources}
       </main>
       {menuItem && <PlanChoiceSheet item={menuItem} onPickDay={planOnDay} onDismiss={handleRemoveFromPlan} onClose={() => setMenuItem(null)} />}
       <ActionToast toast={toast} onUndo={undoToast} onClose={closeToast} />

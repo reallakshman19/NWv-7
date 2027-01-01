@@ -37,7 +37,7 @@
 
 .audit-modal__eyebrow {
   color: var(--ink-blue);
-  font-size: 0.68rem;
+  font-size: var(--type-tiny);
   font-weight: 900;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -51,17 +51,17 @@
 
 .audit-modal h2 {
   margin-top: 4px;
-  font-size: 1.15rem;
+  font-size: var(--type-title);
 }
 
 .audit-modal h3 {
   margin-bottom: 10px;
-  font-size: 0.95rem;
+  font-size: var(--type-text);
 }
 
 .audit-modal h4 {
   color: var(--ink-1);
-  font-size: 0.9rem;
+  font-size: var(--type-small);
 }
 
 .audit-modal__grade {
@@ -70,7 +70,7 @@
   width: 48px;
   height: 48px;
   border-radius: 16px;
-  font-size: 1.25rem;
+  font-size: var(--type-big);
   font-weight: 950;
 }
 
@@ -129,7 +129,7 @@
 
 .audit-modal__kv span {
   color: var(--ink-4);
-  font-size: 0.70rem;
+  font-size: var(--type-tiny);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -138,7 +138,7 @@
   margin-top: 4px;
   overflow: hidden;
   color: var(--ink-1);
-  font-size: 0.86rem;
+  font-size: var(--type-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -170,20 +170,20 @@
 .audit-modal__gate strong {
   display: block;
   color: var(--ink-1);
-  font-size: 0.88rem;
+  font-size: var(--type-small);
 }
 
 .audit-modal__gate p {
   margin: 4px 0 0;
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: var(--type-tiny);
   line-height: 1.35;
 }
 
 .audit-modal__status {
   padding: 5px 8px;
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: var(--type-tiny);
   font-weight: 900;
 }
 
@@ -210,7 +210,7 @@
 .audit-modal__message {
   padding: 10px 12px;
   border-radius: 14px;
-  font-size: 0.82rem;
+  font-size: var(--type-small);
 }
 
 .audit-modal__message--fail {
@@ -248,7 +248,7 @@
   border-radius: 999px;
   background: rgba(59, 130, 246, 0.28);
   color: var(--ink-1);
-  font-size: 0.74rem;
+  font-size: var(--type-tiny);
 }
 
 .audit-modal__more-panel {
@@ -275,7 +275,7 @@
 .audit-modal__diagnostic-head p {
   margin: 4px 0 0;
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: var(--type-tiny);
   line-height: 1.35;
 }
 
@@ -301,7 +301,7 @@
 
 .audit-modal__diagnostic-metric span {
   color: var(--ink-4);
-  font-size: 0.68rem;
+  font-size: var(--type-tiny);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -310,7 +310,7 @@
   margin-top: 4px;
   overflow: hidden;
   color: var(--ink-1);
-  font-size: 0.86rem;
+  font-size: var(--type-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -318,7 +318,7 @@
 .audit-modal__diagnostic-metric em {
   margin-top: 3px;
   color: var(--ink-blue);
-  font-size: 0.70rem;
+  font-size: var(--type-tiny);
   font-style: normal;
 }
 
@@ -336,7 +336,7 @@
   border-radius: 12px;
   background: rgb(var(--fill-panel) / 0.52);
   color: var(--ink-3);
-  font-size: 0.78rem;
+  font-size: var(--type-tiny);
 }
 
 .audit-modal__diagnostic-row strong {
@@ -353,14 +353,14 @@
   margin: 10px 0 0;
   padding-left: 18px;
   color: var(--ink-3);
-  font-size: 0.78rem;
+  font-size: var(--type-tiny);
 }
 
 .audit-modal__raw {
   margin-top: 10px;
   border-radius: 12px;
   color: var(--ink-blue);
-  font-size: 0.78rem;
+  font-size: var(--type-tiny);
 }
 
 .audit-modal__raw summary {
@@ -376,11 +376,11 @@
   border-radius: 12px;
   background: rgba(0, 0, 0, 0.28);
   color: var(--ink-2);
-  font-size: 0.72rem;
+  font-size: var(--type-tiny);
   white-space: pre-wrap;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 767px) {
   .audit-modal__score-row,
   .audit-modal__summary,
   .audit-modal__diagnostic-metrics {
@@ -398,7 +398,7 @@
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 599px) {
   .audit-modal__score-row,
   .audit-modal__summary,
   .audit-modal__diagnostic-metrics,
@@ -439,20 +439,20 @@
 
 .audit-modal__grade-meaning strong {
   color: var(--ink-1);
-  font-size: 0.92rem;
+  font-size: var(--type-small);
 }
 
 .audit-modal__grade-meaning span {
   margin-top: 4px;
   color: var(--ink-3);
-  font-size: 0.78rem;
+  font-size: var(--type-tiny);
   line-height: 1.35;
 }
 
 .audit-modal__grade-meaning em {
   margin-top: 4px;
   color: var(--ink-blue);
-  font-size: 0.76rem;
+  font-size: var(--type-tiny);
   font-style: normal;
   font-weight: 800;
 }
@@ -472,7 +472,7 @@
   background: rgba(59, 130, 246, 0.14);
   color: var(--ink-blue);
   cursor: pointer;
-  font-size: 0.76rem;
+  font-size: var(--type-tiny);
   font-weight: 900;
 }
 
@@ -487,11 +487,11 @@
   border-radius: 12px;
   background: rgba(22, 101, 52, 0.18);
   color: var(--ink-green);
-  font-size: 0.78rem;
+  font-size: var(--type-tiny);
   font-weight: 800;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 767px) {
   .audit-modal__actions-row {
     grid-template-columns: 1fr;
   }
@@ -506,7 +506,7 @@
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 599px) {
   .audit-modal__actions {
     flex-direction: column;
   }

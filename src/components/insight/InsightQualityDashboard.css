@@ -7,7 +7,7 @@
 
 .iqd-empty {
   color: var(--ink-4);
-  font-size: 0.85rem;
+  font-size: var(--type-small);
   padding: 4px 8px;
 }
 
@@ -20,18 +20,18 @@
 
 .iqd-grade {
   font-weight: 700;
-  font-size: 1rem;
+  font-size: var(--type-text);
 }
 
 .iqd-pct {
-  font-size: 0.85rem;
+  font-size: var(--type-small);
   color: var(--ink-4);
 }
 
 .iqd-stats {
   display: flex;
   gap: 12px;
-  font-size: 0.78rem;
+  font-size: var(--type-tiny);
   color: var(--ink-4);
   margin-bottom: 8px;
 }
@@ -45,7 +45,7 @@
 .iqd-row {
   display: flex;
   gap: 8px;
-  font-size: 0.8rem;
+  font-size: var(--type-small);
   padding: 2px 0;
   align-items: baseline;
 }
@@ -64,5 +64,5 @@
 
 .iqd-row-causes {
   color: #ef4444;
-  font-size: 0.72rem;
+  font-size: var(--type-tiny);
 }

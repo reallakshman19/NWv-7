@@ -45,6 +45,10 @@ const NewspaperPage = () => {
   } = useNewspaperPageViewModel();
   useHealthScope('newspaper',{filters:{newspaper:activeSource?[activeSource]:[]}});
 
+  const pull = usePullToRefresh(handleRefresh);
+  const papers = Object.keys(sources);
+  const swipe = useSwipeTabs({ count: papers.length, index: Math.max(0, papers.indexOf(activeSource)), onSelect: next => handleSourceChange(papers[next]) });
+
   const currentArticleCount = currentSections.reduce(
     (total, section) => total + (Array.isArray(section?.articles) ? section.articles.length : 0), 0
   );
@@ -55,15 +59,16 @@ const NewspaperPage = () => {
   );
 
   return (
-    <div className={`page-container mode-newspaper ${isWebView ? 'page-container--desktop' : ''}`}>
+    <div className={`page-container mode-newspaper ${isWebView ? 'page-container--desktop' : ''}`} {...swipe}>
+      <PullIndicator distance={pull.pullDistance} refreshing={pull.refreshing} />
       <div className="header">
-        <div className="header__title">
-          <FaNewspaper className="header__title-icon" />
+        <h1 className="header__title">
+          <FaNewspaper className="header__title-icon" aria-hidden="true" />
           <span>Daily Brief</span>
-        </div>
+        </h1>
 
         <div className="header__actions" style={{ gap: '8px' }}>
-          <label htmlFor="newspaper-preview-lines" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+          <label htmlFor="newspaper-preview-lines" style={{ fontSize: 'var(--type-small)', color: 'var(--text-secondary)' }}>
             Preview lines
             <select
               id="newspaper-preview-lines"
@@ -82,7 +87,7 @@ const NewspaperPage = () => {
             title={digestMode ? 'Card View' : 'Digest View'}
             style={{
               color: digestMode ? 'var(--accent-primary)' : 'var(--text-secondary)',
-              fontSize: '1.1rem',
+              fontSize: 'var(--type-title)',
             }}
           >
             {digestMode ? '📰' : '📖'}
@@ -126,7 +131,7 @@ const NewspaperPage = () => {
               className={`btn ${activeSource === source.id ? 'btn--primary' : 'btn--secondary'}`}
               style={{
                 padding: '8px 12px',
-                fontSize: '0.85rem',
+                fontSize: 'var(--type-small)',
                 whiteSpace: 'nowrap',
               }}
             >
@@ -138,7 +143,7 @@ const NewspaperPage = () => {
         {sourceStatus?.[activeSource]?.latestPublishedAt && (
           <div
             style={{
-              fontSize: '0.75rem',
+              fontSize: 'var(--type-tiny)',
               color: 'var(--text-secondary)',
               marginTop: '8px',
               textAlign: 'center',
@@ -204,7 +209,7 @@ const NewspaperPage = () => {
                       {isTranslatingTitles && isTranslated && (
                         <span
                           style={{
-                            fontSize: '0.7rem',
+                            fontSize: 'var(--type-tiny)',
                             color: 'var(--accent-primary)',
                             fontWeight: 'normal',
                           }}
@@ -215,7 +220,7 @@ const NewspaperPage = () => {
                     </h2>
 
                     {digestMode ? (
-                      <div style={{ fontSize: '0.9rem', lineHeight: '1.7' }}>
+                      <div style={{ fontSize: 'var(--type-small)', lineHeight: '1.7' }}>
                         {sectionArticles.map((article, aIdx) => {
                           const title = (isTranslated && (dynamicTitles[article.link] || article.title_en)) || article.title;
                           const preview = (isTranslated && (dynamicPreviews[article.link] || article.preview_en)) || article.preview;
