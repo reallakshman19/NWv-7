@@ -88,7 +88,7 @@ async function measure(limits) {
   let targetCount = 0, smallTargets = 0;
   for (const node of document.querySelectorAll('a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=switch], [onclick]')) {
     if (!visible(node) || node.disabled) continue;
-    const label = node.getAttribute('aria-label') || node.innerText?.trim() || node.title || node.labels?.[0]?.innerText || node.placeholder || node.getAttribute('aria-labelledby') || node.querySelector('img[alt]:not([alt=""])')?.alt;
+    const label = node.getAttribute('aria-label') || node.textContent?.trim() || node.title || node.labels?.[0]?.textContent.trim() || node.placeholder || node.getAttribute('aria-labelledby') || node.querySelector('img[alt]:not([alt=""])')?.alt;
     if (!label) unnamed.add(name(node), {});
     // A link inside a sentence follows its line, and a labelled box is pressed through its label.
     if (node.tagName === 'A' && getComputedStyle(node).display === 'inline' && [...node.parentElement.childNodes].some(child => child.nodeType === 3 && child.data.trim().length > 3)) continue;
@@ -129,8 +129,8 @@ async function measure(limits) {
     if (style.objectFit === 'fill' && kept < .9) pictures.stretched.add(name(image), { shown: round(shown), natural: round(natural) });
   }
 
-  scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
-  await new Promise(done => setTimeout(done, 300));
+  // Sections get their real height only once they come near, so the end moves.
+  for (let tries = 0; tries < 6; tries++) { scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); await new Promise(done => setTimeout(done, 150)); }
   let covered = null;
   if (nav) {
     const top = nav.getBoundingClientRect().top;
@@ -138,7 +138,7 @@ async function measure(limits) {
       const box = node.getBoundingClientRect();
       if (!visible(node) || nav.contains(node) || box.bottom <= top + 2 || box.top > innerHeight) continue;
       let fixed = false; for (let up = node; up; up = up.parentElement) if (/fixed|sticky/.test(getComputedStyle(up).position)) fixed = true;
-      if (!fixed) covered = { node: name(node), by: round(box.bottom - top), text: node.innerText?.slice(0, 40) };
+      if (!fixed) covered = { node: name(node), by: round(box.bottom - top), text: node.textContent.trim().slice(0, 40) };
     }
   }
   const layout = window.__layout || {};
@@ -154,14 +154,14 @@ function contrast() {
   const parse = text => { const match = text.match(/[\d.]+/g)?.map(Number); if (!match) return null; const scale = /^color\(srgb/.test(text) ? 255 : 1; return [match[0] * scale, match[1] * scale, match[2] * scale, match[3] ?? 1]; };
   const over = (top, under) => [0, 1, 2].map(at => top[at] * top[3] + under[at] * (1 - top[3])).concat(1);
   const light = ([r, g, b]) => [r, g, b].map(value => value / 255).map(value => (value <= .03928 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)).reduce((sum, value, at) => sum + value * [.2126, .7152, .0722][at], 0);
-  const found = new Map();
+  const found = new Map(); let checked = 0, skipped = 0;
   for (const node of document.body.querySelectorAll('*')) {
     const text = [...node.childNodes].filter(child => child.nodeType === 3).map(child => child.data.trim()).join(' ').trim();
     const box = node.getBoundingClientRect(), style = getComputedStyle(node);
     if (!/[\p{L}\p{N}]/u.test(text) || box.width < 2 || style.visibility === 'hidden' || node.closest('[aria-hidden=true], svg, [disabled]')) continue;
     const layers = []; let picture = false;
-    for (let up = node; up; up = up.parentElement) { const own = getComputedStyle(up); if (own.backgroundImage !== 'none') picture = true; const color = parse(own.backgroundColor); if (color?.[3]) layers.push(color); if (color?.[3] === 1) break; if (/fixed|absolute/.test(own.position)) picture ||= !layers.some(layer => layer[3] === 1); }
-    if (picture) continue;
+    for (let up = node; up; up = up.parentElement) { const own = getComputedStyle(up); if (own.backgroundImage !== 'none' && up !== document.body) picture = true; const color = parse(own.backgroundColor); if (color?.[3]) layers.push(color); if (color?.[3] === 1) break; }
+    if (picture) { skipped++; continue; } checked++;
     let back = [255, 255, 255, 1]; for (const layer of layers.reverse()) back = over(layer, back);
     const ink = parse(style.color); if (!ink) continue;
     const a = light(over(ink, back)), b = light(back), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
@@ -170,7 +170,7 @@ function contrast() {
     const key = `${node.tagName.toLowerCase()}.${String(node.getAttribute('class') || node.parentElement?.getAttribute('class') || '').trim().split(/\s+/)[0]}`;
     const row = found.get(key) || { key, count: 0, ratio: Math.round(ratio * 10) / 10, text: text.slice(0, 30) }; row.count++; found.set(key, row);
   }
-  return [...found.values()].sort((a, b) => b.count - a.count).slice(0, 10);
+  return { checked, skipped, weak: [...found.values()].sort((a, b) => b.count - a.count).slice(0, 14) };
 }
 
 const preview = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(PORT), '--strictPort', '--base', '/NWv-7/', '--outDir', DIST], { stdio: 'ignore' });
@@ -204,7 +204,7 @@ try {
           await page.screenshot({ path: `${process.env.LAYOUT_SHOTS}/${key}-${view}.jpg`, type: 'jpeg', quality: 62, scale: 'css' });
         }
         const weak = await page.evaluate(contrast);
-        (results[view] ||= {})[key] = { ...await page.evaluate(measure, LIMITS), contrast: weak, errors };
+        (results[view] ||= {})[key] = { ...await page.evaluate(measure, LIMITS), contrast: weak.weak, contrastChecked: [weak.checked, weak.skipped], errors };
       } catch (error) { (results[view] ||= {})[key] = { failed: String(error).slice(0, 200), errors }; }
       await context.close();
     }
