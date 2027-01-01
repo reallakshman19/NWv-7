@@ -3,7 +3,7 @@ const any = (a, b) => a.some(item => b.includes(item));
 
 /** Tally for one detector over all groups. `results[i]` holds the angles of group i. */
 export function scoreAngles(labels, results, { shown = 99 } = {}) {
-  const sum = { aspects: [0, 0], views: [0, 0], foundAngles: [0, 0], foundViews: [0, 0], cards: [0, 0], cardsRight: [0, 0], onWrongJoin: 0, leftOutRight: 0 };
+  const sum = { aspects: [0, 0], views: [0, 0], foundAngles: [0, 0], foundViews: [0, 0], cards: [0, 0], cardsRight: [0, 0], viewCards: [0, 0], onWrongJoin: 0, leftOutRight: 0 };
   const failures = [];
   labels.forEach((label, at) => {
     const angles = results[at].angles.slice(0, shown);
@@ -27,11 +27,12 @@ export function scoreAngles(labels, results, { shown = 99 } = {}) {
     for (const row of label.angles) { sum.foundAngles[1] += 1; if (hit.has(row)) sum.foundAngles[0] += 1; else failures.push(`G${at} missed: ${row.aspects.join('/')} in ${row.reports.join(', ')}`); }
     for (const row of label.views) { sum.foundViews[1] += 1; if (hit.has(row)) sum.foundViews[0] += 1; else failures.push(`G${at} missed view: ${row.speaker} ${row.stances.join('/')} in ${row.reports.join(', ')}`); }
     if (label.angles.length + label.views.length) { sum.cards[1] += 1; if (real) sum.cards[0] += 1; }
+    if (label.views.length) { sum.viewCards[1] += 1; if (label.views.some(row => hit.has(row))) sum.viewCards[0] += 1; }
     if (angles.length) { sum.cardsRight[1] += 1; if (real) sum.cardsRight[0] += 1; }
   });
   return { sum, failures };
 }
 const describe = angle => `${angle.kind === 'view' ? `view ${angle.speaker} (${angle.stance})` : angle.aspects.join('/')} in ${angle.reports.join(', ')}: ${angle.text.slice(0, 130)}`;
 const rate = ([hit, all]) => (all ? `${(hit / all * 100).toFixed(1)}% (${hit} of ${all})` : 'none');
-export const MEASURES = [['aspects', 'Aspects shown that are right'], ['foundAngles', 'Real aspects that were found'], ['views', 'Views shown that are right'], ['foundViews', 'Real views that were found'], ['cards', 'Events with a real second angle where one is shown'], ['cardsRight', 'Events that show an angle and have a real one']];
+export const MEASURES = [['aspects', 'Aspects shown that are right'], ['foundAngles', 'Real aspects that were found'], ['views', 'Views shown that are right'], ['foundViews', 'Real views that were found'], ['cards', 'Events with a real second angle where one is shown'], ['cardsRight', 'Events that show an angle and have a real one'], ['viewCards', 'Events with a real view where one is shown']];
 export const reportRows = scores => MEASURES.map(([id, label]) => [label, ...scores.map(({ sum }) => rate(sum[id]))]);

@@ -93,7 +93,7 @@
   "(suicide blast|suicide bomb*|bomb blast|bomb attack|bombing|strike|strikes|airstrike*|missile*|drone*|shelling|troops|attack|attacks|attacked|clashes|gunfire|firing|shooting|militants|encounter|offensive|retaliat*|intercept*)",
   "(security (situation|concerns|considerations|forces)|border (guard*|force*)|troop cuts|(intensified|stepped_up|tight) (surveillance|security))" ], "not": ["(avalanche|avalanches|quake|earthquake|cyclone|storm|lightning|hunger|tornado|heatwave) (strike|strikes|struck|hits)", "heart attack*", "(rate|fee) (attack|strike)"] },
 { "id": "reaction", "label": "Public reaction", "words": [
-  "(protest|protests|protesters|protesting|rally (against|in support)|slogans|chant*|outrage|backlash|boycott|agitation|demonstrat*|bandh|walkout|block* (road|roads|highway)|break barricades|furore|uproar)",
+  "(protest|protests|protesters|protesting|rally (against|in support)|slogans|chant*|outrage|backlash|boycott|agitation|demonstration*|demonstrators|bandh|walkout|block* (road|roads|highway)|break barricades|furore|uproar)",
   "(condole*|solidarity|tributes|mourn*|apologis*|apologiz*|critics|criticism|criticis*|complained|complaints|anger|angry|lathi_charge*|slammed|condemned)" ] },
 { "id": "outlook", "label": "What may come next", "words": [
   "(further|more|additional) ... (hikes|increases|strikes|rain|cuts|layoffs|attacks) ... (possible|likely|expected|coming)",
@@ -149,7 +149,7 @@
 ],
 "storms": "(?:cyclone|storm|hurricane|typhoon)s?,? ['\"]?(\\p{Lu}\\p{L}{3,})",
 "comesWith": {"about": "Whom an attack killed or hurt is part of the attack.", "impact": "security"},
-"headlineBase": ["outlook", "background"],
+"headlineBase": ["outlook", "background", "reaction"],
 "notSpeakers": "\\b(?:court|judge|bench|tribunal|magistrate)\\b",
 "alsoBase": {"about": "These are part of the event only when most headlines carry them, as a forecast does for a storm.", "aspects": ["outlook"]}
 }
