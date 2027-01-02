@@ -394,7 +394,8 @@ function UpAheadPage() {
   const inPlaces=(rows,tab,field)=>{const names=placesFor(tab).map(name=>String(name).toLowerCase());return (rows||[]).filter(row=>names.includes(String(row[field]).toLowerCase()));};
   const civicsFor=tab=>civicViews(inPlaces(civicState.items,tab,'city'),civicItems,combinedAlerts,upAheadSettings?.categories)[tab];
   const civicView={alerts:civicsFor('alerts'),civics:civicsFor('civics')};
-  // Mostly about weather and civic sources, so on Offers it stands below the cards.
+  // It arrives with the cards and stands above them, so nothing moves. Mostly about weather and civic
+  // sources, so on Offers and Holidays it stands below.
   const noteOnSources = !error && coverageNote && <p className="ua-coverage-note" role="status">{coverageNote}</p>;
   const civicStateFor=tab=>({...civicState,coverage:inPlaces(civicState.coverage,tab,'name')});
   const civicActive=view==='feed'||view==='alerts';
@@ -584,6 +585,7 @@ function UpAheadPage() {
             {/* Suggested is the automatic, cross-category feed (releases, events,
                 festivals, offers, civic). The planner itself is manual-add only. */}
             {placeBar(null)}
+            {suggestionsReady && noteOnSources}
             <GridSection
               items={suggestionsReady ? suggestedItems : []}
               showRelated
@@ -597,6 +599,7 @@ function UpAheadPage() {
         {view === 'movies' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />
           {placeBar('releases')}
           {releases.bar}
+          {noteOnSources}
           <HorizonSection category="movies" items={releases.lists[0]} later={releases.lists[1]} beyond={releases.active ? 0 : beyondCounts?.movies}>
             {items => <EntertainmentStyleGrid items={items} roundupsFrom={items.findIndex(isReleaseRoundup)} emptyMessage={releases.empty(emptyMessages.movies)} onAddToPlan={handleAddToPlan} />}
           </HorizonSection>
@@ -641,6 +644,7 @@ function UpAheadPage() {
           {placeBar('events')}
           <LocalCoverage data={data} settings={upAheadSettings} locations={placesFor('events')} categories={['events']} />
           {events.bar}
+          {noteOnSources}
           <HorizonSection category="events" items={events.lists[0]} later={events.lists[1]} beyond={events.active ? 0 : beyondCounts?.events}>
             {items => <GridSection key={JSON.stringify([placesFor('events'), upAheadSettings?.filters?.events, order])} pageSize={EVENTS_PER_PAGE}
               {...orderEvents(items, order)} showRelated colorClass="type-event" emptyMessage={events.empty(emptyMessages.events)} onAddToPlan={handleAddToPlan} />}
@@ -675,7 +679,7 @@ function UpAheadPage() {
           </div>
         )}
         {loading && boundary}
-        {view !== 'offers' && !civicActive && noteOnSources}
+        {(view === 'festivals' || view === 'search') && noteOnSources}
       </main>
       {menuItem && <PlanChoiceSheet item={menuItem} onPickDay={planOnDay} onDismiss={handleRemoveFromPlan} onClose={() => setMenuItem(null)} />}
       <ActionToast toast={toast} onUndo={undoToast} onClose={closeToast} />
