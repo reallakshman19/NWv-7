@@ -17,7 +17,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install chromium
       - run: npx vite build 2>&1 | tail -1
-      - run: node scripts/tmp_row.mjs
+      - run: SHOTS=shots node scripts/test_weather_slow_service_browser.mjs 2>&1 | sed 's/^/@@OUT /'; exit ${PIPESTATUS[0]}
         shell: bash
       - if: always()
         run: for f in shots/*.jpg; do [ -f "$f" ] || continue; echo "@@BEGIN $(basename $f)"; base64 -w 4000 "$f"; echo "@@END"; done
