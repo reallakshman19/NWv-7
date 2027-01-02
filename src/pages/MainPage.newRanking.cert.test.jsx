@@ -18,6 +18,7 @@ vi.mock('../components/BreakingNews', () => ({ default: ({ items }) => { state.l
 vi.mock('../features/home/Trending.jsx', () => ({ default: ({ topics }) => { state.lists.trending = topics; return null; } }));
 vi.mock('../components/travel/TravelLocalStories.jsx', () => ({ default: ({ newsData }) => { state.lists.travel = newsData; return null; } }));
 vi.mock('../components/QuickWeather', nothing);
+vi.mock('../features/home/SectionsReadingFallback.jsx', nothing);
 vi.mock('../components/SectionNavigator', nothing);
 vi.mock('../components/travel/TravelLocationBanner.jsx', nothing);
 vi.mock('../components/SectionsDataSourceToggle.jsx', () => ({ default: () => null, SectionsFallbackIcon: () => null }));
