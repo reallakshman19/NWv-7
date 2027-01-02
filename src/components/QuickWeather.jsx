@@ -21,7 +21,7 @@ export default function QuickWeather() {
   const cityLabel = activeCity ? getWeatherLocationLabel(activeCity) : '';
   const selectedStatus = cityForecastState?.[activeCity];
   const selectedChecking = selectedStatus === 'checking' || (!selectedStatus && (!booted || loading));
-  const age = forecastAge(cityData, selectedChecking);
+  const age = forecastAge(cityData, selectedChecking, { short: true });
   return <section className="quick-weather-card" data-quick-weather>
     <div className="qw-config-bar">
       <strong className="qw-config-title">Quick Weather</strong>

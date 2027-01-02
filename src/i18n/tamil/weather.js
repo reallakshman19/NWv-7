@@ -1,5 +1,6 @@
 export const WEATHER = {
   'Forecast {n} min old': '{n} நிமிடத்துக்கு முந்தைய முன்னறிவிப்பு', 'Forecast {n} min old, updating…': '{n} நிமிடத்துக்கு முந்தைய முன்னறிவிப்பு, புதுப்பிக்கிறது…',
+  '{n} min old': '{n} நிமிடம் முன்', '{n} min old, updating…': '{n} நிமிடம் முன், புதுப்பிக்கிறது…', '{a}h {b}m old': '{a} மணி {b} நிமிடம் முன்', '{a}h {b}m old, updating…': '{a} மணி {b} நிமிடம் முன், புதுப்பிக்கிறது…',
   'Forecast {a}h {b}m old': '{a} மணி {b} நிமிடத்துக்கு முந்தைய முன்னறிவிப்பு', 'Forecast {a}h {b}m old, updating…': '{a} மணி {b} நிமிடத்துக்கு முந்தைய முன்னறிவிப்பு, புதுப்பிக்கிறது…',
   'This Morning': 'இன்று காலை', 'This Afternoon': 'இன்று பிற்பகல்', 'Tomorrow Morning': 'நாளை காலை', 'This Evening': 'இன்று மாலை', 'Tomorrow Afternoon': 'நாளை பிற்பகல்', 'Tomorrow Evening': 'நாளை மாலை',
   'Forecast based on {n} model[s]: {a}': '{n} மாதிரிகளின் முன்னறிவிப்பு: {a}', 'Forecast source coverage unknown': 'முன்னறிவிப்பின் மூலம் தெரியவில்லை', 'Rain data unavailable': 'மழைத் தரவு இல்லை', 'No rain forecast for period': 'இந்த நேரத்தில் மழை இல்லை', 'Rain —': 'மழை —', Rain: 'மழை',

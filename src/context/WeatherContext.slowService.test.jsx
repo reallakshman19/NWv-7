@@ -49,9 +49,9 @@ describe('a slow weather service', () => {
   it('tells the age on the weather card of Main too', async () => {
     publish(40);
     render(<WeatherProvider><QuickWeather /></WeatherProvider>);
-    await waitFor(() => expect(screen.getByText('Forecast 40 min old, updating…')).toBeTruthy(), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByText('40 min old, updating…')).toBeTruthy(), { timeout: 3000 });
     await act(async () => answer.chennai.resolve(row(29, 0, 'live')));
-    expect(screen.queryByText(/^Forecast .* old/)).toBeNull();
+    expect(screen.queryByText(/ old/)).toBeNull();
   });
 
   it('keeps the published forecast when the service fails', async () => {
@@ -94,10 +94,11 @@ describe('the age of a forecast', () => {
   const now = 1_800_000_000_000;
   const made = (minutes, extra) => ({ current: { temp: 20 }, fetchedAt: now - minutes * MINUTE, sourceMode: 'snapshot', ...extra });
   it('is told for a stored forecast, and for a live one only while a newer is fetched', () => {
-    expect(forecastAge(made(40), true, now)).toBe('Forecast 40 min old, updating…');
-    expect(forecastAge(made(135), false, now)).toBe('Forecast 2h 15m old');
-    expect(forecastAge(made(3, { sourceMode: 'live' }), false, now)).toBe('');
-    expect(forecastAge(made(3, { sourceMode: 'live' }), true, now)).toBe('Forecast 3 min old, updating…');
-    expect(forecastAge(null, true, now)).toBe('');
+    expect(forecastAge(made(40), true, { now })).toBe('Forecast 40 min old, updating…');
+    expect(forecastAge(made(135), false, { now })).toBe('Forecast 2h 15m old');
+    expect(forecastAge(made(3, { sourceMode: 'live' }), false, { now })).toBe('');
+    expect(forecastAge(made(3, { sourceMode: 'live' }), true, { now })).toBe('Forecast 3 min old, updating…');
+    expect(forecastAge(made(40), true, { now, short: true })).toBe('40 min old, updating…');
+    expect(forecastAge(null, true, { now })).toBe('');
   });
 });
