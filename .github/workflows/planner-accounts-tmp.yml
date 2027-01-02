@@ -1,0 +1,27 @@
+name: Planner accounts browser check (temporary)
+on:
+  push:
+    branches: [claude/planner-accounts-0382oy]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx vite build --base /app/ --outDir dist-accounts
+        env:
+          VITE_PLANNER_ACCOUNTS_URL: https://accounts.example
+          VITE_STATIC_FRONTEND: 'true'
+      - run: mkdir shots && ACCOUNTS_SHOTS=shots node scripts/test_planner_accounts_browser.mjs
+      - if: always()
+        run: for f in shots/*.jpg; do echo "SHOT $f"; base64 -w0 "$f"; echo; done

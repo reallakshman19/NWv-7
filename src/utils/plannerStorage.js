@@ -359,7 +359,26 @@ function planImport(parsed, incoming) {
     return { next, added, updated, same, invalid };
 }
 
+// Told about every change made in this window. Used only by the optional
+// Planner account; without one the list stays empty.
+const changeListeners = new Set();
+function announceChange() { for (const listener of changeListeners) listener(); }
+
 const plannerStorage = {
+    onChange: listener => { changeListeners.add(listener); return () => changeListeners.delete(listener); },
+    // For the account: what is stored now, and one step that replaces it.
+    // Unreadable data throws here, so it is never taken for an empty plan.
+    readStored: () => ({ plan: readLocalPlan(), dismissed: readLocalBlacklist(), present: getSafeLocalStorage().getItem(PLANNER_KEY) !== null }),
+    replaceStored: ({ plan, dismissed }) => {
+        const before = readLocalBlacklist();
+        const listed = writeLocalBlacklist(dismissed);
+        if (!isPlannerStorageSuccess(listed)) return listed;
+        const result = writeLocalPlan(plan);
+        if (!isPlannerStorageSuccess(result)) { writeLocalBlacklist(before); return result; }
+        // Open pages already reload the plan when another window changes it.
+        window.dispatchEvent(new StorageEvent('storage', { key: PLANNER_KEY }));
+        return { ok: true };
+    },
     sync: async () => {
         try {
             const remoteBlacklist = await fetchRemoteBlacklist();
@@ -554,6 +573,7 @@ const plannerStorage = {
         } catch (e) { console.error('Merge failed', e); return { ok: false, reason: 'planner-merge-failed', error: e?.message || String(e) }; }
     },
     savePlanToApi: async () => {
+        announceChange();
         try {
             // Callers already committed the explicit local mutation. Do not
             // rewrite local storage from a delayed outbound synchronization.
@@ -612,6 +632,7 @@ const plannerStorage = {
     },
     getBlacklist: () => { try { return new Set(readLocalBlacklist()); } catch { return new Set(); } },
     saveBlacklistToApi: async (list) => {
+        announceChange();
         try {
             const normalizedList = normalizeBlacklistData(list);
             const result = writeLocalBlacklist(normalizedList);
