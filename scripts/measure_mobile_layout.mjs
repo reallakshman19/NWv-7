@@ -189,6 +189,8 @@ try {
       const context = await browser.newContext({ serviceWorkers: 'block', timezoneId: 'Asia/Muscat', ...options });
       await context.addInitScript(stored => {
         localStorage.setItem('dailyEventAI_settings', JSON.stringify(stored));
+        // What a reader of the live app sees. A local server shows the maintenance controls by itself.
+        localStorage.setItem('newsapp.diagnostics.visible', 'off');
         const layout = window.__layout = { shift: 0, shifts: [], paint: 0 };
         new PerformanceObserver(entries => entries.getEntries().forEach(entry => { if (entry.hadRecentInput) return; layout.shift += entry.value;
           if (entry.value > .01) layout.shifts.push({ by: Math.round(entry.value * 1000) / 1000, at: Math.round(entry.startTime), node: (entry.sources || []).slice(0, 4).map(({ node, previousRect, currentRect }) => `${String(node?.className || node?.nodeName || '').slice(0, 40)} ${Math.round(previousRect.top)}+${Math.round(previousRect.height)}>${Math.round(currentRect.top)}+${Math.round(currentRect.height)}`).join(' ; ') }); })).observe({ type: 'layout-shift', buffered: true });
