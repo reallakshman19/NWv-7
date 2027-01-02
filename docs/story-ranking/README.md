@@ -30,7 +30,7 @@ The `git pull` brings the current news into your own copy. Older news than 14 ho
 - `REPORT.md`: how well it works, today's ranking beside the new one, and what still fails.
 - `LOCAL_AGENT_PROMPT.md`: the prompt for a local coding agent that measures and improves it. It also explains the modules, the settings files, the labels and the criteria.
 - `scripts/story-ranking/cli.mjs`: extract the saved editions, replay both rankings, make sheets for judging, score.
-- `scripts/story-ranking/labels/`: the judged sample.
+- `scripts/story-ranking/labels/`: the judged sample. `labels-second-reader/`: the local agent's own labels for the final days.
 
 Sources: city positions in `places_cities.json` come from [GeoNames](https://www.geonames.org/), CC BY 4.0.
 

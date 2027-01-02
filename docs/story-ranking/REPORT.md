@@ -39,6 +39,31 @@ Important stories in the first five of each section:
 
 Two marks went down against the version before tuning on these four editions: major events in the first three (18 of 20, now 15 of 20) and repeated cards (7, now 9 of 120). On the unseen days the major events went up (15 of 31, now 19 of 31) and the repeated cards stayed at 21 of 300.
 
+## Checked with a second reader's labels
+
+On 2 January 2027 the user sent the work of their local agent. It had finished the same task on its own: 6 rounds of tuning from the same start, and its own labels for 4 whole editions and 80 dates of the final days. Those labels were made separately from the ones above, and this ranking was not tuned on them. So they are an independent check of this ranking.
+
+| Mark | Target | Today | This ranking | Local agent's version | Today | This ranking | Local agent's version |
+|---|---|---|---|---|---|---|---|
+| *Labels by* | | *local agent* | *local agent* | *local agent* | *Claude* | *Claude* | *Claude* |
+| Joins that are right | at least 95% | 95.7% | 80.6% (50 of 62) | 90.0% | 96.3% | 90.1% | 95.2% |
+| Reports of one event that were joined | at least 85% | 36.1% | 82.0% (50 of 61) | 73.8% | 28.9% | 71.1% | 66.7% |
+| Cards that repeat an event already shown | at most 1% | 20.0% | 1.7% (2 of 120) | 5.0% | 23.3% | 7.5% | 9.2% |
+| Cards that repeat the same article | at most 0% | 11.7% | 0.0% (0 of 120) | 0.0% | 13.3% | 0.0% | 0.0% |
+| Place check right (Chennai, Trichy, Muscat) | at least 97% | 81.8% | 96.7% (321 of 332) | 97.6% | 78.7% | 96.8% | 97.1% |
+| Kind of event right | at least 90% | 15.7% | 65.9% (404 of 613) | 66.2% | 15.3% | 71.5% | 71.0% |
+| Stated days right | at least 98% | not measured | 90.8% (69 of 76) | 89.5% | not measured | 90.8% | 90.8% |
+| Right story ahead where two clearly differ | at least 85% | 82.5% | 98.0% (1986 of 2026) | 94.6% | 83.7% | 97.1% | 96.6% |
+| Important stories among the first 5 (average) | 4 of 5 | 3.1 | 4.0 of 5 (possible 5.0) | 4.0 | 2.9 | 3.4 | 3.1 |
+| Major events in the first 3 of their section | at least 98% | 47.6% | 95.2% (20 of 21) | 85.7% | 35.0% | 75.0% | 100.0% |
+
+- With the independent labels this ranking again beats today's on every mark but one: joins are right less often, 81% against 96%, because it joins more than twice as many.
+- **This ranking or the local agent's:** on the final days, this one puts the right story ahead more often and repeats fewer events with both readers' labels. The local agent's makes fewer wrong joins with both. They are nearly level on the kind of event, the place and the days. Major events in the first three go to this one with the local agent's labels and to the local agent's with Claude's. On the unseen days this one holds 4.5 important stories in the first five of Top Stories and 3.0 in India, the local agent's 3.9 and 2.1.
+- This ranking stays in the branch. Its weak side, wrong joins, is where the local agent's rules are better, and would be the first thing to look at in a next round. That round needs new days.
+- The two sampled-pair marks are left out, because each sample was drawn from the joins of its own version.
+- **How far two readers agree:** both labelled the same 306 stories of 11 July and 1 December. They gave the same importance to 48%, at most one step apart to 97%, and agreed on every story that is major. On whether a story is important enough for the first five they agreed in 78%. So the first-five mark cannot be read more finely than that.
+- The labels are in `scripts/story-ranking/labels-second-reader/`. Score them with `--labels scripts/story-ranking/labels-second-reader --use final`.
+
 ## Unseen days
 
 Ten whole editions, 300 pairs and 130 dates. Only the rates were read while tuning, never the failures. They were read once a round, so they are a little less independent than the final days.
@@ -106,7 +131,7 @@ On the tuning days the marks are higher (right story ahead 98.7%, kind of event 
 
 - The user's local agent labelled the tuning and unseen days: 15 of the 24 whole editions, 500 of the 600 pairs and 130 of the 260 dates. Claude labelled the rest earlier.
 - The local agent's corrected file was not available. Claude redid its corrections by the written rule "a group holds one event or its direct updates, never just one topic". That changed 155 pair labels (82 from no to yes, 72 from no to unsure, 1 from unsure to yes), joined 99 groups in the 15 editions, and raised 38 stories to level 4.
-- Claude labelled the final days before any score was made for them. Claude also tuned the ranking, so these labels are not from an independent judge. A person who checks 50 of them would make the result firmer.
+- Claude labelled the final days before any score was made for them. Claude also tuned the ranking, so these labels are not from an independent judge. The local agent's own labels for the final days are, see "Checked with a second reader's labels".
 - Most marks rest on few cases. On the final days one card in a section moves its first-five figure by 0.25.
 
 ## Run it again
