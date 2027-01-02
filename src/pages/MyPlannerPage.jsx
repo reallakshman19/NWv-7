@@ -13,6 +13,7 @@ import PlannerItemForm from '../components/planner/PlannerItemForm.jsx';
 import { PlannerImportPreview, PlannerTransferSheet } from '../components/planner/PlannerTransfer.jsx';
 import { PlannerBoard, PlannerDayAgenda, PlannerGroups, PlannerWeekNav, PlannerWeekStrip } from '../components/planner/PlannerWeek.jsx';
 import { PlanActionsContext } from '../components/planner/planActions.js';
+import { PlannerAccount, PlannerAccountEntry, accountTransferHint, hasPlannerAccount } from '../components/planner/plannerAccountOption.js';
 import { SharedPlan } from '../components/planner/sharedPlanOption.js';
 import { useMyPlannerPageViewModel } from '../viewModels/useMyPlannerPageViewModel';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
@@ -512,6 +513,7 @@ function MyPlannerPage() {
     const [ideaFilter, setIdeaFilter] = useState(ALL_IDEAS);
     const [form, setForm] = useState(null);
     const [transferOpen, setTransferOpen] = useState(false);
+    const [accountOpen, setAccountOpen] = useState(false);
     const [ideaMenu, setIdeaMenu] = useState(null);
     const [dragged, setDragged] = useState(null);
     const [shared, setShared] = useState({ count: 0, usable: false });
@@ -701,7 +703,8 @@ function MyPlannerPage() {
                 {form && <PlannerItemForm item={form.item} date={form.date} onSave={savePlannerItem} onClose={() => setForm(null)} />}
                 {ideaMenu && <PlanChoiceSheet item={ideaMenu} onPickDay={saveUpAheadSuggestion} onDismiss={dismissUpAheadSuggestion} onClose={() => setIdeaMenu(null)} />}
                 {transferOpen && !plannerImport && <PlannerTransferSheet itemCount={plannerItemCount} onExportFile={exportPlannerFile}
-                    onCreateLink={createPlannerShareLink} onImportFile={previewPlannerFile} onClose={() => setTransferOpen(false)}>
+                    onCreateLink={createPlannerShareLink} onImportFile={previewPlannerFile} onClose={() => setTransferOpen(false)} hint={accountTransferHint()}>
+                    {PlannerAccountEntry && <PlannerAccountEntry onOpen={() => { setTransferOpen(false); setAccountOpen(true); }} />}
                     <PlannerAgendaExportPanel
                         agenda={plannerAgendaExport}
                         copyStatus={plannerAgendaCopyStatus}
@@ -711,6 +714,9 @@ function MyPlannerPage() {
                         onPrint={printPlannerAgenda}
                     />
                 </PlannerTransferSheet>}
+                {PlannerAccount && (accountOpen || hasPlannerAccount()) && <Suspense fallback={null}>
+                    <PlannerAccount open={accountOpen} onOpen={() => setAccountOpen(true)} onClose={() => setAccountOpen(false)} onDownload={exportPlannerFile} />
+                </Suspense>}
                 {plannerImport && <PlannerImportPreview preview={plannerImport} onApply={() => { applyPlannerImport(); setTransferOpen(false); }} onCancel={cancelPlannerImport} />}
 
                 <ActionToast toast={undoItem && { ...undoItem, canUndo: Boolean(undoItem.undo) }} onUndo={undoLastRemove} onClose={closeUndo} />
