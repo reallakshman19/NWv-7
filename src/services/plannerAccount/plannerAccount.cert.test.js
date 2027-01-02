@@ -55,7 +55,7 @@ function world() {
     let session = null;
     const auth = {
       signIn: async email => { const person = w.people.find(p => p.email === email); if (!person) throw failure('password'); session = `pass-${w.passes.size}`; w.passes.set(session, person); return { id: person.id, email }; },
-      pass: async () => { if (!session) throw failure('signin'); return session; },
+      pass: async renew => { if (!session || (renew && !w.passes.has(`${session}-renewed`))) throw failure('signin'); if (renew) session = `${session}-renewed`; return session; },
       signOut: () => { session = null; },
       canSignUp: async () => false,
     };
@@ -68,7 +68,7 @@ function world() {
     };
     const account = createAccountStore({ url: URL_, auth, planner, storage, fetcher, now: () => ++clock, pause: async () => {} });
     return Object.assign(account, {
-      kept, storage, auth, expire: () => { w.passes.delete(session); },
+      kept, storage, auth, expire: ({ renewable = false } = {}) => { if (renewable) w.passes.set(`${session}-renewed`, w.passes.get(session)); w.passes.delete(session); },
       change(edit) { const next = structuredClone(kept.value || { plan: {}, dismissed: [] }); edit(next.plan, next); kept.value = next; },
       titles: () => Object.entries(kept.value?.plan || {}).flatMap(([date, rows]) => rows.map(row => `${date.slice(5)} ${row.title}${row.note ? ` (${row.note})` : ''}`)).sort(),
     });
@@ -223,6 +223,12 @@ describe('a plan on several devices', () => {
     expect(w.stored(AMMA)).toHaveLength(2);
     expect((await phone.signIn(AMMA.email, 'x')).ok).toBe(true);
     expect(w.stored(AMMA)).toHaveLength(3);
+  });
+  it('renews a pass that only looks valid because the clock of the device is slow', async () => {
+    phone.expire({ renewable: true });
+    phone.change(p => { p[DAY].push(item('Meanwhile')); });
+    await phone.sync();
+    expect([phone.get().problem, w.stored(AMMA).length]).toEqual(['', 3]);
   });
   it('does not mix in another person who signs in on the same device', async () => {
     const result = await phone.signIn(RAVI.email, 'x');

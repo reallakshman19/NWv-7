@@ -45,12 +45,12 @@ export function createAccountAuth({ url, storage = window.localStorage, locks = 
     signUp: (email, password) => explained(async () => { const made = await client.signup(email, password); return { confirmed: Boolean(made.confirmed_at) }; }),
     signIn: (email, password) => explained(async () => person(await client.login(email, password, true))),
     resetPassword: email => explained(() => client.requestPasswordRecovery(email)),
-    /** A pass that is still valid, renewed when needed. */
-    pass: () => alone(async () => {
+    /** A pass that is still valid, renewed when needed. `renew` asks for a new one in any case. */
+    pass: renew => alone(async () => {
       const user = current();
       if (!user) throw failure('signin');
       const session = storage.getItem(SESSION_KEY);
-      try { return await user.jwt(); } catch (error) {
+      try { return await user.jwt(renew); } catch (error) {
         if (error?.status >= 400 && error.status < 500 && ![408, 429].includes(error.status)) throw failure('signin');
         // The library also signs out when there was only no connection. Put the session back.
         if (session) storage.setItem(SESSION_KEY, session);

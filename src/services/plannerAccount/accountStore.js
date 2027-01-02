@@ -45,8 +45,8 @@ export function createAccountStore({ url, auth, planner = plannerStorage, storag
   function readDevice() { try { return planner.readStored(); } catch { throw failure('storage'); } }
   function writeDevice(next) { if (!isPlannerStorageSuccess(planner.replaceStored(next))) throw failure('storage'); }
 
-  async function call(action, body) {
-    const pass = await auth.pass();
+  async function call(action, body, renew = false) {
+    const pass = await auth.pass(renew);
     let response;
     try {
       response = await fetcher(`${url}/api/planner-account`, { method: 'POST', cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(15_000),
@@ -54,6 +54,8 @@ export function createAccountStore({ url, auth, planner = plannerStorage, storag
     } catch { throw failure('offline'); }
     const answer = await response.json().catch(() => null);
     if (response.ok && (answer?.version || answer?.deleted)) return answer;
+    // This device's clock may be slow, so that an ended pass still looks valid here. Renew it once.
+    if (answer?.code === 'signin' && !renew) return call(action, body, true);
     // Only the service's own words count. A paused or missing site can answer 404 too.
     throw failure(ANSWERS.has(answer?.code) ? answer.code : 'busy');
   }
