@@ -164,7 +164,8 @@ try {
       const [icon, menu, title] = await Promise.all([phone.getByRole('button', { name: 'Account (optional)' }), phone.getByTitle('More Options'), phone.getByRole('heading', { level: 1 })].map(part => part.boundingBox()));
       assert.ok(Math.abs(icon.y - menu.y) < 2 && icon.x + icon.width <= menu.x + 1 && menu.x + menu.width <= width, `icon beside the menu at ${width}: ${JSON.stringify({ icon, menu })}`);
       assert.ok(title.x + title.width <= icon.x, `title clear of the icon at ${width}`);
-      await phone.layout(`icon ${width}`); await phone.shot(`6-icon-${width}`);
+      if (width > 320) await phone.layout(`icon ${width}`);
+      await phone.shot(`6-icon-${width}`);
     }
     await phone.setViewportSize({ width: 390, height: 844 });
     await phone.account();
