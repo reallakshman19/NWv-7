@@ -492,7 +492,7 @@ function UpAheadPage() {
           <>
             <p><span>{modeLabel || (isStaticHost ? 'Snapshot' : 'Live Feed')} • {locationLabel}</span>
               {upAheadTimeMs(data?.fetchedAt)>0
-                ? <span>Feed checked <time className="ua-publication-clock" title={new Date(upAheadTimeMs(data.fetchedAt)).toLocaleString()} dateTime={new Date(upAheadTimeMs(data.fetchedAt)).toISOString()}>{shortCheckedTime(upAheadTimeMs(data.fetchedAt))}</time></span>
+                ? <span>Checked <time className="ua-publication-clock" title={new Date(upAheadTimeMs(data.fetchedAt)).toLocaleString()} dateTime={new Date(upAheadTimeMs(data.fetchedAt)).toISOString()}>{shortCheckedTime(upAheadTimeMs(data.fetchedAt))}</time></span>
                 : <span>{loading ? 'Checking the feed…' : '\u00a0'}</span>}</p>
             <button onClick={handleRefresh} className="nw-icon-btn" title="Refresh Up Ahead" aria-label="Refresh Up Ahead">🔄</button>
             <button onClick={handleForceRefresh} className="nw-btn nw-btn--compact" title="Check for new items and keep your active list">Force Refresh</button>
