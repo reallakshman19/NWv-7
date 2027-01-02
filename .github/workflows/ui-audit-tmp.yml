@@ -1,0 +1,27 @@
+name: UI audit (temporary)
+on:
+  push:
+    branches: [claude/mobile-ui-release-ks0lwc]
+permissions:
+  contents: read
+jobs:
+  tests:
+    strategy: { fail-fast: false, matrix: { kind: [draft, plain] } }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install chromium
+      - if: matrix.kind == 'plain'
+        run: sed -i '/container: evidence/d;/@container evidence/d' src/components/StoryCritique.css
+      - run: npx vite build 2>&1 | tail -1
+      - shell: bash
+        run: |
+          npx vite preview --host 127.0.0.1 --port 42988 --strictPort --base / >/dev/null 2>&1 &
+          sleep 4; export STORY_FRAME_BASE=http://127.0.0.1:42988/ NW_BROWSER=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          for t in test_story_card_evidence_browser tmp_frame; do (timeout 100 node scripts/$t.mjs > $t.log 2>&1; echo "exit $?" >> $t.log) & done
+          wait $(jobs -p | tail -2); for f in test_*.log tmp*.log; do tail -14 $f | sed "s/^/@@OUT ${{ matrix.kind }} $f /"; done
