@@ -83,7 +83,7 @@ The ranking core joins reports differently since its tuning (grouping settings 4
 
 Settings version 2. It works on the faults of the measurement above, for views only:
 
-1. **Safe joins.** The critique now gets the joins and their reasons from the new ranking, so a report that only a name or a country ties to the story gives no view, unless it shares enough words (`weakJoins`). Over the 329 judged events the new word count lets in 17 reports of the right story and none of a wrong one.
+1. **Safe joins.** The critique now gets the joins and their reasons from the new ranking, so a report that only a name or a country ties to the story gives no view, unless it shares enough words (`weakJoins`). Over the 329 judged events the new word count lets in 20 reports of the right story and none of a wrong one.
 2. **Real speakers.** A court, a tribunal, a newspaper, a weather office, a plea, a crowd or a thing is no speaker (`notSpeakers`, `notAlone`, `roles`, `notAtStart`). Protesters, farmers and the like count only for what they demand (`demanding`). Advice to the public, a greeting and a vow that threatens nobody are no positions.
 3. **Nothing twice.** The critique leaves out a view that the card's own headline already gives (`sameAsHeadline` in `consumers.json`), and a capital counts as its government (`sameSpeaker`).
 4. **More wordings.** "hails", "claims were fabricated", "tells X to", "does not amount to", two speakers in one sentence, and a sentence that goes on after a semicolon.
@@ -92,9 +92,9 @@ On the 329 judged events, all of which were used for this tuning, so **this is n
 
 | | Before | After |
 |---|---|---|
-| Views found by the module that are right | 75 of 86 (87%) | 87 of 89 (98%) |
-| Real views that were found | 67 of 105 (64%) | 82 of 105 (78%) |
-| Views that the critique shows that are right | 85 of 97 (88%) | 64 of 66 (97%) |
+| Views found by the module that are right | 75 of 86 (87%) | 88 of 90 (98%) |
+| Real views that were found | 67 of 105 (64%) | 83 of 105 (79%) |
+| Views that the critique shows that are right | 85 of 97 (88%) | 65 of 67 (97%) |
 
 The critique shows fewer, because it leaves out what the headline says. So measure "real views found" on the module, not on the critique.
 
