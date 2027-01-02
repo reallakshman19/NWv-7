@@ -1,8 +1,7 @@
 import React from 'react';
 
 /**
- * Floating Section Navigator
- * Vertical stack of translucent icon buttons for quick navigation
+ * Buttons at the end of a long page that jump to its sections.
  */
 const SectionNavigator = ({ sections }) => {
     const scrollToSection = (id) => {
@@ -23,7 +22,7 @@ const SectionNavigator = ({ sections }) => {
     if (!sections || sections.length === 0) return null;
 
     return (
-        <div className="section-navigator">
+        <nav className="section-navigator" aria-label="Sections on this page">
             {sections.map(({ id, icon, label }) => (
                 <button
                     key={id}
@@ -31,11 +30,11 @@ const SectionNavigator = ({ sections }) => {
                     onClick={() => scrollToSection(id)}
                     title={label}
                 >
-                    <span className="section-navigator__icon">{icon}</span>
-                    {/* Optional: Show label on hover? For now just icon as requested */}
+                    <span className="section-navigator__icon" aria-hidden="true">{icon}</span>
+                    <span>{label}</span>
                 </button>
             ))}
-        </div>
+        </nav>
     );
 };
 

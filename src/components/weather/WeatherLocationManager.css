@@ -25,7 +25,7 @@
 
 .wlm-collapsed__copy strong {
   color: var(--ink-teal-2);
-  font-size: 0.72rem;
+  font-size: var(--type-tiny);
   font-weight: 950;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -34,7 +34,7 @@
 .wlm-collapsed__copy span {
   margin-top: 3px;
   color: var(--ink-3);
-  font-size: 0.82rem;
+  font-size: var(--type-small);
   line-height: 1.35;
 }
 
@@ -59,7 +59,7 @@
 .wlm-eyebrow,
 .wlm-section-label {
   color: var(--ink-teal-2);
-  font-size: 0.667rem;
+  font-size: var(--type-tiny);
   font-weight: 950;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -68,13 +68,13 @@
 .wlm-header h3 {
   margin: 2px 0 4px;
   color: var(--ink-1);
-  font-size: 1rem;
+  font-size: var(--type-text);
 }
 
 .wlm-header p {
   margin: 0;
   color: var(--ink-4);
-  font-size: 0.78rem;
+  font-size: var(--type-tiny);
   line-height: 1.35;
 }
 
@@ -125,7 +125,7 @@
 .wlm-help span,
 .wlm-help strong {
   color: var(--ink-3);
-  font-size: 0.8rem;
+  font-size: var(--type-small);
 }
 
 .wlm-current {
@@ -149,7 +149,7 @@
   border-radius: 999px;
   background: rgb(var(--fill-inset) / 0.42);
   color: var(--ink-2);
-  font-size: 0.82rem;
+  font-size: var(--type-small);
   font-weight: 750;
 }
 
@@ -163,7 +163,7 @@
   background: rgba(248, 113, 113, 0.18);
   color: var(--ink-red);
   cursor: pointer;
-  font-size: 1rem;
+  font-size: var(--type-text);
   font-weight: 950;
   line-height: 1;
 }
@@ -232,11 +232,11 @@
 
 .wlm-message {
   color: var(--ink-blue);
-  font-size: 0.78rem;
+  font-size: var(--type-tiny);
   font-weight: 800;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 767px) {
   .wlm-collapsed,
   .wlm-header,
   .wlm-help,

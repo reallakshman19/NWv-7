@@ -19,7 +19,7 @@
   border-radius: 999px !important;
   background: rgb(var(--fill-panel) / 0.45) !important;
   color: var(--ink-1) !important;
-  font-size: 0.74rem !important;
+  font-size: var(--type-tiny) !important;
   font-weight: 600 !important;
   letter-spacing: 0.01em !important;
   line-height: 1 !important;
@@ -83,13 +83,13 @@
   box-shadow: 0 4px 12px rgba(239, 68, 68, 0.15) !important;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
   .qwss-strip {
     margin-top: 14px !important;
   }
 }
 
-@media (max-width: 520px) {
+@media (max-width: 599px) {
   .qwss-strip {
     display: grid !important;
     grid-template-columns: 1fr 1fr !important;

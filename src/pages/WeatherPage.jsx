@@ -3,12 +3,14 @@ import WeatherStickyHeader from '../components/WeatherStickyHeader';
 import DetailedWeatherCard from '../components/DetailedWeatherCard';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
+import PullIndicator from '../components/PullIndicator.jsx';
 import WeatherLocationManager from '../components/weather/WeatherLocationManager.jsx';
 import WeeklyWeatherForecast from '../components/weather/WeeklyWeatherForecast.jsx';
 import WeatherCityComparison from '../components/weather/WeatherCityComparison.jsx';
 import WeatherPlanningSummary from '../components/weather/WeatherPlanningSummary.jsx';
 import WeatherHourIntervals from '../components/weather/WeatherHourIntervals.jsx';
 import WeatherOfficialAlerts from '../components/weather/WeatherOfficialAlerts.jsx';
+import { forecastAge } from '../components/weather/forecastAge.js';
 import WeatherCityStrip from '../components/weather/WeatherCityStrip.jsx';
 import '../components/weather/WeatherCitywise.css';
 import GradeBadge from '../components/audit/GradeBadge.jsx';
@@ -62,7 +64,7 @@ function WeatherPage() {
     refreshWeather(true)
   ), [refreshWeather]);
 
-  const { pullDistance } = usePullToRefresh(handleRefresh);
+  const { pullDistance, refreshing } = usePullToRefresh(handleRefresh);
 
   const cityStatus = cityForecastState?.[activeCity];
   const activeChecking = cityStatus === 'checking' || (!cityStatus && loading);
@@ -87,21 +89,8 @@ function WeatherPage() {
 
   return (
     <div className="page-container weather-page" style={{ padding: 0 }}>
-      <div
-        style={{
-          height: `${pullDistance}px`,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          overflow: 'hidden',
-          background: 'var(--bg-secondary)',
-          color: 'var(--accent-primary)',
-          fontSize: '0.8rem',
-          transition: pullDistance === 0 ? 'height 0.3s ease' : 'none',
-        }}
-      >
-        {pullDistance > 40 ? 'Release to refresh' : 'Pull to refresh'}
-      </div>
+      <PullIndicator distance={pullDistance} refreshing={refreshing} />
+      <h1 className="app-page-name">Weather</h1>
 
       {hasRenderableWeatherData && (
         <WeatherStickyHeader
@@ -118,6 +107,7 @@ function WeatherPage() {
         <WeatherCityStrip cities={cities} activeCity={activeCity} weatherData={weatherData} onSelect={setActiveCity} />
         <div className="weather-city-toolbar">
           <WeatherLocationManager {...locationManagerProps} />
+          <p className="weather-forecast-age" role="status">{forecastAge(weatherData?.[activeCity], activeChecking)}</p>
           <GradeBadge audit={weatherTabAudit} label="Weather tab quality grade" position="inline" compact />
           <WeatherOfficialAlerts />
         </div>

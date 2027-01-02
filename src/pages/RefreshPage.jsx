@@ -101,7 +101,7 @@ function RefreshPage() {
                         Select Sections to Refresh
                         <span style={{
                             marginLeft: 'auto',
-                            fontSize: '0.8rem',
+                            fontSize: 'var(--type-small)',
                             fontWeight: 'normal',
                             color: 'var(--accent-primary)',
                         }}>
@@ -126,7 +126,7 @@ function RefreshPage() {
                                         {recommended[key] && (
                                             <span style={{
                                                 color: 'var(--weather-sun)',
-                                                fontSize: '0.7rem',
+                                                fontSize: 'var(--type-tiny)',
                                             }}>
                                                 ★
                                             </span>
@@ -134,7 +134,7 @@ function RefreshPage() {
                                     </div>
 
                                     <div style={{
-                                        fontSize: '0.75rem',
+                                        fontSize: 'var(--type-tiny)',
                                         color: 'var(--text-muted)',
                                         marginLeft: '28px',
                                     }}>
@@ -146,6 +146,7 @@ function RefreshPage() {
                                     checked={refreshToggles[key]}
                                     onChange={(val) => updateSectionToggle(key, val)}
                                     recommended={recommended[key]}
+                                    label={`Refresh ${label}`}
                                 />
                             </div>
                         ))}
@@ -194,7 +195,7 @@ function RefreshPage() {
                 </div>
 
                 <div className="card" style={{ marginTop: 'var(--spacing-md)', textAlign: 'center' }}>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                    <div style={{ fontSize: 'var(--type-small)', color: 'var(--text-muted)' }}>
                         Current Segment:{' '}
                         <strong style={{ color: 'var(--accent-primary)' }}>
                             {currentSegment?.name}
@@ -202,7 +203,7 @@ function RefreshPage() {
                     </div>
 
                     <div style={{
-                        fontSize: '0.7rem',
+                        fontSize: 'var(--type-tiny)',
                         color: 'var(--text-muted)',
                         marginTop: '4px',
                     }}>

@@ -59,7 +59,7 @@ for (const token of [
   '.insight-diagnostics__tile',
   '.insight-diagnostics__warnings',
   '@media (min-width: 1024px)',
-  '@media (max-width: 760px)'
+  '@media (max-width: 767px)'
 ]) {
   assert(insightCss.includes(token), `InsightPage.css missing token: ${token}`);
 }

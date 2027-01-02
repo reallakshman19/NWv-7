@@ -11,7 +11,7 @@ function SegmentBadge({ segment }) {
         <div className="segment-badge">
             <span>{segment.icon}</span>
             <span>{segment.name}</span>
-            <span style={{ fontSize: '0.7rem', opacity: 0.8 }}>
+            <span style={{ fontSize: 'var(--type-tiny)', opacity: 0.8 }}>
                 ({formatSegmentTime(segment)})
             </span>
         </div>

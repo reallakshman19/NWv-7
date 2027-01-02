@@ -1,0 +1,55 @@
+/* Parts that several pages share: switches, loading and empty states, cards on
+   the Refresh page, and the buttons that move around a long page. */
+
+/* The name of a page that shows none, for screen readers. */
+.app-page-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* On and off switch */
+.toggle { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 52px; min-height: var(--touch); cursor: pointer; }
+.toggle__input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.toggle__slider { position: relative; width: 46px; height: 26px; border: 1px solid var(--text-muted); border-radius: 999px; background: var(--bg-tertiary); transition: background .15s, border-color .15s; }
+.toggle__slider::before { content: ''; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--text-secondary); transition: transform .15s, background .15s; }
+.toggle__input:checked + .toggle__slider { border-color: var(--accent-primary); background: var(--accent-primary); }
+.toggle__input:checked + .toggle__slider::before { background: var(--accent-on); transform: translateX(20px); }
+.toggle__input:focus-visible + .toggle__slider { outline: 3px solid var(--accent-secondary); outline-offset: 2px; }
+.toggle:has(:disabled) { opacity: .5; cursor: default; }
+
+/* Loading, nothing to show, and the pull at the top of a page */
+.loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--text-secondary); font-size: var(--type-small); }
+.loading__spinner { flex: none; box-sizing: border-box; width: 28px; height: 28px; border: 3px solid var(--border-default); border-block-start-color: var(--accent-primary); border-radius: 50%; animation: app-turn .9s linear infinite; }
+@keyframes app-turn { to { transform: rotate(1turn); } }
+.route-loader { min-height: 70vh; }
+:where(.empty-state) { display: grid; justify-items: center; gap: 10px; margin: 16px; padding: 28px 16px; border: 1px dashed var(--border-default); border-radius: 12px; background: var(--bg-secondary); color: var(--text-secondary); font-size: var(--type-small); text-align: center; }
+.empty-state__icon { color: var(--text-muted); font-size: var(--type-huge); line-height: 1; }
+.app-pull { display: flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden; background: var(--bg-secondary); color: var(--accent-primary); font-size: var(--type-small); transition: height .25s ease; }
+.app-pull[data-pulling] { transition: none; }
+
+/* Short notes with a coloured edge */
+:where(.topline) { margin-block: 0 12px; padding: 10px 12px; border: 1px solid var(--border-default); border-inline-start: 4px solid var(--accent-primary); border-radius: 10px; background: var(--bg-secondary); font-size: var(--type-small); }
+:where(.topline__label) { font-weight: 700; }
+
+/* Moving around a long page */
+.section-navigator { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 640px; margin: 8px auto 16px; padding: 0 12px; }
+.section-navigator__btn { display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch); padding: 0 14px; border: 1px solid var(--border-default); border-radius: 999px; background: var(--bg-secondary); color: var(--text-primary); font-size: var(--type-small); cursor: pointer; }
+.back-to-top, .home-back-top { position: fixed; z-index: 15; inset-inline-end: 12px; inset-block-end: calc(var(--nav-space) + 12px); display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--border-default); border-radius: 50%; background: var(--bg-secondary); color: var(--text-primary); font-size: var(--type-title); line-height: 1; box-shadow: 0 4px 16px rgb(0 0 0 / .3); cursor: pointer; }
+html[data-layout-mode='desktop'] :is(.back-to-top, .home-back-top) { inset-block-end: 20px; }
+
+/* Refresh page */
+.refresh-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.refresh-page > * { margin: 0 !important; }
+.refresh-info { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: var(--type-small); }
+.refresh-page .settings-section__title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: var(--type-title); }
+.refresh-page .settings-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; border-block-end: 1px solid var(--border-default); }
+.refresh-page .settings-item:last-child { border: 0; }
+.refresh-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; border: 0; border-radius: 12px; background: var(--accent-primary); color: var(--accent-on); font-size: var(--type-text); font-weight: 700; cursor: pointer; }
+.refresh-btn:disabled { opacity: .5; cursor: default; }
+.schedule-card { padding: 14px 16px; border: 1px solid var(--border-default); border-radius: 12px; background: var(--bg-secondary); }
+.schedule-card__title { margin-block-end: 6px; font-weight: 700; }
+.schedule-item { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-block-start: 1px solid var(--border-default); font-size: var(--type-small); }
+.schedule-item__value { color: var(--text-secondary); text-align: end; }
+
+/* A reader who asked the phone for less movement gets none of ours. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}

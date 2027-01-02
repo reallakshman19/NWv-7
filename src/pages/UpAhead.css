@@ -1,3 +1,17 @@
+/* Online and Offline share one row, also on a small phone. */
+.ua-offer-subtabs .ua-toggle-btn { flex: 1 1 auto; justify-content: center; padding-inline: 6px; font-size: var(--nw-small); }
+
+/* Where the page's data comes from, on one line beside the two refresh buttons. */
+.up-ahead-page > .ua-status { display: flex; align-items: center; gap: 4px; min-height: var(--touch); box-sizing: border-box; padding: 0 12px; background: var(--bg-secondary); color: var(--text-muted); font-size: var(--nw-small); line-height: 1.35; }
+.ua-status p { flex: 1; min-width: 0; margin: 0; }
+/* Always two lines, so the page below stays where it is when the time arrives. */
+.ua-status p > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-layout-mode='desktop'] .ua-status p { display: flex; gap: 1ch; }
+.ua-status .loading__spinner { display: inline-block; width: 14px; height: 14px; border-width: 2px; vertical-align: -2px; }
+.ua-status button { flex: none; white-space: nowrap; }
+html[data-layout-mode='desktop'] .ua-status { justify-content: center; }
+html[data-layout-mode='desktop'] .ua-status p { flex: 0 1 auto; }
+
 /* Up Ahead Page Styles */
 .up-ahead-page {
   padding-bottom: 100px; /* Bottom Nav Space */
@@ -52,6 +66,7 @@
   color: var(--text-muted);
   font-size: var(--nw-small);
 }
+.ua-tab-view > .ua-coverage-note { margin: 0 0 12px; }
 
 /* View Toggle */
 .ua-view-toggle {
@@ -626,7 +641,7 @@
     line-height: 1.45;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
     .ua-evidence {
         width: calc(100% - 16px);
         padding: 14px;
@@ -830,7 +845,7 @@
     font-weight: 850;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
     .ua-briefing {
         width: calc(100% - 16px);
         padding: 14px;

@@ -70,7 +70,7 @@ for (const token of [
   '.angle-chip--regional_followup',
   '.angle-chip--correction',
   '.angle-chip--unknown',
-  '@media (max-width: 760px)'
+  '@media (max-width: 767px)'
 ]) {
   assert(insightCss.includes(token), `InsightPage.css missing angle display token: ${token}`);
 }

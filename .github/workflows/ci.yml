@@ -179,6 +179,8 @@ jobs:
         env:
           VITE_SECTIONS_AUTHORITY: github
         run: npm run build
+      - name: Weather while its live service is slow or down
+        run: node scripts/test_weather_slow_service_browser.mjs
       - name: Retrieve actual incident Git editions
         run: git fetch --no-tags --depth=1 origin 3721ec749dc8f9ae606efad62c18489debf54139 4ed135ee2091762b7b7d2a84befb1c9eecf20b47
       - name: Shared publication browser regression (two project mounts)

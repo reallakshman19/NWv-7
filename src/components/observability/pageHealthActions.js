@@ -1,5 +1,4 @@
-import {healthVisibility} from '../../data/observability/visibilityPreference.js';
-import {useContext,useEffect,useRef,useSyncExternalStore} from 'react';
+import {useContext,useEffect,useRef} from 'react';
 import {UNSAFE_LocationContext} from 'react-router-dom';
 import {recordObservation} from '../../data/diagnosticsStore.js';
 import {newId} from '../../data/observability/contracts.js';
@@ -17,11 +16,8 @@ export function registerPageAction(page,id,label,run){
 }
 export function subscribePageActions(fn){listeners.add(fn);return()=>listeners.delete(fn);}
 export function getPageActions(){return snapshot;}
-export function useManagedHealth(){
- const location=useContext(UNSAFE_LocationContext);
- const visible=useSyncExternalStore(healthVisibility.subscribe,healthVisibility.get,()=>true);
- return Boolean(location&&visible);
-}
+/** Inside the app the health panel owns the page diagnostics, also while the maintenance controls are hidden. */
+export function useManagedHealth(){return Boolean(useContext(UNSAFE_LocationContext));}
 export function usePageHealthAction(id,label,run,enabled=true){
  const location=useContext(UNSAFE_LocationContext);
  const page=location?routeHealthId(location.location?.pathname):null;

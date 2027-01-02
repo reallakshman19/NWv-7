@@ -1,0 +1,27 @@
+/* Phones and tablets: every control gives a finger at least 44px of height.
+   html:not([data-layout-mode='desktop']) keeps the computer layout as it is. */
+
+/* Buttons, lists and fields that can simply be taller. */
+html:not([data-layout-mode='desktop']) :is(.btn, .nw-btn, .settings-tab-btn, .following-button, .following-chips button, .wcs-chip, .wlm-toggle, .whi-switch button, .travel-local-stories__summary, .wfh-refresh, .wwf-row-mobile-details > summary, .error-boundary button, .hub-bar button, .hub-chips button, .hub-section__head button, .hub-section__head a, .hub-more, .hub-card__actions button, .hub-card__actions a, .trending__head button, .home-utility-jump, .home-jump-nav button, .home-reading-toolbar :is(button, select), .home-category-control select, .header__actions select, .newspaper-card__link, .newspaper-card__preview-toggle, .home-paper-read a, .home-paper-expand, .ua-source-context a, .ib-coverage-note input, .obs-tabs button, .obs-switch button, .obs-toolbar button, .obs-filters :is(input, select), .obs-console-footer button, .settings-scroll-area :is(button, select, input:not([type='checkbox'], [type='radio'])), .travel-location-settings__controls select, .topic-search__more summary) {
+  min-height: var(--touch);
+}
+html:not([data-layout-mode='desktop']) :is(.newspaper-card__link, .newspaper-card__preview-toggle, .home-paper-read a, .home-paper-expand, .ua-source-context a) { display: inline-flex; align-items: center; margin-block: 0; padding-block: 0; }
+html:not([data-layout-mode='desktop']) .newspaper-card__footer { padding-block-start: 0; }
+html:not([data-layout-mode='desktop']) :is(.btn-icon, .header__actions .btn-icon, .hub-bar > button, .hub-customise__row > span button) { min-width: var(--touch); min-height: var(--touch); }
+html:not([data-layout-mode='desktop']) :is(.obs-health-control, .whi-switch button, .wfh-refresh) { min-width: var(--touch); min-height: var(--touch); }
+html:not([data-layout-mode='desktop']) :is(.ms .ms-foot button, .ms .ms-choice button) { min-width: var(--touch); }
+
+/* Lines that open and close. */
+html:not([data-layout-mode='desktop']) :is(.home-event-reports, .home-paper-coverage, .home-utility-panel, .ib-meta, .ib-coverage-note, .obs-legacy-audit, .travel-local-stories, .weather-official-alerts, .obs-health-main, .topic-search__more, .main-content, .obs-health-page details) > summary { min-height: var(--touch); padding-block: max(.35rem, calc((var(--touch) - 1.5em) / 2)); box-sizing: border-box; }
+
+/* A tick box is pressed through its words. */
+html:not([data-layout-mode='desktop']) :is(.settings-checklist, .settings-scroll-area, .display-preferences-panel, .travel-location-settings) label:has(> :is(input[type='checkbox'], input[type='radio'])) { min-height: var(--touch); align-items: center; }
+html:not([data-layout-mode='desktop']) :is(.settings-scroll-area, .display-preferences-panel, .travel-location-settings) :is(input[type='checkbox'], input[type='radio']):not(.toggle__input) { width: 22px; height: 22px; accent-color: var(--accent-primary); }
+
+/* Small icons keep their size. The area around them takes the press. */
+html:not([data-layout-mode='desktop']) :is(.header__action-btn, .fmt-btn, .header__back, .grade-badge, .story-evidence-icon, .info-icon--story, .breaking-news-banner__toggle, .qw-config-add-btn, .wss-button, .section-health-badge, .data-state-badge, .ib-photo-credit a) { position: relative; }
+html:not([data-layout-mode='desktop']) :is(.header__action-btn, .fmt-btn, .header__back, .grade-badge, .story-evidence-icon, .info-icon--story, .breaking-news-banner__toggle, .qw-config-add-btn, .wss-button, .section-health-badge, .data-state-badge, .ib-photo-credit a)::after {
+  content: ''; position: absolute; inset-block-start: 50%; inset-inline-start: 50%; width: max(100%, var(--press-width, var(--touch))); height: max(100%, var(--touch)); transform: translate(-50%, -50%);
+}
+/* Neighbours in one row share the width between them. */
+html:not([data-layout-mode='desktop']) :is(.header, .timeline-header) { --press-width: 34px; }

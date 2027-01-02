@@ -9,7 +9,7 @@
 .wcc-header {
     padding: 10px 14px;
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: var(--type-small);
     color: var(--text-primary);
     border-bottom: 1px solid var(--border-default);
 }
@@ -21,7 +21,7 @@
 .wcc-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.82rem;
+    font-size: var(--type-small);
 }
 
 .wcc-table th {
@@ -29,7 +29,7 @@
     text-align: left;
     color: var(--text-secondary);
     font-weight: 500;
-    font-size: 0.75rem;
+    font-size: var(--type-tiny);
     border-bottom: 1px solid var(--border-default);
 }
 

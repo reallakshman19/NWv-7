@@ -1,4 +1,4 @@
-import {healthVisibility} from '../../data/observability/visibilityPreference.js';
+import Maintenance from '../Maintenance.jsx';
 import React,{lazy,Suspense,useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {createPortal} from 'react-dom';
 import {useLocation} from 'react-router-dom';
@@ -30,7 +30,7 @@ function HealthSummaryFallback({severity,code,count,workerWarning,assetFailed}){
   {assetFailed&&<button type="button" onClick={()=>window.location.reload()}>Reload app</button>}
  </div>;
 }
-export default function HealthControl(){const visible=useSyncExternalStore(healthVisibility.subscribe,healthVisibility.get,()=>true);return visible?<HealthControlInner/>:null;}
+export default function HealthControl(){return <Maintenance><HealthControlInner/></Maintenance>;}
 function HealthControlInner(){
  const {pathname,key:locationKey}=useLocation(),page=routeHealthId(pathname);
  const snapshot=useCallback(()=>healthSignature(getHealthProjection(),page,captureMode(),getDispatchSnapshot(),scopeSelectionStore.get(page),scopeRoster.getSnapshot()),[page]);

@@ -33,7 +33,7 @@ export default function StoryCritiquePopup({ story, critique }) {
   }, [story, withReports]);
   return (
     <section className="story-critique" aria-label="Critique">
-      <h3>{headlineOf(story)}</h3>
+      <h3 className="story-critique__story">{headlineOf(story)}</h3>
       <small>{story.source}</small>
       {!review && state !== 'failed' && <p role="status">Looking for other reports of this story…</p>}
       {!review && state === 'failed' && <p role="status">Other reports can't be read right now.</p>}

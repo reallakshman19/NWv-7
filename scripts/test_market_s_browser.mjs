@@ -51,6 +51,8 @@ const SIZES = [
   { name: 'phone', width: 390, height: 844, phone: true }, { name: 'small-phone', width: 360, height: 740, phone: true },
   { name: 'tablet', width: 820, height: 1180, phone: true }, { name: 'desktop', width: 1440, height: 900 },
 ];
+// A PC is denser. A phone and a tablet use the sizes of every other page: .75, .86, 1 and 1.35.
+const textSizes = size => (size.width >= 1024 ? [12, 14, 18, 28] : [14, 15, 18, 24]);
 const BROKEN = /[Uu]navailable|Enable Live Feeds|undefined|\bNaN\b|\[object|Invalid Date/;
 const FORBIDDEN = /upstox|nseindia|amfiindia|bseindia|localhost|127\.0\.0\.1:(?!4196)/i;
 
@@ -205,7 +207,7 @@ async function checkViews(browser, size) {
       if (BROKEN.test(seen.text)) say('shows ' + seen.text.match(new RegExp('.{0,30}(?:' + BROKEN.source + ').{0,20}'))[0]);
       if (seen.files || seen.controls.length) say('has a file control: ' + seen.controls.join(', '));
       if (seen.sideways > 0) say(`scrolls sideways by ${seen.sideways} px`);
-      if (seen.sizes.some(value => ![12, 14, 18, 28].includes(value))) say('text sizes ' + seen.sizes.join(', '));
+      if (seen.sizes.some(value => !textSizes(size).includes(value))) say('text sizes ' + seen.sizes.join(', '));
       if (size.phone && seen.small.length) say('small tap targets: ' + seen.small.slice(0, 5).join(' | '));
       if (seen.frames > (size.width < 860 ? 3 : 6)) say(`${seen.frames} provider boxes at once`);
       const most = name === 'today' ? 3 : 4;
@@ -367,7 +369,7 @@ async function checkGone(browser, size) {
   await until('the boxes do not say that nobody answered', /Plenitude and TradingView did not answer/);
   await until('the line above does not name both', /(Plenitude and TradingView|TradingView and Plenitude) do not answer\. An ad blocker/);
   await until('SENSEX did not come from an index fund', /SENSEX[\s\S]*from index funds[\s\S]*SENSEX[\s\S]*[+−]\d\.\d\d%/);
-  const seen = await page.evaluate(look, size); if (seen.sideways > 0) say('scrolls sideways'); if (seen.sizes.some(value => ![12, 14, 18, 28].includes(value))) say('text sizes ' + seen.sizes.join(', ')); if (size.phone && seen.small.length) say('small tap targets: ' + seen.small.slice(0, 5).join(' | ')); if (BROKEN.test(seen.text)) say('broken words'); if (seen.controls.length) say('a file control: ' + seen.controls.join(', '));
+  const seen = await page.evaluate(look, size); if (seen.sideways > 0) say('scrolls sideways'); if (seen.sizes.some(value => !textSizes(size).includes(value))) say('text sizes ' + seen.sizes.join(', ')); if (size.phone && seen.small.length) say('small tap targets: ' + seen.small.slice(0, 5).join(' | ')); if (BROKEN.test(seen.text)) say('broken words'); if (seen.controls.length) say('a file control: ' + seen.controls.join(', '));
   await shot('all-providers');
   for (const [name, search, own] of [['today', '', /USD\/INR\s+\d[\s\S]*from index funds/], ['sectors', '?tab=indices&sub=sectors', /NIFTY Financials/], ['world', '?tab=indices&sub=world', /Google Finance[\s\S]*Headlines/], ['research', '?tab=stocks&sub=research&key=RELIANCE', /did not answer/], ['calendar', '?tab=news&sub=calendar', /Crypto and economy/]]) { await go(page, search); await until(name + ' says nothing of its own', own); }
   await go(page, '?status=1'); if (!/Index fund|Instead:/i.test(await page.locator('.ms-status').innerText())) say('Status does not name the stand-ins'); await shot('status');

@@ -1,6 +1,9 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import ErrorBoundary from '../components/ErrorBoundary';
+import PullIndicator from '../components/PullIndicator.jsx';
+import { usePullToRefresh } from '../hooks/usePullToRefresh.js';
+import { useSwipeTabs } from '../hooks/useSwipeTabs.js';
 import { tabFiles } from '../runtime/tabFiles.js';
 import { useAppThemeMode } from '../market/services/liveFeedsPreference.js';
 import { MARKET_S_TABS, marketSPath, parseMarketSAddress } from './registry.js';
@@ -109,11 +112,15 @@ export default function MarketS() {
   const context = useMemo(
     () => ({ theme, now, session, refreshCount: refreshed.count, go }), [theme, now, session, refreshed.count, go]);
 
+  const pull = usePullToRefresh(refresh);
+  const swipe = useSwipeTabs({ count: MARKET_S_TABS.length, index: MARKET_S_TABS.findIndex(item => item.id === tab), onSelect: next => go({ tab: MARKET_S_TABS[next].id }) });
+
   const current = MARKET_S_TABS.find(item => item.id === tab);
   const View = VIEWS[tab];
   const view = [current.label, current.subs.find(item => item.id === sub)?.label].filter(Boolean).join(', ');
   return <MarketSContext.Provider value={context}>
-    <div className="ms" data-market-s={tab}>
+    <div className="ms" data-market-s={tab} {...swipe}>
+      <PullIndicator distance={pull.pullDistance} refreshing={pull.refreshing} />
       <header className="ms-head">
         <h1>Quick Market info</h1>
         <p>{session.text}</p>

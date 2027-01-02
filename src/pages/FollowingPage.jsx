@@ -9,6 +9,8 @@ import { plural } from '../components/following/followingLabels.js';
 import { useFollowingTabViewModel } from '../viewModels/useFollowingTabViewModel.js';
 import { followingWindowLabel } from '../services/followingDesk.js';
 import { storyAge } from '../utils/storyAge.js';
+import PullIndicator from '../components/PullIndicator.jsx';
+import { usePullToRefresh } from '../hooks/usePullToRefresh.js';
 import './FollowingPage.css';
 
 const DAY = 86_400_000;
@@ -103,6 +105,7 @@ export default function FollowingPage() {
     const ids = topics.map(topic => topic.id).join('|');
     useEffect(() => { if (ids) visit(ids.split('|')); }, [ids, visit]);
 
+    const pull = usePullToRefresh(vm.refresh);
     const wanted = params.get('follow');
     const prefill = wanted ? { name: wanted, type: params.get('type') } : null;
     const closeSetup = () => { setAdding(false); if (wanted) setParams({}); };
@@ -118,6 +121,7 @@ export default function FollowingPage() {
 
     return (
         <div className="following-page following-page--pro">
+            <PullIndicator distance={pull.pullDistance} refreshing={pull.refreshing} />
             <header className="following-page__hero" ref={top}>
                 <div>
                     <h1>Following</h1>

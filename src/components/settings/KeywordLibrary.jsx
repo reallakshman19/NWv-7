@@ -33,17 +33,17 @@ function Chip({ keyword, isUser, onRemove, highlight }) {
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', gap: '3px',
-      padding: '2px 8px', borderRadius: '20px', fontSize: '0.71rem',
+      padding: '2px 8px', borderRadius: '20px', fontSize: 'var(--type-tiny)',
       background: base.bg, border: base.border, color: base.text,
       margin: '2px', transition: 'opacity 0.15s', whiteSpace: 'nowrap',
       ...hiStyle,
     }}>
-      {isUser && <span style={{ fontSize: '0.667rem', opacity: 0.7, marginRight: '1px' }}>+</span>}
+      {isUser && <span style={{ fontSize: 'var(--type-tiny)', opacity: 0.7, marginRight: '1px' }}>+</span>}
       {keyword}
       {onRemove && (
         <button onClick={() => onRemove(keyword)} style={{
           background: 'none', border: 'none', color: 'var(--ink-red)', cursor: 'pointer',
-          padding: '0 0 0 2px', fontSize: '0.72rem', lineHeight: 1,
+          padding: '0 0 0 2px', fontSize: 'var(--type-tiny)', lineHeight: 1,
           display: 'flex', alignItems: 'center',
         }}>×</button>
       )}
@@ -70,13 +70,13 @@ function AddRow({ color, placeholder, onAdd }) {
         style={{
           flex: 1, background: 'rgb(var(--fill-well) / .3)', border: `1px solid ${color}44`,
           borderRadius: '8px', padding: '6px 11px', color: 'var(--text-primary)',
-          fontSize: '0.8rem', outline: 'none',
+          fontSize: 'var(--type-small)', outline: 'none',
         }}
       />
       <button onClick={submit} style={{
         background: color, border: 'none', borderRadius: '8px',
         color: '#fff', padding: '6px 14px', cursor: 'pointer',
-        fontSize: '0.8rem', fontWeight: 700, flexShrink: 0,
+        fontSize: 'var(--type-small)', fontWeight: 700, flexShrink: 0,
       }}>+ Add</button>
     </div>
   );
@@ -108,18 +108,18 @@ function SectionCard({ sectionId, meta, defaultKws, userKws, onAdd, onRemove, se
       {/* Header row */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', cursor: 'pointer' }}
         onClick={() => setOpen(v => !v)}>
-        <span style={{ fontSize: '1.1rem', flexShrink: 0 }}>{meta.icon}</span>
+        <span style={{ fontSize: 'var(--type-title)', flexShrink: 0 }}>{meta.icon}</span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.85rem' }}>{meta.label}</span>
-            <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>{meta.desc}</span>
+            <span style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 'var(--type-small)' }}>{meta.label}</span>
+            <span style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)' }}>{meta.desc}</span>
             {/* Preview chips — shown only when collapsed */}
             {!shouldOpen && preview.map(kw => (
               <Chip key={kw} keyword={kw} isUser={isUser(kw)}
                 onRemove={isUser(kw) ? () => onRemove(sectionId, kw) : null} />
             ))}
             {!shouldOpen && allKws.length > 6 && (
-              <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', cursor: 'pointer' }}>
+              <span style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)', cursor: 'pointer' }}>
                 +{allKws.length - 6} more…
               </span>
             )}
@@ -130,13 +130,13 @@ function SectionCard({ sectionId, meta, defaultKws, userKws, onAdd, onRemove, se
             <span style={{
               background: meta.color + '30', color: meta.color,
               border: `1px solid ${meta.color}50`, borderRadius: '10px',
-              padding: '1px 7px', fontSize: '0.667rem', fontWeight: 700,
+              padding: '1px 7px', fontSize: 'var(--type-tiny)', fontWeight: 700,
             }}>+{userKws.length}</span>
           )}
-          <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', background: 'var(--border-default)', borderRadius: '8px', padding: '1px 7px' }}>
+          <span style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)', background: 'var(--border-default)', borderRadius: '8px', padding: '1px 7px' }}>
             {allKws.length}
           </span>
-          <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', transform: shouldOpen ? 'rotate(90deg)' : '', transition: 'transform 0.18s' }}>▶</span>
+          <span style={{ color: 'var(--text-muted)', fontSize: 'var(--type-tiny)', transform: shouldOpen ? 'rotate(90deg)' : '', transition: 'transform 0.18s' }}>▶</span>
         </div>
       </div>
 
@@ -147,9 +147,9 @@ function SectionCard({ sectionId, meta, defaultKws, userKws, onAdd, onRemove, se
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', margin: '8px 0 6px 0' }}>
             <span style={{
               background: 'rgba(52,211,153,0.12)', border: '1px solid rgba(52,211,153,0.3)',
-              color: 'var(--ink-green)', borderRadius: '8px', padding: '2px 9px', fontSize: '0.667rem', fontWeight: 600,
+              color: 'var(--ink-green)', borderRadius: '8px', padding: '2px 9px', fontSize: 'var(--type-tiny)', fontWeight: 600,
             }}>✓ Wired to section classifier</span>
-            <span style={{ fontSize: '0.667rem', color: 'var(--text-muted)' }}>Keywords are additive — built-ins always apply</span>
+            <span style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)' }}>Keywords are additive — built-ins always apply</span>
           </div>
 
           {/* All chips */}
@@ -163,7 +163,7 @@ function SectionCard({ sectionId, meta, defaultKws, userKws, onAdd, onRemove, se
               />
             ))}
             {filtered.length === 0 && (
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', padding: '4px' }}>
+              <span style={{ color: 'var(--text-muted)', fontSize: 'var(--type-tiny)', padding: '4px' }}>
                 No matches for "{searchQuery}"
               </span>
             )}
@@ -202,33 +202,33 @@ function BuzzCard({ regionId, meta, defaultKws, userKws, onAdd, onRemove, search
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', cursor: 'pointer' }}
         onClick={() => setOpen(v => !v)}>
-        <span style={{ fontSize: '1.1rem', flexShrink: 0 }}>{meta.icon}</span>
+        <span style={{ fontSize: 'var(--type-title)', flexShrink: 0 }}>{meta.icon}</span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.85rem' }}>{meta.label}</span>
-            <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>{meta.desc}</span>
+            <span style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 'var(--type-small)' }}>{meta.label}</span>
+            <span style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)' }}>{meta.desc}</span>
             {!shouldOpen && preview.map(kw => (
               <Chip key={kw} keyword={kw} isUser={isUser(kw)}
                 onRemove={isUser(kw) ? () => onRemove(regionId, kw) : null} />
             ))}
             {!shouldOpen && allKws.length > 5 && (
-              <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>+{allKws.length - 5} more…</span>
+              <span style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)' }}>+{allKws.length - 5} more…</span>
             )}
           </div>
         </div>
         <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexShrink: 0 }}>
           {userKws.length > 0 && (
-            <span style={{ background: meta.color + '30', color: meta.color, border: `1px solid ${meta.color}50`, borderRadius: '10px', padding: '1px 7px', fontSize: '0.667rem', fontWeight: 700 }}>+{userKws.length}</span>
+            <span style={{ background: meta.color + '30', color: meta.color, border: `1px solid ${meta.color}50`, borderRadius: '10px', padding: '1px 7px', fontSize: 'var(--type-tiny)', fontWeight: 700 }}>+{userKws.length}</span>
           )}
-          <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)', background: 'var(--border-default)', borderRadius: '8px', padding: '1px 7px' }}>{allKws.length}</span>
-          <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', transform: shouldOpen ? 'rotate(90deg)' : '', transition: 'transform 0.18s' }}>▶</span>
+          <span style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)', background: 'var(--border-default)', borderRadius: '8px', padding: '1px 7px' }}>{allKws.length}</span>
+          <span style={{ color: 'var(--text-muted)', fontSize: 'var(--type-tiny)', transform: shouldOpen ? 'rotate(90deg)' : '', transition: 'transform 0.18s' }}>▶</span>
         </div>
       </div>
 
       {shouldOpen && (
         <div style={{ padding: '0 14px 12px 14px', borderTop: '1px solid var(--border-default)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', margin: '8px 0 6px 0' }}>
-            <span style={{ background: 'rgba(52,211,153,0.12)', border: '1px solid rgba(52,211,153,0.3)', color: 'var(--ink-green)', borderRadius: '8px', padding: '2px 9px', fontSize: '0.667rem', fontWeight: 600 }}>✓ Wired to Buzz tab classifier</span>
+            <span style={{ background: 'rgba(52,211,153,0.12)', border: '1px solid rgba(52,211,153,0.3)', color: 'var(--ink-green)', borderRadius: '8px', padding: '2px 9px', fontSize: 'var(--type-tiny)', fontWeight: 600 }}>✓ Wired to Buzz tab classifier</span>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px', marginBottom: '4px' }}>
             {filtered.map(kw => (
@@ -420,9 +420,9 @@ export default function KeywordLibrary({ settings, updateNested }) {
             background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border-default)',
             borderRadius: '10px', padding: '8px 12px', textAlign: 'center',
           }}>
-            <div style={{ fontSize: '0.85rem' }}>{s.icon}</div>
-            <div style={{ fontSize: '1.15rem', fontWeight: 700, color: s.color, lineHeight: 1.2 }}>{s.value}</div>
-            <div style={{ fontSize: '0.667rem', color: 'var(--text-muted)', marginTop: '2px' }}>{s.label}</div>
+            <div style={{ fontSize: 'var(--type-small)' }}>{s.icon}</div>
+            <div style={{ fontSize: 'var(--type-title)', fontWeight: 700, color: s.color, lineHeight: 1.2 }}>{s.value}</div>
+            <div style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)', marginTop: '2px' }}>{s.label}</div>
           </div>
         ))}
       </div>
@@ -431,7 +431,7 @@ export default function KeywordLibrary({ settings, updateNested }) {
       <div style={{ display: 'flex', gap: '7px', flexShrink: 0, flexWrap: 'wrap' }}>
         {/* Search */}
         <div style={{ flex: 1, minWidth: '160px', position: 'relative' }}>
-          <span style={{ position: 'absolute', left: '9px', top: '50%', transform: 'translateY(-50%)', fontSize: '0.82rem', pointerEvents: 'none', opacity: 0.5 }}>🔍</span>
+          <span style={{ position: 'absolute', left: '9px', top: '50%', transform: 'translateY(-50%)', fontSize: 'var(--type-small)', pointerEvents: 'none', opacity: 0.5 }}>🔍</span>
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -440,11 +440,11 @@ export default function KeywordLibrary({ settings, updateNested }) {
               width: '100%', paddingLeft: '28px', paddingRight: search ? '60px' : '10px',
               paddingTop: '7px', paddingBottom: '7px',
               background: 'rgb(var(--fill-well) / .3)', border: '1px solid var(--border-default)',
-              borderRadius: '8px', color: 'var(--text-primary)', fontSize: '0.8rem', outline: 'none', boxSizing: 'border-box',
+              borderRadius: '8px', color: 'var(--text-primary)', fontSize: 'var(--type-small)', outline: 'none', boxSizing: 'border-box',
             }}
           />
           {search && (
-            <span style={{ position: 'absolute', right: '9px', top: '50%', transform: 'translateY(-50%)', fontSize: '0.68rem', color: totalMatches > 0 ? 'var(--ink-green)' : 'var(--ink-red)', fontWeight: 600 }}>
+            <span style={{ position: 'absolute', right: '9px', top: '50%', transform: 'translateY(-50%)', fontSize: 'var(--type-tiny)', color: totalMatches > 0 ? 'var(--ink-green)' : 'var(--ink-red)', fontWeight: 600 }}>
               {totalMatches} hit{totalMatches !== 1 ? 's' : ''}
             </span>
           )}
@@ -457,7 +457,7 @@ export default function KeywordLibrary({ settings, updateNested }) {
             { id: 'buzz', label: '🎭 Hub' },
           ].map(g => (
             <button key={g.id} onClick={() => setActiveGroup(g.id)} style={{
-              padding: '4px 11px', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '0.76rem', fontWeight: 600,
+              padding: '4px 11px', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: 'var(--type-tiny)', fontWeight: 600,
               background: activeGroup === g.id ? 'var(--accent-primary)' : 'transparent',
               color: activeGroup === g.id ? 'var(--accent-on)' : 'var(--text-secondary)',
               transition: 'background 0.15s',
@@ -468,12 +468,12 @@ export default function KeywordLibrary({ settings, updateNested }) {
         {/* Action buttons */}
         <button onClick={() => exportKeywords(settings)} style={{
           background: 'rgba(16,185,129,0.13)', border: '1px solid rgba(16,185,129,0.3)',
-          borderRadius: '8px', color: 'var(--ink-green)', padding: '5px 11px', cursor: 'pointer', fontSize: '0.75rem',
+          borderRadius: '8px', color: 'var(--ink-green)', padding: '5px 11px', cursor: 'pointer', fontSize: 'var(--type-tiny)',
         }}>⬇ Export</button>
 
         <label style={{
           background: 'rgba(99,102,241,0.13)', border: '1px solid rgba(99,102,241,0.3)',
-          borderRadius: '8px', color: 'var(--ink-violet)', padding: '5px 11px', cursor: 'pointer', fontSize: '0.75rem',
+          borderRadius: '8px', color: 'var(--ink-violet)', padding: '5px 11px', cursor: 'pointer', fontSize: 'var(--type-tiny)',
         }}>
           ⬆ Import
           <input type="file" accept=".json" onChange={handleImport} style={{ display: 'none' }} />
@@ -481,18 +481,18 @@ export default function KeywordLibrary({ settings, updateNested }) {
 
         <button onClick={handleResetAll} style={{
           background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)',
-          borderRadius: '8px', color: 'var(--ink-red)', padding: '5px 11px', cursor: 'pointer', fontSize: '0.75rem',
+          borderRadius: '8px', color: 'var(--ink-red)', padding: '5px 11px', cursor: 'pointer', fontSize: 'var(--type-tiny)',
         }}>↺ Reset</button>
       </div>
 
       {/* Feedback */}
       {importSuccess && (
-        <div style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '8px', padding: '7px 12px', fontSize: '0.78rem', color: 'var(--ink-green)', flexShrink: 0 }}>
+        <div style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: '8px', padding: '7px 12px', fontSize: 'var(--type-tiny)', color: 'var(--ink-green)', flexShrink: 0 }}>
           ✅ Keywords imported and merged.
         </div>
       )}
       {importError && (
-        <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: '8px', padding: '7px 12px', fontSize: '0.78rem', color: 'var(--ink-red)', flexShrink: 0 }}>
+        <div style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: '8px', padding: '7px 12px', fontSize: 'var(--type-tiny)', color: 'var(--ink-red)', flexShrink: 0 }}>
           ❌ {importError}
         </div>
       )}
@@ -535,8 +535,8 @@ export default function KeywordLibrary({ settings, updateNested }) {
         {search && totalMatches === 0 && (
           <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
             <div style={{ fontSize: '2rem', marginBottom: '8px' }}>🔍</div>
-            <div style={{ fontSize: '0.88rem' }}>No keywords match "<strong style={{ color: 'var(--text-primary)' }}>{search}</strong>"</div>
-            <div style={{ fontSize: '0.75rem', marginTop: '5px' }}>Try fewer characters, or add it as a new keyword below.</div>
+            <div style={{ fontSize: 'var(--type-small)' }}>No keywords match "<strong style={{ color: 'var(--text-primary)' }}>{search}</strong>"</div>
+            <div style={{ fontSize: 'var(--type-tiny)', marginTop: '5px' }}>Try fewer characters, or add it as a new keyword below.</div>
           </div>
         )}
       </div>
@@ -547,10 +547,10 @@ export default function KeywordLibrary({ settings, updateNested }) {
         display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap',
       }}>
         <Chip keyword="built-in" />
-        <span style={{ fontSize: '0.67rem', color: 'var(--text-muted)', marginLeft: '-8px' }}>Read-only defaults</span>
+        <span style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)', marginLeft: '-8px' }}>Read-only defaults</span>
         <Chip keyword="custom" isUser />
-        <span style={{ fontSize: '0.67rem', color: 'var(--text-muted)', marginLeft: '-8px' }}>Your additions (× removes)</span>
-        <span style={{ fontSize: '0.67rem', color: 'var(--text-muted)', marginLeft: 'auto' }}>⚡ Additive — defaults always apply</span>
+        <span style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)', marginLeft: '-8px' }}>Your additions (× removes)</span>
+        <span style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)', marginLeft: 'auto' }}>⚡ Additive — defaults always apply</span>
       </div>
     </div>
   );

@@ -18,6 +18,7 @@ import { getInsightBehaviorEvidence } from '../insight/src/diagnostics/insightBe
 import { DEFAULT_CONFIG } from '../insight/src/index.ts';
 import { getInsightCoreQualityDiagnostics } from '../insight/src/diagnostics/insightCoreQuality.ts';
 import '../styles/InsightPage.css';
+import Maintenance from '../components/Maintenance.jsx';
 import GradeBadge from '../components/audit/GradeBadge.jsx';
 import { auditInsightTabQuality } from '../services/pageAuditGrading.js';
 import { buildInsightCardEvidence } from '../services/insightCardEvidence.js';
@@ -1118,7 +1119,7 @@ function InsightQualityPopupButton({
           display: 'inline-flex',
           alignItems: 'center',
           gap: '6px',
-          fontSize: '0.78rem',
+          fontSize: 'var(--type-tiny)',
         }}
       >
         <span aria-hidden="true">🏅</span>
@@ -1151,7 +1152,7 @@ function InsightQualityPopupButton({
             }}
           >
             <div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--muted, #9CA5B0)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+              <div style={{ fontSize: 'var(--type-tiny)', color: 'var(--muted, #9CA5B0)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                 Ranking quality
               </div>
               <strong>Insight diagnostics</strong>
@@ -1166,7 +1167,7 @@ function InsightQualityPopupButton({
                 background: 'transparent',
                 color: 'var(--txt, #fff)',
                 cursor: 'pointer',
-                fontSize: '1.1rem',
+                fontSize: 'var(--type-title)',
               }}
             >
               ✕
@@ -1453,10 +1454,10 @@ function InsightTab({ result, source }) {
               }}
             >
               <div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--muted, #9CA5B0)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                <div style={{ fontSize: 'var(--type-tiny)', color: 'var(--muted, #9CA5B0)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                   Targeted Audit
                 </div>
-                <strong style={{ fontSize: '1.2rem', color: 'var(--txt, #fff)' }}>
+                <strong style={{ fontSize: 'var(--type-title)', color: 'var(--txt, #fff)' }}>
                   {activeSec === 'ranked' && 'Ranked Clusters Quality'}
                   {activeSec === 'rising' && 'Rising Threads Diagnostic'}
                   {activeSec === 'stories' && 'Source Stories Evidence'}
@@ -1474,7 +1475,7 @@ function InsightTab({ result, source }) {
                   background: 'transparent',
                   color: 'var(--txt, #fff)',
                   cursor: 'pointer',
-                  fontSize: '1.2rem',
+                  fontSize: 'var(--type-title)',
                   padding: '4px',
                   display: 'flex',
                   alignItems: 'center',
@@ -1551,7 +1552,7 @@ function InsightFailureDiagnostics({ envelope, source, error }) {
   return (
     <details
       className="insight-failure-diagnostics"
-      style={{ marginTop: 20, textAlign: 'left', fontSize: '0.82rem', color: 'var(--muted, #9CA5B0)' }}
+      style={{ marginTop: 20, textAlign: 'left', fontSize: 'var(--type-small)', color: 'var(--muted, #9CA5B0)' }}
     >
       <summary style={{ cursor: 'pointer', marginBottom: 8, color: 'var(--txt, #D0D7DE)', userSelect: 'none' }}>
         Diagnostics
@@ -1628,7 +1629,7 @@ function EmptyState({ icon, title, message }) {
     <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--muted, #9CA5B0)' }}>
       <div style={{ fontSize: '2.222rem', marginBottom: '16px' }}>{icon}</div>
       <h3 style={{ margin: '0 0 8px 0', color: 'var(--txt, #FFFFFF)' }}>{title}</h3>
-      <p style={{ margin: 0, fontSize: '0.778rem' }}>{message}</p>
+      <p style={{ margin: 0, fontSize: 'var(--type-tiny)' }}>{message}</p>
     </div>
   );
 }
@@ -1639,18 +1640,18 @@ function FreshBanner({ onAccept, onDismiss }) {
       position: 'sticky', top: 0, zIndex: 100,
       background: 'var(--accent, #00D4AA)', color: '#000',
       padding: '10px 16px', display: 'flex', alignItems: 'center',
-      justifyContent: 'space-between', fontSize: '0.722rem', fontWeight: 600,
+      justifyContent: 'space-between', fontSize: 'var(--type-tiny)', fontWeight: 600,
     }}>
       <span>🔄 New stories available</span>
       <div style={{ display: 'flex', gap: 8 }}>
         <button onClick={onAccept}
           style={{ background: '#000', color: '#fff', border: 'none', borderRadius: 4,
-                   padding: '4px 12px', cursor: 'pointer', fontSize: '0.667rem' }}>
+                   padding: '4px 12px', cursor: 'pointer', fontSize: 'var(--type-tiny)' }}>
           Update
         </button>
         <button onClick={onDismiss}
           style={{ background: 'transparent', color: '#000', border: '1px solid #000',
-                   borderRadius: 4, padding: '4px 8px', cursor: 'pointer', fontSize: '0.667rem' }}>
+                   borderRadius: 4, padding: '4px 8px', cursor: 'pointer', fontSize: 'var(--type-tiny)' }}>
           ✕
         </button>
       </div>
@@ -1801,7 +1802,7 @@ export function LegacyInsightPage() {
                   <InsightQualification kind={getBannerTone({envelope,error,loading:state==='refreshing'})==='danger'?'warning':'info'}>
                     {getBannerMessage({envelope,error,loading:state==='refreshing',label:'Insight'})}
                   </InsightQualification>}
-                <details className="ib-host-meta"><summary aria-label="Detailed data status" title="Detailed data status">ⓘ</summary><DataStateMeta envelope={envelope}/></details>
+                <Maintenance><details className="ib-host-meta"><summary aria-label="Detailed data status" title="Detailed data status">ⓘ</summary><DataStateMeta envelope={envelope}/></details></Maintenance>
               </div>
               <InsightTab result={result} source={source} />
             </>

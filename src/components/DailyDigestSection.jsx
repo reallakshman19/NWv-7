@@ -278,7 +278,7 @@ export function DailyDigestSection({
       )}
 
       <div style={{
-        marginTop: '8px', fontSize: '0.72rem', color: 'var(--text-muted)',
+        marginTop: '8px', fontSize: 'var(--type-tiny)', color: 'var(--text-muted)',
         display: 'flex', gap: '8px', flexWrap: 'wrap',
       }}>
         {cards.length > 0 && <span>{compositionLabel(compositionState, deliveryMode)}</span>}

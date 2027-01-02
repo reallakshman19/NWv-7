@@ -4,9 +4,14 @@ import {
     getFetchMode, getPreferredFetchMode, isCloudflareSectionsUnavailable,
     setFetchMode, subscribeFetchMode, FETCH_MODES,
 } from '../utils/fetchMode.js';
+import Maintenance from './Maintenance.jsx';
 import { clearEnvelopeCache } from '../data/orchestrator/useDataset.js';
 
 export default function FetchModeToggle() {
+    return <Maintenance><FetchModeButtons /></Maintenance>;
+}
+
+function FetchModeButtons() {
     const mode = useSyncExternalStore(subscribeFetchMode, getFetchMode);
     const cloudflareUnavailable = useSyncExternalStore(subscribeFetchMode, isCloudflareSectionsUnavailable);
     const [saveFailed, setSaveFailed] = useState(false);

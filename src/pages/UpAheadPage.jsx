@@ -1,4 +1,8 @@
 import React, { Fragment, useDeferredValue, useMemo, useState } from 'react';
+import { useFirstFill } from '../hooks/useFirstFill.js';
+import { useMediaQuery } from '../hooks/useMediaQuery.js';
+import Maintenance from '../components/Maintenance.jsx';
+import PullIndicator from '../components/PullIndicator.jsx';
 import Header, { DataStatePill } from '../components/Header';
 import { ImageCard } from '../components/ImageCard';
 import ProgressBar from '../components/ProgressBar';
@@ -299,8 +303,17 @@ function EntertainmentStyleGrid({
   );
 }
 
+/** The time alone for today and the day alone for an older feed, so that the line fits a phone. */
+function shortCheckedTime(ms) {
+  const checked = new Date(ms);
+  return checked.toDateString() === new Date().toDateString()
+    ? checked.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+    : checked.toLocaleDateString([], { day: 'numeric', month: 'short' });
+}
+
 function UpAheadPage() {
   const shellRuntimeProps = useShellRuntimeProps();
+  const { isWebView } = useMediaQuery();
   const [offerMode, setOfferMode] = useState('online');
   const [retailRefreshKey, setRetailRefreshKey] = useState(0);
   const {
@@ -382,7 +395,8 @@ function UpAheadPage() {
   const inPlaces=(rows,tab,field)=>{const names=placesFor(tab).map(name=>String(name).toLowerCase());return (rows||[]).filter(row=>names.includes(String(row[field]).toLowerCase()));};
   const civicsFor=tab=>civicViews(inPlaces(civicState.items,tab,'city'),civicItems,combinedAlerts,upAheadSettings?.categories)[tab];
   const civicView={alerts:civicsFor('alerts'),civics:civicsFor('civics')};
-  // Mostly about weather and civic sources, so on Offers it stands below the cards.
+  // It arrives with the cards and stands above them, so nothing moves. Mostly about weather and civic
+  // sources, so on Offers and Holidays it stands below.
   const noteOnSources = !error && coverageNote && <p className="ua-coverage-note" role="status">{coverageNote}</p>;
   const civicStateFor=tab=>({...civicState,coverage:inPlaces(civicState.coverage,tab,'name')});
   const civicActive=view==='feed'||view==='alerts';
@@ -401,6 +415,9 @@ function UpAheadPage() {
   const airlinesEnabled=upAheadSettings?.categories?.airlines!==false;
   // One file holds shop and airline offers.
   const retailState=useRetailOffers(retailRefreshKey,shoppingEnabled||airlinesEnabled);
+  // Suggested mixes several sources in date order, so it waits for the first answer of each.
+  // The holidays, which the app knows by itself, have no fetch time and would show alone first.
+  const suggestionsReady = useFirstFill(!loading && !retailState.loading && Boolean(data?.fetchedAt || error));
   const retailRows=useMemo(()=>{
     if(!shoppingEnabled)return {online:[],offline:[]};
     return Object.fromEntries(['online','offline'].map(channel=>[channel,selectRetailOffers(retailState.snapshot,{locations:offerPlaces,channel,now:retailState.now})]));
@@ -436,10 +453,20 @@ function UpAheadPage() {
   const handleRefresh = () => { void loadNewAppVersion(); setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: false }); };
   const handleForceRefresh = () => { void loadNewAppVersion(); setRetailRefreshKey(value => value + 1); return loadData({ forceRefresh: true }); };
 
+  // A failure stands above the cards. The grey lines of a first load stand below
+  // the tabs and filters, so nothing jumps when they make room for the cards.
+  const boundary = !hasVisibleContent && !(civicActive && (civicView.civics.length || civicView.alerts.length)) && <DataStateBoundary envelope={envelope} loading={loading} error={error}
+    onRetry={handleRefresh} label="Up Ahead" emptyTitle="No matching dated items"
+    emptyMessage="Check the official sources in Alerts and Offers for current notices and deals."
+    errorTitle="Up Ahead unavailable"
+    errorMessage={error || 'Unable to load Up Ahead.'}
+    allowDegraded={false} treatEmptyAsReady={false} showMeta={true} showBanner={false} />;
+
   // Navigation to independent Civic/Alert/Offer modules must remain available
   // while the general Up Ahead acquisition is pending.
 
-  const rightElementUI = (
+  // On a phone or tablet the line below the title says both of these.
+  const rightElementUI = isWebView && (
     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
       {isRefreshing && <div className="scanning-indicator" style={{ fontSize: 'var(--nw-small)', color: 'var(--accent-primary)' }}>Scanning...</div>}
       {data && <DataStatePill mode={modeStr} label={modeLabel} />}
@@ -449,18 +476,7 @@ function UpAheadPage() {
   return (
     <PlanActionsContext.Provider value={planActions}>
     <div className="page-container up-ahead-page nw-themed">
-      <div style={{
-        height: `${pullDistance}px`,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'hidden',
-        background: 'var(--bg-secondary)',
-        color: 'var(--accent-primary)',
-        transition: pullDistance === 0 ? 'height 0.3s ease' : 'none',
-      }}>
-        {pullDistance > 40 ? 'Release to refresh' : 'Pull to refresh'}
-      </div>
+      <PullIndicator distance={pullDistance} />
 
       <Header
         title="Up Ahead"
@@ -470,33 +486,26 @@ function UpAheadPage() {
         shellRuntimeProps={shellRuntimeProps}
       />
 
-      <div style={{ textAlign: 'center', fontSize: 'var(--nw-small)', color: 'var(--text-muted)', padding: '6px', background: 'var(--bg-secondary)', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px' }}>
+      <div className="ua-status">
         {isRefreshing ? (
-          <>
-            <div className="loading__spinner" style={{ width: '12px', height: '12px', borderWidth: '2px' }}></div>
-            <span>Scanning horizon...</span>
-          </>
+          <p><span className="loading__spinner" aria-hidden="true"></span> Scanning horizon...</p>
         ) : (
           <>
-            <span>{modeLabel || (isStaticHost ? 'Snapshot' : 'Live Feed')} • {locationLabel}</span>
-            {upAheadTimeMs(data?.fetchedAt)>0&&<span>Feed checked <time className="ua-publication-clock" dateTime={new Date(upAheadTimeMs(data.fetchedAt)).toISOString()}>{new Date(upAheadTimeMs(data.fetchedAt)).toLocaleString()}</time></span>}
-            <button onClick={handleRefresh} className="nw-icon-btn nw-btn--compact" title="Refresh Up Ahead" aria-label="Refresh Up Ahead">🔄</button>
+            <p><span>{modeLabel || (isStaticHost ? 'Snapshot' : 'Live Feed')} • {locationLabel}</span>
+              {upAheadTimeMs(data?.fetchedAt)>0
+                ? <span>Checked <time className="ua-publication-clock" title={new Date(upAheadTimeMs(data.fetchedAt)).toLocaleString()} dateTime={new Date(upAheadTimeMs(data.fetchedAt)).toISOString()}>{shortCheckedTime(upAheadTimeMs(data.fetchedAt))}</time></span>
+                : <span>{loading ? 'Checking the feed…' : '\u00a0'}</span>}</p>
+            <button onClick={handleRefresh} className="nw-icon-btn" title="Refresh Up Ahead" aria-label="Refresh Up Ahead">🔄</button>
             <button onClick={handleForceRefresh} className="nw-btn nw-btn--compact" title="Check for new items and keep your active list">Force Refresh</button>
           </>
         )}
       </div>
 
       <main className="main-content">
-        {!hasVisibleContent && !(civicActive && (civicView.civics.length || civicView.alerts.length)) && <DataStateBoundary envelope={envelope} loading={loading} error={error}
-          onRetry={handleRefresh} label="Up Ahead" emptyTitle="No matching dated items"
-          emptyMessage="Check the official sources in Alerts and Offers for current notices and deals."
-          errorTitle="Up Ahead unavailable"
-          errorMessage={error || 'Unable to load Up Ahead.'}
-          allowDegraded={false} treatEmptyAsReady={false} showMeta={true} showBanner={false} /> }
         {error && hasVisibleContent && (
           <div className="ua-storage-alert" role="status" aria-live="polite">{error}</div>
         )}
-        {view !== 'offers' && noteOnSources}
+        {civicActive && noteOnSources}
         {watchlistError && (
           <div className="ua-storage-alert" role="status" aria-live="polite">
             {watchlistError}
@@ -512,7 +521,7 @@ function UpAheadPage() {
           <button className={`ua-toggle-btn ${view === 'alerts' ? 'active' : ''}`} onClick={() => setView('alerts')} title="Alerts">🚨 Alerts{civicView.alerts.length > 0 && <span className="ua-tab-count">{civicView.alerts.length}</span>}</button>
           <button className={`ua-toggle-btn ${view === 'festivals' ? 'active' : ''}`} onClick={() => setView('festivals')} title="Holidays">🎉 Holidays{festivalCards.length > 0 && <span className="ua-tab-count">{festivalCards.length}</span>}</button>
           <button className={`ua-toggle-btn ${view === 'feed' ? 'active' : ''}`} onClick={() => setView('feed')} title="Civics">🏛️ Civics{civicView.civics.length > 0 && <span className="ua-tab-count">{civicView.civics.length}</span>}</button>
-          <button
+          <Maintenance><button
             type="button"
             className="ua-toggle-btn ua-quality-btn"
             onClick={() => setShowDiagnostics(true)}
@@ -535,7 +544,7 @@ function UpAheadPage() {
           >
             <span>🏅</span>
             <strong>{upAheadEvidence?.qualityScore || 0}</strong>
-          </button>
+          </button></Maintenance>
           {import.meta.env.DEV && (
             <button
               onClick={async () => {
@@ -543,7 +552,7 @@ function UpAheadPage() {
                 const results = await runPlannerBenchmark();
                 console.info(`Planner Benchmark: ${results.summary}`);
               }}
-              style={{ fontSize: '0.7rem', padding: '4px 8px', marginLeft: '8px' }}
+              style={{ fontSize: 'var(--type-tiny)', padding: '4px 8px', marginLeft: '8px' }}
             >
               🧪 Benchmark
             </button>
@@ -567,6 +576,8 @@ function UpAheadPage() {
           </aside>
         )}
 
+        {!loading && boundary}
+
         {view === 'search' && <UpAheadSearchResults query={query} groups={findGroups()} loading={loading || civicState.loading || retailState.loading} />}
 
         {view === 'plan' && (
@@ -575,11 +586,12 @@ function UpAheadPage() {
             {/* Suggested is the automatic, cross-category feed (releases, events,
                 festivals, offers, civic). The planner itself is manual-add only. */}
             {placeBar(null)}
+            {suggestionsReady && noteOnSources}
             <GridSection
-              items={suggestedItems}
+              items={suggestionsReady ? suggestedItems : []}
               showRelated
               colorClass="type-event"
-              emptyMessage="No suggestions right now. Pull to refresh."
+              emptyMessage={suggestionsReady ? 'No suggestions right now. Pull to refresh.' : 'Loading suggestions…'}
               onAddToPlan={handleAddToPlan}
             />
           </div>
@@ -588,6 +600,7 @@ function UpAheadPage() {
         {view === 'movies' && <div className="ua-tab-view"><ProgressBar active={loading || isRefreshing} />
           {placeBar('releases')}
           {releases.bar}
+          {noteOnSources}
           <HorizonSection category="movies" items={releases.lists[0]} later={releases.lists[1]} beyond={releases.active ? 0 : beyondCounts?.movies}>
             {items => <EntertainmentStyleGrid items={items} roundupsFrom={items.findIndex(isReleaseRoundup)} emptyMessage={releases.empty(emptyMessages.movies)} onAddToPlan={handleAddToPlan} />}
           </HorizonSection>
@@ -596,7 +609,7 @@ function UpAheadPage() {
           <div className="ua-tab-view">
             <ProgressBar active={loading || isRefreshing} />
             {placeBar('offers')}
-            <div className="ua-offer-subtabs" style={{ display: 'flex', gap: '8px', marginBottom: '12px', padding: '0 8px' }}>
+            <div className="ua-offer-subtabs" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px', padding: '0 8px' }}>
               <button
                 className={`ua-toggle-btn ${offerMode === 'online' ? 'active' : ''}`}
                 onClick={() => setOfferMode('online')}
@@ -632,6 +645,7 @@ function UpAheadPage() {
           {placeBar('events')}
           <LocalCoverage data={data} settings={upAheadSettings} locations={placesFor('events')} categories={['events']} />
           {events.bar}
+          {noteOnSources}
           <HorizonSection category="events" items={events.lists[0]} later={events.lists[1]} beyond={events.active ? 0 : beyondCounts?.events}>
             {items => <GridSection key={JSON.stringify([placesFor('events'), upAheadSettings?.filters?.events, order])} pageSize={EVENTS_PER_PAGE}
               {...orderEvents(items, order)} showRelated colorClass="type-event" emptyMessage={events.empty(emptyMessages.events)} onAddToPlan={handleAddToPlan} />}
@@ -665,6 +679,8 @@ function UpAheadPage() {
             <CivicPanel items={civics.lists[0]} filtered={civics.active} state={civicStateFor('civics')} channel="civics" emptyMessage={civics.empty(emptyMessages.civic)} onAddToPlan={handleAddToPlan} />
           </div>
         )}
+        {loading && boundary}
+        {(view === 'festivals' || view === 'search') && noteOnSources}
       </main>
       {menuItem && <PlanChoiceSheet item={menuItem} onPickDay={planOnDay} onDismiss={handleRemoveFromPlan} onClose={() => setMenuItem(null)} />}
       <ActionToast toast={toast} onUndo={undoToast} onClose={closeToast} />

@@ -108,7 +108,7 @@ async function open(options = {}, theme = 'light') {
   page.planner = async () => { await page.goto('about:blank'); await page.goto(`${SITE}/app/#/my-planner`); await page.getByRole('tab', { name: /^Week/ }).waitFor({ timeout: 30000 }); };
   page.see = text => page.locator('main').getByText(text).first().waitFor({ timeout: 8000 });
   page.add = async title => { await page.button('+ Add item').click(); await page.getByLabel(/^Title/).fill(title); await page.button('Add item').click(); await page.see(title); };
-  page.account = async () => { await page.button('Transfer').click(); await page.getByRole('button', { name: /^(Use an account|Account options)$/ }).click(); };
+  page.account = () => page.getByRole('button', { name: /^(Account \(optional\)|Your account)$/ }).click();
   page.signIn = async password => { await page.getByLabel('Email').fill(AMMA.email); await page.getByLabel('Password').fill(password); await page.button('Sign in').click(); };
   page.shot = async name => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.jpg`, type: 'jpeg', quality: 60 }); };
   page.layout = async name => {
@@ -155,6 +155,21 @@ try {
     await phone.button('Use an account').click();
     await phone.getByLabel('Email').waitFor();
     await phone.layout('sign in'); await phone.shot('3-sign-in');
+  });
+  await check('the icon fits beside the menu on narrow phones, and opens the same step', async () => {
+    await phone.button('Close').click();
+    await phone.locator('.nw-toast-region button').last().click().catch(() => {});
+    for (const width of [390, 360, 320]) {
+      await phone.setViewportSize({ width, height: 844 });
+      const [icon, menu, title] = await Promise.all([phone.getByRole('button', { name: 'Account (optional)' }), phone.getByTitle('More Options'), phone.getByRole('heading', { level: 1 })].map(part => part.boundingBox()));
+      assert.ok(Math.abs(icon.y - menu.y) < 2 && icon.x + icon.width <= menu.x + 1 && menu.x + menu.width <= width, `icon beside the menu at ${width}: ${JSON.stringify({ icon, menu })}`);
+      assert.ok(title.x + title.width <= icon.x, `title clear of the icon at ${width}`);
+      if (width > 320) await phone.layout(`icon ${width}`);
+      await phone.shot(`6-icon-${width}`);
+    }
+    await phone.setViewportSize({ width: 390, height: 844 });
+    await phone.account();
+    await phone.getByLabel('Email').waitFor();
   });
   await check('a wrong password is explained, and a plan already here is not sent unasked', async () => {
     await phone.signIn('wrong');

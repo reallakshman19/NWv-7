@@ -14,6 +14,8 @@ import { getConfiguredWeatherCities, resolveRegistryKey } from '../services/weat
 const WeatherContext = createContext();
 
 const WEATHER_CURRENT_MAX_AGE_MS = 4 * 60 * 60 * 1000;
+// A quick weather service answers first, and then the published forecast is not downloaded at all.
+const PUBLISHED_FORECAST_WAIT_MS = 300;
 
 function hasUsableWeatherCity(cityData) {
     if (cityData?.current?.temp == null || !Number.isFinite(Number(cityData.current.temp))) return false;
@@ -63,6 +65,8 @@ export function WeatherProvider({ children, lazy = false }) {
     const freshnessRef = useRef({ key: null, time: 0 });
     const previousConfigRef = useRef(null);
     const inFlightRef = useRef(null);
+    // Cities that show the published forecast until their own answer arrives.
+    const standInRef = useRef(new Set());
 
     const [booted, setBooted] = useState(!lazy);
     const [weatherData, setWeatherData] = useState(null);
@@ -128,6 +132,24 @@ export function WeatherProvider({ children, lazy = false }) {
             setCityForecastState({ ...cityStates });
         };
 
+        const settled = new Set();
+        const showPublishedForecast = async () => {
+            await new Promise(resolve => setTimeout(resolve, PUBLISHED_FORECAST_WAIT_MS));
+            const waiting = () => config.cities.filter(city => !settled.has(city) && !hasUsableWeatherCity(data[city]));
+            if (!isCurrent() || !waiting().length) return;
+            const published = await loadWeatherPublication(signal, readSnapshot);
+            if (!isCurrent()) return;
+            let shown = false;
+            for (const city of waiting()) {
+                const standIn = selectPublishedWeather(published, city, null, hasUsableWeatherCity);
+                if (!standIn) continue;
+                data[city] = standIn;
+                standInRef.current.add(city);
+                shown = true;
+            }
+            if (shown) publish();
+        };
+
         const fetchCity = async city => {
             const existing = previousData?.[city];
             let result;
@@ -139,7 +161,7 @@ export function WeatherProvider({ children, lazy = false }) {
                 else if(hasUsableWeatherCity(existing))result=retainedWeatherDelivery(existing);
             }
             if (result) { /* accepted published or retained city forecast */ }
-            else if (!force && rosterChange && hasUsableWeatherCity(existing)) {
+            else if (!force && rosterChange && !standInRef.current.has(city) && hasUsableWeatherCity(existing)) {
                 result = existing;
             } else {
                 try {
@@ -152,10 +174,12 @@ export function WeatherProvider({ children, lazy = false }) {
                     if (!isCurrent()) return;
                     console.warn(`[WeatherContext] ${city} failed:`, cityError?.message || cityError);
                 }
-                result ??= hasUsableWeatherCity(existing) ? retainedWeatherDelivery(existing) : null;
+                result ??= hasUsableWeatherCity(data[city]) ? retainedWeatherDelivery(data[city]) : null;
             }
 
             if (!isCurrent()) return;
+            settled.add(city);
+            standInRef.current.delete(city);
             data[city] = result;
             if (hasUsableWeatherCity(result)) {
                 successCount += 1;
@@ -169,6 +193,9 @@ export function WeatherProvider({ children, lazy = false }) {
             // Only current request output is observed; failures are advisory.
             publishWeatherDelivery(city,result);
         };
+
+        // In explicit Live mode only a live forecast counts.
+        if (!publication && getPreferredFetchMode() !== FETCH_MODES.LIVE) showPublishedForecast().catch(() => {});
 
         request.promise = (async () => {
             try {

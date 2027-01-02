@@ -10,6 +10,7 @@ import { NEWS_ITEMS } from '../refresh/sourcePlan.js';
 import { holidayYearKnown, istDate, monthlyExpiry, nextNseHoliday } from '../refresh/nseClock.js';
 import { useMarketS } from '../ui/context.js';
 import { formatDay, formatWhen } from '../ui/format.js';
+import { useFirstFill } from '../../hooks/useFirstFill.js';
 import { Choice, SourceLine, Waiting } from '../ui/parts.jsx';
 import { WidgetBox } from '../ui/WidgetBox.jsx';
 
@@ -20,13 +21,14 @@ function Headlines() {
   const { now } = useMarketS();
   const read = useMarketItems(NEWS_ITEMS);
   const states = NEWS_ITEMS.map(read);
+  const filled = useFirstFill(states.every(state => state.value || state.failures > 0));
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [count, setCount] = useState(PAGE);
   const { keys } = useWatchlist();
   const { savedCodes } = useFundStore().state;
   const funds = useMarketItems(savedCodes.map(code => 'fund:' + code));
-  const { stories, hidden } = joinStories(states.map(state => state.value), now);
+  const { stories, hidden } = joinStories(filled ? states.map(state => state.value) : [], now);
   const isMine = useMemo(
     () => mineMatcher(keys, savedCodes.map(code => funds('fund:' + code).value?.name)), [keys, savedCodes, funds]);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);

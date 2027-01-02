@@ -16,12 +16,12 @@
 
 .wps-title {
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: var(--type-small);
     color: var(--text-primary);
 }
 
 .wps-city {
-    font-size: 0.78rem;
+    font-size: var(--type-tiny);
     color: var(--text-secondary);
 }
 
@@ -49,7 +49,7 @@
 }
 
 .wps-badge {
-    font-size: 0.7rem;
+    font-size: var(--type-tiny);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -64,12 +64,12 @@
 .wps-badge--uv   { background: #fef3c7; color: #92400e; }
 
 .wps-day {
-    font-size: 0.88rem;
+    font-size: var(--type-small);
     font-weight: 600;
     color: var(--text-primary);
 }
 
 .wps-detail {
-    font-size: 0.78rem;
+    font-size: var(--type-tiny);
     color: var(--text-secondary);
 }

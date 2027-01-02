@@ -1,4 +1,5 @@
 import {useManagedHealth,usePageProjectionReceipt} from './observability/pageHealthActions.js';
+import { useMaintenance } from '../hooks/useMaintenance.js';
 import React from 'react';
 import {
   DataRetrySection,
@@ -36,6 +37,7 @@ export default function DataStateBoundary({
   });
 
   const managedHealth = useManagedHealth();
+  const maintenance = useMaintenance();
   usePageProjectionReceipt(envelope,state);
 
   if (state === 'loading') {
@@ -96,7 +98,7 @@ export default function DataStateBoundary({
         </div>
       )}
 
-      {showMeta && (managedHealth ? <details className="obs-legacy-audit"><summary>Detailed data status</summary><DataStateMeta envelope={envelope} scopeLabel={metaScope} /></details> : <DataStateMeta envelope={envelope} scopeLabel={metaScope} />)}
+      {showMeta && maintenance && (managedHealth ? <details className="obs-legacy-audit"><summary>Detailed data status</summary><DataStateMeta envelope={envelope} scopeLabel={metaScope} /></details> : <DataStateMeta envelope={envelope} scopeLabel={metaScope} />)}
 
       {typeof children === 'function'
         ? children({

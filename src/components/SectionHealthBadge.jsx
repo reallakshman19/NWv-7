@@ -1,3 +1,4 @@
+import { useMaintenance } from '../hooks/useMaintenance.js';
 import React from 'react';
 
 const BADGE_STATES = Object.freeze({
@@ -48,6 +49,8 @@ function getSectionHealthBadgeState(summary) {
 }
 
 export default function SectionHealthBadge({ summary = null, onClick = null }) {
+  const maintenance = useMaintenance();
+  if (!maintenance) return null;
   const state = getSectionHealthBadgeState(summary);
 
   return (
@@ -71,7 +74,7 @@ export default function SectionHealthBadge({ summary = null, onClick = null }) {
         color: 'inherit',
         cursor: 'help',
         font: 'inherit',
-        fontSize: '0.72rem',
+        fontSize: 'var(--type-tiny)',
         lineHeight: 1,
         padding: '3px 7px',
       }}

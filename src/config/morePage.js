@@ -24,14 +24,14 @@ const MORE_GROUPS = Object.freeze([
     { to: '/settings?section=keywords', label: 'Keywords', icon: '📚' },
     { to: '/settings?section=ranking', label: 'Ranking', icon: '🧠' },
     { to: '/settings?section=weather', label: 'Weather settings', icon: '🌤️' },
-    { to: '/data-health', label: 'Data health', icon: '🔎' },
+    { to: '/data-health', label: 'Data health', icon: '🔎', maintenance: true },
   ] },
 ]);
 
-/** The groups without the Hub categories this reader switched off. */
-export function moreGroups(settings) {
+/** The groups without the Hub categories this reader switched off, and without checks that readers don't need. */
+export function moreGroups(settings, maintenance = true) {
   const hub = normalizeHubSettings(settings?.hub);
   return MORE_GROUPS
-    .map(group => ({ ...group, items: group.items.filter(item => !item.hub || !isHubCategoryOff(hub, item.hub, settings?.language)) }))
+    .map(group => ({ ...group, items: group.items.filter(item => (maintenance || !item.maintenance)).filter(item => !item.hub || !isHubCategoryOff(hub, item.hub, settings?.language)) }))
     .filter(group => group.items.length);
 }

@@ -85,11 +85,11 @@ function WeatherCard({ weatherData, isDesktop }) {
             }}>
                 {/* Icon & Temp Row */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginBottom: '8px' }}>
-                    <div className="weather-icon" style={{ fontSize: '1.8rem', margin: 0 }}>
+                    <div className="weather-icon" style={{ fontSize: 'var(--type-huge)', margin: 0 }}>
                         {data.iconId ? <WeatherIcon id={data.iconId} size={32} /> : data.icon}
                     </div>
                     <div style={{ textAlign: 'left' }}>
-                        <div className="weather-temp" style={{ fontSize: '1.4rem' }}>{data.temp}°</div>
+                        <div className="weather-temp" style={{ fontSize: 'var(--type-big)' }}>{data.temp}°</div>
                         <div className="weather-feels">Feels {data.feelsLike}°</div>
                     </div>
                 </div>
@@ -104,20 +104,20 @@ function WeatherCard({ weatherData, isDesktop }) {
                                 display: 'flex', alignItems: 'center', gap: '6px',
                                 background: 'var(--bg-secondary)', border: '1px solid var(--weather-rain)',
                                 borderRadius: '16px', padding: '4px 12px', color: 'var(--weather-rain)',
-                                cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600, boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                                cursor: 'pointer', fontSize: 'var(--type-small)', fontWeight: 600, boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
                             }}
                         >
                             <RainIntensityIcon intensity="moderate" size={16} />
                             {rainMm.toFixed(1)}mm
                         </button>
                     ) : (
-                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                        <div style={{ fontSize: 'var(--type-small)', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                             {rainProbAvg > 20 ? (
                                 <>
                                     <span style={{ color: 'var(--weather-rain)', fontWeight: 500 }}>
                                         {rainMm > 0 ? `${rainMm.toFixed(1)}mm` : 'Chance'}
                                     </span>
-                                    <span style={{ fontSize: '0.7rem' }}>{rainProbRange}</span>
+                                    <span style={{ fontSize: 'var(--type-tiny)' }}>{rainProbRange}</span>
                                 </>
                             ) : (
                                 <span style={{ opacity: 0.5 }}>-</span>
@@ -127,7 +127,7 @@ function WeatherCard({ weatherData, isDesktop }) {
                 </div>
                  {/* Variation Warning */}
                 {data.probSpread > 20 && (
-                    <div style={{ fontSize: '0.667rem', color: 'var(--accent-warning)', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <div style={{ fontSize: 'var(--type-tiny)', color: 'var(--accent-warning)', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                         ⚠️ High Variation
                     </div>
                 )}
@@ -158,14 +158,14 @@ function WeatherCard({ weatherData, isDesktop }) {
                         {/* Header: City & Current */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                             <div>
-                                <h3 style={{ margin: 0, textTransform: 'capitalize', fontSize: '1.2rem' }}>{city}</h3>
-                                <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                                <h3 style={{ margin: 0, textTransform: 'capitalize', fontSize: 'var(--type-title)' }}>{city}</h3>
+                                <div style={{ fontSize: 'var(--type-small)', color: 'var(--text-secondary)' }}>
                                     Feels like {current.feelsLike}°
                                 </div>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                 <div style={{ fontSize: '2.5rem' }}>{weatherData[city]?.icon || current.icon}</div>
-                                <div style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>{current.temp}°</div>
+                                <div style={{ fontSize: 'var(--type-big)', fontWeight: 'bold' }}>{current.temp}°</div>
                             </div>
                         </div>
 
@@ -203,25 +203,25 @@ function WeatherCard({ weatherData, isDesktop }) {
                                         justifyContent: 'space-between',
                                         textAlign: 'center'
                                     }}>
-                                        <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                                        <div style={{ fontSize: 'var(--type-tiny)', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
                                             {block.label.split(' ')[0]} {/* Morn/Aft */}
                                         </div>
 
                                         <div style={{ margin: '4px 0' }}>
-                                             {data.iconId ? <WeatherIcon id={data.iconId} size={36} /> : <span style={{fontSize: '1.8rem'}}>{data.icon}</span>}
+                                             {data.iconId ? <WeatherIcon id={data.iconId} size={36} /> : <span style={{fontSize: 'var(--type-huge)'}}>{data.icon}</span>}
                                         </div>
 
-                                        <div style={{ fontSize: '1rem', fontWeight: 700 }}>
+                                        <div style={{ fontSize: 'var(--type-text)', fontWeight: 700 }}>
                                             {data.temp}°
                                         </div>
 
                                         {showRain && (
-                                            <div style={{ fontSize: '0.7rem', color: 'var(--weather-rain)', marginTop: '4px', fontWeight: 500 }}>
+                                            <div style={{ fontSize: 'var(--type-tiny)', color: 'var(--weather-rain)', marginTop: '4px', fontWeight: 500 }}>
                                                 {rainMm > 0 ? `${rainMm}mm` : `${data.rainProb?.avg}%`}
                                             </div>
                                         )}
                                         {!showRain && (
-                                            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                                            <div style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)', marginTop: '4px' }}>
                                                 --
                                             </div>
                                         )}

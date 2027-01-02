@@ -60,7 +60,7 @@
 
 .topic-card__name {
     margin: 0 0 4px 0;
-    font-size: 1.05rem;
+    font-size: var(--type-text);
     color: var(--text-primary);
     font-weight: 850;
     line-height: 1.18;
@@ -68,14 +68,14 @@
 
 .topic-card__query {
     margin: 0;
-    font-size: 0.76rem;
+    font-size: var(--type-tiny);
     color: var(--text-muted);
     line-height: 1.3;
 }
 
 .topic-card__update {
     margin: 0;
-    font-size: 0.8rem;
+    font-size: var(--type-small);
     color: var(--text-muted);
 }
 
@@ -88,7 +88,7 @@
     color: white;
     padding: 2px 8px;
     border-radius: 10px;
-    font-size: 0.75rem;
+    font-size: var(--type-tiny);
     font-weight: bold;
 }
 
@@ -96,7 +96,7 @@
     flex: 0 0 auto;
     padding: 4px 8px;
     border-radius: 999px;
-    font-size: 0.68rem;
+    font-size: var(--type-tiny);
     font-weight: 850;
     background: rgba(255, 255, 255, 0.06);
     color: var(--text-muted);
@@ -125,7 +125,7 @@
 
 .topic-card__latest span {
     color: var(--text-muted);
-    font-size: 0.667rem;
+    font-size: var(--type-tiny);
     font-weight: 850;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -133,7 +133,7 @@
 
 .topic-card__latest strong {
     color: var(--text-primary);
-    font-size: 0.9rem;
+    font-size: var(--type-small);
     line-height: 1.35;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -148,7 +148,7 @@
     flex-wrap: wrap;
     gap: 7px;
     color: var(--text-muted);
-    font-size: 0.72rem;
+    font-size: var(--type-tiny);
 }
 
 .topic-card__footer span {
@@ -161,7 +161,7 @@
     background: none;
     border: none;
     color: var(--text-muted);
-    font-size: 1.5rem;
+    font-size: var(--type-big);
     cursor: pointer;
     padding: 0 10px;
     height: 100%;
@@ -179,7 +179,7 @@
     border: 1px solid rgba(148, 163, 184, 0.24);
     background: rgba(255, 255, 255, 0.055);
     color: var(--text-muted);
-    font-size: 1.1rem;
+    font-size: var(--type-title);
     line-height: 1;
     cursor: pointer;
 }
@@ -190,7 +190,7 @@
     background: rgba(239, 68, 68, 0.10);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
     .topic-card--pro {
         gap: 10px;
         padding: 12px;

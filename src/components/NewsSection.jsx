@@ -382,7 +382,7 @@ function NewsSection({
                         onClick={() => setExpanded(!expanded)}
                     >
                         <span>{expanded ? 'Collapse' : `Show ${news.length - maxDisplay} more`}</span>
-                        <span style={{ fontSize: '1.2rem' }}>{expanded ? '▲' : '▼'}</span>
+                        <span style={{ fontSize: 'var(--type-title)' }}>{expanded ? '▲' : '▼'}</span>
                     </div>
                 )}
             </>
@@ -443,7 +443,7 @@ function NewsSection({
                 <div className="news-info-modal" role="dialog" aria-modal="true" onClick={() => setInfoText('')}>
                     <div className="news-info-modal__content" onClick={(e) => e.stopPropagation()}>
                         <div className="news-info-modal__header">
-                            <span className="nim-title">{showsCritique ? '💬 Critique' : '📊 Story Intelligence'}</span>
+                            <span className="nim-title">{showsCritique ? 'Critique' : !critiqueStory ? '📊 Story Intelligence' : evidencePanel === 'views' ? 'Other views' : 'Sources'}</span>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                                 {!showsCritique && <button
                                     type="button"
@@ -452,7 +452,7 @@ function NewsSection({
                                     aria-label="Copy story intelligence"
                                     aria-live="polite"
                                     title={copyStatus === 'copied' ? 'Copied all details' : copyStatus === 'failed' ? 'Copy failed' : 'Copy all details'}
-                                    style={{ fontSize: '1rem', minWidth: '24px' }}
+                                    style={{ fontSize: 'var(--type-text)', minWidth: '24px' }}
                                 >
                                     {copyStatus === 'copied' ? '✓' : copyStatus === 'failed' ? '!' : '⧉'}
                                 </button>}
@@ -471,7 +471,9 @@ function NewsSection({
                             {showsCritique && <StoryCritiquePopup story={openStory} critique={critique} />}
                             {!showsCritique && critiqueStory && <StoryCritique story={critiqueStory} panel={evidencePanel} section={id} />}
                             {!showsCritique && (() => {
-                                return infoText.split('\n').map((line, index) => {
+                                const rows = infoText.split('\n').map((line, index) => {
+                                    // The sources above already name and link the report.
+                                    if (critiqueStory && /^(?:Source|Source Link|Story): /.test(line)) return null;
                                     if (!line.trim()) return <div key={index} className="nim-separator" />;
 
                                     const sepIdx = line.indexOf(':');
@@ -500,6 +502,10 @@ function NewsSection({
                                         </div>
                                     );
                                 });
+                                if (critiqueStory && !rows.some(Boolean)) return null;
+                                return critiqueStory
+                                    ? <details className="news-info-modal__ranking"><summary>Why it is ranked here</summary>{rows}</details>
+                                    : rows;
                             })()}
                         </div>
                     </div>
