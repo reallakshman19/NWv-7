@@ -1,9 +1,6 @@
 /* Online and Offline share one row, also on a small phone. */
 .ua-offer-subtabs .ua-toggle-btn { flex: 1 1 auto; justify-content: center; padding-inline: 6px; font-size: var(--nw-small); }
 
-/* On a phone the line below the title already says this. Here it pushed the page down while loading. */
-html:not([data-layout-mode='desktop']) .up-ahead-page .header :is(.data-pill, .scanning-indicator) { display: none; }
-
 /* Where the page's data comes from, on one line beside the two refresh buttons. */
 .up-ahead-page > .ua-status { display: flex; align-items: center; gap: 4px; min-height: var(--touch); box-sizing: border-box; padding: 0 12px; background: var(--bg-secondary); color: var(--text-muted); font-size: var(--nw-small); line-height: 1.35; }
 .ua-status p { flex: 1; min-width: 0; margin: 0; }
@@ -12,7 +9,6 @@ html:not([data-layout-mode='desktop']) .up-ahead-page .header :is(.data-pill, .s
 html[data-layout-mode='desktop'] .ua-status p { display: flex; gap: 1ch; }
 .ua-status .loading__spinner { display: inline-block; width: 14px; height: 14px; border-width: 2px; vertical-align: -2px; }
 .ua-status button { flex: none; white-space: nowrap; }
-html:not([data-layout-mode='desktop']) .ua-status__mode { display: none; }
 html[data-layout-mode='desktop'] .ua-status { justify-content: center; }
 html[data-layout-mode='desktop'] .ua-status p { flex: 0 1 auto; }
 

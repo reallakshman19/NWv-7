@@ -19,6 +19,8 @@
   font: 400 var(--ms-small)/1.45 var(--font-family);
   font-variant-numeric: tabular-nums;
 }
+/* The app already leaves room for the phone's menu below the page. */
+html:not([data-layout-mode='desktop']) .ms { padding-bottom: 12px; line-height: 1.38; }
 html[data-layout-mode='desktop'] .ms { --ms-tiny: .667rem; --ms-small: .778rem; --ms-text: 1rem; --ms-big: 1.556rem; }
 [data-theme="light"] .ms {
   --ms-up: #12752B; --ms-down: #C0262D; --ms-warn: #8A5A00; --ms-link: #1558C0;
@@ -172,6 +174,7 @@ html[data-layout-mode='desktop'] .ms-bar { top: 55px; }
   .ms-status footer a, .ms h2 > a { display: inline-flex; align-items: center; min-height: 44px; }
   .ms h2 > a { margin-block: -12px; }
   .ms { padding-inline: 12px; }
+  .ms-stack, .ms-today, .ms-columns { gap: 8px; }
   .ms-bar { margin-inline: -12px; padding-inline: 12px 4px; }
   .ms-head p { order: 1; flex-basis: 100%; font-size: var(--ms-tiny); }
   .ms-head h1 { flex: 1; }

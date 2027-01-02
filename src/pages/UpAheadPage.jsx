@@ -1,5 +1,6 @@
 import React, { Fragment, useDeferredValue, useMemo, useState } from 'react';
 import { useFirstFill } from '../hooks/useFirstFill.js';
+import { useMediaQuery } from '../hooks/useMediaQuery.js';
 import PullIndicator from '../components/PullIndicator.jsx';
 import Header, { DataStatePill } from '../components/Header';
 import { ImageCard } from '../components/ImageCard';
@@ -311,6 +312,7 @@ function shortCheckedTime(ms) {
 
 function UpAheadPage() {
   const shellRuntimeProps = useShellRuntimeProps();
+  const { isWebView } = useMediaQuery();
   const [offerMode, setOfferMode] = useState('online');
   const [retailRefreshKey, setRetailRefreshKey] = useState(0);
   const {
@@ -461,7 +463,8 @@ function UpAheadPage() {
   // Navigation to independent Civic/Alert/Offer modules must remain available
   // while the general Up Ahead acquisition is pending.
 
-  const rightElementUI = (
+  // On a phone or tablet the line below the title says both of these.
+  const rightElementUI = isWebView && (
     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
       {isRefreshing && <div className="scanning-indicator" style={{ fontSize: 'var(--nw-small)', color: 'var(--accent-primary)' }}>Scanning...</div>}
       {data && <DataStatePill mode={modeStr} label={modeLabel} />}
@@ -486,7 +489,7 @@ function UpAheadPage() {
           <p><span className="loading__spinner" aria-hidden="true"></span> Scanning horizon...</p>
         ) : (
           <>
-            <p><span><span className="ua-status__mode">{modeLabel || (isStaticHost ? 'Snapshot' : 'Live Feed')} • </span>{locationLabel}</span>
+            <p><span>{modeLabel || (isStaticHost ? 'Snapshot' : 'Live Feed')} • {locationLabel}</span>
               {upAheadTimeMs(data?.fetchedAt)>0
                 ? <span>Feed checked <time className="ua-publication-clock" title={new Date(upAheadTimeMs(data.fetchedAt)).toLocaleString()} dateTime={new Date(upAheadTimeMs(data.fetchedAt)).toISOString()}>{shortCheckedTime(upAheadTimeMs(data.fetchedAt))}</time></span>
                 : <span>{loading ? 'Checking the feed…' : '\u00a0'}</span>}</p>
