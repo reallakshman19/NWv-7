@@ -97,7 +97,7 @@ export function readAngles(reports = [], { lead = 0, links = null, doubtful = li
 
   const found = originals.flatMap(row => row.passages.flatMap(({ text, where }) => {
     const views = viewsIn(text, known.lower).map(view => ({ kind: 'view', row, where, ...view, passage: text }));
-    return [...views, ...aspectsOf(text).filter(hit => !(views.length && ['reaction', 'politics'].includes(hit.aspect))).map(hit => ({ kind: 'aspect', row, where, passage: text, ...hit }))];
+    return [...views, ...aspectsOf(text, where).filter(hit => !(views.length && ['reaction', 'politics'].includes(hit.aspect))).map(hit => ({ kind: 'aspect', row, where, passage: text, ...hit }))];
   }));
 
   // What the event itself is about: what most headlines say, else what the card's own headline says first.

@@ -100,6 +100,24 @@ The critique shows fewer, because it leaves out what the headline says. So measu
 
 **Still to do:** a fresh test on about a week of new editions, at least 100 events, judged before scoring. Until then the switch stays off.
 
+## Insight's labels, 2 January 2027
+
+Most wrong labels told the event again, or came from a word in passing. Three changes, all in the settings:
+
+1. **Not the event again** (`insight.event` in `consumers.json`). Impact, diplomacy, security, outlook, economy and politics show only from another report's headline, and only when the card's own report does not speak of them. Security never shows. Tolls are the event, not an angle on it.
+2. **Not in passing** (`passing` in `angles.json`). In a headline, what stands after "after", "amid", "despite" and the like is the occasion, not the news. Cause, outlook and background are still read from the whole headline. Several wordings got exceptions (`not`).
+3. **Stronger proof.** A label already needed a headline or two publishers. The six above now need a headline of a report other than the card's own.
+
+On the 329 judged events, all of which were used for this tuning, so **this is no proof**:
+
+| | Before | After |
+|---|---|---|
+| Insight's labels that are right, all six sets | 56 of 83 (67%) | 54 of 60 (90%) |
+| The same, on the 120 events of the last fresh test | 10 of 24 (42%) | 10 of 12 (83%) |
+| Real aspects that were found | 56 of 178 | 55 of 178 |
+
+Insight shows about a quarter fewer labels. The fresh test on new editions covers these labels too. Insight's own stories still have to be replayed before its switch is a question.
+
 ## Targets
 
 To be met on unseen days, by one judged set of at least 50 events:

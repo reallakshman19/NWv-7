@@ -40,6 +40,17 @@ describe('the event itself and its other aspects', () => {
     ['Oman and Brunei elevate ties with strategic partnership agreement', 'diplomacy'],
     ['Families of trapped workers block road as protest grows', 'reaction'],
   ])('%s', (title, aspect) => expect(aspectsOf(title).map(hit => hit.aspect)).toContain(aspect));
+  it.each([
+    ['UN pauses Strait of Hormuz evacuation plan after cargo ship attacked', 'security'],
+    ['Amid protest march in Delhi, Amit Shah meets Dharmendra Pradhan', 'reaction'],
+    ['Israel launches fresh strikes on Lebanon despite Trump criticism', 'reaction'],
+    ['Joshua Wong, face of Hong Kong\'s pro-democracy protests, jailed for 10 years', 'reaction'],
+    ['Somali referee denied entry to the U.S. arrives home to hero\'s welcome', 'people'],
+    ['The expert shares his forecast', 'economy'],
+  ])('a word in passing is no aspect: %s', (title, aspect) => expect(aspectsOf(title, 'headline').map(hit => hit.aspect)).not.toContain(aspect));
+  it('still reads a cause from the end of a headline', () => {
+    expect(aspectsOf('India bans Telegram amid anger over exam paper leak concerns', 'headline').map(hit => hit.aspect)).toContain('cause');
+  });
   it('does not read an impact into a denial, nor an attack into a disaster', () => {
     expect(aspectsOf('No injuries reported after tremor').map(hit => hit.aspect)).not.toContain('impact');
     expect(aspectsOf('Massive avalanche strikes Gurez area').map(hit => hit.aspect)).not.toContain('security');

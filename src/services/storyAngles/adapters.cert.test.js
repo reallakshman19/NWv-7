@@ -38,6 +38,17 @@ describe('Insight on the shared angles', () => {
     expect(found.map(({ evidence }) => evidence.label)).toEqual(['Security side', 'Iran: against', 'Economic side']);
     for (const { contributions } of found) for (const one of contributions) expect(`${one.row.title} ${one.row.excerpt}`).toContain(one.evidence.scope);
   });
+  it('does not tell the event again as an angle', () => {
+    const labels = list => distinctRankedAngles(list, { shared: true, lead: list[0].url }).slice(1).map(({ evidence }) => evidence.label);
+    expect(labels([
+      row('hindu', 'The Hindu', 'Spain train crash: Indian Embassy in Madrid issues helpline', 'The embassy opened a control room in Madrid.'),
+      row('bbc', 'BBC World', 'Spain train crash: death toll stands at 68 near Madrid', 'The embassy of Spain gave the number.'),
+    ])).not.toContain('Impact');
+    expect(labels([
+      row('hindu', 'The Hindu', 'U.S. to change visa rules for foreign students', 'The visa rules take effect in June.'),
+      row('ndtv', 'NDTV', 'U.S. visa rules: what it means for foreign students and their families', 'The visa rules end open stays.'),
+    ])).toContain('Impact');
+  });
   it('gives a plain report one entry, which is below the two that Insight asks for', () => {
     expect(distinctRankedAngles([row('ndtv', 'NDTV', 'Three killed in a road accident in Pudukottai', '')], { shared: true })).toHaveLength(1);
   });
