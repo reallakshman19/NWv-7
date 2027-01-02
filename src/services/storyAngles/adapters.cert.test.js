@@ -55,6 +55,15 @@ describe('the critique on the shared angles', () => {
     expect(after).toEqual(before);
     expect(shared).not.toEqual(views);
   });
+  it('leaves out what the card\'s own headline already says', () => {
+    const iran = { ...story, title: 'Iran accuses the US of violating their deal after new strikes on Iran', url: 'https://ndtv.example/story' };
+    expect(buildStoryCritique(iran, { shared: true }).views).toEqual([]);
+  });
+  it('takes no view from a report that only a name ties to the story', () => {
+    const other = row('ndtv', 'NDTV', 'Iran rejects new oil inspections', 'Tehran speaks of pressure.');
+    const joined = rule => buildStoryCritique({ ...rows[1], newsEvidenceRows: [rows[1], other], eventLinks: [{ from: rows[1].url, to: other.url, rule, detail: 'alike 0.20' }] }, { shared: true }).views.length;
+    expect([joined('same wording'), joined('name in the news')]).toEqual([1, 0]);
+  });
   it('reads no withdrawn report', () => {
     expect(buildStoryCritique({ ...story, newsEvidenceRows: [{ ...rows[0], status: 'withdrawn' }] }, { shared: true }).views).toEqual([]);
   });

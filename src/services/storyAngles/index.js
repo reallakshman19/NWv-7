@@ -50,10 +50,11 @@ function belongs(row, others, { upper, lower }, weak) {
   if (mine.size && theirs.size && ![...mine].some(name => theirs.has(name))) return { ok: false, detail: `${[...mine].join(', ')}, not ${[...theirs].join(', ')}` };
   const need = settings.sharedWithStory;
   const least = weak ? settings.weakJoins : need;
-  return { ok: both.length >= least.words && names.length >= need.names && head.share >= least.share, detail: `${both.length} words shared, ${Math.round(head.share * 100)}% of the headline: ${both.slice(0, 5).join(', ')}` };
+  return { ok: names.length >= need.names && ((both.length >= least.words && head.share >= least.share) || (weak && both.length >= least.enough)), detail: `${both.length} words shared, ${Math.round(head.share * 100)}% of the headline: ${both.slice(0, 5).join(', ')}` };
 }
 
-const sameSpeaker = (a, b) => { const [x, y] = [a, b].map(name => wordsOf(name).filter(word => /^\p{Lu}/u.test(word)).map(word => word.toLowerCase())); return x.some(word => word.length > 2 && y.includes(word)) && (x.at(-1) === y.at(-1) || x.every(word => y.includes(word)) || y.every(word => x.includes(word))); };
+const oneName = word => settings.sameSpeaker[word.toLowerCase()] || word.toLowerCase();
+const sameSpeaker = (a, b) => { const [x, y] = [a, b].map(name => wordsOf(name).filter(word => /^\p{Lu}/u.test(word)).map(oneName)); return x.some(word => word.length > 2 && y.includes(word)) && (x.at(-1) === y.at(-1) || x.every(word => y.includes(word)) || y.every(word => x.includes(word))); };
 
 /** The reports that only a weak join ties to the card's own report. `links`: [{ from, to, rule, detail }] of the grouping. */
 export function doubtfulReports(links = [], count = 0, lead = 0) {

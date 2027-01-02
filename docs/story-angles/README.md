@@ -24,7 +24,7 @@ It uses Insight's editorial frames (`config/insight_editorial_angles.json`) wher
 ## The switches
 
 - **Insight** (`insight.on`): `distinctRankedAngles` returns the shared angles. Before it is switched on, raise the projection cache key in `scripts/publish_insight_story_first_reader.mjs`, and replay Insight's own stories. The measurement below uses Main's groups, not Insight's.
-- **Critique** (`critique.on`): "Other views" in the Top Stories section. Breaking news, the newspaper and the other sections keep their present critique. It can only compare the reports a story carries. Today nearly every card carries one, so it pays only after the new ranking's grouping is connected (`story.eventReports`).
+- **Critique** (`critique.on`): "Other views" in the Top Stories section. Breaking news, the newspaper and the other sections keep their present critique. It can only compare the reports a story carries. Today nearly every card carries one, so it pays only while the new ranking is on. Cards of the new ranking carry their joined reports (`newsEvidenceRows`) and what each join rests on (`eventLinks`).
 
 ## First measurement, 1 January 2027
 
@@ -78,6 +78,27 @@ The ranking core joins reports differently since its tuning (grouping settings 4
 - Wrong views are mostly an organisation that only reports or acts: a tribunal that "rejects" a plea, an astronomical society, an anti-corruption office that questions a politician, "Iran retaliates".
 - Wrong aspects come from a word that carries the event itself ("trade deal talks" as diplomacy) or from a passing mention.
 - The same reader wrote the module and judged the events. Somebody else should check part of them.
+
+## The critique update, 2 January 2027
+
+Settings version 2. It works on the faults of the measurement above, for views only:
+
+1. **Safe joins.** The critique now gets the joins and their reasons from the new ranking, so a report that only a name or a country ties to the story gives no view, unless it shares enough words (`weakJoins`). Over the 329 judged events the new word count lets in 17 reports of the right story and none of a wrong one.
+2. **Real speakers.** A court, a tribunal, a newspaper, a weather office, a plea, a crowd or a thing is no speaker (`notSpeakers`, `notAlone`, `roles`, `notAtStart`). Protesters, farmers and the like count only for what they demand (`demanding`). Advice to the public, a greeting and a vow that threatens nobody are no positions.
+3. **Nothing twice.** The critique leaves out a view that the card's own headline already gives (`sameAsHeadline` in `consumers.json`), and a capital counts as its government (`sameSpeaker`).
+4. **More wordings.** "hails", "claims were fabricated", "tells X to", "does not amount to", two speakers in one sentence, and a sentence that goes on after a semicolon.
+
+On the 329 judged events, all of which were used for this tuning, so **this is no proof**:
+
+| | Before | After |
+|---|---|---|
+| Views found by the module that are right | 75 of 86 (87%) | 87 of 89 (98%) |
+| Real views that were found | 67 of 105 (64%) | 82 of 105 (78%) |
+| Views that the critique shows that are right | 85 of 97 (88%) | 64 of 66 (97%) |
+
+The critique shows fewer, because it leaves out what the headline says. So measure "real views found" on the module, not on the critique.
+
+**Still to do:** a fresh test on about a week of new editions, at least 100 events, judged before scoring. Until then the switch stays off.
 
 ## Targets
 

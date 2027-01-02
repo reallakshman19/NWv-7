@@ -47,4 +47,4 @@ export const newInsight = group => ({ angles: insightAngles(group.reports.map(in
   const aspect = ASPECT_IDS.find(id => aspectLabel(id) === evidence.label);
   return { kind: aspect ? 'aspect' : 'view', aspects: [aspect || 'reaction'], speaker: evidence.label.split(': ')[0], stance: stanceOf(evidence.label), reports: contributions.map(one => one.row.at), text: evidence.scope };
 }) });
-export const newCritique = group => views(group, critiqueViews({ ...group.reports[group.lead], eventReports: { reports: group.reports, links: null } }));
+export const newCritique = group => views(group, critiqueViews({ ...group.reports[group.lead], newsEvidenceRows: group.reports, eventLinks: group.links?.map(({ from, to, ...why }) => ({ ...why, from: group.reports[from].url, to: group.reports[to].url })) }));

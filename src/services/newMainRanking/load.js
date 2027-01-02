@@ -30,10 +30,11 @@ export function readableFeeds(snapshot, settings, now) {
 export function toCards(lists, feeds) {
   const byId = new Map();
   for (const row of Object.values(feeds).flat()) { const id = newsIdentityKey(row); if (!byId.has(id)) byId.set(id, row); }
-  return Object.fromEntries(Object.entries(lists).map(([name, rows]) => [name, rows.map(({ id, members, score, level, publishers, why }) => ({
+  return Object.fromEntries(Object.entries(lists).map(([name, rows]) => [name, rows.map(({ id, members, links, score, level, publishers, why }) => ({
     ...byId.get(id),
     sourceCount: publishers,
     newsEvidenceRows: captureNewsEvidenceRows(members.map(member => byId.get(member)).filter(Boolean)),
+    eventLinks: links.map(({ from, to, rule, detail }) => ({ from: byId.get(from)?.url, to: byId.get(to)?.url, rule, detail })),
     _topStoryRank: { normalizedScore: Math.min(1, Math.max(0, score / 100)) },
     _newRanking: { score, level, why },
   }))]));

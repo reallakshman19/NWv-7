@@ -55,6 +55,13 @@ describe('who takes a position', () => {
     ['Trump congratulates new Israeli PM Eisenkot, as Netanyahu vows to fight on', 'Netanyahu', 'warns'],
     ['West Asia war LIVE: Bahrain accuses Iran of launching a drone attack targeting the island kingdom', 'Bahrain', 'against'],
     ['Iran says the Strait of Hormuz is "fully closed," but the U.S. denies the claim', 'U.S.', 'denies'],
+    ['Left leaders hail Lula\'s fourth win in Brazil', 'Left leaders', 'for'],
+    ['CJP march: Protesters defy baton-charge, tear gas; say won\'t back off until demands met', 'Protesters', 'demands'],
+    ['Minutes before the announcement, Iran\'s supreme leader warned of "unforgettable lessons" if the U.S. keeps attacking', 'Iran\'s supreme leader', 'warns'],
+    ['Hezbollah rejects the ceasefire as Israeli strikes kill four in Lebanon; demands withdrawal from Lebanon', 'Hezbollah', 'against'],
+    ['The U.S., Mr. Rubio said, would not "submit to the sterile vision of radical judges"', 'Mr. Rubio', 'against'],
+    ['CPI State Secretary M Veerapandian on Friday said any act overstepping the law is unacceptable', 'CPI State Secretary M Veerapandian', 'against'],
+    ['Yemen\'s Iran-backed Houthi rebels warned they were preparing to strike the Kingdom Tower', 'Yemen\'s Iran-backed Houthi rebels', 'warns'],
     ['DMK files complaint demanding action against those responsible', 'DMK', 'demands'],
   ])('%s', (text, speaker, stance) => {
     const found = viewsIn(text, new Set());
@@ -65,9 +72,30 @@ describe('who takes a position', () => {
     'Experts warn of more rain',
     'He rejected the claim',
     'Supreme Court rejects Trump\'s request to stop California counting disputed votes',
+    'Fresh blow to SpiceJet: SAT rejects plea against trading suspension',
+    'DVAC questions former DMK minister KN Nehru at his Trichy residence',
+    'China\'s yuan weakens as US chip curbs threaten renewed trade tensions',
+    'Trump and Iran find a fragile peace as nuclear questions still loom',
+    'Initially, it was said she planned to return home on December 16, the day of victory over Pakistan',
+    'Google Warned Millions Before Quake Hit Venezuela',
+    'Israel and Hamas urged to remove obstacles to aid as storms batter Gaza',
+    'Omar Artan vows to officiate at the 2030 World Cup instead',
+    'US Vice-President JD Vance and his wife welcomed their fourth child on Sunday',
+    'Kiren Rijiju said the Rajya Sabha Secretariat has asked states to ratify the Bill',
     'Joshua Wong, face of Hong Kong\'s pro-democracy protests, jailed for 10 years',
     'Trump and Putin hold talks in Shenzhen',
   ])('nobody named, or no position: %s', text => expect(viewsIn(text, new Set(['critics', 'experts']))).toEqual([]));
+  it('hears two speakers in one sentence', () => {
+    const found = viewsIn('China said Trump\'s claims were fabricated and US Democrats said he was paving the way to undermine November\'s elections.', new Set());
+    expect(found.map(view => `${view.speaker}: ${view.stance}`)).toEqual(['China: denies', 'US Democrats: against']);
+  });
+  it('takes a capital for its government', () => {
+    const { angles: found } = readAngles([
+      report('The Hindu', 'Iran says it had not reached a final decision on a deal with Washington'),
+      report('NDTV', 'Tehran says nothing finalised on a deal with Washington, Iran war goes on'),
+    ]);
+    expect(named(found.filter(({ kind }) => kind === 'view'))).toEqual(['Iran: denies']);
+  });
   it('joins the same speaker with the same position from several reports', () => {
     const { angles: found } = readAngles([
       report('NDTV', '"Blatant Violation Of Peace Deal": Iran Slams US After Strikes'),

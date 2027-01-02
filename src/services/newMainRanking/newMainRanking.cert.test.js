@@ -59,6 +59,9 @@ describe('the new lists for Main', () => {
     expect(events).toHaveLength(1);
     expect(events[0].sourceCount).toBe(2);
     expect(events[0].newsEvidenceRows.map(report => report.url).sort()).toEqual(quake.map(report => report.url).sort());
+    expect(events[0].eventLinks).toHaveLength(1);
+    expect([events[0].eventLinks[0].from, events[0].eventLinks[0].to].sort()).toEqual(quake.map(report => report.url).sort());
+    expect(events[0].eventLinks[0].rule).toBeTruthy();
     expect(events[0].headline).toBe(events[0].title);
   });
 
