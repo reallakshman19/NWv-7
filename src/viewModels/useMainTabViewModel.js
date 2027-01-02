@@ -39,7 +39,7 @@ function getBrowserNotificationPermission() {
   return Notification.permission;
 }
 
-function filterLatestStories(frontPage = [], customSortTopStories = false) {
+export function filterLatestStories(frontPage = [], customSortTopStories = false) {
   const ordered = asArray(frontPage).slice(0, 25);
   if (!customSortTopStories) return ordered;
 

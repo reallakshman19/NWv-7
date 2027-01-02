@@ -116,12 +116,15 @@ describe('the ranked page', () => {
   });
 });
 
-describe('not connected yet', () => {
-  it('no page, component, hook or service uses the new ranking', () => {
+describe('connected only behind its switch', () => {
+  it('only newMainRanking uses the new ranking, and Main loads that on demand', () => {
     const files = [];
-    const walk = dir => { for (const entry of readdirSync(dir, { withFileTypes: true })) { const path = join(dir, entry.name); if (entry.isDirectory()) { if (entry.name !== 'storyRanking' && entry.name !== 'node_modules') walk(path); } else if (/\.(jsx?|tsx?|mjs)$/.test(entry.name)) files.push(path); } };
+    const walk = dir => { for (const entry of readdirSync(dir, { withFileTypes: true })) { const path = join(dir, entry.name); if (entry.isDirectory()) { if (entry.name !== 'storyRanking' && entry.name !== 'node_modules') walk(path); } else if (/\.(jsx?|tsx?|mjs)$/.test(entry.name) && !entry.name.includes('.test.')) files.push(path); } };
     walk(join(process.cwd(), 'src'));
     expect(files.length).toBeGreaterThan(100);
-    expect(files.filter(path => /(?:from|import)\s*\(?\s*['"][^'"]*storyRanking/.test(readFileSync(path, 'utf8')))).toEqual([]);
+    const using = pattern => files.filter(path => pattern.test(readFileSync(path, 'utf8'))).map(path => path.replaceAll('\\', '/').split('/src/')[1]).sort();
+    expect(using(/(?:from|import)\s*\(?\s*['"][^'"]*storyRanking/)).toEqual(['services/newMainRanking/arrange.js']);
+    expect(using(/from\s*['"][^'"]*newMainRanking/)).toEqual([]);
+    expect(using(/import\(\s*['"][^'"]*newMainRanking/)).toEqual(['hooks/useNewMainRanking.js']);
   });
 });

@@ -1,4 +1,4 @@
-// The Main page story ranking. Not connected to Main yet: Main keeps today's ranking.
+// The Main page story ranking. Main keeps today's ranking; this one shows only after "Try the new story ranking" in Settings (see ../newMainRanking).
 // read (event, place, day) -> group -> importance -> section adapter -> repeats, with a trace at every step.
 import { ADAPTERS, rankSection } from './adapters.js';
 import { dateStory } from './dates.js';

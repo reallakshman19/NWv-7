@@ -1,0 +1,64 @@
+// Reads the edition that Main already holds, ranks it with the new ranking, and returns rows that Main's cards can show.
+import { getSectionsSnapshotRuntimeSummary, loadSectionsSnapshot, normalizePrefetchedSectionItem } from '../../adapters/sectionsSnapshotFetcher.js';
+import { captureNewsEvidenceRows } from '../newsClusterEvidence.js';
+import { newsIdentityKey } from '../newsStoryIdentity.js';
+import { filterEligibleSectionItems } from '../rssAggregator.js';
+import { FEEDS, SECTIONS, arrangeMain } from './arrange.js';
+
+const PAGE_NAMES = { tn: 'chennai', muscat: 'local' };
+const TOP_LIMIT = 25;
+const TIMEOUT_MS = 30_000;
+
+/** As many rows as today's lists hold, see getSectionLimit in sectionsDataset.js. World has no switch on Main. */
+export function listLimits(settings = {}) {
+  const count = name => { const own = settings.sections?.[name]?.count; return Math.min(30, Number.isInteger(own) && own > 0 ? own + 5 : 10); };
+  return Object.fromEntries(Object.keys(SECTIONS).map(name => [name, name === 'topStories' ? TOP_LIMIT : name !== 'world' && !settings.sections?.[name]?.enabled ? 0 : count(name)]));
+}
+
+/** The published feeds without what the reader has blocked. The ranking itself checks place and age. */
+export function readableFeeds(snapshot, settings, now) {
+  return Object.fromEntries(FEEDS.map(feed => {
+    const publication = getSectionsSnapshotRuntimeSummary(snapshot, feed);
+    const rows = (Array.isArray(snapshot.sections?.[feed]) ? snapshot.sections[feed] : [])
+      .map(row => normalizePrefetchedSectionItem(row, PAGE_NAMES[feed] || feed, feed, publication.fetchedAt, publication.stale));
+    // No section name: the old rules on what belongs to India or Tamil Nadu are not part of the new ranking.
+    return [feed, filterEligibleSectionItems(rows, '', settings, settings.newsSources, now)];
+  }));
+}
+
+/** The cards of one edition, from the worker's answer. */
+export function toCards(lists, feeds) {
+  const byId = new Map();
+  for (const row of Object.values(feeds).flat()) { const id = newsIdentityKey(row); if (!byId.has(id)) byId.set(id, row); }
+  return Object.fromEntries(Object.entries(lists).map(([name, rows]) => [name, rows.map(({ id, members, score, level, publishers, why }) => ({
+    ...byId.get(id),
+    sourceCount: publishers,
+    newsEvidenceRows: captureNewsEvidenceRows(members.map(member => byId.get(member)).filter(Boolean)),
+    _topStoryRank: { normalizedScore: Math.min(1, Math.max(0, score / 100)) },
+    _newRanking: { score, level, why },
+  }))]));
+}
+
+function arrange(job, signal) {
+  if (typeof Worker !== 'function') return Promise.resolve(arrangeMain(job));
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./arrange.worker.js', import.meta.url), { type: 'module' });
+    const end = (settle, value) => { clearTimeout(timer); signal?.removeEventListener('abort', stop); worker.terminate(); settle(value); };
+    const stop = () => end(reject, signal.reason);
+    const timer = setTimeout(() => end(reject, new Error('New ranking took too long')), TIMEOUT_MS);
+    signal?.addEventListener('abort', stop, { once: true });
+    worker.onmessage = ({ data }) => (data.lists ? end(resolve, data.lists) : end(reject, new Error(data.error)));
+    worker.onerror = event => end(reject, new Error(event.message || 'New ranking failed'));
+    worker.postMessage(job);
+  });
+}
+
+export async function loadNewMainLists({ settings = {}, signal, now = Date.now() } = {}) {
+  const snapshot = await loadSectionsSnapshot(signal ? { signal } : {});
+  signal?.throwIfAborted();
+  const feeds = readableFeeds(snapshot, settings, now);
+  const lists = toCards(await arrange({ sections: feeds, limits: listLimits(settings), now }, signal), feeds);
+  // Nothing recent enough for Top Stories: today's ranking knows how to show an old edition, this one does not.
+  if (!lists.topStories?.length) throw new Error('No current stories for the new ranking');
+  return lists;
+}

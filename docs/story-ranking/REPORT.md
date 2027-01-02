@@ -1,6 +1,6 @@
 # Story ranking: how well it works
 
-The new ranking is better than today's Main ranking on days it was not tuned on, but it meets only 2 of its 12 marks. It is not connected to Main.
+The new ranking is better than today's Main ranking on days it was not tuned on, but it meets only 2 of its 12 marks. Main shows it only after "Try the new story ranking" in Settings, which is off by default.
 
 - **Right story ahead:** 97 of 100 on the final days, today's ranking 84.
 - **Cards that repeat an event:** 7.5%, today's ranking 23.3%. The mark is 1%.

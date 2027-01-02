@@ -129,7 +129,9 @@ export function buildStoryInfoText(
     if (item?.headline || item?.title) lines.push(`Story: ${item.headline || item.title}`);
     appendGroupPosition(lines, { groupTitle, groupPosition, groupTotal });
 
-    if (includeScoreBreakdown && item?._topStoryRank) {
+    if (item?._newRanking) {
+        lines.push('', 'New story ranking', `Points: ${item._newRanking.score}`, `Importance: ${item._newRanking.level}`, ...item._newRanking.why);
+    } else if (includeScoreBreakdown && item?._topStoryRank) {
         appendTopStoryBreakdown(lines, item._topStoryRank);
     } else if (expectTopStoryRank) {
         appendMissingTopStoryRank(lines, item);

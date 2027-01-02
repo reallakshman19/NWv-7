@@ -1,6 +1,31 @@
 # Main page story ranking
 
-The new ranking is in `src/services/storyRanking/`. It is **not connected**: Main keeps today's ranking until the criteria pass and the owner says yes.
+The new ranking is in `src/services/storyRanking/`. Main keeps **today's ranking**. The new one shows only on a device where somebody turned it on.
+
+## Compare both on Main
+
+Settings > Advanced > **Try the new story ranking**. Classic Main then has two buttons above Top Stories, "New ranking" and "Today's ranking". The choice stays on that device. Off is the default, and then no code of the new ranking is loaded.
+
+- It replaces Top Stories, World, India, Tamil Nadu and Muscat. Breaking news, Trending, the digest, the travel news, the quality grade and the Timeline and Newspaper layouts keep today's data.
+- It reads the same edition as today's ranking and respects blocked words, sources, hidden sections and story counts.
+- The info button of a story lists the rules that gave it its place.
+- When there is no edition recent enough, Main shows today's ranking and says so.
+
+The code is `src/services/newMainRanking/` (it runs in a worker), `src/hooks/useNewMainRanking.js` and `src/components/MainRankingSwitch.jsx`. `MainPage.newRanking.cert.test.jsx` proves that Main is unchanged while the switch is off.
+
+To see it before it is merged, on a computer with this repository:
+
+```bash
+git fetch origin
+git switch claude/main-story-ranking-core-t9atfg
+git pull --no-rebase --no-edit origin main
+npm ci
+npm run dev
+```
+
+The `git pull` brings the current news into your own copy. Older news than 14 hours is too old for the new Top Stories.
+
+## The rest of this folder
 
 - `REPORT.md`: how well it works, today's ranking beside the new one, and what still fails.
 - `LOCAL_AGENT_PROMPT.md`: the prompt for a local coding agent that measures and improves it. It also explains the modules, the settings files, the labels and the criteria.
