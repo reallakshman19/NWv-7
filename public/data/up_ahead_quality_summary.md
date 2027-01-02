@@ -2,23 +2,23 @@
 
 - Status: **WARN**
 - Contract: `upahead-lifecycle-v1`
-- Items: `123`
-- Visible items: `123`
-- Planner lifecycle eligible: `80`
+- Items: `130`
+- Visible items: `130`
+- Planner lifecycle eligible: `82`
 - Lookahead days: `7`
 - Planner past grace hours: `6`
 
 ## Category counts
 
-- airlines: 3
-- events: 67
-- movies: 48
-- shopping: 3
+- alerts: 1
+- civic: 1
+- events: 72
+- movies: 47
+- shopping: 2
 - sports: 1
-- weather_alerts: 1
+- weather_alerts: 6
 
 ## Warnings
 
-- 3 acquisition sources failed; coverage is partial
-- alerts: no currently active items
-- civic: no currently active items
+- 2 acquisition sources failed; coverage is partial
+- airlines: no currently active items

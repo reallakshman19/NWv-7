@@ -1,23 +1,11 @@
 import React, { useId, useState } from 'react';
 import DayPicker from './DayPicker.jsx';
 import PlannerSheet from './PlannerSheet.jsx';
+import { Careful, Problem } from './PlannerSteps.jsx';
+import { useStep } from './useStep.js';
 import { plannerDayName } from '../../services/plannerWeek.js';
 import { planLink, readPlanCode, showPlanCode } from '../../services/sharedPlan/sharedPlanCode.js';
 import { removedSharedItems } from '../../services/sharedPlan/sharedPlanDoc.js';
-
-function useStep(action, onDone) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const run = async values => {
-    if (busy) return;
-    setBusy(true); setError('');
-    const result = await action(values);
-    setBusy(false);
-    if (result.ok) onDone?.(); else setError(result.error);
-  };
-  return { busy, error, setError, run };
-}
-const Problem = ({ text }) => (text ? <p className="nw-form__error" role="alert">{text}</p> : null);
 
 export function StartSheet({ onStart, onClose, me: savedMe = '' }) {
   const id = useId();
@@ -77,21 +65,6 @@ export function InviteSheet({ code, name, onClose }) {
       {typeof navigator !== 'undefined' && navigator.share && <button type="button" className="nw-btn" onClick={() => navigator.share({ title: name, url }).catch(() => {})}>Send link…</button>}
     </div>
   </PlannerSheet>;
-}
-
-// A step that cannot be taken back asks once more, in place.
-function Careful({ label, question, confirm, onConfirm }) {
-  const [asking, setAsking] = useState(false);
-  const { busy, error, run } = useStep(onConfirm);
-  if (!asking) return <button type="button" className="nw-btn nw-btn--block" onClick={() => setAsking(true)}>{label}</button>;
-  return <div className="nw-careful" role="group" aria-label={label}>
-    <p>{question}</p>
-    <Problem text={error} />
-    <div className="nw-sheet__actions">
-      <button type="button" className="nw-btn nw-btn--danger" disabled={busy} onClick={() => run()}>{busy ? 'Working…' : confirm}</button>
-      <button type="button" className="nw-btn" disabled={busy} onClick={() => setAsking(false)}>Cancel</button>
-    </div>
-  </div>;
 }
 
 export function ManageSheet({ state, onRename, onRestore, onChangeLink, onLeave, onCloseForAll, onClose }) {

@@ -105,7 +105,7 @@ function recordSnapshotBudgetExit(section, error) {
   snapshotBudgetExitBySection.set(normalizeSectionKey(section), budgetExit);
 }
 
-function normalizePrefetchedSectionItem(item, requestedSection, sourceSection, publicationAt, readingOnly) {
+export function normalizePrefetchedSectionItem(item, requestedSection, sourceSection, publicationAt, readingOnly) {
   const title = safeText(item.title || item.headline, 'Untitled');
   const description = safeText(item.description || item.summary, '');
   const url = safeText(item.url || item.link || item.guid, '');

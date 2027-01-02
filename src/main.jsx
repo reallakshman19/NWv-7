@@ -7,6 +7,7 @@ import { registerSW } from './registerSW'
 import { getSettings } from './utils/storage.js';
 import { prepareLanguage } from './i18n/language.js';
 import { publicReactErrorOptions, reportStartupFailure } from './runtime/publicRuntimeErrors.js';
+import { resumePlannerAccount } from './services/plannerAccount/accountOption.js';
 import { markProductionStartupSettled } from './data/observability/runtime.js';
 import { getRuntimeCapabilities } from './runtime/runtimeCapabilities.js';
 
@@ -53,3 +54,4 @@ let language = 'en';
 try { language = getSettings()?.language; } catch { /* The app itself reports storage it cannot read. */ }
 if (language === 'ta') void prepareLanguage(language).then(start);
 else start();
+void resumePlannerAccount();

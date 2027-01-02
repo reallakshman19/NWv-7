@@ -2,13 +2,13 @@ import React, { useRef, useState } from 'react';
 import PlannerSheet from './PlannerSheet.jsx';
 import { plannerDayName } from '../../services/plannerWeek.js';
 
-export function PlannerTransferSheet({ itemCount = 0, onExportFile, onCreateLink, onImportFile, onClose, children }) {
+export function PlannerTransferSheet({ itemCount = 0, onExportFile, onCreateLink, onImportFile, onClose, hint = 'Your plan is stored only in this browser. Use a file or a link to copy it to another phone or computer.', children }) {
   const fileRef = useRef(null);
   const [link, setLink] = useState(null);
   const canShare = typeof navigator !== 'undefined' && Boolean(navigator.share);
   return (
     <PlannerSheet title="Transfer your plan" onClose={onClose}>
-      <p className="nw-hint">Your plan is stored only in this browser. Use a file or a link to copy it to another phone or computer.</p>
+      <p className="nw-hint">{hint}</p>
       <h3>Send this plan ({itemCount} item{itemCount === 1 ? '' : 's'})</h3>
       <div className="nw-sheet__actions">
         <button type="button" className="nw-btn nw-btn--primary" disabled={!itemCount} onClick={onExportFile}>Save plan file</button>

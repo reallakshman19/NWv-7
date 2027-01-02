@@ -7,7 +7,7 @@ export const PLANNER_TRANSFER_FORMAT = 'newsnweather-planner';
 export const PLANNER_TRANSFER_VERSION = 1;
 export const PLANNER_LINK_MAX_CHARS = 8000;
 const LINK_PARAM = 'import';
-const MAX_ITEMS = 2000;
+export const MAX_ITEMS = 2000;
 const MAX_ROW_CHARS = 20_000;
 const MAX_TEXT_CHARS = 12_000_000;
 
@@ -54,7 +54,9 @@ function cleanValue(value, key = '') {
   return value;
 }
 
-function cleanRow(row) {
+export const isPlanDay = date => date === 'undated' || isCalendarDateKey(date);
+/** The row as it may leave or enter this browser, or null when it cannot be carried. */
+export function cleanPlanRow(row) {
   if (!row || typeof row !== 'object' || Array.isArray(row)) return null;
   const clean = cleanValue(row);
   for (const key of TEXT_FIELDS) {
@@ -80,11 +82,11 @@ export function parsePlannerTransfer(text) {
   let rejected = 0, total = 0;
   for (const [date, rows] of Object.entries(data.plan)) {
     if (!Array.isArray(rows)) { rejected += 1; continue; }
-    if (date !== 'undated' && !isCalendarDateKey(date)) { rejected += rows.length; continue; }
+    if (!isPlanDay(date)) { rejected += rows.length; continue; }
     for (const row of rows) {
       total += 1;
       if (total > MAX_ITEMS) return fail(`This plan has more than ${MAX_ITEMS} items.`);
-      const clean = cleanRow(row);
+      const clean = cleanPlanRow(row);
       if (clean) (plan[date] ||= []).push(clean);
       else rejected += 1;
     }

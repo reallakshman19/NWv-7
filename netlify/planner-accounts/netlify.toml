@@ -1,0 +1,21 @@
+# A Netlify project that keeps personal Planner accounts. It is optional and
+# nothing uses it until VITE_PLANNER_ACCOUNTS_URL is set. In Netlify set
+# "Base directory" to netlify/planner-accounts.
+# Steps: docs/operations/PLANNER_ACCOUNTS_NETLIFY.md
+[build]
+  # The page that opens from a sign-in mail uses Netlify's own library, unchanged.
+  command = "cp node_modules/gotrue-js/browser/gotrue.js public/gotrue.js"
+  publish = "public"
+  functions = "functions"
+  # Exit code 0 skips the deploy, so news data commits do not use the allowance.
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet \"$CACHED_COMMIT_REF\" \"$COMMIT_REF\" -- ."
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
