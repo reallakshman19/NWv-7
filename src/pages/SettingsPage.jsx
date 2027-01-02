@@ -1,6 +1,7 @@
 import PlaceBar from '../components/up-ahead/PlaceBar.jsx';
 import { EVENT_ORDERS, eventOrder } from '../services/upAheadEventOrder.js';
 import {healthVisibility} from '../data/observability/visibilityPreference.js';
+import { newRankingPreference } from '../utils/newRankingPreference.js';
 import {useSyncExternalStore} from 'react';
 import {captureMode,setCaptureMode,subscribeCaptureMode} from '../data/observability/runtime.js';
 import React, { useState, useEffect, useId } from 'react';
@@ -49,6 +50,7 @@ function BuzzRankingContent({ children }) {
 function SettingsPage() {
     const shellRuntimeProps = useShellRuntimeProps();
     const diagnosticCapture=useSyncExternalStore(subscribeCaptureMode,()=>captureMode(),()=> 'off');
+    const newRanking = useSyncExternalStore(newRankingPreference.subscribe, newRankingPreference.get, () => false);
     const diagnosticVisible=useSyncExternalStore(healthVisibility.subscribe,healthVisibility.get,()=>true);
     const { settings, settingsError, updateSettings, reloadSettings, isStaticHost, getBackupData, previewImport, applyImport } = useSettingsPageViewModel();
     const {
@@ -499,6 +501,9 @@ function SettingsPage() {
                         <SettingCard>
                             <SettingItem label="Enable News Cache" subLabel="Faster loads, 5min TTL">
                                 <Toggle checked={settings.enableCache !== false} onChange={(val) => updateSettings({ ...settings, enableCache: val })} />
+                            </SettingItem>
+                            <SettingItem label="Try the new story ranking" subLabel="Classic Main gets two buttons to compare it with today's ranking. This device only.">
+                                <Toggle checked={newRanking} onChange={value => newRankingPreference.set(value)} />
                             </SettingItem>
                             <SettingItem label="Show developer health" subLabel="Display the unified health icon; does not change diagnostic capture">
                                 <Toggle checked={diagnosticVisible} onChange={value=>healthVisibility.set(value)} />

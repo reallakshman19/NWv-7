@@ -1,0 +1,7 @@
+.ranking-switch { margin: 0 0 12px; }
+.ranking-switch__choices { display: flex; border: 1px solid var(--border-default); border-radius: 10px; overflow: hidden; }
+.ranking-switch button { flex: 1; min-height: 44px; padding: 6px 10px; border: 0; background: var(--bg-secondary); color: var(--text-secondary); font: inherit; cursor: pointer; }
+.ranking-switch button[aria-pressed="true"] { background: var(--accent-primary); color: var(--accent-on); font-weight: 600; }
+.ranking-switch button:focus-visible { outline: 2px solid var(--accent-secondary); outline-offset: -3px; }
+.ranking-switch p { margin: 6px 2px 0; color: var(--text-muted); }
+.ranking-switch p:empty { display: none; }
