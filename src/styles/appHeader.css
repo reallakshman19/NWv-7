@@ -7,6 +7,8 @@
   border: 1px solid var(--border-default); border-radius: 12px; background: var(--bg-tertiary);
 }
 .header__group .fetch-mode-toggle { border: 0; padding: 0; background: none; }
+/* With the maintenance controls hidden, a group can be left with nothing in it. */
+.header__group:empty { display: none; }
 :is(.header, .timeline-header) .fmt-btn { min-height: 34px; padding: 0 8px; border-radius: 10px; font-size: var(--nw-small); letter-spacing: 0; color: var(--text-secondary); }
 :is(.header, .timeline-header) .fmt-btn--active { background: var(--accent-primary); color: var(--accent-on); }
 :is(.header, .timeline-header) .fmt-btn:not(.fmt-btn--active):hover { color: var(--text-primary); }
