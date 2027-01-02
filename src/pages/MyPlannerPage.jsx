@@ -13,7 +13,7 @@ import PlannerItemForm from '../components/planner/PlannerItemForm.jsx';
 import { PlannerImportPreview, PlannerTransferSheet } from '../components/planner/PlannerTransfer.jsx';
 import { PlannerBoard, PlannerDayAgenda, PlannerGroups, PlannerWeekNav, PlannerWeekStrip } from '../components/planner/PlannerWeek.jsx';
 import { PlanActionsContext } from '../components/planner/planActions.js';
-import { PlannerAccount, PlannerAccountEntry, accountTransferHint, hasPlannerAccount } from '../components/planner/plannerAccountOption.js';
+import { PlannerAccount, PlannerAccountEntry, PlannerAccountIcon, accountTransferHint, hasPlannerAccount } from '../components/planner/plannerAccountOption.js';
 import { SharedPlan } from '../components/planner/sharedPlanOption.js';
 import { useMyPlannerPageViewModel } from '../viewModels/useMyPlannerPageViewModel';
 import { useShellRuntimeProps } from '../viewModels/useShellRuntimeProps';
@@ -572,8 +572,9 @@ function MyPlannerPage() {
 
     const managedHealth=useManagedHealth();
     usePageHealthAction('planner-detail','Open planner details',()=>setShowDiagnostics(true));
-    const plannerHeaderActions = !managedHealth && (
-        <button
+    const plannerHeaderActions = (PlannerAccountIcon || !managedHealth) && <>
+        {PlannerAccountIcon && <PlannerAccountIcon onOpen={() => setAccountOpen(true)} />}
+        {!managedHealth && <button
             type="button"
             className="planner-diagnostics-trigger"
             onClick={() => setShowDiagnostics(true)}
@@ -581,8 +582,8 @@ function MyPlannerPage() {
             aria-label="Open planner details"
         >
             🩺
-        </button>
-    );
+        </button>}
+    </>;
 
     const ideas = side => <PlannerIdeas items={upAheadSuggestions} onPlan={planIdea} filter={ideaFilter} onFilter={setIdeaFilter} side={side}
         draggable={side && canDrag} onDragStart={startDrag} onDragEnd={endDrag} />;

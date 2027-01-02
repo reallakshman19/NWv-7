@@ -8,9 +8,10 @@ address and a password through [Netlify Identity](https://docs.netlify.com/manag
 and its requests are left out of the published app.
 
 **It stays optional when it is on.** Planner opens and works as before. The only
-sign of accounts is an entry at the end of **Planner, Transfer**. There is no
-sign-in screen, pop-up, reminder or locked feature, and the sign-in code is
-downloaded only when someone opens that entry.
+signs of accounts are a small person icon at the top of Planner, beside the
+menu, and an entry at the end of **Transfer**. There is no sign-in screen,
+pop-up, reminder or locked feature, and the sign-in code is downloaded only when
+someone opens one of the two.
 
 ## Switch it on
 
@@ -24,7 +25,7 @@ About 15 minutes. Steps 1 to 6 are in Netlify.
 6. Under **Identity, Registration**, choose **Invite only** (suggested) or **Open**. With **Invite only**, add people under **Identity, Users, Invite users**. Keep the confirmation mail switched on.
 7. Check it from any computer: `node scripts/check_planner_accounts.mjs https://<project>.netlify.app`. Every line should say OK.
 8. In GitHub, under **Settings, Secrets and variables, Actions, Variables**, add `VITE_PLANNER_ACCOUNTS_URL` with the value `https://<project>.netlify.app`. A site built on Netlify takes the same variable in its own project.
-9. Publish the site again. **Planner, Transfer** then ends with **Account (optional)**.
+9. Publish the site again. Planner then shows the person icon at the top.
 
 There are no keys or secrets to copy.
 
