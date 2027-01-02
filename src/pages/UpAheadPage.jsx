@@ -1,6 +1,7 @@
 import React, { Fragment, useDeferredValue, useMemo, useState } from 'react';
 import { useFirstFill } from '../hooks/useFirstFill.js';
 import { useMediaQuery } from '../hooks/useMediaQuery.js';
+import Maintenance from '../components/Maintenance.jsx';
 import PullIndicator from '../components/PullIndicator.jsx';
 import Header, { DataStatePill } from '../components/Header';
 import { ImageCard } from '../components/ImageCard';
@@ -520,7 +521,7 @@ function UpAheadPage() {
           <button className={`ua-toggle-btn ${view === 'alerts' ? 'active' : ''}`} onClick={() => setView('alerts')} title="Alerts">🚨 Alerts{civicView.alerts.length > 0 && <span className="ua-tab-count">{civicView.alerts.length}</span>}</button>
           <button className={`ua-toggle-btn ${view === 'festivals' ? 'active' : ''}`} onClick={() => setView('festivals')} title="Holidays">🎉 Holidays{festivalCards.length > 0 && <span className="ua-tab-count">{festivalCards.length}</span>}</button>
           <button className={`ua-toggle-btn ${view === 'feed' ? 'active' : ''}`} onClick={() => setView('feed')} title="Civics">🏛️ Civics{civicView.civics.length > 0 && <span className="ua-tab-count">{civicView.civics.length}</span>}</button>
-          <button
+          <Maintenance><button
             type="button"
             className="ua-toggle-btn ua-quality-btn"
             onClick={() => setShowDiagnostics(true)}
@@ -543,7 +544,7 @@ function UpAheadPage() {
           >
             <span>🏅</span>
             <strong>{upAheadEvidence?.qualityScore || 0}</strong>
-          </button>
+          </button></Maintenance>
           {import.meta.env.DEV && (
             <button
               onClick={async () => {

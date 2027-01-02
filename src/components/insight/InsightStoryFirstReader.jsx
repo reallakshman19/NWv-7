@@ -1,5 +1,6 @@
 import React,{useMemo,useState,useRef,useSyncExternalStore} from 'react';
 import Header from '../Header.jsx';
+import {useMaintenance} from '../../hooks/useMaintenance.js';
 import PullIndicator from '../PullIndicator.jsx';
 import {usePullToRefresh} from '../../hooks/usePullToRefresh.js';
 import {useNews} from '../../context/NewsContext.jsx';
@@ -46,6 +47,7 @@ function LegacyRankReader({publication}){
  return <StoryReader publication={publication} authority={news?.envelope?.data?.insightRankAuthority}/>;
 }
 function StoryReader({publication,authority}){
+ const maintenance=useMaintenance();
  const pull=usePullToRefresh(publication.refresh);
  const {settings}=useSettings(),shellRuntimeProps=useShellRuntimeProps();
  const prefs=insightReaderSettings(settings.insight);
@@ -90,7 +92,7 @@ function StoryReader({publication,authority}){
  const stale=publication.observedAt-manifest.referenceMs>insightPolicy.freshMaxAgeHours*3600000;
  return <div className="page-container insight-page">
   <PullIndicator distance={pull.pullDistance} refreshing={pull.refreshing}/>
-  <Header title="Insight" stateLabel={privateReview?'Private review':published?'Published intelligence':'Current ranking'} stateType={published?'stale':'live'} shellRuntimeProps={shellRuntimeProps} actions={<button type="button" className="header__action-btn" aria-label="Refresh Insight publication" onClick={publication.refresh}>↻</button>}/>
+  <Header title="Insight" stateLabel={privateReview?'Private review':!maintenance?undefined:published?'Published intelligence':'Current ranking'} stateType={published?'stale':'live'} shellRuntimeProps={shellRuntimeProps} actions={<button type="button" className="header__action-btn" aria-label="Refresh Insight publication" onClick={publication.refresh}>↻</button>}/>
   <div className="modern-container" data-insight-readiness="content" data-insight-source="story-first-publication" data-insight-provenance={edition.provenance}>
    <div className={'ib-root ib-story-first'+(mobileDetail?' ib-detail-open':'')} data-reading-size={prefs.readingSize} data-insight-briefing>
     <div className="ib-layout">
@@ -98,8 +100,8 @@ function StoryReader({publication,authority}){
       <h2>Top insights <span className="ib-meta">{edition.stories.length} stories</span></h2>
       <p className="ib-meta">{edition.provenance==='rolling-reference'?'Recent Top Stories coverage':published?'Published Top Stories coverage':'Current Top Stories ranking'} · {edition.rankedAt?new Date(edition.rankedAt).toLocaleString():''} · {edition.rankedCount} ranked reports</p>
       {privateReview&&<p className="ib-meta" data-insight-private-review>{manifest.reviewedRankedPreview.projection==='display-boundary'?'Private replay. Source evidence was captured after this edition; grouping is applied after ranking.':'Private review. The ranked list is fixed for this replay.'}</p>}
-      {!privateReview&&manifest.rankCoverage&&<details className="ib-meta"><summary>About this edition</summary>{manifest.rankCoverage.editionCount} news editions reviewed · {manifest.rankCoverage.candidateCount} previously ranked reports · {manifest.candidatePool?.issueCount??manifest.candidatePool?.count} topics available</details>}
-      {!privateReview&&<details className="ib-meta"><summary>Refresh status — acquisition: {stages.acquisition}; publication: {stages.publication}; reader: {stages.reader}</summary>
+      {maintenance&&!privateReview&&manifest.rankCoverage&&<details className="ib-meta"><summary>About this edition</summary>{manifest.rankCoverage.editionCount} news editions reviewed · {manifest.rankCoverage.candidateCount} previously ranked reports · {manifest.candidatePool?.issueCount??manifest.candidatePool?.count} topics available</details>}
+      {maintenance&&!privateReview&&<details className="ib-meta"><summary>Refresh status — acquisition: {stages.acquisition}; publication: {stages.publication}; reader: {stages.reader}</summary>
         <p>Insight acquisition: {stages.nativeAcquisition} · {stages.nativeAcquiredAt?new Date(stages.nativeAcquiredAt).toLocaleString():'unknown'} · {age(stages.nativeAcquiredAt)}</p>
         <p>Main acquisition: {stages.mainAcquisition} · {stages.mainAcquiredAt?new Date(stages.mainAcquiredAt).toLocaleString():'unknown'} · {age(stages.mainAcquiredAt)}</p>
         {stages.mainAcquisition==='stale'&&<p role="status">Main ranking input is overdue. New Insight reports cannot supply a new Main ranking.</p>}
@@ -115,7 +117,7 @@ function StoryReader({publication,authority}){
       {edition.provenance==='incompatible-preferences'&&<p>Published ranking uses a different news preference profile. Current evidence is not yet available. <button type="button" onClick={()=>setShowPublished(true)}>Read published reference</button></p>}
       {publication.previous&&<p role="status">Reading the previous published edition. <button type="button" onClick={publication.refresh}>Try latest edition</button></p>}
       {referenceOnly&&<p role="status">Reading the published reference, not your personal ranking. <button type="button" onClick={()=>{setShowPublished(false);setMobileDetail(false);}}>Return to my preferences</button></p>}
-      {!privateReview&&!referenceOnly&&manifest.candidatePool&&manifest.editorialPolicy&&edition.provenance==='rolling-reference'&&<InsightEditorialSettings publishedWeights={manifest.editorialPolicy.weights} activeWeights={personal.requestedWeights} count={manifest.candidatePool.count} loading={personal.loading} error={personal.error} onApply={personal.apply} onReset={personal.reset}/>}
+      {maintenance&&!privateReview&&!referenceOnly&&manifest.candidatePool&&manifest.editorialPolicy&&edition.provenance==='rolling-reference'&&<InsightEditorialSettings publishedWeights={manifest.editorialPolicy.weights} activeWeights={personal.requestedWeights} count={manifest.candidatePool.count} loading={personal.loading} error={personal.error} onApply={personal.apply} onReset={personal.reset}/>}
       {!edition.stories.length&&edition.provenance!=='incompatible-preferences'&&<p>No source-supported distinct contributions in this available edition.</p>}
       {edition.stories.map((story,i)=><div key={story.id} className={'ib-story-card'+(current?.id===story.id?' ib-story-card-selected':'')}>
        <button type="button" className="ib-event" aria-current={current?.id===story.id?'true':undefined} onClick={()=>choose(story)}>

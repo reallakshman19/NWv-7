@@ -1,3 +1,4 @@
+import { useMaintenance } from '../hooks/useMaintenance.js';
 import React, { useState } from 'react';
 import { useSettings } from '../context/SettingsContext';
 import { shortenSourceLabel } from '../utils/storyMeta';
@@ -8,6 +9,7 @@ export function ImageCard({ article, size = 'medium', onClick, href, badge, show
     const { settings } = useSettings();
     const [imageError, setImageError] = useState(false);
     const [imageLoaded, setImageLoaded] = useState(false);
+    const maintenance = useMaintenance();
     const [showDebug, setShowDebug] = useState(false);
 
     const showImage = article.imageUrl && !imageError;
@@ -27,7 +29,7 @@ export function ImageCard({ article, size = 'medium', onClick, href, badge, show
             style={{ position: 'relative' }}
         >
             {/* DEBUG OVERLAY */}
-            {settings?.debugLogs && !showSource && article._scoreBreakdown && (
+            {maintenance && settings?.debugLogs && !showSource && article._scoreBreakdown && (
                 <div
                     className="debug-badge"
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowDebug(!showDebug); }}

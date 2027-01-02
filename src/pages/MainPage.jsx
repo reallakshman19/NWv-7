@@ -13,6 +13,7 @@ import BreakingNews from '../components/BreakingNews';
 import QuickWeather from '../components/QuickWeather';
 import DataStateBoundary from '../components/DataStateBoundary.jsx';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import Maintenance from '../components/Maintenance.jsx';
 import GradeBadge from '../components/audit/GradeBadge.jsx';
 import '../components/audit/AuditDetailModal.css';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
@@ -277,7 +278,7 @@ const MainPage = () => {
                                 </div>
                             )}
 
-                            {settings.debugLogs && (
+                            {settings.debugLogs && (<Maintenance>
                                 <div style={{
                                     display: 'flex',
                                     alignItems: 'center',
@@ -296,7 +297,7 @@ const MainPage = () => {
                                     <span title="Source">{envelope?.source || 'context'}</span>
                                     <span title="Freshness">{envelope?.freshness || 'unknown'}</span>
                                 </div>
-                            )}
+                            </Maintenance>)}
                         </>
                     )}
                 </DataStateBoundary>

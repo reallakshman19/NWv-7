@@ -18,6 +18,7 @@ import { getInsightBehaviorEvidence } from '../insight/src/diagnostics/insightBe
 import { DEFAULT_CONFIG } from '../insight/src/index.ts';
 import { getInsightCoreQualityDiagnostics } from '../insight/src/diagnostics/insightCoreQuality.ts';
 import '../styles/InsightPage.css';
+import Maintenance from '../components/Maintenance.jsx';
 import GradeBadge from '../components/audit/GradeBadge.jsx';
 import { auditInsightTabQuality } from '../services/pageAuditGrading.js';
 import { buildInsightCardEvidence } from '../services/insightCardEvidence.js';
@@ -1801,7 +1802,7 @@ export function LegacyInsightPage() {
                   <InsightQualification kind={getBannerTone({envelope,error,loading:state==='refreshing'})==='danger'?'warning':'info'}>
                     {getBannerMessage({envelope,error,loading:state==='refreshing',label:'Insight'})}
                   </InsightQualification>}
-                <details className="ib-host-meta"><summary aria-label="Detailed data status" title="Detailed data status">ⓘ</summary><DataStateMeta envelope={envelope}/></details>
+                <Maintenance><details className="ib-host-meta"><summary aria-label="Detailed data status" title="Detailed data status">ⓘ</summary><DataStateMeta envelope={envelope}/></details></Maintenance>
               </div>
               <InsightTab result={result} source={source} />
             </>

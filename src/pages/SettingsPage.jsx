@@ -1,6 +1,7 @@
 import PlaceBar from '../components/up-ahead/PlaceBar.jsx';
 import { EVENT_ORDERS, eventOrder } from '../services/upAheadEventOrder.js';
 import {healthVisibility} from '../data/observability/visibilityPreference.js';
+import {useMaintenance} from '../hooks/useMaintenance.js';
 import {useSyncExternalStore} from 'react';
 import {captureMode,setCaptureMode,subscribeCaptureMode} from '../data/observability/runtime.js';
 import React, { useState, useEffect, useId } from 'react';
@@ -49,7 +50,7 @@ function BuzzRankingContent({ children }) {
 function SettingsPage() {
     const shellRuntimeProps = useShellRuntimeProps();
     const diagnosticCapture=useSyncExternalStore(subscribeCaptureMode,()=>captureMode(),()=> 'off');
-    const diagnosticVisible=useSyncExternalStore(healthVisibility.subscribe,healthVisibility.get,()=>true);
+    const maintenance=useMaintenance();
     const { settings, settingsError, updateSettings, reloadSettings, isStaticHost, getBackupData, previewImport, applyImport } = useSettingsPageViewModel();
     const {
         displayPreferencesProps,
@@ -205,10 +206,10 @@ function SettingsPage() {
         { id: 'weather', label: 'Weather', icon: '🌤️' },
         { id: 'sources', label: 'Sources', icon: '📡' },
         { id: 'market-records', label: 'Market records', icon: '🗂️' },
-        { id: 'sandbox', label: 'Sandbox', icon: '🧪' },
+        { id: 'sandbox', label: 'Sandbox', icon: '🧪', maintenance: true },
         { id: 'advanced', label: 'Advanced', icon: '🔧' },
-        { id: 'debug', label: 'Debug', icon: '🐛' },
-    ];
+        { id: 'debug', label: 'Debug', icon: '🐛', maintenance: true },
+    ].filter(tab => maintenance || !tab.maintenance);
 
     const renderContent = () => {
         switch (activeTab) {
@@ -500,15 +501,17 @@ function SettingsPage() {
                             <SettingItem label="Enable News Cache" subLabel="Faster loads, 5min TTL">
                                 <Toggle checked={settings.enableCache !== false} onChange={(val) => updateSettings({ ...settings, enableCache: val })} />
                             </SettingItem>
-                            <SettingItem label="Show developer health" subLabel="Display the unified health icon; does not change diagnostic capture">
-                                <Toggle checked={diagnosticVisible} onChange={value=>healthVisibility.set(value)} />
+                            <SettingItem label="Show maintenance controls" subLabel="Hybrid/Live, grades, health icon, data status, ranking settings, Sandbox and Debug. This device only.">
+                                <Toggle checked={maintenance} onChange={value=>healthVisibility.set(value)} />
                             </SettingItem>
+                            {maintenance && <>
                             <SettingItem label="Developer diagnostics" subLabel="Volatile recording; explicitly publish to GitHub; Off retains live health">
                                 <select aria-label="Diagnostic capture level" value={diagnosticCapture} onChange={event=>setCaptureMode(event.target.value)}>{['off','summary','detailed','full'].map(value=><option key={value}>{value}</option>)}</select>
                             </SettingItem>
                             <SettingItem label="Debug Logs">
                                 <Toggle checked={settings.debugLogs === true} onChange={(val) => updateSettings({ ...settings, debugLogs: val })} />
                             </SettingItem>
+                            </>}
                             <SettingItem label="Editorial Policies" subLabel="Filter dominant sources & stale stories">
                                 <Toggle
                                     checked={settings.editorialPolicies?.enabled === true}
