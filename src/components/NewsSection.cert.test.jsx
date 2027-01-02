@@ -270,4 +270,17 @@ describe('NW-RANK-011 Top Stories UI consistency', () => {
     const rating = screen.getByLabelText('Impact score 12.00; 4 of 5 stars');
     expect(rating.textContent).toBe('★★★★☆');
   });
+
+  it('shows the new ranking\'s own score outside Top Stories, where its rows have no impact score', () => {
+    renderStory({
+      id: 'new-ranking-rating',
+      title: 'World story placed by the new ranking',
+      source: 'Wire',
+      publishedAt: Date.now(),
+      _topStoryRank: { normalizedScore: 0.72 },
+      _newRanking: { score: 72, level: 'major', why: [] },
+    });
+
+    expect(screen.getByLabelText('Story score 0.72 of 1; 4 of 5 stars').textContent).toBe('★★★★☆');
+  });
 });

@@ -100,7 +100,8 @@ async function writeStoryInfoToClipboard(text) {
 }
 
 function getCardRating(item, isTopStories) {
-    if (isTopStories) {
+    // The new ranking scores every section the same way; its rows carry no impact score.
+    if (isTopStories || item?._newRanking) {
         const rawScore = Number(item?._topStoryRank?.normalizedScore);
         if (!Number.isFinite(rawScore)) {
             return {
@@ -117,7 +118,7 @@ function getCardRating(item, isTopStories) {
                         : score > 0 ? 1 : 0;
         return {
             stars,
-            label: `Top Stories score ${score.toFixed(2)} of 1; ${stars} of 5 stars`,
+            label: `${isTopStories ? 'Top Stories' : 'Story'} score ${score.toFixed(2)} of 1; ${stars} of 5 stars`,
         };
     }
 
