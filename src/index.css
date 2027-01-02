@@ -145,9 +145,10 @@
   /* Text size chosen in Settings (14 to 34). SettingsContext sets it. */
   --text-size: 26px;
   /* The six text sizes every page uses, from the smallest label to the largest
-     number. They follow the size chosen in Settings and never fall below 12px. */
-  --type-tiny: max(12px, .75rem);
-  --type-small: max(13px, .86rem);
+     number. They follow the size chosen in Settings; at its usual value
+     the smallest is 14px on a phone. */
+  --type-tiny: max(11px, .75rem);
+  --type-small: .86rem;
   --type-text: 1rem;
   --type-title: 1.16rem;
   --type-big: 1.35rem;
@@ -155,8 +156,8 @@
   /* The same sizes for Up Ahead, Planner and the header. Only a PC sets them
      apart: these pages are denser there. */
   --nw-text: var(--type-text);
-  --nw-tiny: max(12px, calc(var(--nw-text) * .75));
-  --nw-small: max(13px, calc(var(--nw-text) * .86));
+  --nw-tiny: max(11px, calc(var(--nw-text) * .75));
+  --nw-small: calc(var(--nw-text) * .86);
   --nw-title: calc(var(--nw-text) * 1.16);
   --nw-big: calc(var(--nw-text) * 1.35);
   /* The smallest area a finger has to hit. */

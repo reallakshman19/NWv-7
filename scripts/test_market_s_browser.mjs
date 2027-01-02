@@ -205,7 +205,8 @@ async function checkViews(browser, size) {
       if (BROKEN.test(seen.text)) say('shows ' + seen.text.match(new RegExp('.{0,30}(?:' + BROKEN.source + ').{0,20}'))[0]);
       if (seen.files || seen.controls.length) say('has a file control: ' + seen.controls.join(', '));
       if (seen.sideways > 0) say(`scrolls sideways by ${seen.sideways} px`);
-      if (seen.sizes.some(value => ![12, 14, 18, 28].includes(value))) say('text sizes ' + seen.sizes.join(', '));
+      // A PC is denser. A phone and a tablet use the sizes of every other page: .75, .86, 1 and 1.35.
+      if (seen.sizes.some(value => !(size.width >= 1024 ? [12, 14, 18, 28] : [14, 15, 18, 24]).includes(value))) say('text sizes ' + seen.sizes.join(', '));
       if (size.phone && seen.small.length) say('small tap targets: ' + seen.small.slice(0, 5).join(' | '));
       if (seen.frames > (size.width < 860 ? 3 : 6)) say(`${seen.frames} provider boxes at once`);
       const most = name === 'today' ? 3 : 4;
