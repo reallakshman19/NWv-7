@@ -177,6 +177,10 @@ html[data-layout-mode='desktop'] {
   font-size: var(--text-size);
   --nw-text: calc(8px + .4rem);
 }
+/* Parts shared with the denser pages take their sizes there. */
+html[data-layout-mode='desktop'] .nw-themed {
+  --type-tiny: var(--nw-small); --type-small: var(--nw-small); --type-text: var(--nw-text); --type-title: var(--nw-title); --type-big: var(--nw-big);
+}
 /* Browsers give form controls their own typeface otherwise. */
 button, input, select, textarea { font-family: inherit; }
 :where(button, input, select, textarea) { font-size: var(--nw-small); }

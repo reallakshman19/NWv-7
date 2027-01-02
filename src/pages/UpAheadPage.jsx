@@ -474,7 +474,7 @@ function UpAheadPage() {
           <p><span className="loading__spinner" aria-hidden="true"></span> Scanning horizon...</p>
         ) : (
           <>
-            <p>{modeLabel || (isStaticHost ? 'Snapshot' : 'Live Feed')} • {locationLabel}
+            <p><span className="ua-status__mode">{modeLabel || (isStaticHost ? 'Snapshot' : 'Live Feed')} • </span>{locationLabel}
               {upAheadTimeMs(data?.fetchedAt)>0&&<>. Feed checked <time className="ua-publication-clock" dateTime={new Date(upAheadTimeMs(data.fetchedAt)).toISOString()}>{new Date(upAheadTimeMs(data.fetchedAt)).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</time></>}</p>
             <button onClick={handleRefresh} className="nw-icon-btn" title="Refresh Up Ahead" aria-label="Refresh Up Ahead">🔄</button>
             <button onClick={handleForceRefresh} className="nw-btn nw-btn--compact" title="Check for new items and keep your active list">Force Refresh</button>

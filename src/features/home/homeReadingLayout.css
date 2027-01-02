@@ -1,6 +1,8 @@
 /* Scope the visual changes to the alternate home views. */
 .mode-timeline .home-reading-grid,.mode-newspaper-home .home-reading-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;align-items:start;min-width:0}
 .home-reading-primary,.home-utility-rail{min-width:0}
+/* While the first stories load, what follows them waits below the screen instead of jumping there. */
+.home-reading-primary:has(.home-section-recovery){min-height:100vh}
 .home-utility-rail{display:grid;gap:.65rem;scroll-margin-top:5rem}
 .home-utility-panel{background:var(--bg-card);border:1px solid var(--border-default);border-radius:var(--radius-md,8px);padding:.65rem;min-width:0}
 .home-utility-panel>summary{font-weight:600;font-size:var(--type-small);cursor:pointer;color:var(--text-secondary);padding:.2rem 0}
