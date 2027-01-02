@@ -3,7 +3,7 @@ import { createNewRankingPreference, NEW_RANKING_KEY } from '../../utils/newRank
 import { buildStoryInfoText } from '../../utils/storyMeta.js';
 import { rankMainStories } from '../storyRanking/index.js';
 import { arrangeMain } from './arrange.js';
-import { listLimits, readableFeeds, toCards } from './load.js';
+import { listLimits, readableFeeds, storyFinder, toCards } from './load.js';
 
 const NOW = Date.parse('2026-12-20T12:00:00Z');
 const row = (title, source, url, hours = 2, summary = '') => ({ title, summary, source, url, publishedAt: NOW - hours * 3_600_000 });
@@ -63,6 +63,17 @@ describe('the new lists for Main', () => {
     expect([events[0].eventLinks[0].from, events[0].eventLinks[0].to].sort()).toEqual(quake.map(report => report.url).sort());
     expect(events[0].eventLinks[0].rule).toBeTruthy();
     expect(events[0].headline).toBe(events[0].title);
+  });
+
+  it('finds the other reports of a story for its critique, also when today\'s ranking shows it', () => {
+    const feeds = readableFeeds(snapshot, settings, NOW);
+    const withReports = storyFinder(arrangeMain({ sections: feeds, limits: listLimits(settings), now: NOW }).events, feeds);
+    const today = { ...quake[1], id: 'today-1' };
+    const whole = withReports(today);
+    expect([whole.id, whole.title]).toEqual(['today-1', today.title]);
+    expect(whole.newsEvidenceRows.map(report => report.url).sort()).toEqual(quake.map(report => report.url).sort());
+    expect(whole.eventLinks).toHaveLength(1);
+    expect(withReports(snapshot.sections.india[0]).newsEvidenceRows).toEqual([]);
   });
 
   it('respects blocked words, hidden sections and the reader\'s counts', () => {

@@ -18,7 +18,7 @@ export function useNewMainRanking(main) {
     const request = new AbortController();
     import('../services/newMainRanking/load.js')
       .then(({ loadNewMainLists }) => loadNewMainLists({ settings, signal: request.signal }))
-      .then(lists => { if (!request.signal.aborted) setResult({ lists }); })
+      .then(answer => { if (!request.signal.aborted) setResult(answer); })
       .catch(error => {
         if (request.signal.aborted) return;
         console.warn('[useNewMainRanking] today\'s ranking stays', error?.message || error);
@@ -36,7 +36,12 @@ export function useNewMainRanking(main) {
     regionalStories: { chennai: lists.chennai || [], local: lists.local || [] },
   }, [lists, personalOrder]);
 
-  if (!on) return { model: main, control: null };
+  const state = result?.failed ? 'failed' : result?.lists ? 'ready' : 'working';
+  const withReports = result?.withReports;
+  // The critique of a story works beside both rankings, and only while the switch is on.
+  const critique = useMemo(() => ({ state, withReports: withReports || null }), [state, withReports]);
+
+  if (!on) return { model: main, control: null, critique: null };
   return {
     model: replaced ? {
       ...main,
@@ -44,6 +49,7 @@ export function useNewMainRanking(main) {
       newsData: { ...main.newsData, world: replaced.world, india: replaced.india },
       regionalStories: replaced.regionalStories,
     } : main,
-    control: { view, setView, state: result?.failed ? 'failed' : result?.lists ? 'ready' : 'working' },
+    control: { view, setView, state },
+    critique,
   };
 }

@@ -284,3 +284,53 @@ describe('NW-RANK-011 Top Stories UI consistency', () => {
     expect(screen.getByLabelText('Story score 0.72 of 1; 4 of 5 stars').textContent).toBe('★★★★☆');
   });
 });
+
+describe('the critique of a story', () => {
+  const lead = { id: 'lead', title: 'US strikes Iran after attack on cargo ship', source: 'BBC', url: 'https://bbc.com/strikes', publishedAt: 1725000000000 };
+  const ndtv = { title: 'Oil rises as US launches new strikes on Iran over cargo ship', summary: 'Iran accuses the US of violating their deal and says it will respond.', source: 'NDTV', url: 'https://ndtv.com/strikes', publishedAt: 1725000000000 };
+  const plain = { title: 'US strikes Iran after cargo ship attack near Oman', source: 'The Hindu', url: 'https://thehindu.com/strikes', publishedAt: 1725000000000 };
+  const join = row => ({ from: lead.url, to: row.url, rule: 'same wording', detail: 'alike 0.70' });
+  const show = critique => render(<NewsSection id="top-stories" title="Top Stories" icon="⭐" news={[lead]} maxDisplay={1} critique={critique} />);
+  const withReports = (...rows) => story => ({ ...story, newsEvidenceRows: rows, eventLinks: rows.map(join) });
+  const open = async () => { await userEvent.click(screen.getByRole('button', { name: 'Critique' })); return screen.getByRole('region', { name: 'Critique' }); };
+
+  it('opens from the card and shows that story, who takes a position, and in which words', async () => {
+    show({ state: 'ready', withReports: withReports(ndtv, plain) });
+    const popup = await open();
+    await screen.findByRole('link', { name: 'NDTV' });
+    expect(screen.getByRole('dialog').contains(popup)).toBe(true);
+    expect(popup.textContent).toContain(lead.title);
+    expect(popup.textContent).toContain('Iran');
+    expect(popup.textContent).toContain('Against');
+    expect(popup.textContent).toContain(ndtv.summary);
+    expect(screen.getByRole('link', { name: 'NDTV' }).getAttribute('href')).toBe(ndtv.url);
+    expect(screen.queryByText('📊 Story Intelligence')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('says so when nobody takes a position, and lists the other reports', async () => {
+    show({ state: 'ready', withReports: withReports(plain) });
+    const popup = await open();
+    await screen.findByText('Also reported by');
+    expect(popup.textContent).toContain('No one takes a different position');
+    expect(screen.getByRole('link', { name: plain.title }).getAttribute('href')).toBe(plain.url);
+  });
+
+  it('says so when there is no other report', async () => {
+    show({ state: 'ready', withReports: withReports() });
+    await open();
+    expect(await screen.findByText('We have no other report of this story yet.')).toBeTruthy();
+  });
+
+  it('opens while the other reports are still being looked for', async () => {
+    show({ state: 'working', withReports: null });
+    expect((await open()).textContent).toContain('Looking for other reports');
+  });
+
+  it('keeps the old button while the switch is off', () => {
+    show(null);
+    expect(screen.queryByRole('button', { name: 'Critique' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Other views/ }).disabled).toBe(true);
+  });
+});

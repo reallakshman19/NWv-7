@@ -118,6 +118,15 @@ On the 329 judged events, all of which were used for this tuning, so **this is n
 
 Insight shows about a quarter fewer labels. The fresh test on new editions covers these labels too. Insight's own stories still have to be replayed before its switch is a question.
 
+## The critique popup, 2 January 2027
+
+On a device where "Try the new story ranking" is on, the speech-bubble button of every Top Stories card reads "Critique" and opens that story's critique: the headline, then who takes a position, in the publisher's words, with the link. With no position it says so and lists the other reports.
+
+- It works beside both rankings. `loadNewMainLists` also returns `withReports(story)`, which finds the story's event in the new ranking's groups and hands over the other reports and their joins.
+- It reads the shared angles although `critique.on` is false, because only the device's own switch shows it. `critique.on` is the switch for everybody, and waits for the fresh test.
+- Breaking news, the newspaper and the other sections keep their "Other views" button.
+- On the edition of 2 January, 02:57 UTC, 13 of today's 25 Top Stories get a critique, and 3 more have other reports to list.
+
 ## Targets
 
 To be met on unseen days, by one judged set of at least 50 events:

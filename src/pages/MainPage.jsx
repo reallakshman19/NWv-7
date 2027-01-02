@@ -33,7 +33,7 @@ const MainPage = () => {
     const { isWebView } = useMediaQuery();
     const main = useMainTabViewModel();
     // Off unless turned on in Settings; then `model` is `main` itself.
-    const { model, control: rankingControl } = useNewMainRanking(main);
+    const { model, control: rankingControl, critique } = useNewMainRanking(main);
     const {
         envelope,
         settings,
@@ -161,6 +161,7 @@ const MainPage = () => {
                     maxDisplay={10}
                     presentation={topStoriesPresentation}
                     onPresentationChange={setTopStoriesPresentation}
+                    critique={critique}
                     healthSummary={getHealthSummary('topStories', 'top-stories', 'topstories', 'frontPage')}
                 />
             )}

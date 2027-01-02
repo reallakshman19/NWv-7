@@ -3,6 +3,7 @@ import { addReadArticle, getSettings } from '../utils/storage';
 import { useNews } from '../context/NewsContext';
 import ProgressBar from './ProgressBar';
 import StoryCritique from './StoryCritique.jsx';
+import StoryCritiquePopup from './StoryCritiquePopup.jsx';
 import StoryEvidenceActions from './StoryEvidenceActions.jsx';
 import StoryFrame from '../features/home/StoryFrame.jsx';
 
@@ -158,6 +159,7 @@ function NewsSection({
     healthSummary = null,
     presentation = null,
     onPresentationChange = null,
+    critique = null,
 }) {
     const [localExpanded, setLocalExpanded] = useState(false);
     const [localCollapsed, setLocalCollapsed] = useState(false);
@@ -172,6 +174,8 @@ function NewsSection({
     const [infoText, setInfoText] = useState('');
     const [critiqueStoryId, setCritiqueStoryId] = useState(null);
     const [evidencePanel, setEvidencePanel] = useState('sources');
+    const [openStory, setOpenStory] = useState(null);
+    const showsCritique = Boolean(critique && openStory && evidencePanel === 'critique');
     const critiqueStory = critiqueStoryId == null ? null : news.find(row => row.id === critiqueStoryId);
     const [copyStatus, setCopyStatus] = useState('idle');
     const [showHealthPopover, setShowHealthPopover] = useState(false);
@@ -238,6 +242,7 @@ function NewsSection({
 
     const handleInfoClick = (item, options = {}) => {
         setEvidencePanel(options.evidencePanel || 'sources');
+        setOpenStory(item);
         setCritiqueStoryId((isTopStories || item.isBreaking) ? item.id : null);
         const baseInfo = buildStoryInfoText(item, options) || 'No source link available.';
         const areaInfo = buildAreaRelevanceInfoText(item?._areaRelevance);
@@ -341,7 +346,7 @@ function NewsSection({
                                 </StoryFrame>
                                 {hasCritique && <div className="mnc-evidence-row">
                                     {item.isBreaking && <span className="mnc-badge mnc-badge--breaking">⚡ Breaking</span>}
-                                    <StoryEvidenceActions story={item} onOpen={showStoryInfo} section={id} />
+                                    <StoryEvidenceActions story={item} onOpen={showStoryInfo} section={id} critique={Boolean(critique)} />
                                 </div>}
 
                                 <div className="mnc-badges">
@@ -438,9 +443,9 @@ function NewsSection({
                 <div className="news-info-modal" role="dialog" aria-modal="true" onClick={() => setInfoText('')}>
                     <div className="news-info-modal__content" onClick={(e) => e.stopPropagation()}>
                         <div className="news-info-modal__header">
-                            <span className="nim-title">📊 Story Intelligence</span>
+                            <span className="nim-title">{showsCritique ? '💬 Critique' : '📊 Story Intelligence'}</span>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                <button
+                                {!showsCritique && <button
                                     type="button"
                                     className="nim-close-btn"
                                     onClick={handleCopyInfo}
@@ -450,7 +455,7 @@ function NewsSection({
                                     style={{ fontSize: '1rem', minWidth: '24px' }}
                                 >
                                     {copyStatus === 'copied' ? '✓' : copyStatus === 'failed' ? '!' : '⧉'}
-                                </button>
+                                </button>}
                                 <button
                                     type="button"
                                     className="nim-close-btn"
@@ -463,8 +468,9 @@ function NewsSection({
                             </div>
                         </div>
                         <div className="news-info-modal__body">
-                            {critiqueStory && <StoryCritique story={critiqueStory} panel={evidencePanel} section={id} />}
-                            {(() => {
+                            {showsCritique && <StoryCritiquePopup story={openStory} critique={critique} />}
+                            {!showsCritique && critiqueStory && <StoryCritique story={critiqueStory} panel={evidencePanel} section={id} />}
+                            {!showsCritique && (() => {
                                 return infoText.split('\n').map((line, index) => {
                                     if (!line.trim()) return <div key={index} className="nim-separator" />;
 
