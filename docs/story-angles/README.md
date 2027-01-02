@@ -126,6 +126,8 @@ On a device where "Try the new story ranking" is on, the speech-bubble button of
 - It reads the shared angles although `critique.on` is false, because only the device's own switch shows it. `critique.on` is the switch for everybody, and waits for the fresh test.
 - Breaking news, the newspaper and the other sections keep their "Other views" button.
 - On the edition of 2 January, 02:57 UTC, 13 of today's 25 Top Stories get a critique, and 3 more have other reports to list.
+- On the edition of 06:06 UTC it was 7 of 25, and 5 more with other reports. Under the new ranking it was 1 of 25, and 7 more with other reports: there an event has one card, where today's ranking shows seven cards of the same event.
+- Found on the live page that day: a verb with a capital in a headline ("Democrats Drop ...") went into the speaker's name. `notInName` now holds more such verbs.
 
 ## Targets
 

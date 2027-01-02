@@ -137,6 +137,10 @@ describe('copies and doubtful joins', () => {
     expect(leftOut).toEqual([{ report: 3, reason: 'a doubtful join' }]);
     expect(named(found)).toEqual(['official']);
   });
+  it('ends the speaker\'s name at a verb that is written with a capital', () => {
+    const [view] = viewsIn('"Illegal War": Democrats Drop Impeachment Bomb As Trump Resumes Iran Strikes', new Set());
+    expect([view?.speaker, view?.stance]).toEqual(['Democrats', 'against']);
+  });
   it('keeps storms with different names apart', () => {
     const { leftOut } = readAngles([
       report('The Hindu', 'Cyclone Murasu nears Andhra coast, heavy rain floods Chennai', 'Cyclone Murasu is likely to cross the coast'),
