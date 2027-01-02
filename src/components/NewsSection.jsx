@@ -376,7 +376,7 @@ function NewsSection({
                         onClick={() => setExpanded(!expanded)}
                     >
                         <span>{expanded ? 'Collapse' : `Show ${news.length - maxDisplay} more`}</span>
-                        <span style={{ fontSize: '1.2rem' }}>{expanded ? '▲' : '▼'}</span>
+                        <span style={{ fontSize: 'var(--type-title)' }}>{expanded ? '▲' : '▼'}</span>
                     </div>
                 )}
             </>
@@ -446,7 +446,7 @@ function NewsSection({
                                     aria-label="Copy story intelligence"
                                     aria-live="polite"
                                     title={copyStatus === 'copied' ? 'Copied all details' : copyStatus === 'failed' ? 'Copy failed' : 'Copy all details'}
-                                    style={{ fontSize: '1rem', minWidth: '24px' }}
+                                    style={{ fontSize: 'var(--type-text)', minWidth: '24px' }}
                                 >
                                     {copyStatus === 'copied' ? '✓' : copyStatus === 'failed' ? '!' : '⧉'}
                                 </button>

@@ -16,7 +16,7 @@ const SidebarNews = ({ news = [], title = "Global Headlines" }) => {
         <div className="card" style={{ padding: 'var(--spacing-md)', background: 'var(--bg-card)', border: '1px solid var(--border-default)' }}>
             <h3 style={{
                 fontFamily: "'Playfair Display', serif",
-                fontSize: '1.2rem',
+                fontSize: 'var(--type-title)',
                 marginBottom: 'var(--spacing-md)',
                 paddingBottom: 'var(--spacing-sm)',
                 borderBottom: '2px solid var(--accent-primary)',
@@ -35,7 +35,7 @@ const SidebarNews = ({ news = [], title = "Global Headlines" }) => {
                             style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
                         >
                             <h4 style={{
-                                fontSize: '0.95rem',
+                                fontSize: 'var(--type-text)',
                                 fontWeight: '600',
                                 lineHeight: '1.4',
                                 marginBottom: '4px',
@@ -43,7 +43,7 @@ const SidebarNews = ({ news = [], title = "Global Headlines" }) => {
                             }}>
                                 {item.headline || item.title}
                             </h4>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--type-tiny)', color: 'var(--text-muted)' }}>
                                 <span>{item.source}</span>
                                 <span>{item.time || new Date(item.publishedAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
                             </div>
@@ -52,7 +52,7 @@ const SidebarNews = ({ news = [], title = "Global Headlines" }) => {
                 ))}
             </div>
 
-            <div style={{ marginTop: 'var(--spacing-md)', textAlign: 'center', fontSize: '0.8rem', color: 'var(--accent-secondary)' }}>
+            <div style={{ marginTop: 'var(--spacing-md)', textAlign: 'center', fontSize: 'var(--type-small)', color: 'var(--accent-secondary)' }}>
                 Top Stories
             </div>
         </div>

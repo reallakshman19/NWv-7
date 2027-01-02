@@ -1,3 +1,4 @@
+import { useMaintenance } from '../hooks/useMaintenance.js';
 import React, { useState } from 'react';
 import { useSettings } from '../context/SettingsContext';
 import { shortenSourceLabel } from '../utils/storyMeta';
@@ -8,6 +9,7 @@ export function ImageCard({ article, size = 'medium', onClick, href, badge, show
     const { settings } = useSettings();
     const [imageError, setImageError] = useState(false);
     const [imageLoaded, setImageLoaded] = useState(false);
+    const maintenance = useMaintenance();
     const [showDebug, setShowDebug] = useState(false);
 
     const showImage = article.imageUrl && !imageError;
@@ -27,14 +29,14 @@ export function ImageCard({ article, size = 'medium', onClick, href, badge, show
             style={{ position: 'relative' }}
         >
             {/* DEBUG OVERLAY */}
-            {settings?.debugLogs && !showSource && article._scoreBreakdown && (
+            {maintenance && settings?.debugLogs && !showSource && article._scoreBreakdown && (
                 <div
                     className="debug-badge"
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowDebug(!showDebug); }}
                     style={{
                         position: 'absolute', top: '5px', right: '5px', zIndex: 20,
                         background: 'rgba(0,0,0,0.7)', color: '#00ff41',
-                        fontSize: '0.667rem', padding: '2px 4px', borderRadius: '4px', cursor: 'help',
+                        fontSize: 'var(--type-tiny)', padding: '2px 4px', borderRadius: '4px', cursor: 'help',
                         border: '1px solid #00ff41'
                     }}
                 >

@@ -17,7 +17,7 @@ export default function DataSloBadge({ slo, labelPrefix = 'SLO', historical = fa
         gap: '4px',
         padding: '3px 8px',
         borderRadius: '999px',
-        fontSize: '0.72rem',
+        fontSize: 'var(--type-tiny)',
         lineHeight: 1.2,
         border: '1px solid rgba(148, 163, 184, 0.24)',
         background: 'rgba(148, 163, 184, 0.10)',

@@ -46,7 +46,7 @@
 .weather-trust-panel__grade span {
     display: block;
     color: var(--text-muted, #94a3b8);
-    font-size: 0.667rem;
+    font-size: var(--type-tiny);
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: 0.10em;
@@ -55,14 +55,14 @@
 .weather-trust-panel__grade strong {
     display: block;
     color: var(--ink-blue);
-    font-size: 1.9rem;
+    font-size: var(--type-huge);
     font-weight: 950;
     line-height: 1;
 }
 
 .weather-trust-panel__eyebrow {
     color: var(--ink-blue);
-    font-size: 0.68rem;
+    font-size: var(--type-tiny);
     font-weight: 850;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -71,14 +71,14 @@
 .weather-trust-panel h2 {
     margin: 4px 0;
     color: var(--text-primary, #f8fafc);
-    font-size: 1.08rem;
+    font-size: var(--type-title);
     line-height: 1.18;
 }
 
 .weather-trust-panel p {
     margin: 0;
     color: var(--text-muted, #94a3b8);
-    font-size: 0.84rem;
+    font-size: var(--type-small);
     line-height: 1.45;
 }
 
@@ -94,7 +94,7 @@
     border-radius: 999px;
     color: var(--text-muted, #94a3b8);
     background: rgba(255, 255, 255, 0.055);
-    font-size: 0.72rem;
+    font-size: var(--type-tiny);
     font-family: var(--font-family);
 }
 
@@ -150,7 +150,7 @@
 
 .weather-trust-panel__city-name {
     color: var(--text-muted, #94a3b8);
-    font-size: 0.68rem;
+    font-size: var(--type-tiny);
     font-weight: 850;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -159,7 +159,7 @@
 .weather-trust-panel__city-temp {
     margin-top: 6px;
     color: var(--text-primary, #f8fafc);
-    font-size: 1.6rem;
+    font-size: var(--type-huge);
     font-weight: 950;
     line-height: 1;
     font-variant-numeric: tabular-nums;
@@ -168,14 +168,14 @@
 .weather-trust-panel__city-summary {
     margin-top: 6px;
     color: var(--text-primary, #e2e8f0);
-    font-size: 0.82rem;
+    font-size: var(--type-small);
     line-height: 1.32;
 }
 
 .weather-trust-panel__city-meta {
     margin-top: 7px;
     color: var(--text-muted, #94a3b8);
-    font-size: 0.72rem;
+    font-size: var(--type-tiny);
 }
 
 .weather-trust-panel__error {
@@ -185,7 +185,7 @@
     color: var(--ink-red);
     background: rgba(239, 68, 68, 0.12);
     border: 1px solid rgba(239, 68, 68, 0.28);
-    font-size: 0.82rem;
+    font-size: var(--type-small);
 }
 
 @media (min-width: 1024px) {
@@ -196,7 +196,7 @@
     }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
     .weather-trust-panel__summary {
         grid-template-columns: 1fr;
     }

@@ -29,8 +29,8 @@ const RainModal = ({ city, period, hourlyData, onClose }) => {
                 border: '1px solid var(--border-color)'
             }} onClick={e => e.stopPropagation()}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                    <h3 style={{ margin: 0, fontSize: '1.1rem' }}>{city} - {period} Rainfall</h3>
-                    <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: 'var(--text-secondary)' }}>×</button>
+                    <h3 style={{ margin: 0, fontSize: 'var(--type-title)' }}>{city} - {period} Rainfall</h3>
+                    <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 'var(--type-big)', cursor: 'pointer', color: 'var(--text-secondary)' }}>×</button>
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -46,7 +46,7 @@ const RainModal = ({ city, period, hourlyData, onClose }) => {
                             <span style={{ fontWeight: 500 }}>{h.time}</span>
                             <div style={{ textAlign: 'right' }}>
                                 <div style={{ fontWeight: 'bold', color: 'var(--accent-primary)' }}>{h.precip?.toFixed(1)} mm</div>
-                                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{h.prob}% prob</div>
+                                <div style={{ fontSize: 'var(--type-small)', color: 'var(--text-secondary)' }}>{h.prob}% prob</div>
                             </div>
                         </div>
                     ))}

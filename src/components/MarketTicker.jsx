@@ -16,7 +16,7 @@ function DataStatePill({ mode, label }) {
     };
     return (
         <span style={{
-            fontSize: '0.667rem',
+            fontSize: 'var(--type-tiny)',
             background: bgColors[mode] || '#666',
             color: '#fff',
             padding: '2px 4px',

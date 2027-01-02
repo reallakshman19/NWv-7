@@ -1,7 +1,7 @@
 import { useManagedHealth } from './observability/pageHealthActions.js';
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FaBars, FaHome } from 'react-icons/fa';
+import { FaBars, FaHome, FaSyncAlt } from 'react-icons/fa';
 import MarketTicker from './MarketTicker';
 import ThemeToggle from './ThemeToggle';
 import LanguageToggle from './LanguageToggle';
@@ -27,6 +27,7 @@ function Header({
     backTo = '/',
     actions,
     dataActions = null,
+    onRefresh = null,
     badge = null,
     pills,
     activePill,
@@ -118,6 +119,7 @@ function Header({
                 <div className="header__group" role="group" aria-label="News data">
                     <FetchModeToggle />
                     {dataActions}
+                    {onRefresh && <button type="button" className="header__action-btn" title={`Refresh ${title}`} aria-label={`Refresh ${title}`} onClick={() => onRefresh()}><FaSyncAlt aria-hidden="true" /></button>}
                 </div>
                 {showBack && statePill}
                 {themeToggleProps && (

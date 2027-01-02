@@ -4,6 +4,7 @@ import './SectionsFallbackIcon.css';
 import { clearSectionsSnapshotCache } from '../adapters/sectionsSnapshotFetcher.js';
 import { clearEnvelopeCache } from '../data/orchestrator/useDataset.js';
 import { clearNewsCache } from '../services/rssAggregator.js';
+import { useMaintenance } from '../hooks/useMaintenance.js';
 import { statusCopy } from './sectionsStatusCopy.js';
 import {
   getSectionsDataSource,
@@ -18,6 +19,7 @@ import {
 
 // Compact public status; the source selector and true-outage warning stay separate.
 export function SectionsFallbackIcon() {
+  const maintenance = useMaintenance();
   const [status, setStatus] = useState(getSectionsDataSourceRuntimeStatus);
   const [open, setOpen] = useState(false);
   const descriptionId = useId();
@@ -33,7 +35,7 @@ export function SectionsFallbackIcon() {
   const usableFallback = status?.fallback && !status?.failed
     && status?.effective === SECTIONS_DATA_SOURCES.GITHUB
     && !isSectionsSourceOverrideEnabled();
-  if (!usableFallback) return null;
+  if (!usableFallback || !maintenance) return null;
 
   const description = statusCopy(SECTIONS_DATA_SOURCES.CLOUDFLARE_PREVIEW, status, true);
   return (

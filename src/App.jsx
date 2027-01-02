@@ -25,6 +25,8 @@ import './styles/desktopPolish.css';
 import './styles/weatherProfessionalTheme.css';
 import './styles/appHeader.css';
 import './styles/lightTheme.css';
+import './styles/sharedParts.css';
+import './styles/touch.css';
 
 const MainPage = React.lazy(() => loadLazyRoute(() => import('./features/home/HomePage.jsx')));
 const UpAheadPage = React.lazy(() => loadLazyRoute(() => import('./pages/UpAheadPage')));
@@ -310,6 +312,8 @@ function App() {
                             </ErrorBoundary>
                           }
                         />
+                        {/* An old or mistyped address opens Main, not an empty page. */}
+                        <Route path="*" element={<Navigate to="/" replace />} />
                       </Routes>
                       <RouteCommitSignal />
                     </Suspense>

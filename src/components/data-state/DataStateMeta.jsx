@@ -44,7 +44,7 @@ export default function DataStateMeta({
         margin: '8px 0',
       }}
     >
-      {scopeLabel && <span className="data-state-meta__scope" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{scopeLabel} status:</span>}
+      {scopeLabel && <span className="data-state-meta__scope" style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)' }}>{scopeLabel} status:</span>}
       <DataFreshnessBadge freshness={envelope.freshness} />
       <DataSourceBadge source={envelope.source} fallbackUsed={envelope.fallbackUsed} />
 
@@ -64,7 +64,7 @@ export default function DataStateMeta({
               gap: '4px',
               padding: '3px 8px',
               borderRadius: '999px',
-              fontSize: '0.72rem',
+              fontSize: 'var(--type-tiny)',
               lineHeight: 1.2,
               border: '1px solid rgba(148, 163, 184, 0.24)',
               background: 'rgba(148, 163, 184, 0.10)',
@@ -91,15 +91,15 @@ export default function DataStateMeta({
                 boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
               }}
             >
-              <div style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              <div style={{ fontSize: 'var(--type-tiny)', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Warnings
               </div>
               {getWarningMessages(envelope).length === 0 ? (
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>No details available.</div>
+                <div style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-secondary)' }}>No details available.</div>
               ) : (
                 <ul style={{ margin: 0, padding: '0 0 0 14px', listStyle: 'disc' }}>
                   {getWarningMessages(envelope).map((msg, i) => (
-                    <li key={i} style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                    <li key={i} style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-secondary)', marginBottom: '4px' }}>
                       {typeof msg === 'string' ? msg : JSON.stringify(msg)}
                     </li>
                   ))}
@@ -114,7 +114,7 @@ export default function DataStateMeta({
         <span
           style={{
             color: 'var(--text-muted, #768390)',
-            fontSize: '0.72rem',
+            fontSize: 'var(--type-tiny)',
           }}
         >
           {scopeLabel && envelope.source === 'snapshot' ? 'Snapshot' : 'Updated'} {fetchedAtLabel}
@@ -125,7 +125,7 @@ export default function DataStateMeta({
         <span
           style={{
             color: 'var(--text-muted, #768390)',
-            fontSize: '0.72rem',
+            fontSize: 'var(--type-tiny)',
             fontFamily: 'monospace',
           }}
         >

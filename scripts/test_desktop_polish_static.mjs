@@ -47,8 +47,8 @@ for (const token of [
   "html[data-layout-mode='desktop'] .following-page__content--pro",
   "html[data-layout-mode='desktop'] .topic-card__name",
   'outline: 2px solid #7fffe0',
-  '@media (max-width: 1180px)',
-  '@media (max-width: 980px)'
+  '@media (max-width: 1279px)',
+  '@media (max-width: 1023px)'
 ]) {
   assert(css.includes(token), `desktopPolish.css missing token: ${token}`);
 }

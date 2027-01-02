@@ -62,7 +62,7 @@ assert(!moreItems.some(item => APP_NAV_ITEMS.some(entry => entry.path === item.t
 assert(moreItems.every(item => app.includes(`path="${item.to.split('?')[0]}"`)), 'More places must resolve to registered routes');
 const marketIcon = APP_NAV_ITEMS.find(item => item.path === '/market-s').icon;
 assert(marketIcon === 'candlestick' && APP_NAV_ITEMS.filter(item => item.icon === marketIcon).length === 1, 'Quick Market info must have a distinct candlestick icon');
-assert(more.includes('useMorePageViewModel(') && read('src/viewModels/useMorePageViewModel.js').includes('moreGroups(settings)') && bottomNav.includes('APP_NAV_ITEMS as ALL_NAV_ITEMS'), 'Both menus must read their registry');
+assert(more.includes('useMorePageViewModel(') && read('src/viewModels/useMorePageViewModel.js').includes('moreGroups(settings, maintenance)') && bottomNav.includes('APP_NAV_ITEMS as ALL_NAV_ITEMS'), 'Both menus must read their registry');
 
 assert(
   bottomNav.includes("const isDesktopNav = isWebView || layoutMode === 'desktop';"),

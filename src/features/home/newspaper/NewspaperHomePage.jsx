@@ -12,6 +12,7 @@ import HomeReadingStatus from '../HomeReadingStatus.jsx';
 import {useHomeWidgets} from '../useHomeWidgets.js';
 import {useProductionReadiness} from '../../../hooks/useProductionReadiness.js';
 import {usePullToRefresh} from '../../../hooks/usePullToRefresh.js';
+import PullIndicator from '../../../components/PullIndicator.jsx';
 import {useNewspaperHomeViewModel} from './useNewspaperHomeViewModel.js';
 import NewspaperEdition from './NewspaperEdition.jsx';
 import './newspaper.css';
@@ -34,7 +35,7 @@ function NewspaperReadingPage({model}){
     <Header title="Newspaper" showMarket marketTickerProps={marketTickerProps} themeToggleProps={themeToggleProps} dataActions={<HomeDataActions refresh={widgets.refresh} label="Newspaper"/>} actions={<HomeHeaderActions/>}/>
     <SectionsDataSourceToggle/>
     <main className="main-content home-newspaper">
-      <div role="status" style={{height:refreshing?36:pullDistance,overflow:'hidden'}}>{refreshing?'Refreshing…':'Pull to refresh'}</div>
+      <PullIndicator distance={pullDistance} refreshing={refreshing}/>
       <NewspaperMasthead headingLevel="h2" editionDate={saved?.savedAt} editionLabel={saved?(saved.day.includes(' · ')?saved.day.split(' · ')[1]+' edition':'Saved edition'):'Current edition'}/>
       <BreakingNews items={widgets.breaking}/>
       <div className="home-reading-toolbar home-paper-edition-controls">

@@ -16,7 +16,7 @@
 }
 
 .newspaper-card__source {
-    font-size: 0.7rem;
+    font-size: var(--type-tiny);
     text-transform: uppercase;
     letter-spacing: 0.5px;
     color: var(--text-muted);
@@ -26,7 +26,7 @@
 
 .newspaper-card__title {
     font-family: 'Playfair Display', serif;
-    font-size: 1.1rem;
+    font-size: var(--type-title);
     line-height: 1.4;
     color: var(--text-primary);
     margin-bottom: var(--spacing-md);
@@ -50,7 +50,7 @@
 }
 
 .newspaper-card__link {
-    font-size: 0.8rem;
+    font-size: var(--type-small);
     color: var(--accent-primary);
     text-decoration: none;
     font-weight: 500;
@@ -68,7 +68,7 @@
 }
 
 .newspaper-card__excerpt-label {
-    font-size: 0.68rem;
+    font-size: var(--type-tiny);
     font-weight: 600;
     color: var(--text-muted);
     letter-spacing: 0.02em;
@@ -76,7 +76,7 @@
 
 .newspaper-card__preview {
     color: var(--text-secondary);
-    font-size: 0.87rem;
+    font-size: var(--type-small);
     line-height: 1.55;
     margin: 6px 0 0;
     display: -webkit-box;
@@ -88,7 +88,7 @@
 
 .newspaper-card__time {
     color: var(--text-secondary);
-    font-size: 0.75rem;
+    font-size: var(--type-tiny);
     margin-top: auto;
     padding-bottom: var(--spacing-xs);
 }
@@ -107,7 +107,7 @@
     background: transparent;
     color: var(--accent-primary);
     font: inherit;
-    font-size: 0.76rem;
+    font-size: var(--type-tiny);
     cursor: pointer;
     text-align: left;
 }

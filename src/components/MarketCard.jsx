@@ -69,7 +69,7 @@ function MarketCard({
                 {sentiment && (
                     <div style={{
                         padding: 'var(--spacing-sm)',
-                        fontSize: '0.85rem',
+                        fontSize: 'var(--type-small)',
                         color: 'var(--text-secondary)',
                         borderBottom: '1px solid var(--border-default)',
                         marginBottom: 'var(--spacing-md)'
@@ -128,12 +128,12 @@ function MarketCard({
                             <div key={idx} className="market-stock">
                                 <div>
                                     <div className="market-stock__name">{mover.symbol}</div>
-                                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                                    <div style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)' }}>
                                         Vol: {mover.volume}
                                     </div>
                                 </div>
                                 <div style={{
-                                    fontSize: '0.75rem',
+                                    fontSize: 'var(--type-tiny)',
                                     color: 'var(--accent-primary)',
                                     fontWeight: 500
                                 }}>

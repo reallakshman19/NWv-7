@@ -111,6 +111,8 @@ export function SettingsProvider({ children }) {
 
     useEffect(() => {
         document.documentElement.setAttribute('data-theme', settings.theme || 'dark');
+        // The phone's own bar above the page takes the page's colour.
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', settings.theme === 'light' ? '#FFFFFF' : '#0A0D11');
     }, [settings.theme]);
 
     useEffect(() => { void applyLanguage(settings.language); }, [settings.language]);

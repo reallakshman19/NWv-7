@@ -1,6 +1,7 @@
 import PlaceBar from '../components/up-ahead/PlaceBar.jsx';
 import { EVENT_ORDERS, eventOrder } from '../services/upAheadEventOrder.js';
 import {healthVisibility} from '../data/observability/visibilityPreference.js';
+import {useMaintenance} from '../hooks/useMaintenance.js';
 import { newRankingPreference } from '../utils/newRankingPreference.js';
 import {useSyncExternalStore} from 'react';
 import {captureMode,setCaptureMode,subscribeCaptureMode} from '../data/observability/runtime.js';
@@ -50,8 +51,8 @@ function BuzzRankingContent({ children }) {
 function SettingsPage() {
     const shellRuntimeProps = useShellRuntimeProps();
     const diagnosticCapture=useSyncExternalStore(subscribeCaptureMode,()=>captureMode(),()=> 'off');
+    const maintenance=useMaintenance();
     const newRanking = useSyncExternalStore(newRankingPreference.subscribe, newRankingPreference.get, () => false);
-    const diagnosticVisible=useSyncExternalStore(healthVisibility.subscribe,healthVisibility.get,()=>true);
     const { settings, settingsError, updateSettings, reloadSettings, isStaticHost, getBackupData, previewImport, applyImport } = useSettingsPageViewModel();
     const {
         displayPreferencesProps,
@@ -207,10 +208,10 @@ function SettingsPage() {
         { id: 'weather', label: 'Weather', icon: '🌤️' },
         { id: 'sources', label: 'Sources', icon: '📡' },
         { id: 'market-records', label: 'Market records', icon: '🗂️' },
-        { id: 'sandbox', label: 'Sandbox', icon: '🧪' },
+        { id: 'sandbox', label: 'Sandbox', icon: '🧪', maintenance: true },
         { id: 'advanced', label: 'Advanced', icon: '🔧' },
-        { id: 'debug', label: 'Debug', icon: '🐛' },
-    ];
+        { id: 'debug', label: 'Debug', icon: '🐛', maintenance: true },
+    ].filter(tab => maintenance || !tab.maintenance);
 
     const renderContent = () => {
         switch (activeTab) {
@@ -276,7 +277,7 @@ function SettingsPage() {
                             <div className="settings-item" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
                                 <div className="settings-item__label">
                                     <span>Gemini API Key</span>
-                                    <small style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.667rem' }}>Required for client-side fallback.</small>
+                                    <small style={{ display: 'block', color: 'var(--text-muted)', fontSize: 'var(--type-tiny)' }}>Required for client-side fallback.</small>
                                 </div>
                                 <input type="password" value={settings.geminiKey || ''} onChange={(e) => updateSettings({ ...settings, geminiKey: e.target.value })} className="settings-input" placeholder="Enter API Key" />
                             </div>
@@ -346,7 +347,7 @@ function SettingsPage() {
 
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', padding: '10px' }}>
                                 {Object.keys(settings.newsSources || {}).map(key => (
-                                    <label key={key} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem' }}>
+                                    <label key={key} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--type-small)' }}>
                                         <input type="checkbox" checked={settings.newsSources?.[key] !== false} onChange={(e) => updateNested(`newsSources.${key}`, e.target.checked)} disabled={settings.topWebsitesOnly} />
                                         {key}
                                     </label>
@@ -356,7 +357,7 @@ function SettingsPage() {
 
                         <SectionTitle icon="🏆" title="Source Tiers" />
                         <SettingCard>
-                            <div style={{fontSize:'0.8rem', color:'var(--text-muted)', marginBottom:'15px'}}>
+                            <div style={{fontSize:'var(--type-small)', color:'var(--text-muted)', marginBottom:'15px'}}>
                                 Classify sources to boost their ranking score.
                             </div>
 
@@ -405,9 +406,9 @@ function SettingsPage() {
                                     {isDiscovering ? '...' : 'Add'}
                                 </button>
                             </div>
-                            {discoveryError && <div style={{color:'red', fontSize:'0.75rem'}}>{discoveryError}</div>}
+                            {discoveryError && <div style={{color:'red', fontSize:'var(--type-tiny)'}}>{discoveryError}</div>}
                             {settings.customFeeds?.map((feed, i) => (
-                                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', padding: '5px 0' }}>
+                                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--type-small)', padding: '5px 0' }}>
                                     <span>{feed.title || feed.url}</span>
                                     <button onClick={() => removeCustomFeed(i)} style={{color:'red'}}>✕</button>
                                 </div>
@@ -423,23 +424,23 @@ function SettingsPage() {
                 return (
                     <div className="settings-tab-content">
                         <SectionTitle icon="🧪" title="Ranking Sandbox" />
-                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '15px' }}>
+                        <div style={{ fontSize: 'var(--type-small)', color: 'var(--text-muted)', marginBottom: '15px' }}>
                             Simulate how the current settings affect an article's score. Change settings in the "Ranking" tab to see impact here.
                         </div>
 
                         <SettingCard>
                             <div style={{display:'grid', gap:'10px'}}>
                                 <div>
-                                    <label style={{fontSize:'0.75rem', color:'var(--text-muted)', display:'block', marginBottom:'4px'}}>Title</label>
+                                    <label style={{fontSize:'var(--type-tiny)', color:'var(--text-muted)', display:'block', marginBottom:'4px'}}>Title</label>
                                     <input className="settings-input" value={sandbox.title} onChange={(e) => setSandbox({...sandbox, title: e.target.value})} />
                                 </div>
                                 <div>
-                                    <label style={{fontSize:'0.75rem', color:'var(--text-muted)', display:'block', marginBottom:'4px'}}>Description</label>
+                                    <label style={{fontSize:'var(--type-tiny)', color:'var(--text-muted)', display:'block', marginBottom:'4px'}}>Description</label>
                                     <textarea className="settings-input" style={{resize:'vertical', minHeight:'60px'}} value={sandbox.description} onChange={(e) => setSandbox({...sandbox, description: e.target.value})} />
                                 </div>
                                 <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:'10px'}}>
                                     <div>
-                                        <label style={{fontSize:'0.75rem', color:'var(--text-muted)', display:'block', marginBottom:'4px'}}>Source</label>
+                                        <label style={{fontSize:'var(--type-tiny)', color:'var(--text-muted)', display:'block', marginBottom:'4px'}}>Source</label>
                                         <select className="settings-select" value={sandbox.source} onChange={(e) => setSandbox({...sandbox, source: e.target.value})} style={{width:'100%'}}>
                                             <option value="BBC News">BBC (Tier 1)</option>
                                             <option value="Unknown Blog">Blog (Tier 3)</option>
@@ -448,7 +449,7 @@ function SettingsPage() {
                                         </select>
                                     </div>
                                     <div>
-                                        <label style={{fontSize:'0.75rem', color:'var(--text-muted)', display:'block', marginBottom:'4px'}}>Section</label>
+                                        <label style={{fontSize:'var(--type-tiny)', color:'var(--text-muted)', display:'block', marginBottom:'4px'}}>Section</label>
                                         <select className="settings-select" value={sandbox.section} onChange={(e) => setSandbox({...sandbox, section: e.target.value})} style={{width:'100%'}}>
                                             <option value="world">World (High Priority)</option>
                                             <option value="business">Business</option>
@@ -458,7 +459,7 @@ function SettingsPage() {
                                     </div>
                                 </div>
                                 <div>
-                                    <label style={{fontSize:'0.75rem', color:'var(--text-muted)', display:'block', marginBottom:'4px'}}>Age: {sandbox.age} hours</label>
+                                    <label style={{fontSize:'var(--type-tiny)', color:'var(--text-muted)', display:'block', marginBottom:'4px'}}>Age: {sandbox.age} hours</label>
                                     <input type="range" min="0" max="72" step="1" value={sandbox.age} onChange={(e) => setSandbox({...sandbox, age: parseInt(e.target.value)})} style={{width:'100%'}} />
                                 </div>
                             </div>
@@ -467,12 +468,12 @@ function SettingsPage() {
                         {sandbox.result && (
                             <div className="modern-card" style={{border:'1px solid var(--accent-primary)', background:'rgb(var(--fill-well) / .3)'}}>
                                 <div style={{textAlign:'center', padding:'10px', borderBottom:'1px solid rgba(255,255,255,0.1)'}}>
-                                    <div style={{fontSize:'0.8rem', color:'var(--text-muted)'}}>CALCULATED SCORE</div>
+                                    <div style={{fontSize:'var(--type-small)', color:'var(--text-muted)'}}>CALCULATED SCORE</div>
                                     <div style={{fontSize:'2.5rem', fontWeight:'bold', color:'var(--accent-primary)'}}>
                                         {sandbox.result.score.toFixed(1)}
                                     </div>
                                 </div>
-                                <div style={{padding:'10px', fontSize:'0.75rem'}}>
+                                <div style={{padding:'10px', fontSize:'var(--type-tiny)'}}>
                                     <table style={{width:'100%', borderCollapse:'collapse'}}>
                                         <tbody>
                                             {Object.entries(sandbox.result.breakdown || {}).map(([key, val]) => {
@@ -502,18 +503,20 @@ function SettingsPage() {
                             <SettingItem label="Enable News Cache" subLabel="Faster loads, 5min TTL">
                                 <Toggle checked={settings.enableCache !== false} onChange={(val) => updateSettings({ ...settings, enableCache: val })} />
                             </SettingItem>
+                            <SettingItem label="Show maintenance controls" subLabel="Hybrid/Live, grades, health icon, data status, Insight ranking settings, Sandbox and Debug. This device only.">
+                                <Toggle checked={maintenance} onChange={value=>healthVisibility.set(value)} />
+                            </SettingItem>
                             <SettingItem label="Try the new story ranking" subLabel="Classic Main gets two buttons to compare it with today's ranking. This device only.">
                                 <Toggle checked={newRanking} onChange={value => newRankingPreference.set(value)} />
                             </SettingItem>
-                            <SettingItem label="Show developer health" subLabel="Display the unified health icon; does not change diagnostic capture">
-                                <Toggle checked={diagnosticVisible} onChange={value=>healthVisibility.set(value)} />
-                            </SettingItem>
+                            {maintenance && <>
                             <SettingItem label="Developer diagnostics" subLabel="Volatile recording; explicitly publish to GitHub; Off retains live health">
                                 <select aria-label="Diagnostic capture level" value={diagnosticCapture} onChange={event=>setCaptureMode(event.target.value)}>{['off','summary','detailed','full'].map(value=><option key={value}>{value}</option>)}</select>
                             </SettingItem>
                             <SettingItem label="Debug Logs">
                                 <Toggle checked={settings.debugLogs === true} onChange={(val) => updateSettings({ ...settings, debugLogs: val })} />
                             </SettingItem>
+                            </>}
                             <SettingItem label="Editorial Policies" subLabel="Filter dominant sources & stale stories">
                                 <Toggle
                                     checked={settings.editorialPolicies?.enabled === true}
@@ -542,14 +545,14 @@ function SettingsPage() {
                                 items={settings.highImpactKeywords || []}
                                 onRemove={(w) => removeFromList('highImpactKeywords', w)}
                             />
-                            <div style={{fontSize:'0.7rem', color:'var(--text-muted)', marginTop:'5px'}}>
+                            <div style={{fontSize:'var(--type-tiny)', color:'var(--text-muted)', marginTop:'5px'}}>
                                 ℹ️ Articles containing these words receive the <strong>High Impact Boost</strong> (above).
                             </div>
                         </SettingCard>
 
                         <SectionTitle icon="⚡" title="Hub ranking" />
                         <SettingCard>
-                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '15px' }}>
+                            <div style={{ fontSize: 'var(--type-small)', color: 'var(--text-muted)', marginBottom: '15px' }}>
                                 Configuration for the Hub's social stories.
                             </div>
                             <SettingItem label="📸 Visual Boost" subLabel="Videos/Images">
@@ -658,7 +661,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                 <SettingCard>
                     <SettingItem label="🎚️ Freshness Sensitivity" subLabel="Left: Stricter (Newer) | Right: Relaxed">
                         <div style={{ display: 'flex', alignItems: 'center', width: '100%', gap: '10px' }}>
-                            <span title="Strict/Fresh" style={{fontSize:'1.2rem'}}>⚡</span>
+                            <span title="Strict/Fresh" style={{fontSize:'var(--type-title)'}}>⚡</span>
                             <input
                                 type="range"
                                 min="6"
@@ -667,9 +670,9 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                                 onChange={(e) => updateNested('rankingWeights.freshness.decayHours', parseInt(e.target.value))}
                                 style={{ flex: 1 }}
                             />
-                            <span title="Relaxed/Older" style={{fontSize:'1.2rem'}}>🐢</span>
+                            <span title="Relaxed/Older" style={{fontSize:'var(--type-title)'}}>🐢</span>
                         </div>
-                        <div style={{textAlign:'right', fontSize:'0.7rem', color:'var(--text-muted)'}}>
+                        <div style={{textAlign:'right', fontSize:'var(--type-tiny)', color:'var(--text-muted)'}}>
                             Decay over {settings.rankingWeights?.freshness?.decayHours || 26}h
                         </div>
                     </SettingItem>
@@ -702,11 +705,11 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
 
                 <SectionTitle icon="🧠" title="Classification Logic" />
                 <SettingCard>
-                    <div style={{fontSize: '0.8rem', color:'var(--text-muted)', marginBottom:'15px'}}>
+                    <div style={{fontSize: 'var(--type-small)', color:'var(--text-muted)', marginBottom:'15px'}}>
                         Automatic categorization logic. Keywords are <strong>additive</strong> — defaults always apply.
                     </div>
                     <div className="settings-item__label" style={{color:'var(--accent-primary)', marginTop:'10px'}}>Entity Overrides (Exact Matches)</div>
-                    <div style={{maxHeight:'200px', overflowY:'auto', background:'rgb(var(--fill-well) / .3)', padding:'10px', borderRadius:'8px', margin:'5px 0 15px 0', fontSize:'0.75rem', fontFamily:'monospace'}}>
+                    <div style={{maxHeight:'200px', overflowY:'auto', background:'rgb(var(--fill-well) / .3)', padding:'10px', borderRadius:'8px', margin:'5px 0 15px 0', fontSize:'var(--type-tiny)', fontFamily:'monospace'}}>
                         {Object.entries(ENTITY_OVERRIDES).map(([entity, section]) => (
                             <div key={entity} style={{display:'flex', justifyContent:'space-between'}}>
                                 <span style={{color:'var(--text-primary)'}}>{entity}</span>
@@ -719,7 +722,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                     <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', marginBottom: '12px' }}>
                         {sectionList.map(s => (
                             <button key={s.id} onClick={() => setSecKwTab(s.id)}
-                                style={{ padding:'4px 10px', border:'none', borderRadius:'6px', fontSize:'0.73rem', cursor:'pointer',
+                                style={{ padding:'4px 10px', border:'none', borderRadius:'6px', fontSize:'var(--type-tiny)', cursor:'pointer',
                                     background: secKwTab === s.id ? 'var(--accent-primary)' : 'rgba(255,255,255,0.08)',
                                     color: secKwTab === s.id ? 'var(--accent-on)' : 'var(--text-secondary)' }}>
                                 {s.icon} {s.label}
@@ -744,7 +747,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                             updateNested(`sectionKeywords.${secKwTab}`, getSecKw(secKwTab).filter(k => k !== kw));
                         }}
                     />
-                    <div style={{fontSize:'0.7rem', color:'var(--text-muted)', marginTop:'6px'}}>
+                    <div style={{fontSize:'var(--type-tiny)', color:'var(--text-muted)', marginTop:'6px'}}>
                         ℹ️ Added keywords supplement the built-in list. Remove all to revert to defaults.
                     </div>
                 </SettingCard>
@@ -786,10 +789,10 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                                 display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center',
                                 padding:'8px 4px', border:'none', background: buzzSubTab === item.id ? 'var(--accent-primary)' : 'rgba(255,255,255,0.05)',
                                 color: buzzSubTab === item.id ? 'var(--accent-on)' : 'var(--text-secondary)',
-                                borderRadius:'8px', cursor:'pointer', fontSize:'0.7rem', fontWeight:500
+                                borderRadius:'8px', cursor:'pointer', fontSize:'var(--type-tiny)', fontWeight:500
                             }}
                         >
-                            <span style={{fontSize:'1.3rem', marginBottom:'2px'}}>{item.icon}</span>
+                            <span style={{fontSize:'var(--type-big)', marginBottom:'2px'}}>{item.icon}</span>
                             {item.label}
                         </button>
                     ))}
@@ -800,7 +803,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                     ) : buzzSubTab === 'social' ? (
                         <div>
                             <SectionTitle icon="🔥" title="Social Trends" />
-                            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '15px' }}>
+                            <div style={{ fontSize: 'var(--type-small)', color: 'var(--text-muted)', marginBottom: '15px' }}>
                                 Uses <strong>Legacy Scoring</strong> (Freshness + Source).
                             </div>
                             <SettingCard>
@@ -831,7 +834,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                             {buzzSubTab === 'entertainment' && (
                                 <div style={{ marginTop: '20px' }}>
                                     <SectionTitle icon="🗺️" title="Region Classification Keywords" />
-                                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                                    <div style={{ fontSize: 'var(--type-tiny)', color: 'var(--text-muted)', marginBottom: '12px' }}>
                                         Keywords used to classify stories into Tamil / Hindi / Hollywood / OTT tabs.
                                         Additions are merged with built-in defaults.
                                     </div>
@@ -839,7 +842,7 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                                     <div style={{ display: 'flex', gap: '6px', marginBottom: '12px', flexWrap: 'wrap' }}>
                                         {regionTabs.map(rt => (
                                             <button key={rt.id} onClick={() => setBuzzRegionSub(rt.id)}
-                                                style={{ padding:'5px 12px', border:'none', borderRadius:'6px', fontSize:'0.78rem', cursor:'pointer',
+                                                style={{ padding:'5px 12px', border:'none', borderRadius:'6px', fontSize:'var(--type-tiny)', cursor:'pointer',
                                                     background: buzzRegionSub === rt.id ? 'var(--accent-primary)' : 'rgba(255,255,255,0.08)',
                                                     color: buzzRegionSub === rt.id ? 'var(--accent-on)' : 'var(--text-secondary)' }}>
                                                 {rt.icon} {rt.label}
@@ -1019,10 +1022,10 @@ const MergedRankingTab = ({ settings, updateNested, updateSettings, addToList, r
                                 display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center',
                                 padding:'8px 4px', border:'none', background: upAheadSubTab === cat.id ? 'var(--accent-primary)' : 'rgba(255,255,255,0.05)',
                                 color: upAheadSubTab === cat.id ? 'var(--accent-on)' : 'var(--text-secondary)',
-                                borderRadius:'8px', cursor:'pointer', fontSize:'0.7rem', fontWeight:500
+                                borderRadius:'8px', cursor:'pointer', fontSize:'var(--type-tiny)', fontWeight:500
                             }}
                         >
-                            <span style={{fontSize:'1.3rem', marginBottom:'2px'}}>{cat.icon}</span>
+                            <span style={{fontSize:'var(--type-big)', marginBottom:'2px'}}>{cat.icon}</span>
                             {cat.label}
                         </button>
                     ))}
@@ -1228,13 +1231,13 @@ const GenericRankingConfig = ({
             <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'15px'}}>
                 <SectionTitle icon={icon} title={title} />
                 <div style={{display:'flex', alignItems:'center', gap:'10px'}}>
-                    <span style={{fontSize:'0.8rem', color:'var(--text-muted)'}}>{configData.enabled !== false ? 'Active' : 'Disabled'}</span>
-                    <Toggle checked={configData.enabled !== false} onChange={(val) => onUpdate('enabled', val)} />
+                    <span style={{fontSize:'var(--type-small)', color:'var(--text-muted)'}}>{configData.enabled !== false ? 'Active' : 'Disabled'}</span>
+                    <Toggle label={title} checked={configData.enabled !== false} onChange={(val) => onUpdate('enabled', val)} />
                 </div>
             </div>
 
             <SettingCard>
-                <div style={{fontSize:'0.8rem', color:'var(--text-muted)', marginBottom:'15px'}}>
+                <div style={{fontSize:'var(--type-small)', color:'var(--text-muted)', marginBottom:'15px'}}>
                     <strong>Ranking Formula:</strong> (Positive Matches × Multiplier) — (Negative Matches × Multiplier)
                 </div>
 
@@ -1243,7 +1246,7 @@ const GenericRankingConfig = ({
                     <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'10px'}}>
                         <div style={{fontWeight:600, color:'#81c784'}}>✅ Positive Boost</div>
                         <div style={{display:'flex', alignItems:'center', gap:'10px', background:'rgb(var(--fill-well) / .3)', padding:'4px 8px', borderRadius:'6px'}}>
-                            <span style={{fontSize:'0.75rem', color:'var(--text-primary)'}}>Multi: <strong>{configData.positiveMultiplier || 1}x</strong></span>
+                            <span style={{fontSize:'var(--type-tiny)', color:'var(--text-primary)'}}>Multi: <strong>{configData.positiveMultiplier || 1}x</strong></span>
                             <input
                                 type="range" min="0" max="5" step="0.1"
                                 value={configData.positiveMultiplier || 1}
@@ -1271,7 +1274,7 @@ const GenericRankingConfig = ({
                     <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'10px'}}>
                         <div style={{fontWeight:600, color:'#e57373'}}>🚫 Negative Penalty</div>
                         <div style={{display:'flex', alignItems:'center', gap:'10px', background:'rgb(var(--fill-well) / .3)', padding:'4px 8px', borderRadius:'6px'}}>
-                            <span style={{fontSize:'0.75rem', color:'var(--text-primary)'}}>Multi: <strong>{configData.negativeMultiplier || 1}x</strong></span>
+                            <span style={{fontSize:'var(--type-tiny)', color:'var(--text-primary)'}}>Multi: <strong>{configData.negativeMultiplier || 1}x</strong></span>
                             <input
                                 type="range" min="0" max="5" step="0.1"
                                 value={configData.negativeMultiplier || 1}
@@ -1323,7 +1326,7 @@ const SettingItem = ({ label, subLabel, children }) => {
             {nativeControl ? React.cloneElement(children, {
                 id: controlId,
                 'aria-describedby': [children.props['aria-describedby'], subLabel && id + '-help'].filter(Boolean).join(' ') || undefined,
-            }) : children}
+            }) : React.isValidElement(children) && children.type === Toggle && typeof label === 'string' ? React.cloneElement(children, { label: children.props.label || label }) : children}
         </div>
     </div>;
 };
@@ -1336,9 +1339,9 @@ const KeywordInput = ({ label, placeholder, value, onChange, onAdd, items, onRem
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
             {items.map((item, i) => (
-                <span key={i} className="keyword-chip">{item}<button onClick={() => onRemove(item)}>×</button></span>
+                <span key={i} className="keyword-chip">{item}<button onClick={() => onRemove(item)} aria-label={`Remove ${item}`}>×</button></span>
             ))}
-            {items.length === 0 && <span style={{fontSize:'0.75rem', color:'var(--text-muted)'}}>Default keywords only</span>}
+            {items.length === 0 && <span style={{fontSize:'var(--type-tiny)', color:'var(--text-muted)'}}>Default keywords only</span>}
         </div>
     </div>
 );

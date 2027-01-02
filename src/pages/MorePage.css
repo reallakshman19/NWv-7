@@ -8,3 +8,4 @@
 .more-page a:focus-visible { outline: 3px solid var(--accent-secondary); outline-offset: 2px; }
 html[data-layout-mode='desktop'] .more-page a { font-size: var(--nw-text); }
 html[data-layout-mode='desktop'] .more-page ul { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+@media (max-width: 400px) { .more-page a { gap: 6px; padding-inline: 6px; } }

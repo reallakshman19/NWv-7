@@ -196,7 +196,7 @@
     line-height: 1.45;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
     .planner-evidence {
         padding: 14px;
     }
@@ -295,7 +295,7 @@
     background: rgba(88, 166, 255, 0.18);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
     .planner-controls__grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -306,7 +306,7 @@
     }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 599px) {
     .planner-controls {
         padding: 14px;
     }
@@ -388,7 +388,7 @@
     cursor: pointer;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
     .planner-bulk {
         grid-template-columns: 1fr;
     }
@@ -520,7 +520,7 @@
     color: var(--nw-danger-text);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
     .planner-inspector__sheet {
         top: auto;
         right: 8px;
@@ -625,7 +625,7 @@
     }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
     .planner-agenda-export {
         padding: 14px;
     }

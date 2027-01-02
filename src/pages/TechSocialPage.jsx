@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Header from '../components/Header';
+import PullIndicator from '../components/PullIndicator.jsx';
+import { usePullToRefresh } from '../hooks/usePullToRefresh.js';
+import { useFirstFill } from '../hooks/useFirstFill.js';
+import { useSwipeTabs } from '../hooks/useSwipeTabs.js';
 import SectionNavigator from '../components/SectionNavigator';
 import ProgressBar from '../components/ProgressBar';
 import DataStateBoundary from '../components/DataStateBoundary.jsx';
@@ -87,9 +91,16 @@ function TechSocialPage() {
     const [customising, setCustomising] = useState(false);
     const closeSheet = React.useCallback(() => setCustomising(false), []);
     const error = vmError || null;
+    const filled = useFirstFill(!contextLoading && !buzzDatasetLoading);
+    const pull = usePullToRefresh(handleRefresh);
+    // "For you" comes first, then the categories in the reader's order.
+    const tabs = [null, ...feed.visible.map(row => row.id)];
+    const swipe = useSwipeTabs({ count: tabs.length, index: Math.max(0, tabs.indexOf(activeCategory?.id ?? null)),
+        onSelect: next => { selectCategory(tabs[next]); window.scrollTo(0, 0); } });
 
     return (
-        <div className="page-container">
+        <div className="page-container" {...swipe}>
+            <PullIndicator distance={pull.pullDistance} refreshing={pull.refreshing} />
             <Header
                 title="Hub"
                 icon="🎭"
@@ -100,8 +111,8 @@ function TechSocialPage() {
 
             <main className="main-content">
                 <DataStateBoundary
-                    envelope={envelope}
-                    loading={contextLoading || buzzDatasetLoading}
+                    envelope={filled ? envelope : null}
+                    loading={!filled || contextLoading || buzzDatasetLoading}
                     error={error}
                     onRetry={handleRefresh}
                     label="Hub"
@@ -158,22 +169,10 @@ function TechSocialPage() {
                 </DataStateBoundary>
             </main>
 
-            {!activeCategory && <SectionNavigator sections={navSections} />}
+            {filled && !activeCategory && <SectionNavigator sections={navSections} />}
             {customising && <CustomiseSheet hubSettings={hubSettings} updateHubSettings={updateHubSettings} feed={feed} language={language} onClose={closeSheet} />}
 
-            <button
-                type="button"
-                aria-label="Back to top"
-                onClick={scrollToTop}
-                style={{
-                    position: 'fixed', bottom: '90px', left: '50%', transform: 'translateX(-50%)', width: '44px', height: '44px',
-                    borderRadius: '50%', background: 'rgba(0,0,0,0.6)', color: '#fff', border: '1px solid rgba(255,255,255,0.2)',
-                    fontSize: '1.111rem', cursor: 'pointer', opacity: showBackToTop ? 1 : 0, visibility: showBackToTop ? 'visible' : 'hidden',
-                    transition: 'opacity 0.3s ease', zIndex: 900,
-                }}
-            >
-                ↑
-            </button>
+            {showBackToTop && <button type="button" className="back-to-top" onClick={scrollToTop} aria-label="Back to top">↑</button>}
         </div>
     );
 }

@@ -31,7 +31,7 @@
 
 .travel-local-stories__eyebrow {
   color: var(--ink-teal-2);
-  font-size: 0.70rem;
+  font-size: var(--type-tiny);
   font-weight: 950;
   letter-spacing: 0.10em;
   text-transform: uppercase;
@@ -46,7 +46,7 @@
 
 .travel-local-stories__summary-location strong {
   color: var(--ink-1);
-  font-size: 0.86rem;
+  font-size: var(--type-small);
   text-align: right;
 }
 
@@ -101,19 +101,19 @@
 
 .travel-local-stories__item strong {
   color: var(--ink-1);
-  font-size: 0.84rem;
+  font-size: var(--type-small);
   line-height: 1.32;
 }
 
 .travel-local-stories__item span {
   margin-top: 4px;
   color: var(--ink-4);
-  font-size: 0.72rem;
+  font-size: var(--type-tiny);
 }
 
 .travel-local-stories--empty p {
   margin: 0;
   color: var(--ink-4);
-  font-size: 0.78rem;
+  font-size: var(--type-tiny);
   line-height: 1.35;
 }

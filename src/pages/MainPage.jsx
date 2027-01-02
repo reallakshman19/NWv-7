@@ -13,9 +13,12 @@ import BreakingNews from '../components/BreakingNews';
 import QuickWeather from '../components/QuickWeather';
 import DataStateBoundary from '../components/DataStateBoundary.jsx';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import Maintenance from '../components/Maintenance.jsx';
 import GradeBadge from '../components/audit/GradeBadge.jsx';
 import '../components/audit/AuditDetailModal.css';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
+import { useFirstFill } from '../hooks/useFirstFill.js';
+import PullIndicator from '../components/PullIndicator.jsx';
 import TravelLocationBanner from '../components/travel/TravelLocationBanner.jsx';
 import TravelLocalStories from '../components/travel/TravelLocalStories.jsx';
 import { useMainTabViewModel } from '../viewModels/useMainTabViewModel.js';
@@ -61,6 +64,7 @@ const MainPage = () => {
         shellRuntimeProps,
     } = model;
     useProductionReadiness('main-content',isLoading);
+    const trendingSettled = useFirstFill(Boolean(toplineContent), 6000);
     const dailyDigest = useDailyDigestSectionViewModel();
     const { refresh: refreshDailyDigest } = dailyDigest;
 
@@ -211,22 +215,7 @@ const MainPage = () => {
         <div className={`page-container mode-${uiMode} ${isWebView ? 'page-container--desktop' : ''}`}>
 
 
-            <div style={{
-                height: `${refreshing ? 36 : pullDistance}px`,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                overflow: 'hidden',
-                background: 'var(--bg-secondary)',
-                color: 'var(--accent-primary)',
-                fontSize: '0.8rem',
-                transition: pullDistance === 0 ? 'height 0.3s ease' : 'none'
-            }}>
-                <span style={{ transform: `rotate(${pullDistance * 2}deg)` }}>↻</span>
-                <span role="status" style={{ marginLeft: '8px' }}>
-                    {refreshing ? 'Refreshing…' : pullDistance >= 60 ? 'Release to refresh' : 'Pull to refresh'}
-                </span>
-            </div>
+            <PullIndicator distance={pullDistance} refreshing={refreshing} />
 
             <Header
                 title="Main"
@@ -261,13 +250,6 @@ const MainPage = () => {
                 >
                     {() => (
                         <>
-                            {isLoading && (
-                                <div className="loading" style={{ padding: '40px' }}>
-                                    <div className="loading__spinner"></div>
-                                    <span>Loading Updates...</span>
-                                </div>
-                            )}
-
                             {isWebView ? (
                                 <div className="main-page-grid">
                                     <div className="left-col">
@@ -285,7 +267,7 @@ const MainPage = () => {
                                 </div>
                             ) : (
                                 <div className="content-wrapper">
-                                    {toplineContent && (<Trending topics={toplineContent.topics} first={3} />)}
+                                    {toplineContent ? (<Trending topics={toplineContent.topics} first={3} />) : !trendingSettled && <div className="trending-wait" aria-hidden="true" />}
                                     <QuickWeather />
 
                                     <TravelLocalStories newsData={prioritizedNewsData} profile={travelLocationProfile} />
@@ -294,7 +276,15 @@ const MainPage = () => {
                                 </div>
                             )}
 
-                            {settings.debugLogs && (
+                            {/* Below the sections, so they do not jump when it leaves. */}
+                            {isLoading && (
+                                <div className="loading" style={{ padding: '40px' }}>
+                                    <div className="loading__spinner"></div>
+                                    <span>Loading Updates...</span>
+                                </div>
+                            )}
+
+                            {settings.debugLogs && (<Maintenance>
                                 <div style={{
                                     display: 'flex',
                                     alignItems: 'center',
@@ -303,7 +293,7 @@ const MainPage = () => {
                                     padding: '8px 12px',
                                     background: 'var(--bg-secondary)',
                                     borderRadius: 'var(--radius-sm)',
-                                    fontSize: '0.7rem',
+                                    fontSize: 'var(--type-tiny)',
                                     color: 'var(--text-muted)',
                                     flexWrap: 'wrap'
                                 }}>
@@ -313,7 +303,7 @@ const MainPage = () => {
                                     <span title="Source">{envelope?.source || 'context'}</span>
                                     <span title="Freshness">{envelope?.freshness || 'unknown'}</span>
                                 </div>
-                            )}
+                            </Maintenance>)}
                         </>
                     )}
                 </DataStateBoundary>

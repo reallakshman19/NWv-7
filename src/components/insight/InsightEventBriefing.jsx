@@ -70,7 +70,7 @@ export default function InsightEventBriefing({result}) {
       focusBack.current=false;
       if(listRef.current) listRef.current.scrollTop=scrollRef.current;
       selectedButton.current?.focus({preventScroll:true});
-    }else if(detailOpen&&window.matchMedia('(max-width:720px)').matches){
+    }else if(detailOpen&&window.matchMedia('(max-width:767px)').matches){
       headingRef.current?.focus({preventScroll:true});
       headingRef.current?.scrollIntoView({block:'start'});
     }

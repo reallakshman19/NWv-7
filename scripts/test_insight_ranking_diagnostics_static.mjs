@@ -74,7 +74,7 @@ for (const token of [
   '.insight-ranking-diagnostics__replacement-box',
   '.insight-ranking-diagnostics__notes',
   '@media (min-width: 1024px)',
-  '@media (max-width: 760px)'
+  '@media (max-width: 767px)'
 ]) {
   assert(insightCss.includes(token), `InsightPage.css missing ranking diagnostics token: ${token}`);
 }

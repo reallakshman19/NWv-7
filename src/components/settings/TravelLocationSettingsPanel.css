@@ -12,7 +12,7 @@
 
 .travel-location-settings__copy span {
   color: var(--ink-teal-2);
-  font-size: 0.667rem;
+  font-size: var(--type-tiny);
   font-weight: 950;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -21,13 +21,13 @@
 .travel-location-settings__copy h3 {
   margin: 3px 0 4px;
   color: var(--ink-1);
-  font-size: 1rem;
+  font-size: var(--type-text);
 }
 
 .travel-location-settings__copy p {
   margin: 0;
   color: var(--ink-4);
-  font-size: 0.8rem;
+  font-size: var(--type-small);
   line-height: 1.35;
 }
 
@@ -40,7 +40,7 @@
   display: block;
   margin-bottom: 5px;
   color: var(--ink-3);
-  font-size: 0.76rem;
+  font-size: var(--type-tiny);
   font-weight: 850;
 }
 
@@ -78,16 +78,16 @@
 
 .travel-location-settings__status strong {
   color: var(--ink-1);
-  font-size: 0.82rem;
+  font-size: var(--type-small);
 }
 
 .travel-location-settings__status span {
   color: var(--ink-teal-2);
-  font-size: 0.74rem;
+  font-size: var(--type-tiny);
   font-weight: 800;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .travel-location-settings {
     grid-template-columns: 1fr;
   }

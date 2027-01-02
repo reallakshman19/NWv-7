@@ -67,7 +67,7 @@ function renderReasons(reasons) {
 function Field({ label, children }) {
   return (
     <div className="section-health-popover__field" style={{ marginBottom: '8px' }}>
-      <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', opacity: 0.68 }}>{label}</div>
+      <div style={{ fontSize: 'var(--type-tiny)', textTransform: 'uppercase', opacity: 0.68 }}>{label}</div>
       <div>{children}</div>
     </div>
   );
@@ -92,7 +92,7 @@ export default function SectionHealthPopover({ summary = null, onClose = null })
         background: 'var(--bg-secondary, rgba(0,0,0,0.72))',
         color: 'var(--text-primary, inherit)',
         boxShadow: '0 12px 24px rgba(0,0,0,0.25)',
-        fontSize: '0.82rem',
+        fontSize: 'var(--type-small)',
       }}
     >
       <div
@@ -108,7 +108,7 @@ export default function SectionHealthPopover({ summary = null, onClose = null })
               event.stopPropagation();
               onClose(event);
             }}
-            style={{ border: 0, background: 'transparent', color: 'inherit', cursor: 'pointer', fontSize: '1rem' }}
+            style={{ border: 0, background: 'transparent', color: 'inherit', cursor: 'pointer', fontSize: 'var(--type-text)' }}
           >
             ×
           </button>

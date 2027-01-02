@@ -60,7 +60,7 @@ for (const token of [
   '.weather-trust-panel__city--ok',
   '.weather-trust-panel__city--missing',
   '@media (min-width: 1024px)',
-  '@media (max-width: 760px)'
+  '@media (max-width: 767px)'
 ]) {
   assert(trustCss.includes(token), `WeatherTrustPanel.css missing token: ${token}`);
 }

@@ -46,7 +46,7 @@
 .market-trust-panel__grade span {
     display: block;
     color: var(--text-muted, #94a3b8);
-    font-size: 0.58rem;
+    font-size: var(--type-tiny);
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: 0.10em;
@@ -55,14 +55,14 @@
 .market-trust-panel__grade strong {
     display: block;
     color: #7fffe0;
-    font-size: 1.9rem;
+    font-size: var(--type-huge);
     font-weight: 950;
     line-height: 1;
 }
 
 .market-trust-panel__eyebrow {
     color: #7fffe0;
-    font-size: 0.68rem;
+    font-size: var(--type-tiny);
     font-weight: 850;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -71,14 +71,14 @@
 .market-trust-panel h2 {
     margin: 4px 0;
     color: var(--text-primary, #f8fafc);
-    font-size: 1.08rem;
+    font-size: var(--type-title);
     line-height: 1.18;
 }
 
 .market-trust-panel p {
     margin: 0;
     color: var(--text-muted, #94a3b8);
-    font-size: 0.84rem;
+    font-size: var(--type-small);
     line-height: 1.45;
 }
 
@@ -94,7 +94,7 @@
     border-radius: 999px;
     color: var(--text-muted, #94a3b8);
     background: rgba(255, 255, 255, 0.055);
-    font-size: 0.72rem;
+    font-size: var(--type-tiny);
     font-family: var(--font-family);
 }
 
@@ -137,7 +137,7 @@
 .market-trust-panel__tile span {
     display: block;
     color: var(--text-muted, #94a3b8);
-    font-size: 0.68rem;
+    font-size: var(--type-tiny);
     font-weight: 850;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -147,7 +147,7 @@
     display: block;
     margin-top: 5px;
     color: var(--text-primary, #f8fafc);
-    font-size: 1rem;
+    font-size: var(--type-text);
     font-variant-numeric: tabular-nums;
 }
 
@@ -177,7 +177,7 @@
 .market-trust-panel__details summary {
     cursor: pointer;
     color: #7fffe0;
-    font-size: 0.78rem;
+    font-size: var(--type-tiny);
     font-weight: 850;
 }
 
@@ -195,7 +195,7 @@
     border-radius: 12px;
     background: rgba(255, 255, 255, 0.045);
     color: var(--text-muted, #94a3b8);
-    font-size: 0.78rem;
+    font-size: var(--type-tiny);
 }
 
 .market-trust-panel__source-row strong {
@@ -222,7 +222,7 @@
     background: rgba(255, 255, 255, 0.045);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
     .market-trust-panel__summary {
         grid-template-columns: 1fr;
     }
