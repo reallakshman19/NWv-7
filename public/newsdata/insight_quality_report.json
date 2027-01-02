@@ -1,53 +1,53 @@
 {
   "angleHintCoverage": 1.0,
   "collectorVersion": "insight-collector-json-v5",
-  "contentHash": "6298acffa7b17239",
+  "contentHash": "66b8b841f23b92ad",
   "errors": [],
   "eventSketchCount": 12,
-  "fetchedAt": 1798847635303,
-  "generatedAt": 1798847861521,
-  "multiAngleEventSketchCount": 5,
-  "multiSourceEventSketchCount": 10,
-  "nonBaseAngleStoryCount": 656,
+  "fetchedAt": 1798858615603,
+  "generatedAt": 1798858870259,
+  "multiAngleEventSketchCount": 7,
+  "multiSourceEventSketchCount": 7,
+  "nonBaseAngleStoryCount": 667,
   "richnessSummary": {
     "eventSketchCount": 12,
     "hasClusterablePool": true,
-    "multiAngleSketchCount": 5,
-    "multiSourceSketchCount": 10,
+    "multiAngleSketchCount": 7,
+    "multiSourceSketchCount": 7,
     "storyCount": 1000
   },
   "schemaVersion": 3,
   "slotHealth": {
     "minus12h": {
-      "fetchedAt": 1798847635303,
-      "linkedStories": 341,
-      "qualityStoryCount": 341,
+      "fetchedAt": 1798858615603,
+      "linkedStories": 332,
+      "qualityStoryCount": 332,
       "sourceGroupCount": 8,
-      "storyIds": 341,
+      "storyIds": 332,
       "thin": false
     },
     "minus24h": {
       "fetchedAt": 1798846497101,
-      "linkedStories": 118,
-      "qualityStoryCount": 118,
+      "linkedStories": 107,
+      "qualityStoryCount": 107,
       "sourceGroupCount": 4,
-      "storyIds": 118,
+      "storyIds": 107,
       "thin": false
     },
     "minus4h": {
-      "fetchedAt": 1798846497101,
-      "linkedStories": 399,
-      "qualityStoryCount": 399,
+      "fetchedAt": 1798858615603,
+      "linkedStories": 417,
+      "qualityStoryCount": 417,
       "sourceGroupCount": 4,
-      "storyIds": 399,
+      "storyIds": 417,
       "thin": false
     },
     "now": {
-      "fetchedAt": 1798846497101,
-      "linkedStories": 453,
-      "qualityStoryCount": 453,
+      "fetchedAt": 1798858615603,
+      "linkedStories": 467,
+      "qualityStoryCount": 467,
       "sourceGroupCount": 5,
-      "storyIds": 453,
+      "storyIds": 467,
       "thin": false
     }
   },
@@ -66,7 +66,7 @@
   "topAngles": [
     {
       "angle": "base_report",
-      "count": 344
+      "count": 333
     },
     {
       "angle": "official_response",
@@ -74,19 +74,19 @@
     },
     {
       "angle": "fact_update",
-      "count": 159
+      "count": 168
     },
     {
       "angle": "regional_followup",
-      "count": 90
+      "count": 94
     },
     {
       "angle": "market_reaction",
-      "count": 76
+      "count": 72
     },
     {
       "angle": "investigative_detail",
-      "count": 34
+      "count": 35
     },
     {
       "angle": "reaction_public",
@@ -97,12 +97,12 @@
       "count": 19
     },
     {
-      "angle": "background_context",
+      "angle": "correction",
       "count": 4
     },
     {
-      "angle": "correction",
-      "count": 3
+      "angle": "background_context",
+      "count": 4
     },
     {
       "angle": "opinion_editorial",
@@ -111,57 +111,57 @@
   ],
   "topSources": [
     {
-      "count": 260,
+      "count": 267,
       "sourceGroup": "the_hindu"
     },
     {
-      "count": 113,
+      "count": 123,
       "sourceGroup": "ndtv"
     },
     {
-      "count": 96,
-      "sourceGroup": "google_news"
-    },
-    {
-      "count": 91,
+      "count": 100,
       "sourceGroup": "hindustan_times"
     },
     {
-      "count": 74,
+      "count": 90,
+      "sourceGroup": "google_news"
+    },
+    {
+      "count": 81,
       "sourceGroup": "al_jazeera"
     },
     {
-      "count": 71,
+      "count": 76,
       "sourceGroup": "times_of_india"
-    },
-    {
-      "count": 46,
-      "sourceGroup": "business_line"
     },
     {
       "count": 43,
       "sourceGroup": "mint"
     },
     {
+      "count": 43,
+      "sourceGroup": "business_line"
+    },
+    {
       "count": 42,
       "sourceGroup": "bbc"
     },
     {
-      "count": 42,
+      "count": 36,
       "sourceGroup": "economic_times"
     },
     {
-      "count": 38,
+      "count": 33,
       "sourceGroup": "indian_express"
     },
     {
-      "count": 37,
+      "count": 28,
       "sourceGroup": "gadgets360"
     }
   ],
-  "usable36hStoryCount": 797,
+  "usable36hStoryCount": 790,
   "warnings": [
     "feed 'indian_express' has returned zero items for 3 consecutive runs",
-    "feed 'dw' has returned zero items for 103 consecutive runs (last zero at 1798836089782)"
+    "feed 'dw' has returned zero items for 104 consecutive runs (last zero at 1798858615603)"
   ]
 }
