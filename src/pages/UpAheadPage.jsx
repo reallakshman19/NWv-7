@@ -301,6 +301,14 @@ function EntertainmentStyleGrid({
   );
 }
 
+/** The time alone for today and the day alone for an older feed, so that the line fits a phone. */
+function shortCheckedTime(ms) {
+  const checked = new Date(ms);
+  return checked.toDateString() === new Date().toDateString()
+    ? checked.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+    : checked.toLocaleDateString([], { day: 'numeric', month: 'short' });
+}
+
 function UpAheadPage() {
   const shellRuntimeProps = useShellRuntimeProps();
   const [offerMode, setOfferMode] = useState('online');
@@ -480,7 +488,7 @@ function UpAheadPage() {
           <>
             <p><span><span className="ua-status__mode">{modeLabel || (isStaticHost ? 'Snapshot' : 'Live Feed')} • </span>{locationLabel}</span>
               {upAheadTimeMs(data?.fetchedAt)>0
-                ? <span>Feed checked <time className="ua-publication-clock" dateTime={new Date(upAheadTimeMs(data.fetchedAt)).toISOString()}>{new Date(upAheadTimeMs(data.fetchedAt)).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</time></span>
+                ? <span>Feed checked <time className="ua-publication-clock" title={new Date(upAheadTimeMs(data.fetchedAt)).toLocaleString()} dateTime={new Date(upAheadTimeMs(data.fetchedAt)).toISOString()}>{shortCheckedTime(upAheadTimeMs(data.fetchedAt))}</time></span>
                 : <span>{loading ? 'Checking the feed…' : '\u00a0'}</span>}</p>
             <button onClick={handleRefresh} className="nw-icon-btn" title="Refresh Up Ahead" aria-label="Refresh Up Ahead">🔄</button>
             <button onClick={handleForceRefresh} className="nw-btn nw-btn--compact" title="Check for new items and keep your active list">Force Refresh</button>

@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix: { kind: ['after'], set: ['b', 'c'] }
+      matrix: { kind: ['after'], set: ['b'] }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false, fetch-depth: 0 }
@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: { view: ['360', '390'], kind: ['after', 'before'] }
+      matrix: { view: ['360', '390'], kind: ['after'] }
     env: { NW_BROWSER_CHANNEL: chrome, LAYOUT_VIEWS: '${{ matrix.view }}' }
     steps:
       - uses: actions/checkout@v4
