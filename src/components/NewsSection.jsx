@@ -437,7 +437,7 @@ function NewsSection({
                 <div className="news-info-modal" role="dialog" aria-modal="true" onClick={() => setInfoText('')}>
                     <div className="news-info-modal__content" onClick={(e) => e.stopPropagation()}>
                         <div className="news-info-modal__header">
-                            <span className="nim-title">{critiqueStory ? 'Story details' : '📊 Story Intelligence'}</span>
+                            <span className="nim-title">{!critiqueStory ? '📊 Story Intelligence' : evidencePanel === 'views' ? 'Other views' : 'Sources'}</span>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                                 <button
                                     type="button"

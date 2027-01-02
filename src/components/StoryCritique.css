@@ -5,7 +5,7 @@
 .story-critique a { color: inherit; text-decoration: underline; }
 .story-critique__report + .story-critique__report { margin-top: .6rem; }
 .story-critique__reports { margin: .6rem 0; padding: 0; list-style: none; }
-.story-critique__reports > li { padding: .6rem 0; border-top: 1px solid var(--border-color, currentColor); }
+.story-critique__reports > li { padding: .6rem 0; border-top: 1px solid var(--border-default); }
 .story-critique__reports > li + li { margin-top: 0; }
 .story-critique__byline { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; }
 .story-critique__byline time, .story-critique__excerpt, .story-critique__caution { color: var(--text-secondary); font-size: var(--type-small); }
@@ -41,7 +41,7 @@
 .story-evidence-word { font-size: var(--type-tiny); line-height: 1; }
 /* The word needs room beside the Breaking badge; the number and the hint always stay. */
 .breaking-news-banner .story-evidence-word { display: none; }
-@container evidence (max-width: 17em) { .story-evidence-word { display: none; } }
+@container evidence (max-width: 15em) { .story-evidence-word { display: none; } }
 .story-evidence-inline { margin-block-start: .45rem; min-width: 0; }
 
 /* Keep the badge and primary controls together; lower-priority badges have their own row. */
@@ -81,3 +81,8 @@
 .news-info-modal__content:has(.story-critique) .news-info-modal__header > div { flex: none; }
 .news-info-modal__content:has(.story-critique) .news-info-modal__body { min-block-size: 0; min-inline-size: 0; }
 .news-info-modal__content:has(.story-critique) .nim-row { flex-wrap: wrap; }
+/* The window already has the heading and a frame, and the card behind it shows the summary. */
+.news-info-modal .story-critique { padding: 0; border: 0; }
+.news-info-modal .story-critique > h3,
+.news-info-modal .story-critique__report[data-original] .story-critique__excerpt { display: none; }
+.news-info-modal__content:has(.story-critique) .news-info-modal__body { flex: 1 1 auto; max-height: none !important; }

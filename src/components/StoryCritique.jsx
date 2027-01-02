@@ -7,10 +7,10 @@ function sourceSummary(count) {
   return count === 1 ? 'One source is linked so far.' : `${count} separate sources are linked.`;
 }
 
-function Report({ detail }) {
+function Report({ detail, original = false }) {
   const notes = [detail.type !== 'Reported coverage' && detail.type, detail.wire && `Credits ${detail.wire}`].filter(Boolean);
   return (
-    <li className="story-critique__report">
+    <li className="story-critique__report" data-original={original || undefined}>
       <div className="story-critique__byline">
         <strong>{detail.source}</strong>
         {detail.publishedAt && <time dateTime={new Date(detail.publishedAt).toISOString()}>{new Date(detail.publishedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</time>}
@@ -45,7 +45,7 @@ export default function StoryCritique({ story, panel = "sources" }) {
       <p>{sourceSummary(review.linkedSourceCount)}</p>
       {review.original || review.furtherReports.length > 0
         ? <ul className="story-critique__reports">
-            {[review.original, ...review.furtherReports].filter(Boolean).map(report => <Report key={report.url} detail={report} />)}
+            {[review.original, ...review.furtherReports].filter(Boolean).map(report => <Report key={report.url} detail={report} original={report === review.original} />)}
           </ul>
         : <p>This report has no link to open.</p>}
       {review.linkedSourceCount === 1 && review.furtherReports.length > 0 &&
