@@ -767,4 +767,6 @@ export function groupStoryReports(reports, { ignoreWords = [], threshold = ignor
   return clusters.flatMap(cluster => splitSequels(cluster, list)).map(members => members.sort((a, b) => a - b).map(index => list[index]));
 }
 
+// The pair rules of this module, for the Main page story ranking (storyRanking/grouping.js).
+export { facts as headlineFacts, conflicts as headlinesConflict };
 export const __storyGroupingInternalsForTest = { OPTIONS, conflicts, facts, storyWords };

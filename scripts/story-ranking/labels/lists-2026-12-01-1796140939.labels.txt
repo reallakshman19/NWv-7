@@ -1,0 +1,172 @@
+0 politics/economy/service 1 i
+1 politics/policy 4 i
+2 crime 2 c
+3 court 2 s
+4 court/crime 2 s
+5 crime/court/politics 1 i
+6 policy/politics 1 s
+7 politics 1 i
+8 accident/health 2 s
+9 accident 2 s
+10 politics 2 i
+11 culture/education 0 i
+12 politics/policy 2 s
+13 science 1 i
+14 education/politics/policy 1 i
+15 community/crime/conflict 1 s
+16 service/science 1 i
+17 culture 0 c
+18 price_list/economy/opinion 0 i
+19 sport 0 i
+20 economy/community 0 i
+21 politics/policy 4 i
+22 conflict 2 w
+23 economy 2 iw
+24 economy 1 w
+25 politics 2 s
+26 opinion/politics 1 i
+27 politics 2 is
+28 crime/court 2 i
+29 politics 2 i
+30 economy/policy 0 i
+31 politics/opinion/science 1 iw
+32 service/policy 1 i
+33 community 0 i
+34 crime/politics 1 i
+35 politics/election 2 i
+36 health/service 1 i
+37 policy 1 i
+38 court/crime 1 i
+39 education 1 i
+40 service/politics/policy 1 i
+41 election/politics 1 i
+42 politics/policy 4 i
+43 crime/education 1 i
+44 education/health 1 i
+45 opinion/politics 1 iw
+46 politics/policy 4 i
+47 culture/policy 1 s
+48 politics 2 s
+49 health 0 c
+50 politics 1 i
+51 politics 2 i
+52 politics 1 s
+53 crime/economy 2 cs
+54 politics/economy 1 s
+55 culture 0 c
+56 court/crime 2 c
+57 economy/price_list 1 c
+58 crime 2 c
+59 court/crime/politics 2 s
+60 politics/policy 3 i
+61 politics 2 i
+62 diplomacy/politics 1 iw
+63 policy/service 2 i
+64 service/diplomacy 2 iw
+65 health/science 0 w
+66 accident 4 w
+67 culture 0 c
+68 community/opinion 0 c
+69 policy/service 1 c
+70 court/crime 1 s
+71 court/crime 2 c
+72 crime 2 ci
+73 politics/service 1 c
+74 politics/service 1 c
+75 service/policy 1 t
+76 crime/other 1 s
+77 community/health 0 t
+78 health/service 1 t
+79 service 1 t
+80 service 2 t
+81 crime 1 t
+82 health/community 0 t
+83 education/science 0 t
+84 court/crime 1 t
+85 policy/health 2 s
+86 community/diplomacy/culture 0 ow
+87 health/community 0 o
+88 education/community 0 m
+89 politics/education 1 o
+90 sport 1 m
+91 economy/community 1 m
+92 service/community/diplomacy 0 ow
+93 economy/community/diplomacy 0 ow
+94 policy/science 2 o
+95 science/education 0 o
+96 service/culture/policy 2 m
+97 diplomacy 1 o
+98 economy 2 mo
+99 policy/science 2 o
+100 culture 0 o
+101 community/science/education 0 o
+102 community/culture/education 0 o
+103 culture/diplomacy 0 ow
+104 economy 1 o
+105 diplomacy 2 ow
+106 diplomacy/community 1 ow
+107 policy/politics 2 o
+108 policy/diplomacy 2 ow
+109 policy/court 2 o
+110 service/community 1 o
+111 crime 2 o
+112 policy/court 2 o
+113 policy/politics 2 o
+114 diplomacy 1 ow
+115 crime 2 o
+116 politics/opinion 1 w
+117 crime 1 w
+118 politics/economy/conflict 2 w
+119 accident 4 w
+120 politics/election 3 w
+121 sport/opinion 0 w
+122 crime/conflict 2 w
+123 politics/economy 2 w
+124 economy 1 w
+125 diplomacy 2 w
+126 health/opinion 2 w
+127 crime 2 wi
+128 politics/economy/conflict 2 w
+129 crime/conflict 1 w
+130 economy/opinion/health 2 w
+131 opinion/crime/conflict 2 w
+132 politics 1 w
+133 science/opinion 0 w
+134 politics/economy 1 w
+135 opinion/politics/diplomacy 1 w
+136 sport 0 w
+137 politics/opinion 2 w
+138 crime/conflict 2 w
+139 culture/opinion 1 iw
+140 court/politics 2 w
+141 politics/culture 1 w
+142 diplomacy/economy 2 iw
+143 conflict 3 w
+144 court/politics 2 w
+145 conflict 2 w
+146 policy/economy 1 s
+147 politics/opinion 2 i
+148 health 2 i
+149 policy/service 2 i
+150 economy/conflict 1 i
+151 science/economy 0 w
+same 1 21 42 46 60 61 147 25 48 29 10
+same 14 43
+same 22 143 145
+same 31 45
+same 50 51
+same 66 119
+same 94 99
+same 107 108 113
+same 111 115
+same 118 123 128
+same 122 131
+same 140 144
+maybe 27 1
+maybe 51 1
+maybe 29 51
+maybe 109 107
+maybe 112 109
+maybe 56 71
+maybe 106 114
+maybe 87 77

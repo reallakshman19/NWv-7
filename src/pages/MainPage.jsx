@@ -22,6 +22,8 @@ import PullIndicator from '../components/PullIndicator.jsx';
 import TravelLocationBanner from '../components/travel/TravelLocationBanner.jsx';
 import TravelLocalStories from '../components/travel/TravelLocalStories.jsx';
 import { useMainTabViewModel } from '../viewModels/useMainTabViewModel.js';
+import { useNewMainRanking } from '../hooks/useNewMainRanking.js';
+import MainRankingSwitch from '../components/MainRankingSwitch.jsx';
 import { useDailyDigestSectionViewModel } from '../viewModels/useDailyDigestSectionViewModel.js';
 import SectionsDataSourceToggle, { SectionsFallbackIcon } from '../components/SectionsDataSourceToggle.jsx';
 import SectionsReadingFallback from '../features/home/SectionsReadingFallback.jsx';
@@ -32,6 +34,9 @@ const TamilHeadlines = lazy(() => import('../features/home/TamilHeadlines.jsx').
 
 const MainPage = () => {
     const { isWebView } = useMediaQuery();
+    const main = useMainTabViewModel();
+    // Off unless turned on in Settings; then `model` is `main` itself.
+    const { model, control: rankingControl } = useNewMainRanking(main);
     const {
         envelope,
         settings,
@@ -57,7 +62,7 @@ const MainPage = () => {
         marketTickerProps,
         themeToggleProps,
         shellRuntimeProps,
-    } = useMainTabViewModel();
+    } = model;
     useProductionReadiness('main-content',isLoading);
     const trendingSettled = useFirstFill(Boolean(toplineContent), 6000);
     const dailyDigest = useDailyDigestSectionViewModel();
@@ -82,8 +87,8 @@ const MainPage = () => {
         return null;
     };
 
-    const chennaiSectionNews = prioritizedNewsData.chennai || newsData.chennai;
-    const localSectionNews = prioritizedNewsData.local || newsData.local;
+    const chennaiSectionNews = model.regionalStories?.chennai || prioritizedNewsData.chennai || newsData.chennai;
+    const localSectionNews = model.regionalStories?.local || prioritizedNewsData.local || newsData.local;
     const showDailyDigestSection = dailyDigest.hasCards
         || dailyDigest.loading
         || dailyDigest.availability !== 'UNKNOWN'
@@ -149,6 +154,7 @@ const MainPage = () => {
     const readingSections = (
         <>
             {showTamilNews && <Suspense fallback={null}><TamilHeadlines settings={settings} /></Suspense>}
+            {rankingControl && <MainRankingSwitch {...rankingControl} />}
             {latestStories.length > 0 && (
                 <NewsSection
                     id="top-stories"

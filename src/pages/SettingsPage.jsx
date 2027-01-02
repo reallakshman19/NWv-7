@@ -2,6 +2,7 @@ import PlaceBar from '../components/up-ahead/PlaceBar.jsx';
 import { EVENT_ORDERS, eventOrder } from '../services/upAheadEventOrder.js';
 import {healthVisibility} from '../data/observability/visibilityPreference.js';
 import {useMaintenance} from '../hooks/useMaintenance.js';
+import { newRankingPreference } from '../utils/newRankingPreference.js';
 import {useSyncExternalStore} from 'react';
 import {captureMode,setCaptureMode,subscribeCaptureMode} from '../data/observability/runtime.js';
 import React, { useState, useEffect, useId } from 'react';
@@ -51,6 +52,7 @@ function SettingsPage() {
     const shellRuntimeProps = useShellRuntimeProps();
     const diagnosticCapture=useSyncExternalStore(subscribeCaptureMode,()=>captureMode(),()=> 'off');
     const maintenance=useMaintenance();
+    const newRanking = useSyncExternalStore(newRankingPreference.subscribe, newRankingPreference.get, () => false);
     const { settings, settingsError, updateSettings, reloadSettings, isStaticHost, getBackupData, previewImport, applyImport } = useSettingsPageViewModel();
     const {
         displayPreferencesProps,
@@ -501,8 +503,11 @@ function SettingsPage() {
                             <SettingItem label="Enable News Cache" subLabel="Faster loads, 5min TTL">
                                 <Toggle checked={settings.enableCache !== false} onChange={(val) => updateSettings({ ...settings, enableCache: val })} />
                             </SettingItem>
-                            <SettingItem label="Show maintenance controls" subLabel="Hybrid/Live, grades, health icon, data status, ranking settings, Sandbox and Debug. This device only.">
+                            <SettingItem label="Show maintenance controls" subLabel="Hybrid/Live, grades, health icon, data status, Insight ranking settings, Sandbox and Debug. This device only.">
                                 <Toggle checked={maintenance} onChange={value=>healthVisibility.set(value)} />
+                            </SettingItem>
+                            <SettingItem label="Try the new story ranking" subLabel="Classic Main gets two buttons to compare it with today's ranking. This device only.">
+                                <Toggle checked={newRanking} onChange={value => newRankingPreference.set(value)} />
                             </SettingItem>
                             {maintenance && <>
                             <SettingItem label="Developer diagnostics" subLabel="Volatile recording; explicitly publish to GitHub; Off retains live health">
