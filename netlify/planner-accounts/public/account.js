@@ -56,4 +56,5 @@ export function start({ document, location, history, GoTrue }) {
   });
 }
 
-if (typeof window !== 'undefined' && window.GoTrue) start(window);
+// The library's browser file puts its class under `default`.
+if (typeof window !== 'undefined' && window.GoTrue) start({ document, location, history, GoTrue: window.GoTrue.default || window.GoTrue });

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { askIdentity, readSites, servePlannerAccount } from '../../../netlify/planner-accounts/service.mjs';
-import { createStep, readStep } from '../../../netlify/planner-accounts/public/account.js';
+import { createStep, readStep, start } from '../../../netlify/planner-accounts/public/account.js';
 import plannerStorage from '../../utils/plannerStorage.js';
 import { parsePlannerTransfer } from '../plannerTransfer.js';
 import { createAccountAuth, failure } from './accountAuth.js';
@@ -445,6 +446,28 @@ describe('the page behind the links in sign-in mails', () => {
     await run('second');
     // The link is used once although the first password was refused.
     expect(done).toEqual(['abc', { password: 'first' }, { password: 'second' }, 'out']);
+  });
+});
+
+describe('the same page in full', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('opens an invited account with the library file that is published beside it', async () => {
+    const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+    document.body.innerHTML = /<main>[\s\S]*<\/main>/.exec(read('../../../netlify/planner-accounts/public/index.html'))[0];
+    const library = new Function(`${read('../../../node_modules/gotrue-js/browser/gotrue.js')};return GoTrue;`)();
+    const sent = [];
+    vi.stubGlobal('fetch', async (url, options) => { sent.push([url.split('/identity')[1], options.body && JSON.parse(options.body)]); return url.endsWith('/logout') ? new Response(null, { status: 204 })
+      : new Response(JSON.stringify(url.endsWith('/verify') ? { access_token: `h.${btoa('{"exp":9999999999}')}.s`, refresh_token: 'r' } : AMMA), { headers: { 'content-type': 'application/json' } }); });
+    const history = { replaceState: vi.fn() };
+    start({ document, location: { hash: '#invite_token=abc', origin: 'https://accounts.example', pathname: '/' }, history, GoTrue: library.default || library });
+    expect([history.replaceState.mock.calls[0][2], sent, document.getElementById('form').hidden]).toEqual(['/', [], false]);
+    const submit = password => { document.getElementById('password').value = password; document.getElementById('form').dispatchEvent(new Event('submit', { cancelable: true })); };
+    submit('short');
+    expect([sent, document.getElementById('message').textContent]).toEqual([[], 'Use at least 10 characters.']);
+    submit('a long password');
+    await vi.waitFor(() => expect(document.getElementById('message').textContent).toMatch(/Your account is ready/));
+    expect(sent.map(([path]) => path)).toEqual(['/verify', '/user', '/logout']);
+    expect(sent[0][1]).toEqual({ token: 'abc', password: 'a long password', type: 'signup' });
   });
 });
 
