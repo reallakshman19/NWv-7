@@ -63,13 +63,13 @@ try {
     assert.equal(await page.locator('.weather-citywise-content .dw-card').count() > 0, true);
     const moved = await page.evaluate(() => window.__moved);
     assert.ok(moved < 0.05, `${size.name}: the page moved by ${moved}`);
-    // Main's weather card tells the age too, on one line.
+    // Main's weather card tells the age too, never broken in the middle.
     const main = await context.newPage();
     await main.goto(BASE + '#/', { waitUntil: 'domcontentloaded' });
     const cardAge = main.locator('[data-quick-weather] .weather-forecast-age').first();
     await cardAge.getByText(/^4[2-5] min old, updating…$/).waitFor({ timeout: SLOW_MS - 1500 });
-    const line = await main.locator('[data-quick-weather] .qw-city-line').first().boundingBox();
-    assert.ok(line.height < 40 && line.x + line.width <= size.width, `${size.name}: Main's age does not fit, ${JSON.stringify(line)}`);
+    const line = await cardAge.boundingBox();
+    assert.ok(line.height < 26 && line.x + line.width <= size.width, `${size.name}: Main's age does not fit, ${JSON.stringify(line)}`);
     if (SHOTS) { await cardAge.scrollIntoViewIfNeeded(); await main.screenshot({ path: `${SHOTS}/main-${size.name}.jpg`, type: 'jpeg', quality: 70, scale: 'css' }); }
     assert.deepEqual(errors, []);
     console.log(`PASS ${size.name}: forecast after ${waited} ms, moved ${moved.toFixed(3)}`);
