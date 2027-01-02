@@ -126,6 +126,17 @@ On a device where "Try the new story ranking" is on, the speech-bubble button of
 - It reads the shared angles although `critique.on` is false, because only the device's own switch shows it. `critique.on` is the switch for everybody, and waits for the fresh test.
 - Breaking news, the newspaper and the other sections keep their "Other views" button.
 - On the edition of 2 January, 02:57 UTC, 13 of today's 25 Top Stories get a critique, and 3 more have other reports to list.
+- On the edition of 06:06 UTC it was 7 of 25, and 5 more with other reports. Under the new ranking it was 1 of 25, and 7 more with other reports: there an event has one card, where today's ranking shows seven cards of the same event.
+- Found on the live page that day: a verb with a capital in a headline ("Democrats Drop ...") went into the speaker's name. `notInName` now holds more such verbs.
+
+## Views from related stories, 2 January 2027
+
+With the new ranking an event has one card, and the popup often had nothing to show. `related.js` adds up to three positions from other stories of the edition on the same wider matter, under the heading "Views from related stories", with a line that they may not be about this report.
+
+- A conflict: the card's headline names the country and the war, and so does the view's own report. Anything else: two things in common, a first and a last name counting as one, and a likeness of at least 0.2. Countries that differ, a question, a speaker already shown and reports more than two days apart give nothing. The limits are in `settings/angles.json` under `related`.
+- On the edition of 2 January, 06:06 UTC, 9 of 25 Top Stories have something to show under either ranking. Without related views it was 1 of 25 under the new ranking and 7 of 25 under today's.
+- Read one by one on 40 saved editions that were not used for the rules: 58 of 65 related views fit their story (89%). The rules were made on 80 other editions. Two of the seven faults were a speaker's name that held a verb, fixed since. The same session made the rules and judged the views.
+- On saved editions, most of which hold no large conflict, far fewer cards gain a view.
 
 ## Targets
 

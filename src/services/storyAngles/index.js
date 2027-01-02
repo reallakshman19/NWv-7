@@ -8,7 +8,7 @@ import { aspectLabel, aspectsOf } from './aspects.js';
 import { kindOf } from './kinds.js';
 import { isTitleCase, readPassages, wordsOf } from './passages.js';
 import { trace } from './trace.js';
-import { stanceLabel, viewsIn } from './views.js';
+import { sameSpeaker, stanceLabel, viewsIn } from './views.js';
 
 const COMMON = new Set(settings.common.split(' '));
 const stem = word => word.toLowerCase().replace(/(?:ies|es|s|ed|ing)$/, '').slice(0, 9);
@@ -52,9 +52,6 @@ function belongs(row, others, { upper, lower }, weak) {
   const least = weak ? settings.weakJoins : need;
   return { ok: names.length >= need.names && ((both.length >= least.words && head.share >= least.share) || (weak && both.length >= least.enough)), detail: `${both.length} words shared, ${Math.round(head.share * 100)}% of the headline: ${both.slice(0, 5).join(', ')}` };
 }
-
-const oneName = word => settings.sameSpeaker[word.toLowerCase()] || word.toLowerCase();
-const sameSpeaker = (a, b) => { const [x, y] = [a, b].map(name => wordsOf(name).filter(word => /^\p{Lu}/u.test(word)).map(oneName)); return x.some(word => word.length > 2 && y.includes(word)) && (x.at(-1) === y.at(-1) || x.every(word => y.includes(word)) || y.every(word => x.includes(word))); };
 
 /** The reports that only a weak join ties to the card's own report. `links`: [{ from, to, rule, detail }] of the grouping. */
 export function doubtfulReports(links = [], count = 0, lead = 0) {

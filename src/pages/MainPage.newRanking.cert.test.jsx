@@ -70,7 +70,7 @@ it('shows the new ranking when on, goes back to today\'s with one press, and lea
   await userEvent.click(choice('Today\'s ranking'));
   expectToday();
   // The critique works beside both rankings, and only in Top Stories.
-  expect(state.critique['top-stories']).toEqual({ state: 'ready', withReports: state.withReports });
+  expect(state.critique['top-stories']).toEqual({ state: 'ready', withReports: state.withReports, related: null });
   expect(state.critique['world-news']).toBeUndefined();
   await userEvent.click(choice('New ranking'));
   expect(screen.getByTestId('world-news').textContent).toMatch(/^new world/);

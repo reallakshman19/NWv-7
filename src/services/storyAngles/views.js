@@ -23,6 +23,9 @@ const stances = settings.stances.map(({ id, label, verbs }) => ({ id, label, ver
 const ORDER = ['denies', 'warns', 'demands', 'against', 'for'];
 const judgements = ORDER.filter(id => settings.judgement[id]).map(id => ({ id, words: new RegExp(settings.judgement[id], 'i') }));
 export const stanceLabel = id => settings.stances.find(stance => stance.id === id)?.label || id;
+export const oneName = word => settings.sameSpeaker[word.toLowerCase()] || word.toLowerCase();
+/** "Mr. Trump" and "Donald Trump" */
+export const sameSpeaker = (a, b) => { const [x, y] = [a, b].map(name => wordsOf(name).filter(word => /^\p{Lu}/u.test(word)).map(oneName)); return x.some(word => word.length > 2 && y.includes(word)) && (x.at(-1) === y.at(-1) || x.every(word => y.includes(word)) || y.every(word => x.includes(word))); };
 const judge = text => judgements.find(({ words }) => words.test(text))?.id || null;
 // "Iran accused of ...", "plan backed by ...", "denied bail": the named one receives, it does not speak.
 const PASSIVE = /^(?:\s+(?:of|by|for|in|over|from|as|to|bail|entry|permission|visa|visas|access)\b|\s*$)/i;
@@ -39,7 +42,7 @@ export function speakerIn(raw, { titleCase = false, lower = new Set() } = {}) {
   const nearest = raw.split(/\s(?:[Aa]fter|[Aa]s|[Ww]hile|[Ww]hen|[Bb]ecause|[Bb]efore|[Ss]ince|[Bb]ut)\s+(?=(?:the )?\p{Lu})/u);
   if (nearest.length > 1) return speakerIn(nearest.at(-1), { titleCase, lower });
   // "West Asia war LIVE: Bahrain", "'Blatant violation': Iran": the name stands after the colon.
-  const text = raw.replace(/["“”]|^\s*'|(?<=\s)'|'(?=\s*$)/g, '').replace(/^.*:\s+/, '').replace(/^[\s,:;.–—-]+|[\s,:;–—-]+$|(?<!\b\p{Lu})\.+$/gu, '').replace(/^(?:but|and|however|meanwhile|while|as|also|earlier),?\s+/i, '').replace(/^the\s+/i, '').replace(/^[^,]*\s[^,]*,\s+(?=\p{Lu}[\p{L}.]+\s+\p{Lu})/u, '').replace(/,\s.*$/, '').replace(/^the\s+/i, '').replace(/\s+(?:had|has|have|also|later|earlier|now|again|still)$/i, '').replace(/^(?:wife|husband|son|daughter|brother|sister)\s+(?=\p{Lu})/u, '')
+  const text = raw.replace(/["“”]|^\s*'|(?<=\s)'|'(?=\s*$)/g, '').replace(/^.*:\s+/, '').replace(/^[\s,:;.–—-]+|[\s,:;–—-]+$|(?<!\b\p{Lu})\.+$/gu, '').replace(/^(?:why|how|what|when|where)\s+(?=(?:the )?\p{Lu})/iu, '').replace(/^(?:but|and|however|meanwhile|while|as|also|earlier),?\s+/i, '').replace(/^the\s+/i, '').replace(/^[^,]*\s[^,]*,\s+(?=\p{Lu}[\p{L}.]+\s+\p{Lu})/u, '').replace(/,\s.*$/, '').replace(/^the\s+/i, '').replace(/\s+(?:had|has|have|also|later|earlier|now|again|still)$/i, '').replace(/^(?:wife|husband|son|daughter|brother|sister)\s+(?=\p{Lu})/u, '')
     // "Goyal on the trade deal", "Annamalai's only message", "Ben Gvir wrote", "Rodríguez angrily"
     .replace(/(?<=\S)\s+(?:on|at|as|amid|during|after)\s.*$/i, '').replace(/\s+in an?\s.*$/i, '').replace(/'s\s+(?:[\p{L}-]+\s+){0,3}(?:message|remarks?|reply|response|statement|warning)$/u, '').replace(/\s+(?:wrote|here|\p{Ll}+ly)$/u, '').trim();
   const doing = DOING.exec(text);
