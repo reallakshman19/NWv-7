@@ -4,12 +4,13 @@ import { describeSources } from './describeSources.js';
 import { buildStoryCritique } from '../services/storyCritique.js';
 import './StoryCritique.css';
 
-export default function StoryEvidenceActions({ story, onOpen, panel, panelId }) {
-  const review = useMemo(() => buildStoryCritique(story), [story]);
+/** `critique`: the button opens the story's critique, which looks for views only when it is opened, so it can always be pressed. */
+export default function StoryEvidenceActions({ story, onOpen, panel, panelId, section = '', critique = false }) {
+  const review = useMemo(() => buildStoryCritique(story, { section }), [story, section]);
   const count = review?.linkedSourceCount ?? 0;
   const hasViews = Boolean(review?.views.length);
   const sourceLabel = describeSources(review, count);
-  const otherLabel = hasViews ? 'Other views' : 'Other views (no distinct viewpoints found)';
+  const otherLabel = critique ? 'Critique' : hasViews ? 'Other views' : 'Other views (no distinct viewpoints found)';
   const state = next => panelId
     ? { 'aria-expanded': panel === next, 'aria-controls': panelId }
     : { 'aria-haspopup': 'dialog' };
@@ -22,7 +23,7 @@ export default function StoryEvidenceActions({ story, onOpen, panel, panelId }) 
       <span aria-hidden="true" className="story-evidence-word">{count === 1 ? 'source' : 'sources'}</span>
     </button>
     <button type="button" className="story-evidence-icon" aria-label={otherLabel} title={otherLabel}
-      disabled={!hasViews} {...state('views')} onClick={event => onOpen(event, 'views')}>
+      disabled={!critique && !hasViews} {...state(critique ? 'critique' : 'views')} onClick={event => onOpen(event, critique ? 'critique' : 'views')}>
       <FiMessageSquare aria-hidden="true" focusable="false" />
     </button>
   </span>;

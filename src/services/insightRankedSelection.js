@@ -17,6 +17,7 @@ import {visibleRankedReport as visible,anchoredContinuity,occurrenceRows,directR
 import {compactRankObservation,storyRankHistory} from './insightRankHistory.js';
 import {INSIGHT_HISTORY_HOURS} from './insightHistoryPolicy.js';
 import {rankedSemanticPeers} from './insightSemanticStory.js';
+import {INSIGHT_USES_SHARED_ANGLES,insightAngles} from './storyAngles/insight.js';
 import {isInsightReportCurrent,isInsightHistoricalReport} from './insightRetention.js';
 
 const norm=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -34,7 +35,8 @@ function matchingAnchor(event,url){
 }
 // Use source-local editorial claims, never the count of publishers, generic
 // reporting categories, timestamps or occurrence IDs as angle count.
-export function distinctRankedAngles(rows){
+export function distinctRankedAngles(rows,{shared=INSIGHT_USES_SHARED_ANGLES,lead=''}={}){
+ if(shared)return insightAngles(rows.filter(visible),lead);
  const findings=[],byFamily=new Map(),byTyped=new Map(),byScope=new Map(),byRow=new Map(),byCorrection=new Map();
  const put=(map,key,value)=>{if(!map.has(key))map.set(key,[]);map.get(key).push(value);};
  let ordinal=0;
@@ -173,7 +175,7 @@ export function selectRankedInsightStories(events,authority,now,{observe,history
   const indexed=historicalIndex.query(anchor,currentRows);
   const indexedRows=indexed.matches.map(item=>({...projectHistoricalReport(item.source,'source:'+(item.source.reportId||newsUrl(item.source)),item.observedAt),indexedHistorical:true}));
   const rows=[...new Map([...semantic.flatMap(c=>historicalRankedWitnesses(c.event,c.anchor,now,currentRows,historyHours)),...historicalRankedWitnesses(event,anchor,now,currentRows,historyHours),...indexedRows,...currentRows].map(row=>[newsUrl(row),row])).values()];
-  const angles=distinctRankedAngles(rows);
+  const angles=distinctRankedAngles(rows,{lead:anchor.url});
   observe?.({rank,url,reason:angles.length<INSIGHT_RANK_POLICY.minimumDistinctAngles?'insufficient-angles':'selected',reportCount:rows.length,indexedCandidates:indexed.retrieved,indexedMatches:indexedRows.length,indexedEarlierCandidates:indexed.eligibleEarlier,indexedRawMatches:indexed.rawMatches,labels:angles.map(item=>item.evidence.label),distinctPublishers:uniq(rows.map(row=>row.publisherFamily)).length,threadWitnesses:(event.internalThreadWitnesses||[]).length,sourceReportIds:rows.map(row=>row.id),scopes:angles.map(item=>({reportId:item.row.id,label:item.evidence.label,scope:item.evidence.scope}))});
   if(angles.length<INSIGHT_RANK_POLICY.minimumDistinctAngles)continue;
   seenEvents.add(event.id);for(const {peer} of related)seenEvents.add(peer.id);

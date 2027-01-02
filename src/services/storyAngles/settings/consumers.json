@@ -1,0 +1,12 @@
+{
+"version": 2,
+"about": "Who uses the shared angles. on: false keeps what that page shows today, and nothing of this module is read there. An aspect found only in one report's summary is weak: weakAspects lets it through. most: how many are shown. sameAsHeadline: a view that shares this part of its longer words with the card's headline says nothing new.",
+"insight": { "on": false, "weakAspects": false, "most": 8, "event": {
+  "about": "These mostly tell the event again. They show only from another report's headline, when the card's own report does not speak of them, and after: only on an event of these kinds, notAfter: on none of these, never: not at all. tolls: who was killed, hurt or brought to safety is the event itself, but not beside a political or economic one.",
+  "aspects": ["impact", "diplomacy", "security", "outlook", "economy", "politics"],
+  "after": { "diplomacy": ["impact", "security"] },
+  "notAfter": { "impact": ["impact", "security"] },
+  "tolls": { "words": "\\b(?:killed|dead|deaths?|toll|injured|missing|evacuated|rescued)\\b", "after": ["politics", "economy"] },
+  "never": ["security"] } },
+"critique": { "on": false, "sections": ["top-stories"], "most": 6, "sameAsHeadline": 0.6 }
+}

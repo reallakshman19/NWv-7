@@ -1,5 +1,6 @@
 import { findAttributedViews } from './storyViewEvidence.js';
 import { explicitWireOrigin, independentReportingOrigins, publicationTime, reportingOrigin, sameBreakingEvent } from './breakingNewsIntelligence.js';
+import { critiqueUsesSharedAngles, critiqueViews } from './storyAngles/critique.js';
 import { newsUrl } from './newsStoryIdentity.js';
 import { sanitizeHtmlText } from '../utils/htmlText.js';
 
@@ -41,7 +42,8 @@ function project(row) {
   };
 }
 
-export function buildStoryCritique(story) {
+/** `section`: where the critique shows. Only the sections in storyAngles/settings/consumers.json read the shared angles, once they are switched on. */
+export function buildStoryCritique(story, { section = '', shared = critiqueUsesSharedAngles(section) } = {}) {
   if (!story || /^(withdrawn|retracted|removed)$/i.test(String(story.status || ''))) return null;
   const original = project(story);
   const primaryKey = newsUrl(story);
@@ -85,5 +87,5 @@ export function buildStoryCritique(story) {
     onRecord.push(item);
     chosen.push(article);
   }
-  return { original, furtherReports: chosen, repeated, views, linkedSourceCount: independentReportingOrigins(onRecord).length };
+  return { original, furtherReports: chosen, repeated, views: shared ? critiqueViews(story) : views, linkedSourceCount: independentReportingOrigins(onRecord).length };
 }
