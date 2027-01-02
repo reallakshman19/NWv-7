@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Planner account</title>
+<link rel="stylesheet" href="/account.css">
+</head>
+<body>
+<main>
+<h1>Planner account</h1>
+<p id="message" role="status">There is nothing to do on this page. Sign in from Planner in the app.</p>
+<form id="form" hidden novalidate>
+<div id="passwords">
+<label for="password">New password</label>
+<input id="password" type="password" autocomplete="new-password" minlength="10" aria-describedby="hint">
+<p id="hint">At least 10 characters. Don't use one you have elsewhere.</p>
+<label class="show"><input id="show" type="checkbox"> Show password</label>
+</div>
+<button id="send" type="submit">Save password</button>
+</form>
+<noscript><p>Turn on JavaScript to finish this step.</p></noscript>
+</main>
+<script src="/gotrue.js"></script>
+<script type="module" src="/account.js"></script>
+</body>
+</html>

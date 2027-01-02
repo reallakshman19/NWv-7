@@ -105,6 +105,8 @@ jobs:
       VITE_TOPIC_SEARCH_URL: ${{ vars.VITE_TOPIC_SEARCH_URL }}
       # Optional shared Planner plan, docs/operations/SHARED_PLAN_NETLIFY.md. Off, and left out of the build, while this is not set.
       VITE_SHARED_PLAN_URL: ${{ vars.VITE_SHARED_PLAN_URL }}
+      # Optional personal Planner accounts, docs/operations/PLANNER_ACCOUNTS_NETLIFY.md. Off, and left out of the build, while this is not set.
+      VITE_PLANNER_ACCOUNTS_URL: ${{ vars.VITE_PLANNER_ACCOUNTS_URL }}
     outputs:
       entry: ${{ steps.release.outputs.entry }}
       sha256: ${{ steps.release.outputs.sha256 }}
