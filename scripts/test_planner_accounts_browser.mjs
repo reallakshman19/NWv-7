@@ -89,7 +89,7 @@ const sent = [];
 let browser;
 async function open(options = {}, theme = 'light') {
   const context = await browser.newContext({ serviceWorkers: 'block', timezoneId: 'Asia/Muscat', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, ...options });
-  await context.addInitScript(value => { if (!localStorage.getItem('dailyEventAI_settings')) localStorage.setItem('dailyEventAI_settings', JSON.stringify({ theme: value })); }, theme);
+  await context.addInitScript(value => { if (location.protocol.startsWith('http') && !localStorage.getItem('dailyEventAI_settings')) localStorage.setItem('dailyEventAI_settings', JSON.stringify({ theme: value })); }, theme);
   const page = await context.newPage();
   page.online = true;
   await context.route('**/*', async route => {
