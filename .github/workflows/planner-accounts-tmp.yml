@@ -17,7 +17,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install chromium
       - run: npx vite build --base /app/ --outDir dist-accounts
         env:
           VITE_PLANNER_ACCOUNTS_URL: https://accounts.example
