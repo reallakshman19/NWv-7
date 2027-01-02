@@ -33,6 +33,14 @@ try{
    if(mode==='outage'&&city==='Chennai')return route.fulfill({status:503});
    return route.fulfill({json:rows(city)});
   });
+  // The published feed's own warnings come first in Alerts. On a rainy day they fill the first page,
+  // and the fixture would wait under "Show more". So this test leaves them out.
+  await context.route(/\/up_ahead\.json(\?|$)/,async route=>{
+   const response=await route.fetch().catch(()=>null);
+   if(!response?.ok())return route.continue();
+   const feed=await response.json();
+   return route.fulfill({response,json:{...feed,items:(feed.items||[]).filter(item=>!['weather_alerts','alerts'].includes(item.category))}});
+  });
   const page=await context.newPage();
   if(real)await page.clock.setFixedTime(new Date(now));
   const [muscatTitle,chennaiTitle]=real?original.map(r=>r.title):['Muscat civic browser fixture','Chennai civic browser fixture'];
