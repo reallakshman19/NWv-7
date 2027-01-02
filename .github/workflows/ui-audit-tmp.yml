@@ -17,7 +17,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install chromium
       - if: matrix.kind == 'plain'
-        run: sed -i '/container: evidence/d;/@container evidence/d' src/components/StoryCritique.css
+        run: |
+          sed -i '/container: evidence/d;/@container evidence/d' src/components/StoryCritique.css
       - run: npx vite build 2>&1 | tail -1
       - shell: bash
         run: |
