@@ -87,3 +87,6 @@
 .news-info-modal .story-critique > h3,
 .news-info-modal .story-critique__report[data-original] .story-critique__excerpt { display: none; }
 .news-info-modal__content:has(.story-critique) .news-info-modal__body { flex: 1 1 auto; max-height: none !important; }
+/* A tall list must not slide under the bar at the top of a PC screen. */
+html[data-layout-mode='desktop'] .news-info-modal:has(.story-critique) { padding-block: 72px 24px; }
+html[data-layout-mode='desktop'] .news-info-modal__content:has(.story-critique) { max-block-size: 100%; }
