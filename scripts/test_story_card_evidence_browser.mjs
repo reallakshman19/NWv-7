@@ -37,10 +37,10 @@ try {
         cases++;
       }
       const sources = row.getByRole('button',{name:/^Sources \(/});
-      const count = Number(await sources.innerText());
+      const count = Number.parseInt(await sources.innerText(), 10);
       await sources.click();
       const panel = page.getByRole('region',{name:'Sources',exact:true});
-      await panel.getByText(count === 0 ? 'No independent sources linked.' : count + ' independent source' + (count===1?'':'s') + ' linked.',{exact:true}).waitFor();
+      await panel.getByText(count === 0 ? 'No separate source is linked yet.' : count === 1 ? 'One source is linked so far.' : count + ' separate sources are linked.',{exact:true}).waitFor();
       assert.equal(await page.locator('#top-stories').getByText('No second source found',{exact:true}).count(),0);
       await page.getByRole('button',{name:'Close dialog'}).click();
     } finally {await context.close();}

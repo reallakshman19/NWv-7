@@ -16,7 +16,7 @@ describe('inline evidence controls shared by Timeline and Newspaper', () => {
   it('shows a count and disables views where there is no attributed contrast', async () => {
     render(<StoryIntelligence article={article} showCritique />);
     const sources = screen.getByRole('button', { name: /^Sources \(/ });
-    expect(sources.textContent).toBe('1');
+    expect(sources.textContent).toBe('1source');
     expect(screen.getByRole('button', { name: /no distinct viewpoints/ }).disabled).toBe(true);
     await userEvent.click(sources);
     expect(sources.getAttribute('aria-expanded')).toBe('true');

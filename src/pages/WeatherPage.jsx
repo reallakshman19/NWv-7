@@ -10,6 +10,7 @@ import WeatherCityComparison from '../components/weather/WeatherCityComparison.j
 import WeatherPlanningSummary from '../components/weather/WeatherPlanningSummary.jsx';
 import WeatherHourIntervals from '../components/weather/WeatherHourIntervals.jsx';
 import WeatherOfficialAlerts from '../components/weather/WeatherOfficialAlerts.jsx';
+import { forecastAge } from '../components/weather/forecastAge.js';
 import WeatherCityStrip from '../components/weather/WeatherCityStrip.jsx';
 import '../components/weather/WeatherCitywise.css';
 import GradeBadge from '../components/audit/GradeBadge.jsx';
@@ -106,6 +107,7 @@ function WeatherPage() {
         <WeatherCityStrip cities={cities} activeCity={activeCity} weatherData={weatherData} onSelect={setActiveCity} />
         <div className="weather-city-toolbar">
           <WeatherLocationManager {...locationManagerProps} />
+          <p className="weather-forecast-age" role="status">{forecastAge(weatherData?.[activeCity], activeChecking)}</p>
           <GradeBadge audit={weatherTabAudit} label="Weather tab quality grade" position="inline" compact />
           <WeatherOfficialAlerts />
         </div>

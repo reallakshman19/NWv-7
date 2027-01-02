@@ -42,7 +42,7 @@ try {
         const review = page.getByRole('dialog', {name: 'Sources', exact: true});
         await review.waitFor({state: 'visible'});
         assert.equal(await review.getByRole('link', {name: 'Breaking one'}).getAttribute('href'), 'https://example.com/one');
-        assert.ok(await review.getByText('Original report only. No additional independent report linked.').isVisible());
+        assert.ok(await review.getByText('One source is linked so far.').isVisible());
         await page.keyboard.press('Escape');
         await review.waitFor({state: 'hidden'});
         const sourceButton = banner.getByRole('button', {name: /^Sources \(/});

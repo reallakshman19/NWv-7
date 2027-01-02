@@ -63,7 +63,7 @@ try{
      if(mode==='classic'){
       const evidence=page.locator('#top-stories .story-evidence-controls').first();
       const source=evidence.getByRole('button',{name:/^Sources \(/});
-      assert.match(await source.innerText(), /^\d+$/);
+      assert.match(await source.innerText(), /^\d+(\s+sources?)?$/);
       await source.click();
       await page.getByRole('region',{name:'Sources',exact:true}).waitFor();
       await page.getByRole('button',{name:'Close dialog'}).click();

@@ -437,7 +437,7 @@ function NewsSection({
                 <div className="news-info-modal" role="dialog" aria-modal="true" onClick={() => setInfoText('')}>
                     <div className="news-info-modal__content" onClick={(e) => e.stopPropagation()}>
                         <div className="news-info-modal__header">
-                            <span className="nim-title">📊 Story Intelligence</span>
+                            <span className="nim-title">{!critiqueStory ? '📊 Story Intelligence' : evidencePanel === 'views' ? 'Other views' : 'Sources'}</span>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                                 <button
                                     type="button"
@@ -464,7 +464,9 @@ function NewsSection({
                         <div className="news-info-modal__body">
                             {critiqueStory && <StoryCritique story={critiqueStory} panel={evidencePanel} />}
                             {(() => {
-                                return infoText.split('\n').map((line, index) => {
+                                const rows = infoText.split('\n').map((line, index) => {
+                                    // The sources above already name and link the report.
+                                    if (critiqueStory && /^(?:Source|Source Link|Story): /.test(line)) return null;
                                     if (!line.trim()) return <div key={index} className="nim-separator" />;
 
                                     const sepIdx = line.indexOf(':');
@@ -493,6 +495,10 @@ function NewsSection({
                                         </div>
                                     );
                                 });
+                                if (critiqueStory && !rows.some(Boolean)) return null;
+                                return critiqueStory
+                                    ? <details className="news-info-modal__ranking"><summary>Why it is ranked here</summary>{rows}</details>
+                                    : rows;
                             })()}
                         </div>
                     </div>

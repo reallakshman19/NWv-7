@@ -71,7 +71,7 @@ describe('NewsSection breaking source coverage', () => {
     auditResults.single = { consensus: { count: 1 }, breakingVerified: '❓' };
     renderStory({ ...story, id: 'single', isBreaking: true, sourceCount: 1 });
     expect(screen.getByText(/Breaking$/)).toBeTruthy();
-    const row = screen.getByRole('button', { name: 'Sources (0 independent linked sources)' }).closest('.mnc-evidence-row');
+    const row = screen.getByRole('button', { name: 'Sources (0): no link to the report' }).closest('.mnc-evidence-row');
     expect(row.querySelector('.mnc-badge--breaking')).toBeTruthy();
     expect(row.querySelectorAll('button')).toHaveLength(2);
     expect(screen.queryByText('No second source found')).toBeNull();
@@ -82,10 +82,10 @@ describe('NewsSection breaking source coverage', () => {
   it('separates feed corroboration from independent links inside Sources', async () => {
     auditResults.multiple = { consensus: { count: 2 }, breakingVerified: '✅' };
     renderStory({ ...story, id: 'multiple', isBreaking: true, sourceCount: 2 });
-    expect(screen.queryByText(/Feed corroboration/)).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Sources (0 independent linked sources)' }));
-    expect(screen.getByText(/Feed corroboration: 2 sources reported by the feed/)).toBeTruthy();
-    expect(screen.getByText('No independent sources linked.')).toBeTruthy();
+    expect(screen.queryByText(/The news feed counts/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Sources (0): no link to the report' }));
+    expect(screen.getByText(/The news feed counts 2 sources/)).toBeTruthy();
+    expect(screen.getByText('No separate source is linked yet.')).toBeTruthy();
     expect(screen.queryByText('No second source found')).toBeNull();
     expect(screen.queryByText('✅')).toBeNull();
   });
@@ -102,12 +102,12 @@ it('opens a source-linked critique for a breaking story without inventing a seco
   renderStory({ id: 'review', title: 'Coastal weather alert', source: 'BBC',
     url: 'https://bbc.com/report', publishedAt: 1725000000000, isBreaking: true });
   expect(screen.queryByRole('region', { name: 'Sources' })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Sources (1 independent linked source)' }).textContent).toBe('1');
+  expect(screen.getByRole('button', { name: 'Sources (1): BBC' }).textContent).toBe('1source');
   expect(screen.getByRole('button', { name: /^Other views/ }).disabled).toBe(true);
   await userEvent.click(screen.getByRole('button', { name: /^Sources \(/ }));
   expect(screen.getByRole('region', { name: 'Sources' })).toBeTruthy();
   expect(screen.getByRole('link', {name: 'Coastal weather alert'}).getAttribute('href')).toBe('https://bbc.com/report');
-  expect(screen.getByText('Original report only. No additional independent report linked.')).toBeTruthy();
+  expect(screen.getByText('One source is linked so far.')).toBeTruthy();
 });
 
 it('shows two independent links even when the old audit reported one', async () => {
@@ -119,11 +119,23 @@ it('shows two independent links even when the old audit reported one', async () 
     url: 'https://bbc.com/report', summary: 'Emergency services told the broadcaster that they were assessing damage.' };
   auditResults[lead.id] = { consensus: { count: 1, badge: 'audit says one' } };
   renderStory({ ...lead, sourceCount: 1, newsEvidenceRows: [other] });
-  await userEvent.click(screen.getByRole('button', { name: 'Sources (2 independent linked sources)' }));
-  expect(screen.getByText('2 independent sources linked.')).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Sources (2): The Hindu, BBC' }));
+  expect(screen.getByText('2 separate sources are linked.')).toBeTruthy();
   expect(screen.queryByText('audit says one')).toBeNull();
   expect(screen.queryByText('No second source found')).toBeNull();
-  expect(screen.queryByText('Original report only. No additional independent report linked.')).toBeNull();
+  expect(screen.queryByText('One source is linked so far.')).toBeNull();
+});
+
+it('lists each source once, and keeps the ranking details closed under it', async () => {
+  const lead = { id: 'ranked', title: 'Coastal weather alert', source: 'BBC', url: 'https://bbc.com/ranked',
+    publishedAt: 1725000000000, isBreaking: true, _topStoryRank: topStoryRank() };
+  renderStory(lead, { id: 'top-stories' });
+  await userEvent.click(screen.getByRole('button', { name: 'Sources (1): BBC' }));
+  expect(screen.getAllByRole('link', { name: 'Coastal weather alert' })).toHaveLength(1);
+  expect(screen.queryByText('Source Link')).toBeNull();
+  const ranking = screen.getByText('Why it is ranked here').closest('details');
+  expect(ranking.open).toBe(false);
+  expect(ranking.querySelectorAll('.nim-row').length).toBeGreaterThan(0);
 });
 
 describe('NewsSection area relevance story info', () => {

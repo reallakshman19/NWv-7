@@ -2,13 +2,23 @@ import React, { useMemo } from 'react';
 import { buildStoryCritique } from '../services/storyCritique.js';
 import './StoryCritique.css';
 
-function Report({ detail }) {
+function sourceSummary(count) {
+  if (count === 0) return 'No separate source is linked yet.';
+  return count === 1 ? 'One source is linked so far.' : `${count} separate sources are linked.`;
+}
+
+function Report({ detail, original = false }) {
+  const notes = [detail.type !== 'Reported coverage' && detail.type, detail.wire && `Credits ${detail.wire}`].filter(Boolean);
   return (
-    <div className="story-critique__report">
+    <li className="story-critique__report" data-original={original || undefined}>
+      <div className="story-critique__byline">
+        <strong>{detail.source}</strong>
+        {detail.publishedAt && <time dateTime={new Date(detail.publishedAt).toISOString()}>{new Date(detail.publishedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</time>}
+      </div>
       <a href={detail.url} target="_blank" rel="noopener noreferrer">{detail.title}</a>
-      <small>{detail.source} · {detail.type}{detail.publishedAt && <> · <time dateTime={new Date(detail.publishedAt).toISOString()}>{new Date(detail.publishedAt).toLocaleString()}</time></>}{detail.wire && <> · Wire credit: {detail.wire}</>}</small>
-      {detail.excerpt && <p className="story-critique__excerpt">Publisher excerpt: {detail.excerpt}</p>}
-    </div>
+      {detail.excerpt && <p className="story-critique__excerpt">{detail.excerpt}</p>}
+      {notes.length > 0 && <small>{notes.join(' · ')}</small>}
+    </li>
   );
 }
 
@@ -32,24 +42,19 @@ export default function StoryCritique({ story, panel = "sources" }) {
   return (
     <section className="story-critique" aria-label="Sources">
       <h3>Sources</h3>
-      <p>{review.linkedSourceCount === 0 ? 'No independent sources linked.'
-        : review.linkedSourceCount === 1 ? '1 independent source linked.'
-          : review.linkedSourceCount + ' independent sources linked.'}</p>
-      {Number(story.sourceCount) > 1 && Number(story.sourceCount) !== review.linkedSourceCount &&
-        <p>Feed corroboration: {Number(story.sourceCount)} sources reported by the feed. This is separate from the independent links shown here.</p>}
-      <h4>What was reported</h4>
-      {review.original ? <Report detail={review.original} /> : <p>The original report has no usable source link.</p>}
-      <h4>Other coverage</h4>
-      {review.furtherReports.length > 0
-        ? review.furtherReports.map(report => <Report key={report.url} detail={report} />)
-        : review.linkedSourceCount === 1 && review.original
-          ? <p>Original report only. No additional independent report linked.</p>
-          : <p>No additional linked report is available in this review.</p>}
+      <p>{sourceSummary(review.linkedSourceCount)}</p>
+      {review.original || review.furtherReports.length > 0
+        ? <ul className="story-critique__reports">
+            {[review.original, ...review.furtherReports].filter(Boolean).map(report => <Report key={report.url} detail={report} original={report === review.original} />)}
+          </ul>
+        : <p>This report has no link to open.</p>}
       {review.linkedSourceCount === 1 && review.furtherReports.length > 0 &&
-        <p>Additional links do not add another independent source.</p>}
-      {review.repeated > 0 && <p>{review.repeated} similar or wire-linked {review.repeated === 1 ? 'report was' : 'reports were'} grouped so copied reporting is not counted as additional coverage.</p>}
-      <h4>What’s still unclear</h4>
-      <p>This review compares available headlines and feed excerpts. It does not independently verify claims. Check the original links for context and any later corrections.</p>
+        <p>These reports come from the same source, so they count once.</p>}
+      {review.repeated > 0 &&
+        <p>{review.repeated === 1 ? '1 more report repeats the same text, so it is not counted.' : `${review.repeated} more reports repeat the same text, so they are not counted.`}</p>}
+      {Number(story.sourceCount) > 1 && Number(story.sourceCount) !== review.linkedSourceCount &&
+        <p>The news feed counts {Number(story.sourceCount)} sources. Only those with a link are listed here.</p>}
+      <p className="story-critique__caution">The app compares headlines and short extracts. It does not check the facts, so open a report for the full story.</p>
     </section>
   );
 }
