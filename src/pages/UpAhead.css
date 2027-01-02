@@ -5,7 +5,7 @@
 html:not([data-layout-mode='desktop']) .up-ahead-page .header :is(.data-pill, .scanning-indicator) { display: none; }
 
 /* Where the page's data comes from, on one line beside the two refresh buttons. */
-.up-ahead-page > .ua-status { display: flex; align-items: center; gap: 8px; min-height: 56px; box-sizing: border-box; padding: 4px 12px; background: var(--bg-secondary); color: var(--text-muted); font-size: var(--nw-small); line-height: 1.35; }
+.up-ahead-page > .ua-status { display: flex; align-items: center; gap: 8px; min-height: var(--touch); box-sizing: border-box; padding: 0 12px; background: var(--bg-secondary); color: var(--text-muted); font-size: var(--nw-small); line-height: 1.35; }
 .ua-status p { flex: 1; min-width: 0; margin: 0; }
 .ua-status .loading__spinner { display: inline-block; width: 14px; height: 14px; border-width: 2px; vertical-align: -2px; }
 .ua-status button { flex: none; white-space: nowrap; }

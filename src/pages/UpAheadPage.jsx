@@ -1,4 +1,5 @@
 import React, { Fragment, useDeferredValue, useMemo, useState } from 'react';
+import { useFirstFill } from '../hooks/useFirstFill.js';
 import PullIndicator from '../components/PullIndicator.jsx';
 import Header, { DataStatePill } from '../components/Header';
 import { ImageCard } from '../components/ImageCard';
@@ -402,6 +403,8 @@ function UpAheadPage() {
   const airlinesEnabled=upAheadSettings?.categories?.airlines!==false;
   // One file holds shop and airline offers.
   const retailState=useRetailOffers(retailRefreshKey,shoppingEnabled||airlinesEnabled);
+  // Suggested mixes several sources in date order, so it waits for the first answer of each.
+  const suggestionsReady = useFirstFill(!loading && !retailState.loading);
   const retailRows=useMemo(()=>{
     if(!shoppingEnabled)return {online:[],offline:[]};
     return Object.fromEntries(['online','offline'].map(channel=>[channel,selectRetailOffers(retailState.snapshot,{locations:offerPlaces,channel,now:retailState.now})]));
@@ -568,10 +571,10 @@ function UpAheadPage() {
                 festivals, offers, civic). The planner itself is manual-add only. */}
             {placeBar(null)}
             <GridSection
-              items={suggestedItems}
+              items={suggestionsReady ? suggestedItems : []}
               showRelated
               colorClass="type-event"
-              emptyMessage="No suggestions right now. Pull to refresh."
+              emptyMessage={suggestionsReady ? 'No suggestions right now. Pull to refresh.' : 'Loading suggestions…'}
               onAddToPlan={handleAddToPlan}
             />
           </div>

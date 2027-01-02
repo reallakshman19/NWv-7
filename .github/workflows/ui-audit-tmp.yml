@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      matrix: { kind: ['after'], set: ['a', 'b', 'c'] }
+      matrix: { kind: ['after'], set: ['b', 'c'] }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false, fetch-depth: 0 }
@@ -23,7 +23,7 @@ jobs:
       - run: npx playwright install chromium
       - run: npm run build 2>&1 | tail -3
       - run: |
-          if [ ${{ matrix.set }} = a ]; then T="market_s"; elif [ ${{ matrix.set }} = b ]; then T="upahead_type_scale tamil settings_layout"; else T="story_frame breaking_banner quick_weather_city story_card_evidence upahead_offers upahead_places mobile_nav_loop home_media"; fi
+          if [ ${{ matrix.set }} = a ]; then T="market_s"; elif [ ${{ matrix.set }} = b ]; then T="upahead_type_scale upahead_now_later upahead_filters upahead_search upahead_releases"; else T="upahead_offers upahead_places application_routes mobile_reading_health tamil"; fi
           for p in 42983 42978 42979 42985 42988; do npx vite preview --host 127.0.0.1 --port $p --strictPort >/dev/null 2>&1 & done; sleep 6
           export NW_BROWSER=$(node -e "console.log(require('playwright').chromium.executablePath())")
           for t in $T; do
@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 15
     strategy:
       fail-fast: false
-      matrix: { view: ['360', '390', '768', '1440', '360-ta', '360-large'], kind: ['after', 'before'], exclude: [{ view: '768', kind: before }, { view: '1440', kind: before }, { view: '360-ta', kind: before }, { view: '360-large', kind: before }] }
+      matrix: { view: ['360', '390'], kind: ['after', 'before'] }
     env: { NW_BROWSER_CHANNEL: chrome, LAYOUT_VIEWS: '${{ matrix.view }}' }
     steps:
       - uses: actions/checkout@v4

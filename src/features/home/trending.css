@@ -34,3 +34,6 @@ html[data-layout-mode='desktop'] .trending { padding: 14px 18px; margin-bottom: 
   html[data-layout-mode='desktop'] .trending__item[data-open] { grid-column: 1 / -1; }
   html[data-layout-mode='desktop'] .trending__more ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
 }
+
+/* Keeps the place of Trending on a phone while the news loads, so the weather below does not jump. */
+.trending-wait { height: 16.3rem; margin-bottom: 14px; border: 1px solid var(--border-default); border-radius: 14px; background: var(--bg-secondary); opacity: .5; }

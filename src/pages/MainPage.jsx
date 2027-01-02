@@ -258,7 +258,7 @@ const MainPage = () => {
                                 </div>
                             ) : (
                                 <div className="content-wrapper">
-                                    {toplineContent && (<Trending topics={toplineContent.topics} first={3} />)}
+                                    {toplineContent ? (<Trending topics={toplineContent.topics} first={3} />) : isLoading && <div className="trending-wait" aria-hidden="true" />}
                                     <QuickWeather />
 
                                     <TravelLocalStories newsData={prioritizedNewsData} profile={travelLocationProfile} />
