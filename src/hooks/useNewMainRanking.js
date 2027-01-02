@@ -37,9 +37,9 @@ export function useNewMainRanking(main) {
   }, [lists, personalOrder]);
 
   const state = result?.failed ? 'failed' : result?.lists ? 'ready' : 'working';
-  const withReports = result?.withReports;
+  const { withReports = null, related = null } = result || {};
   // The critique of a story works beside both rankings, and only while the switch is on.
-  const critique = useMemo(() => ({ state, withReports: withReports || null }), [state, withReports]);
+  const critique = useMemo(() => ({ state, withReports, related }), [state, withReports, related]);
 
   if (!on) return { model: main, control: null, critique: null };
   return {

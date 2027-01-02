@@ -3,6 +3,7 @@ import { getSectionsSnapshotRuntimeSummary, loadSectionsSnapshot, normalizePrefe
 import { captureNewsEvidenceRows } from '../newsClusterEvidence.js';
 import { newsIdentityKey } from '../newsStoryIdentity.js';
 import { filterEligibleSectionItems } from '../rssAggregator.js';
+import { relatedViews } from '../storyAngles/related.js';
 import { FEEDS, SECTIONS, arrangeMain } from './arrange.js';
 
 const PAGE_NAMES = { tn: 'chennai', muscat: 'local' };
@@ -43,6 +44,12 @@ export function storyFinder(events, feeds) {
   };
 }
 
+/** For the critique: positions in other stories of the edition on the same wider matter. The edition is read when the first popup asks. */
+export function relatedFinder(feeds) {
+  let find = null;
+  return (story, known) => (find ??= relatedViews([...rowsById(feeds).values()]))(story, { without: story.newsEvidenceRows, known });
+}
+
 /** The cards of one edition, from the worker's answer. */
 export function toCards({ lists }, feeds) {
   const byId = rowsById(feeds);
@@ -70,7 +77,7 @@ function arrange(job, signal) {
   });
 }
 
-/** `lists`: the cards per section. `withReports(story)`: that story with the other reports of its event. */
+/** `lists`: the cards per section. `withReports(story)`: that story with the other reports of its event. `related(story, views)`: views from related stories, beside the event's own. */
 export async function loadNewMainLists({ settings = {}, signal, now = Date.now() } = {}) {
   const snapshot = await loadSectionsSnapshot(signal ? { signal } : {});
   signal?.throwIfAborted();
@@ -79,5 +86,5 @@ export async function loadNewMainLists({ settings = {}, signal, now = Date.now()
   const lists = toCards(answer, feeds);
   // Nothing recent enough for Top Stories: today's ranking knows how to show an old edition, this one does not.
   if (!lists.topStories?.length) throw new Error('No current stories for the new ranking');
-  return { lists, withReports: storyFinder(answer.events, feeds) };
+  return { lists, withReports: storyFinder(answer.events, feeds), related: relatedFinder(feeds) };
 }

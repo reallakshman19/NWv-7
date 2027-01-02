@@ -335,6 +335,18 @@ describe('the critique of a story', () => {
     expect(await screen.findByText('We have no other report of this story yet.')).toBeTruthy();
   });
 
+  it('shows views from related stories under their own heading', async () => {
+    const view = { speaker: 'Democrats', type: 'Against', excerpt: 'Democrats slam the renewed war on Iran', url: 'https://ndtv.com/democrats', source: 'NDTV', key: 'democrats against related' };
+    const related = vi.fn(() => [view]);
+    show({ state: 'ready', withReports: withReports(), related });
+    await open();
+    const own = await screen.findByRole('region', { name: 'Views from related stories' });
+    expect(own.textContent).toContain(view.excerpt);
+    expect(own.textContent).toContain('may not be about this report');
+    expect(related.mock.calls[0][0].id).toBe(lead.id);
+    expect(related.mock.calls[0][1]).toEqual([]);
+  });
+
   it('opens while the other reports are still being looked for', async () => {
     show({ state: 'working', withReports: null });
     expect((await open()).textContent).toContain('Looking for other reports');

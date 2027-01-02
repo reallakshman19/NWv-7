@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ASPECT_IDS, aspectsOf } from './aspects.js';
 import { doubtfulReports, readAngles } from './index.js';
 import { kindOf } from './kinds.js';
+import { relatedViews } from './related.js';
 import angles from './settings/angles.json';
 import { describeTrace } from './trace.js';
 import { viewsIn } from './views.js';
@@ -151,6 +152,37 @@ describe('copies and doubtful joins', () => {
   it('reads from the grouping which joins rest on a name alone', () => {
     const links = [{ from: 0, to: 1, rule: 'same wording', detail: 'alike 0.60' }, { from: 1, to: 2, rule: 'name in the news', detail: 'binance, hack, alike 0.26' }];
     expect(doubtfulReports(links, 3, 0)).toEqual([2]);
+  });
+});
+
+describe('views from related stories', () => {
+  const at = Date.parse('2027-01-02T06:00:00Z');
+  const item = (source, title, summary, hours = 1) => ({ ...report(source, title, summary), publishedAt: at - hours * 3_600_000 });
+  const card = item('The Hindu', "Trump's renewed Iran attack sets up clash with Democratic Congress", 'The U.S. and Israeli strikes reignited a highly unpopular war');
+  const edition = [
+    card,
+    item('NDTV', '"Illegal War": Democrats Drop Impeachment Bomb As Trump Resumes Iran Strikes', ''),
+    item('BBC', 'China condemns U.S. strikes on Cuba', 'Beijing calls the attack illegal'),
+    item('Mint', 'K.C. Venugopal slams Kerala government over ration delay', ''),
+    item('ANI', 'Did Democrats oppose the Iran war before Trump resumed strikes?', ''),
+    item('DT Next', 'Shallow fog in Delhi as minimum temperature falls', ''),
+  ];
+  it('takes a position on the same war, and none on another war, another matter or from a question', () => {
+    const found = relatedViews(edition)(card);
+    expect(found.map(({ speaker, type, source }) => [speaker, type, source])).toEqual([['Democrats', 'Against', 'NDTV']]);
+    expect(['iran', 'war'].every(word => found[0].tie.shared.includes(word))).toBe(true);
+  });
+  it('leaves out the reports of the event itself and the speakers already shown', () => {
+    const find = relatedViews(edition);
+    expect(find(card, { without: [edition[1]] })).toEqual([]);
+    expect(find(card, { known: [{ speaker: 'Democrats' }] })).toEqual([]);
+  });
+  it('does not take a first and a last name for two things in common', () => {
+    const about = item('The Hindu', 'K.C. Venugopal urges KSU workers to raise grievances through party forums', '');
+    expect(relatedViews([...edition, about])(about)).toEqual([]);
+  });
+  it('leaves out what is more than two days away', () => {
+    expect(relatedViews([card, { ...edition[1], publishedAt: at - 60 * 3_600_000 }])(card)).toEqual([]);
   });
 });
 
