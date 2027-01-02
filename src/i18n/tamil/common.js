@@ -20,7 +20,7 @@ export const COMMON = {
   Auto: 'தானியங்கி', Desktop: 'கணினி', Mobile: 'கைபேசி',
   'Switch to Dark Mode': 'இருண்ட நிறத்துக்கு மாற்று', 'Switch to Light Mode': 'வெளிர் நிறத்துக்கு மாற்று',
   'Return to desktop view': 'கணினிக் காட்சிக்குத் திரும்பு', 'Force mobile view': 'கைபேசிக் காட்சியைப் பயன்படுத்து',
-  'Back to top': 'மேலே செல்', 'Loading page': 'பக்கம் திறக்கிறது',
+  'Back to top': 'மேலே செல்', 'Sections on this page': 'இந்தப் பக்கத்தின் பகுதிகள்', 'Loading page': 'பக்கம் திறக்கிறது',
   // Buttons and states
   Hybrid: 'கலப்பு', Live: 'நேரடி', LIVE: 'நேரடி', Snapshot: 'சேமித்த நகல்',
   Close: 'மூடு', Cancel: 'ரத்து செய்', Save: 'சேமி', Saved: 'சேமிக்கப்பட்டது', Edit: 'திருத்து', Delete: 'நீக்கு', Remove: 'நீக்கு',

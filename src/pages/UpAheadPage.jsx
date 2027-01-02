@@ -404,7 +404,8 @@ function UpAheadPage() {
   // One file holds shop and airline offers.
   const retailState=useRetailOffers(retailRefreshKey,shoppingEnabled||airlinesEnabled);
   // Suggested mixes several sources in date order, so it waits for the first answer of each.
-  const suggestionsReady = useFirstFill(!loading && !retailState.loading);
+  // The holidays, which the app knows by itself, have no fetch time and would show alone first.
+  const suggestionsReady = useFirstFill(!loading && !retailState.loading && Boolean(data?.fetchedAt || error));
   const retailRows=useMemo(()=>{
     if(!shoppingEnabled)return {online:[],offline:[]};
     return Object.fromEntries(['online','offline'].map(channel=>[channel,selectRetailOffers(retailState.snapshot,{locations:offerPlaces,channel,now:retailState.now})]));
@@ -477,8 +478,10 @@ function UpAheadPage() {
           <p><span className="loading__spinner" aria-hidden="true"></span> Scanning horizon...</p>
         ) : (
           <>
-            <p><span className="ua-status__mode">{modeLabel || (isStaticHost ? 'Snapshot' : 'Live Feed')} • </span>{locationLabel}
-              {upAheadTimeMs(data?.fetchedAt)>0&&<>. Feed checked <time className="ua-publication-clock" dateTime={new Date(upAheadTimeMs(data.fetchedAt)).toISOString()}>{new Date(upAheadTimeMs(data.fetchedAt)).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</time></>}</p>
+            <p><span><span className="ua-status__mode">{modeLabel || (isStaticHost ? 'Snapshot' : 'Live Feed')} • </span>{locationLabel}</span>
+              {upAheadTimeMs(data?.fetchedAt)>0
+                ? <span>Feed checked <time className="ua-publication-clock" dateTime={new Date(upAheadTimeMs(data.fetchedAt)).toISOString()}>{new Date(upAheadTimeMs(data.fetchedAt)).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</time></span>
+                : <span>{loading ? 'Checking the feed…' : '\u00a0'}</span>}</p>
             <button onClick={handleRefresh} className="nw-icon-btn" title="Refresh Up Ahead" aria-label="Refresh Up Ahead">🔄</button>
             <button onClick={handleForceRefresh} className="nw-btn nw-btn--compact" title="Check for new items and keep your active list">Force Refresh</button>
           </>

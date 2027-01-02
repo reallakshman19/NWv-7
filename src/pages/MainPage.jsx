@@ -16,6 +16,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import GradeBadge from '../components/audit/GradeBadge.jsx';
 import '../components/audit/AuditDetailModal.css';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
+import { useFirstFill } from '../hooks/useFirstFill.js';
 import PullIndicator from '../components/PullIndicator.jsx';
 import TravelLocationBanner from '../components/travel/TravelLocationBanner.jsx';
 import TravelLocalStories from '../components/travel/TravelLocalStories.jsx';
@@ -57,6 +58,7 @@ const MainPage = () => {
         shellRuntimeProps,
     } = useMainTabViewModel();
     useProductionReadiness('main-content',isLoading);
+    const trendingSettled = useFirstFill(Boolean(toplineContent), 6000);
     const dailyDigest = useDailyDigestSectionViewModel();
     const { refresh: refreshDailyDigest } = dailyDigest;
 
@@ -258,7 +260,7 @@ const MainPage = () => {
                                 </div>
                             ) : (
                                 <div className="content-wrapper">
-                                    {toplineContent ? (<Trending topics={toplineContent.topics} first={3} />) : isLoading && <div className="trending-wait" aria-hidden="true" />}
+                                    {toplineContent ? (<Trending topics={toplineContent.topics} first={3} />) : !trendingSettled && <div className="trending-wait" aria-hidden="true" />}
                                     <QuickWeather />
 
                                     <TravelLocalStories newsData={prioritizedNewsData} profile={travelLocationProfile} />
