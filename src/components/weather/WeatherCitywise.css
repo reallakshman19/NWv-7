@@ -31,6 +31,7 @@
 .weather-city-toolbar .wlm-collapsed__copy span{display:none}
 .weather-city-toolbar .wlm-toggle{font-size:var(--type-tiny);font-weight:700}
 .weather-city-toolbar:has(.wlm-panel){align-items:flex-start}
+.qw-city-line{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
 .weather-forecast-age{flex:0 1 auto;min-width:0;margin:0;color:var(--ink-3);font-size:var(--type-tiny);line-height:1.3}
 .weather-city-toolbar .wlm-panel{flex:1}
 @media(max-width:1023px){.weather-citywise-content .dw-cards-list{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:9px;padding-bottom:7px}.weather-citywise-content .dw-card{flex:0 0 min(280px,78vw);scroll-snap-align:start}}

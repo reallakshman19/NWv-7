@@ -5,6 +5,7 @@ import WeatherIcon from './WeatherIcons';
 import WeatherHourIntervals from './weather/WeatherHourIntervals.jsx';
 import WeatherCityStrip from './weather/WeatherCityStrip.jsx';
 import WeatherSourceStatus from './weather/WeatherSourceStatus.jsx';
+import { forecastAge } from './weather/forecastAge.js';
 import { getConfiguredWeatherCities, getWeatherLocationLabel } from '../services/weatherLocations.js';
 import { getWeatherInsight } from '../utils/weatherInsight.js';
 import './QuickWeatherRefined.css';
@@ -20,6 +21,7 @@ export default function QuickWeather() {
   const cityLabel = activeCity ? getWeatherLocationLabel(activeCity) : '';
   const selectedStatus = cityForecastState?.[activeCity];
   const selectedChecking = selectedStatus === 'checking' || (!selectedStatus && (!booted || loading));
+  const age = forecastAge(cityData, selectedChecking);
   return <section className="quick-weather-card" data-quick-weather>
     <div className="qw-config-bar">
       <strong className="qw-config-title">Quick Weather</strong>
@@ -32,7 +34,10 @@ export default function QuickWeather() {
       </div>
     </div>
     <WeatherCityStrip cities={cities} weatherData={weatherData || {}} activeCity={activeCity} onSelect={setActiveCity} compact />
-    {cityLabel && <p className="qw-active-city" aria-live="polite">Showing <strong>{cityLabel}</strong></p>}
+    <div className="qw-city-line">
+      {cityLabel && <p className="qw-active-city" aria-live="polite">Showing <strong>{cityLabel}</strong></p>}
+      {age && <p className="weather-forecast-age">{age}</p>}
+    </div>
     {current ? <div className="qw-highlight-text-container">
       <div className="qw-current-summary">
         <WeatherIcon id={current.iconId || 'day_cloudy'} size={27}/>

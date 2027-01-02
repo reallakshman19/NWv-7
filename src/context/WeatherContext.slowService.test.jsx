@@ -3,6 +3,7 @@ import React from 'react';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WeatherProvider, useWeather } from './WeatherContext.jsx';
+import QuickWeather from '../components/QuickWeather.jsx';
 import { forecastAge } from '../components/weather/forecastAge.js';
 
 const mocks = vi.hoisted(() => ({ forecast: vi.fn(), settings: {} }));
@@ -43,6 +44,14 @@ describe('a slow weather service', () => {
     await act(async () => answer.chennai.resolve(row(29, 0, 'live')));
     await act(async () => answer.muscat.resolve(row(23, 0, 'live')));
     expect(seen()).toBe('chennai:29:available muscat:23:available');
+  });
+
+  it('tells the age on the weather card of Main too', async () => {
+    publish(40);
+    render(<WeatherProvider><QuickWeather /></WeatherProvider>);
+    await waitFor(() => expect(screen.getByText('Forecast 40 min old, updating…')).toBeTruthy(), { timeout: 3000 });
+    await act(async () => answer.chennai.resolve(row(29, 0, 'live')));
+    expect(screen.queryByText(/^Forecast .* old/)).toBeNull();
   });
 
   it('keeps the published forecast when the service fails', async () => {
